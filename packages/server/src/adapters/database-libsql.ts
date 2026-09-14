@@ -1,10 +1,10 @@
 import type { Config } from "@libsql/client";
 import { createClient } from "@libsql/client";
 import { METADATA_TYPES } from "@raurus/contract";
-import { getLogger } from "@raurus/logger";
 
 import { FAILURE_CODES } from "@/core";
 import type { RaurusMetadataWithPath, RuntimeDatabaseAdapterBaseConfig, RuntimeDatabaseAdapterFactory } from "@/core";
+import { getLogger } from "@/logger";
 
 const adapterId = `libsql-database-adapter`;
 const log = getLogger("server", adapterId);

@@ -15,7 +15,6 @@ raurus/
 │   ├── client/              # @raurus/client — Typed RPC client (RPCLink + createORPCClient) for the Raurus API
 │   ├── contract/            # @raurus/contract — Shared oRPC contracts (Valibot schemas + procedure definitions)
 │   ├── react/               # @raurus/react — React 19 visual editing component library (provider, hooks, editable components)
-│   ├── logger/              # @raurus/logger — LogTape wrapper: getLogger factory + a Config object
 │   ├── tsconfig/            # @raurus/tsconfig — shared TypeScript base configuration
 │   └── next/                # Reserved (currently empty)
 ├── apps/                   # Reserved for future app packages (currently empty)

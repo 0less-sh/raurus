@@ -2,32 +2,30 @@ import { ansiColorFormatter, configureSync, getConsoleSink } from "@logtape/logt
 import type { Config, Filter } from "@logtape/logtape";
 
 /**
- * Logical package names within the Raurus monorepo that get their own
- * pre-configured logger category.  Add a new entry here whenever a new
- * workspace package needs to emit logs.
+ * Logical logger categories within the server package that get their own
+ * pre-configured LogTape entry. `server` covers runtime, routes, and
+ * adapters; `core` covers domain types and shared helpers.
  */
-export const RaurusPackageNames = ["core", "server", "logger"] as const;
+export const RaurusPackageNames = ["core", "server"] as const;
 
 export type RaurusPackageName = (typeof RaurusPackageNames)[number];
 
 /**
- * Lowest log level per package when `NODE_ENV !== "production"`.  Override
+ * Lowest log level per category when `NODE_ENV !== "production"`.  Override
  * at runtime by mutating this object before calling
  * `configure({ ...logTapeConfig, loggers: [...] })`.
  */
 export const developmentLogLevels: Record<RaurusPackageName, "debug"> = {
     core: "debug",
     server: "debug",
-    logger: "debug",
 };
 
 /**
- * Lowest log level per package when `NODE_ENV === "production"`.
+ * Lowest log level per category when `NODE_ENV === "production"`.
  */
 export const productionLogLevels: Record<RaurusPackageName, "info"> = {
     core: "info",
     server: "info",
-    logger: "info",
 };
 
 const resolveLogLevels = (): Record<RaurusPackageName, "debug" | "info"> => {
@@ -57,8 +55,7 @@ const noDebugFromOthers: Filter = (record) => {
  *
  * @example
  * ```ts
- * import { configure } from "@logtape/logtape";
- * import { logTapeConfig } from "@raurus/logger";
+ * import { logTapeConfig } from "@raurus/server/logger";
  *
  * await configure(logTapeConfig);
  * ```

@@ -1,5 +1,5 @@
-import { getLogger } from "@raurus/logger";
+import { getLogger } from "@/logger";
 
 export const log = getLogger("server");
 
-export { initializeLogger } from "@raurus/logger";
+export { initializeLogger } from "@/logger";

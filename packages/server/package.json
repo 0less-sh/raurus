@@ -19,6 +19,7 @@
     "exports": {
         ".": "./dist/index.mjs",
         "./core": "./dist/core/index.mjs",
+        "./logger": "./dist/logger/index.mjs",
         "./runtime": "./dist/runtime/index.mjs",
         "./package.json": "./package.json"
     },
@@ -30,9 +31,9 @@
         "release": "bumpp"
     },
     "dependencies": {
+        "@logtape/logtape": "^2.2.4",
         "@orpc/server": "^1.14.8",
         "@raurus/contract": "workspace:*",
-        "@raurus/logger": "workspace:*",
         "s3mini": "^0.9.5",
         "ts-pattern": "^5.9.0"
     },
