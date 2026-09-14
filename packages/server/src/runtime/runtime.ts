@@ -1,6 +1,5 @@
 import { RPCHandler } from "@orpc/server/fetch";
 
-import { withAutoInit } from "@/adapters/auto-init";
 import type { RuntimeDatabaseAdapter, RuntimeStorageAdapter } from "@/core";
 import { initializeLogger, log } from "@/runtime/utils";
 
@@ -45,10 +44,12 @@ const DEFAULT_RUNTIME_OPTIONS = {
  * and asset management. Returns a fetch-compatible handler backed by the
  * oRPC {@link OpenAPIHandler}.
  *
+ * Both adapters are initialized explicitly (and concurrently) before the
+ * runtime is returned — startup fails fast when a backend is unreachable.
  * The returned object includes a `close()` method that gracefully shuts down
- * both adapters. After `close()`, further calls to `fetch()` will reject.
+ * both adapters. After `close()`, adapter calls reject.
  */
-export function createRuntime(config: CreateRuntimeOptions) {
+export async function createRuntime(config: CreateRuntimeOptions) {
     const options = { ...DEFAULT_RUNTIME_OPTIONS, ...config };
 
     if (options.debug) {
@@ -68,9 +69,10 @@ export function createRuntime(config: CreateRuntimeOptions) {
 
     const prefix = (url.pathname === "/" ? "/_raurus" : url.pathname) as `/${string}`;
 
-    // Wrap adapters so init() runs lazily on the first request, concurrency-safe.
-    const db = withAutoInit(options.databaseAdapter);
-    const storage = withAutoInit(options.storageAdapter);
+    const db = options.databaseAdapter;
+    const storage = options.storageAdapter;
+
+    await Promise.all([db.init(), storage.init()]);
 
     log.info("Raurus runtime created", { basePath: prefix, origin: url.origin });
 

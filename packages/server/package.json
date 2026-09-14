@@ -18,6 +18,9 @@
     "type": "module",
     "exports": {
         ".": "./dist/index.mjs",
+        "./adapters": "./dist/adapters/index.mjs",
+        "./adapters/libsql": "./dist/adapters/libsql/index.mjs",
+        "./adapters/s3mini": "./dist/adapters/s3mini/index.mjs",
         "./core": "./dist/core/index.mjs",
         "./logger": "./dist/logger/index.mjs",
         "./runtime": "./dist/runtime/index.mjs",
@@ -34,13 +37,14 @@
         "@logtape/logtape": "^2.2.4",
         "@orpc/server": "^1.14.8",
         "@raurus/contract": "workspace:*",
-        "s3mini": "^0.9.5",
         "ts-pattern": "^5.9.0"
     },
     "devDependencies": {
+        "@libsql/client": "^0.17.4",
         "@raurus/tsconfig": "workspace:*",
         "@types/node": "^26.1.1",
         "bumpp": "^11.1.0",
+        "s3mini": "^0.9.5",
         "tsdown": "^0.22.7",
         "typescript": "^6.0.0",
         "unrun": "^0.3.1",
@@ -48,6 +52,7 @@
     },
     "peerDependencies": {
         "@cloudflare/workers-types": "latest",
-        "@libsql/client": "^0.17.4"
+        "@libsql/client": "^0.17.4",
+        "s3mini": "^0.9.5"
     }
 }

@@ -61,6 +61,7 @@ raurus/
 - Ignored paths for linting and formatting are defined in `oxignore.json`
 - Agent skills are locked via `skills-lock.json` and stored in `.agents/skills/`
 - Domain types and adapter contracts live in `packages/server/src/core/` and are exported via `@raurus/server/core`
+
 ## Agent skills
 
 ### Issue tracker

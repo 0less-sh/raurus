@@ -113,13 +113,14 @@
         "@logtape/logtape": "^2.2.4",
         "@orpc/server": "^1.14.8",
         "@raurus/contract": "workspace:*",
-        "s3mini": "^0.9.5",
         "ts-pattern": "^5.9.0",
       },
       "devDependencies": {
+        "@libsql/client": "^0.17.4",
         "@raurus/tsconfig": "workspace:*",
         "@types/node": "^26.1.1",
         "bumpp": "^11.1.0",
+        "s3mini": "^0.9.5",
         "tsdown": "^0.22.7",
         "typescript": "^6.0.0",
         "unrun": "^0.3.1",
@@ -128,6 +129,7 @@
       "peerDependencies": {
         "@cloudflare/workers-types": "latest",
         "@libsql/client": "^0.17.4",
+        "s3mini": "^0.9.5",
       },
     },
     "packages/tsconfig": {

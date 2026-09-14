@@ -5,8 +5,7 @@ import type { FailureCode } from "@/core";
  * ORPCError throws in procedure handlers to translate adapter failures into
  * consistent HTTP responses without inspecting the `Error.message` string.
  */
-export const failureCodeToStatus = (code?: FailureCode) => {
-    const DEFAULT_STATUS = 500;
+export const failureCodeToStatus = (code: FailureCode): number => {
     const statuses = {
         NOT_IMPLEMENTED: 501,
         NOT_FOUND: 404,
@@ -20,9 +19,5 @@ export const failureCodeToStatus = (code?: FailureCode) => {
         UNKNOWN: 500,
     } as const;
 
-    if (!code) {
-        return DEFAULT_STATUS;
-    }
-
-    return statuses[code] ?? DEFAULT_STATUS;
+    return statuses[code] ?? 500;
 };

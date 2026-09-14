@@ -1,20 +1,6 @@
-// oxlint-disable typescript/unified-signatures
 import type { FAILURE_CODES, METADATA_TYPES } from "@raurus/contract";
 
 export type FailureCode = (typeof FAILURE_CODES)[keyof typeof FAILURE_CODES];
-
-export interface Success<T> {
-    ok: true;
-    data: T;
-}
-
-export interface Failure {
-    ok: false;
-    error: Error;
-    code?: FailureCode;
-}
-
-export type AdapterAPIResult<T> = Success<T> | Failure;
 
 export type PhotoMetadataType = typeof METADATA_TYPES.PHOTO;
 export type TextMetadataType = typeof METADATA_TYPES.TEXT;
@@ -46,54 +32,64 @@ export interface RuntimeDatabaseAdapterBaseConfig {}
 export interface RuntimeStorageAdapterBaseConfig {}
 
 /**
- * Lifecycle contract that every adapter must implement. `init()` is called
- * lazily on the first adapter method invocation by the runtime's
- * `withAutoInit()` wrapper; `close()` releases resources and is exposed via
- * {@link createRuntime}'s return value.
+ * Lifecycle contract that every adapter must implement. `init()` is awaited
+ * explicitly once at startup by {@link createRuntime}; `close()` releases
+ * resources. `checkConnection()` is a health probe — it resolves when healthy
+ * and throws an {@link AdapterError} otherwise. It never triggers `init()`.
  */
 export interface AdapterLifecycle {
     /**
-     * Idempotent one-time setup (connections, schema migrations,
-     * authentication). Called automatically before the first adapter method
-     * invocation — adapter implementers should never call this directly.
-     * Rejects on persistent failures such as bad credentials or unreachable
-     * hosts.
+     * One-time setup (connections, schema migrations, authentication).
+     * Idempotent — safe to call more than once. Rejects with an
+     * {@link AdapterError} on persistent failures such as bad credentials or
+     * unreachable hosts.
      */
     init: () => Promise<void>;
 
     /**
-     * Release resources (connections, file handles, etc.). After `close()`,
-     * all subsequent method calls will throw. Irreversible.
+     * Release resources (connections, file handles, etc.). Idempotent.
+     * After `close()`, every other method rejects with an {@link AdapterError}
+     * (`CONFIGURATION`). Irreversible — there is no reopen.
      */
     close: () => Promise<void>;
-}
 
-export interface CommonRuntimeAdapter extends AdapterLifecycle {
-    apiVersion: "1";
-    checkConnection: () => Promise<AdapterAPIResult<null>>;
+    /**
+     * Probe backend health. Resolves (void) when healthy, rejects with an
+     * {@link AdapterError} (`CONNECTION`) when not.
+     */
+    checkConnection: () => Promise<void>;
 }
 
 export type RaurusDatabaseAdapterId = `${Lowercase<string>}-database-adapter`;
 export type RaurusStorageAdapterId = `${Lowercase<string>}-storage-adapter`;
 
-export interface RuntimeDatabaseAdapter extends CommonRuntimeAdapter {
+export interface RuntimeDatabaseAdapter extends AdapterLifecycle {
     id: RaurusDatabaseAdapterId;
 
-    upsertContentMetadata: (
-        placeholderId: string,
-        path: string,
-        payload: RaurusMetadataPayload
-    ) => Promise<AdapterAPIResult<null>>;
+    upsertContentMetadata: (placeholderId: string, path: string, payload: RaurusMetadataPayload) => Promise<void>;
 
-    listContentMetadataByPath: (path: string) => Promise<AdapterAPIResult<RaurusMetadataWithPath[]>>;
+    listContentMetadataByPath: (path: string) => Promise<RaurusMetadataWithPath[]>;
 }
 
-export interface RuntimeStorageAdapter extends CommonRuntimeAdapter {
+/**
+ * Optional behavior a storage adapter may support. Consumers check these
+ * flags — never method presence — before calling the corresponding method.
+ * An adapter whose flag is `false` rejects the method with an
+ * {@link AdapterError} (`NOT_IMPLEMENTED`).
+ */
+export interface StorageCapabilities {
+    presignedUpload: boolean;
+    delete: boolean;
+}
+
+export interface RuntimeStorageAdapter extends AdapterLifecycle {
     id: RaurusStorageAdapterId;
 
-    createPresignedUploadUrl?: (assetKey: string) => Promise<AdapterAPIResult<{ url: string; headers?: Headers }>>;
+    capabilities: StorageCapabilities;
 
-    deleteAsset?: (assetKey: string) => Promise<AdapterAPIResult<null>>;
+    createPresignedUploadUrl: (assetKey: string) => Promise<{ url: string; headers?: Headers }>;
+
+    deleteAsset: (assetKey: string) => Promise<void>;
 }
 
 export type RuntimeDatabaseAdapterFactory<
