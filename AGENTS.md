@@ -64,7 +64,7 @@ raurus/
 - Tests import Vitest APIs from `vite-plus/test` (and browser providers from `vite-plus/test/browser-*`), not from `vitest`
 - Each package documents its own conventions in `packages/<name>/AGENTS.md`; examples document theirs in `examples/<name>/AGENTS.md`
 - Ignored paths for linting and formatting are defined in `oxcignore.json` and consumed by the root `vite.config.ts`
-- Agent skills are locked via `skills-lock.json` and stored in `.agents/skills/`
+- Agent skills are installed globally under `~/.agents/skills`; this repository does not vendor them
 - Domain types and adapter contracts live in `packages/server/src/core/` and are exported via `@raurus/server/core`
 
 ## Agent skills
