@@ -19,8 +19,9 @@ const RaurusLoggerCategory = ["raurus"] as const;
  * ```
  */
 export const getLogger = (...rest: readonly string[]): Logger => {
-    const category: readonly string[] = rest.length === 0 ? RaurusLoggerCategory : [...RaurusLoggerCategory, ...rest];
-    return logTapeGetLogger(category);
+  const category: readonly string[] =
+    rest.length === 0 ? RaurusLoggerCategory : [...RaurusLoggerCategory, ...rest];
+  return logTapeGetLogger(category);
 };
 
 export type { Logger } from "@logtape/logtape";

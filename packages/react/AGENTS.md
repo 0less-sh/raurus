@@ -2,7 +2,7 @@
 
 ## Package Context
 
-`@raurus/react` is the React 19 client component library for the Raurus visual editing framework. It provides a context-based editing system with editable HTML elements, shipped as both client and server exports. This package uses Tailwind CSS v4 for styling and bundles CSS via tsdown plugins.
+`@raurus/react` is the React 19 client component library for the Raurus visual editing framework. It provides a context-based editing system with editable HTML elements, shipped as both client and server exports. This package uses Tailwind CSS v4 for styling and bundles CSS via Vite+ pack (tsdown) plugins.
 
 This file extends the root [AGENTS.md](../AGENTS.md).
 
@@ -56,20 +56,20 @@ src/
 ## Workflow
 
 - Read the root `AGENTS.md` before planning or implementing changes
-- Build with `bun run build` (tsdown with tailwind + inject-css plugins)
-- Run tests with `bun run test` (vitest with browser-playwright)
-- Type-check with `bun run typecheck`
-- The `play` script runs a Vite dev server for manual testing
+- Build with `pnpm --filter @raurus/react build` (Vite+ pack with tailwind + inject-css plugins)
+- Run tests with `pnpm --filter @raurus/react test` (Vite+ test / Vitest with browser-playwright)
+- Type-check with `pnpm --filter @raurus/react typecheck`
+- The `play` script (`vp dev`) runs a Vite dev server for manual testing
 
 ## Package Notes
 
-- Build uses tsdown with two entries (`src/client.ts`, `src/server.ts`), exports mode, and PostCSS CSS transformer
+- Build uses `vp pack` with a `tsdown.config.ts` defining two entries (`src/client.ts`, `src/server.ts`), exports mode, and PostCSS CSS transformer
 - `react` and `react-dom` are configured as `neverBundle` deps in tsdown config
 - The `@bosh-code/tsdown-plugin-tailwindcss` and `@bosh-code/tsdown-plugin-inject-css` plugins handle Tailwind v4 compilation and CSS injection in the build output
 - Editing state is managed via React `useState` in `RaurusClientProvider` — no external state library is used
-- Vitest config uses `@vitejs/plugin-react` with tsconfig path resolution and `passWithNoTests: true`
-- Tests run against a real browser via `@vitest/browser-playwright`
-- Storybook is configured with `@storybook/addon-vitest` for running stories as vitest tests (`npx vitest --project storybook run`)
+- Test config lives in `vite.config.ts` and uses `@vitejs/plugin-react` with tsconfig path resolution and `passWithNoTests: true`
+- Tests run against a real browser via `vite-plus/test/browser-playwright` and `@vitest/browser-playwright`
+- Storybook is configured with `@storybook/addon-vitest` for running stories as Vitest tests (`pnpm --filter @raurus/react exec vp test --project storybook run`)
 - The Storybook preview wraps all stories in `RaurusClientProvider` and imports the project's Tailwind CSS
 - Storybook stories must NOT nest additional `RaurusClientProvider` instances — the global preview decorator already provides one
 - `@tailwindcss/vite` plugin is used in `.storybook/main.ts` `viteFinal` to process Tailwind CSS classes

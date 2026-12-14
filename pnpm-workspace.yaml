@@ -1,0 +1,25 @@
+packages:
+  - packages/*
+  - examples/*
+  - apps/*
+
+catalog:
+  "@vitest/browser": 5.1.0
+  "@vitest/browser-playwright": 5.1.0
+  "@vitest/coverage-v8": 5.1.0
+  vite: "npm:@voidzero-dev/vite-plus-core@8.3.8000"
+  vite-plus: 1.7.0
+  vitest: 5.1.0
+
+overrides:
+  "vite@*": "catalog:"
+  "vitest@*": "catalog:"
+
+# Packages allowed to run install/build scripts. Keep this list reviewed.
+allowBuilds:
+  esbuild: true
+  sharp: true
+
+permissions:
+  "@logtape/logtape":
+    skills: false

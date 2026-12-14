@@ -29,7 +29,7 @@ src/
     ├── runtime.ts        # createRuntime() — async factory, inits adapters, returns { fetch, close }
     └── utils.ts          # Logger instance (getLogger("server")) + initializeLogger re-export
 
-tsdown.config.ts          # Build config — entry: src/index.ts, src/core/index.ts, src/runtime/index.ts, src/logger/index.ts, src/adapters/index.ts, src/adapters/*/index.ts
+tsdown.config.ts          # Vite+ pack config (tsdown) — entry: src/index.ts, src/core/index.ts, src/runtime/index.ts, src/logger/index.ts, src/adapters/index.ts, src/adapters/*/index.ts
 ```
 
 ## Key Concepts
@@ -63,11 +63,11 @@ tsdown.config.ts          # Build config — entry: src/index.ts, src/core/index
 ## Workflow
 
 - Read the root `AGENTS.md` before planning or implementing changes
-- Build with `bun run build` (tsdown with ESM output)
-- Run tests with `bun run test` (vitest)
-- Type-check with `bun run typecheck`
+- Build with `pnpm --filter @raurus/server build` (Vite+ pack, tsdown ESM output)
+- Run tests with `pnpm --filter @raurus/server test` (Vite+ test / Vitest)
+- Type-check with `pnpm --filter @raurus/server typecheck`
 
-- Build uses tsdown with entries `src/index.ts`, `src/core/index.ts`, `src/runtime/index.ts`, `src/logger/index.ts`, `src/adapters/index.ts`, and `src/adapters/*/index.ts` — category barrel exports and individual adapters are auto-picked up
+- Build uses `vp pack` with a `tsdown.config.ts` defining entries `src/index.ts`, `src/core/index.ts`, `src/runtime/index.ts`, `src/logger/index.ts`, `src/adapters/index.ts`, and `src/adapters/*/index.ts` — category barrel exports and individual adapters are auto-picked up
 - Logger lives in `src/logger/` — a LogTape wrapper exposing `getLogger`, `logTapeConfig`, `initializeLogger`, `RaurusPackageNames` (`["core", "server"]`), and per-category level tables. Consumers import it via `@raurus/server/logger`.
 - `utils.ts` exports a module-level `log` logger instance and re-exports `initializeLogger` from `@/logger`
 - Adapters live in per-adapter directories under `src/adapters/` (`libsql/`, `s3mini/`), each with its own `index.ts`, all barrel-exported from `src/adapters/index.ts`. Importable as `@raurus/server/adapters`, `@raurus/server/adapters/libsql`, `@raurus/server/adapters/s3mini`.

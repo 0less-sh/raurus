@@ -1,4 +1,4 @@
 export function unimplemented() {
-    //
-    throw new Error("Unimplemented");
+  //
+  throw new Error("Unimplemented");
 }

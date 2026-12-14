@@ -6,15 +6,15 @@ import type { FailureCode } from "./types";
  * (programming errors) surface as plain `Error`s, never `AdapterError`.
  */
 export class AdapterError extends Error {
-    readonly code: FailureCode;
+  readonly code: FailureCode;
 
-    constructor(code: FailureCode, message: string, options?: { cause?: unknown }) {
-        super(message, options);
-        this.name = "AdapterError";
-        this.code = code;
-    }
+  constructor(code: FailureCode, message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "AdapterError";
+    this.code = code;
+  }
 }
 
 export function isAdapterError(error: unknown): error is AdapterError {
-    return error instanceof AdapterError;
+  return error instanceof AdapterError;
 }

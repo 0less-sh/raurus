@@ -24,7 +24,8 @@ examples/next-example/
 ├── next.config.ts              # Next.js config with reactCompiler: true
 ├── package.json
 ├── postcss.config.mjs          # PostCSS config for @tailwindcss/postcss
-└── tsconfig.json
+├── tsconfig.json
+└── vite.config.ts              # Vite+ config used by the vinext scripts
 ```
 
 ## Key Concepts
@@ -44,6 +45,7 @@ examples/next-example/
 
 ## Workflow
 
-- `bun run dev` starts the Next.js dev server
-- `bun run build` builds for production
+- `pnpm dev` starts the Next.js dev server
+- `pnpm build` builds for production
+- `pnpm dev:vinext` / `pnpm build:vinext` run the Vite+ (vinext) variants
 - Dependencies on `@raurus/react` and `@raurus/server` use `workspace:*`

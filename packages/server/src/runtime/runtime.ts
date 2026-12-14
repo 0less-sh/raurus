@@ -12,31 +12,31 @@ import type { ServerContext } from "./routes";
  * context.
  */
 export interface CreateRuntimeOptions {
-    /**
-     * Base URL + base path for the API. Required.
-     */
-    baseUrl: string | URL;
+  /**
+   * Base URL + base path for the API. Required.
+   */
+  baseUrl: string | URL;
 
-    /**
-     * The database adapter to use for the Raurus instance.
-     */
-    databaseAdapter: RuntimeDatabaseAdapter;
+  /**
+   * The database adapter to use for the Raurus instance.
+   */
+  databaseAdapter: RuntimeDatabaseAdapter;
 
-    /**
-     * The storage adapter to use for the Raurus instance.
-     */
-    storageAdapter: RuntimeStorageAdapter;
+  /**
+   * The storage adapter to use for the Raurus instance.
+   */
+  storageAdapter: RuntimeStorageAdapter;
 
-    /**
-     * Whether to enable debug logging. Defaults to `false`.
-     *
-     * @default false
-     */
-    debug?: boolean;
+  /**
+   * Whether to enable debug logging. Defaults to `false`.
+   *
+   * @default false
+   */
+  debug?: boolean;
 }
 
 const DEFAULT_RUNTIME_OPTIONS = {
-    debug: false,
+  debug: false,
 } satisfies Partial<CreateRuntimeOptions>;
 
 /**
@@ -50,53 +50,53 @@ const DEFAULT_RUNTIME_OPTIONS = {
  * both adapters. After `close()`, adapter calls reject.
  */
 export async function createRuntime(config: CreateRuntimeOptions) {
-    const options = { ...DEFAULT_RUNTIME_OPTIONS, ...config };
+  const options = { ...DEFAULT_RUNTIME_OPTIONS, ...config };
 
-    if (options.debug) {
-        initializeLogger();
-    }
+  if (options.debug) {
+    initializeLogger();
+  }
 
-    // new URL() is used instead of URL.parse() for broad runtime compatibility
-    // (including older Cloudflare Workers compatibility dates).
-    let url: URL;
-    try {
-        url = new URL(options.baseUrl);
-    } catch {
-        const baseUrl = options.baseUrl.toString();
-        log.error("Invalid baseUrl provided", { baseUrl });
-        throw new Error(`Invalid baseUrl: ${baseUrl}`);
-    }
+  // new URL() is used instead of URL.parse() for broad runtime compatibility
+  // (including older Cloudflare Workers compatibility dates).
+  let url: URL;
+  try {
+    url = new URL(options.baseUrl);
+  } catch {
+    const baseUrl = options.baseUrl.toString();
+    log.error("Invalid baseUrl provided", { baseUrl });
+    throw new Error(`Invalid baseUrl: ${baseUrl}`);
+  }
 
-    const prefix = (url.pathname === "/" ? "/_raurus" : url.pathname) as `/${string}`;
+  const prefix = (url.pathname === "/" ? "/_raurus" : url.pathname) as `/${string}`;
 
-    const db = options.databaseAdapter;
-    const storage = options.storageAdapter;
+  const db = options.databaseAdapter;
+  const storage = options.storageAdapter;
 
-    await Promise.all([db.init(), storage.init()]);
+  await Promise.all([db.init(), storage.init()]);
 
-    log.info("Raurus runtime created", { basePath: prefix, origin: url.origin });
+  log.info("Raurus runtime created", { basePath: prefix, origin: url.origin });
 
-    const handler = new RPCHandler(router, {
-        plugins: [],
-    });
+  const handler = new RPCHandler(router, {
+    plugins: [],
+  });
 
-    const context = {
-        db,
-        storage,
-    } satisfies ServerContext;
+  const context = {
+    db,
+    storage,
+  } satisfies ServerContext;
 
-    return {
-        fetch: async (request: Request) => {
-            const { response } = await handler.handle(request, {
-                prefix,
-                context,
-            });
-            return response;
-        },
-        /** Gracefully shutdown both adapters. Irreversible. */
-        close: () => {
-            log.info("Shutting down Raurus runtime");
-            return Promise.all([db.close(), storage.close()]);
-        },
-    };
+  return {
+    fetch: async (request: Request) => {
+      const { response } = await handler.handle(request, {
+        prefix,
+        context,
+      });
+      return response;
+    },
+    /** Gracefully shutdown both adapters. Irreversible. */
+    close: () => {
+      log.info("Shutting down Raurus runtime");
+      return Promise.all([db.close(), storage.close()]);
+    },
+  };
 }

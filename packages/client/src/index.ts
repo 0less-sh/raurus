@@ -16,15 +16,15 @@ export { contracts } from "@raurus/contract";
  * @param url - Base URL of the Raurus runtime (e.g. `"http://localhost:3000/_raurus"`).
  */
 export function createRaurusClient(url: string) {
-    const link = new RPCLink({
-        url,
-        fetch: (request, init) =>
-            globalThis.fetch(request, {
-                ...init,
-                credentials: "include", // Include cookies for cross-origin requests
-            }),
-        interceptors: [],
-    });
+  const link = new RPCLink({
+    url,
+    fetch: (request, init) =>
+      globalThis.fetch(request, {
+        ...init,
+        credentials: "include", // Include cookies for cross-origin requests
+      }),
+    interceptors: [],
+  });
 
-    return createORPCClient(link) as ContractRouterClient<Contracts>;
+  return createORPCClient(link) as ContractRouterClient<Contracts>;
 }

@@ -9,19 +9,19 @@ export type LinkMetadataType = typeof METADATA_TYPES.LINK;
 export type RaurusMetadataType = PhotoMetadataType | TextMetadataType | LinkMetadataType;
 
 export type RaurusMetadataPayload =
-    | {
-          type: PhotoMetadataType;
-          assetKey: string;
-      }
-    | {
-          type: TextMetadataType;
-          text: string;
-      }
-    | {
-          type: LinkMetadataType;
-          text: string;
-          link: string;
-      };
+  | {
+      type: PhotoMetadataType;
+      assetKey: string;
+    }
+  | {
+      type: TextMetadataType;
+      text: string;
+    }
+  | {
+      type: LinkMetadataType;
+      text: string;
+      link: string;
+    };
 
 export type RaurusMetadata = { placeholderId: string } & RaurusMetadataPayload;
 
@@ -38,37 +38,41 @@ export interface RuntimeStorageAdapterBaseConfig {}
  * and throws an {@link AdapterError} otherwise. It never triggers `init()`.
  */
 export interface AdapterLifecycle {
-    /**
-     * One-time setup (connections, schema migrations, authentication).
-     * Idempotent — safe to call more than once. Rejects with an
-     * {@link AdapterError} on persistent failures such as bad credentials or
-     * unreachable hosts.
-     */
-    init: () => Promise<void>;
+  /**
+   * One-time setup (connections, schema migrations, authentication).
+   * Idempotent — safe to call more than once. Rejects with an
+   * {@link AdapterError} on persistent failures such as bad credentials or
+   * unreachable hosts.
+   */
+  init: () => Promise<void>;
 
-    /**
-     * Release resources (connections, file handles, etc.). Idempotent.
-     * After `close()`, every other method rejects with an {@link AdapterError}
-     * (`CONFIGURATION`). Irreversible — there is no reopen.
-     */
-    close: () => Promise<void>;
+  /**
+   * Release resources (connections, file handles, etc.). Idempotent.
+   * After `close()`, every other method rejects with an {@link AdapterError}
+   * (`CONFIGURATION`). Irreversible — there is no reopen.
+   */
+  close: () => Promise<void>;
 
-    /**
-     * Probe backend health. Resolves (void) when healthy, rejects with an
-     * {@link AdapterError} (`CONNECTION`) when not.
-     */
-    checkConnection: () => Promise<void>;
+  /**
+   * Probe backend health. Resolves (void) when healthy, rejects with an
+   * {@link AdapterError} (`CONNECTION`) when not.
+   */
+  checkConnection: () => Promise<void>;
 }
 
 export type RaurusDatabaseAdapterId = `${Lowercase<string>}-database-adapter`;
 export type RaurusStorageAdapterId = `${Lowercase<string>}-storage-adapter`;
 
 export interface RuntimeDatabaseAdapter extends AdapterLifecycle {
-    id: RaurusDatabaseAdapterId;
+  id: RaurusDatabaseAdapterId;
 
-    upsertContentMetadata: (placeholderId: string, path: string, payload: RaurusMetadataPayload) => Promise<void>;
+  upsertContentMetadata: (
+    placeholderId: string,
+    path: string,
+    payload: RaurusMetadataPayload,
+  ) => Promise<void>;
 
-    listContentMetadataByPath: (path: string) => Promise<RaurusMetadataWithPath[]>;
+  listContentMetadataByPath: (path: string) => Promise<RaurusMetadataWithPath[]>;
 }
 
 /**
@@ -78,24 +82,24 @@ export interface RuntimeDatabaseAdapter extends AdapterLifecycle {
  * {@link AdapterError} (`NOT_IMPLEMENTED`).
  */
 export interface StorageCapabilities {
-    presignedUpload: boolean;
-    delete: boolean;
+  presignedUpload: boolean;
+  delete: boolean;
 }
 
 export interface RuntimeStorageAdapter extends AdapterLifecycle {
-    id: RaurusStorageAdapterId;
+  id: RaurusStorageAdapterId;
 
-    capabilities: StorageCapabilities;
+  capabilities: StorageCapabilities;
 
-    createPresignedUploadUrl: (assetKey: string) => Promise<{ url: string; headers?: Headers }>;
+  createPresignedUploadUrl: (assetKey: string) => Promise<{ url: string; headers?: Headers }>;
 
-    deleteAsset: (assetKey: string) => Promise<void>;
+  deleteAsset: (assetKey: string) => Promise<void>;
 }
 
 export type RuntimeDatabaseAdapterFactory<
-    Config extends RuntimeDatabaseAdapterBaseConfig = RuntimeDatabaseAdapterBaseConfig,
+  Config extends RuntimeDatabaseAdapterBaseConfig = RuntimeDatabaseAdapterBaseConfig,
 > = (config: Config) => RuntimeDatabaseAdapter;
 
 export type RuntimeStorageAdapterFactory<
-    Config extends RuntimeStorageAdapterBaseConfig = RuntimeStorageAdapterBaseConfig,
+  Config extends RuntimeStorageAdapterBaseConfig = RuntimeStorageAdapterBaseConfig,
 > = (config: Config) => RuntimeStorageAdapter;

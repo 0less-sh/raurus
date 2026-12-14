@@ -19,10 +19,10 @@ src/
 
 - **`baseOc`** — The base oRPC contract builder with shared error types: `NOT_IMPLEMENTED` (with `{ name: string }` data) and `CONFLICT` (with `{ name: string, detail?: string }` data).
 - **`contracts`** — A const object containing four procedure contracts:
-    - `upsertMetadata` — Upsert placeholder metadata (discriminated `text | link | photo` body).
-    - `getPresignedUploadUrl` — Generate a presigned upload URL for an asset key.
-    - `deleteAsset` — Delete an asset by key (declares its own `NOT_FOUND` error).
-    - `listMetadataByPathname` — List all placeholder metadata for a given page pathname.
+  - `upsertMetadata` — Upsert placeholder metadata (discriminated `text | link | photo` body).
+  - `getPresignedUploadUrl` — Generate a presigned upload URL for an asset key.
+  - `deleteAsset` — Delete an asset by key (declares its own `NOT_FOUND` error).
+  - `listMetadataByPathname` — List all placeholder metadata for a given page pathname.
 - **`metadataBodySchema`** — A Valibot discriminated union (`variant("type", [...])`) with three variants: `photo` (`{ type, assetKey }`), `text` (`{ type, text }`), and `link` (`{ type, text, link }`).
 - **`FAILURE_CODES`**, **`METADATA_TYPES`**, **`RESPONSE_MESSAGES`** — Const objects shared between server and client for type-safe error handling and metadata type discrimination.
 - **`assetKeySchema`** — A regex-validated string preventing empty keys, leading slashes, and double slashes in asset key paths.
@@ -38,11 +38,11 @@ src/
 
 - Read the root `AGENTS.md` before planning or implementing changes
 - This package has no `build` or `test` scripts — only `typecheck` (`tsc --noEmit`)
-- Run `bun run typecheck` at the root to verify this package alongside all others
+- Run `pnpm typecheck` at the root to verify this package alongside all others
 
 ## Package Notes
 
-- This package has no build step or tsdown config — it exports raw TypeScript via the `"exports"` field in `package.json`
+- This package has no build step or Vite+ pack config — it exports raw TypeScript via the `"exports"` field in `package.json`
 - `valibot` is a direct dependency for schema definitions; `@orpc/contract` provides the `oc` contract builder
 - The `baseOc` contract's `NOT_IMPLEMENTED` error is reused by `getPresignedUploadUrl`, while `deleteAsset` adds its own `NOT_FOUND` error on top of the base errors
 - When adding a new procedure, also update the `RaurusClient` interface in `@raurus/client` and the procedure implementations in `@raurus/server/runtime/routes.ts`

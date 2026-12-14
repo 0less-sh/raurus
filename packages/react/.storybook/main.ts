@@ -12,25 +12,25 @@ import tailwindcss from "@tailwindcss/vite";
 const __dirname = import.meta.dirname;
 
 function getAbsolutePath(value: string) {
-    return path.dirname(fileURLToPath(import.meta.resolve(`${value}/package.json`)));
+  return path.dirname(fileURLToPath(import.meta.resolve(`${value}/package.json`)));
 }
 
 const config: StorybookConfig = {
-    stories: ["../src/**/*.stories.@(js|jsx|mjs|ts|tsx)"],
-    addons: [
-        getAbsolutePath("@chromatic-com/storybook"),
-        getAbsolutePath("@storybook/addon-vitest"),
-        getAbsolutePath("@storybook/addon-mcp"),
-    ],
-    framework: getAbsolutePath("@storybook/react-vite"),
-    async viteFinal(config) {
-        config.resolve ??= {};
-        config.resolve.alias ??= {
-            "@": path.resolve(__dirname, "../src"),
-        };
-        config.plugins ??= [];
-        config.plugins.push(tailwindcss());
-        return config;
-    },
+  stories: ["../src/**/*.stories.@(js|jsx|mjs|ts|tsx)"],
+  addons: [
+    getAbsolutePath("@chromatic-com/storybook"),
+    getAbsolutePath("@storybook/addon-vitest"),
+    getAbsolutePath("@storybook/addon-mcp"),
+  ],
+  framework: getAbsolutePath("@storybook/react-vite"),
+  async viteFinal(config) {
+    config.resolve ??= {};
+    config.resolve.alias ??= {
+      "@": path.resolve(__dirname, "../src"),
+    };
+    config.plugins ??= [];
+    config.plugins.push(tailwindcss());
+    return config;
+  },
 };
 export default config;

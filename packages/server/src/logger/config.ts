@@ -16,23 +16,23 @@ export type RaurusPackageName = (typeof RaurusPackageNames)[number];
  * `configure({ ...logTapeConfig, loggers: [...] })`.
  */
 export const developmentLogLevels: Record<RaurusPackageName, "debug"> = {
-    core: "debug",
-    server: "debug",
+  core: "debug",
+  server: "debug",
 };
 
 /**
  * Lowest log level per category when `NODE_ENV === "production"`.
  */
 export const productionLogLevels: Record<RaurusPackageName, "info"> = {
-    core: "info",
-    server: "info",
+  core: "info",
+  server: "info",
 };
 
 const resolveLogLevels = (): Record<RaurusPackageName, "debug" | "info"> => {
-    if (typeof process !== "undefined" && process.env?.["NODE_ENV"] === "production") {
-        return productionLogLevels;
-    }
-    return developmentLogLevels;
+  if (typeof process !== "undefined" && process.env?.["NODE_ENV"] === "production") {
+    return productionLogLevels;
+  }
+  return developmentLogLevels;
 };
 
 /**
@@ -41,11 +41,11 @@ const resolveLogLevels = (): Record<RaurusPackageName, "debug" | "info"> => {
  * Raurus loggers themselves.
  */
 const noDebugFromOthers: Filter = (record) => {
-    const [root] = record.category;
-    if (root === "raurus") {
-        return true;
-    }
-    return record.level !== "debug";
+  const [root] = record.category;
+  if (root === "raurus") {
+    return true;
+  }
+  return record.level !== "debug";
 };
 
 /**
@@ -61,21 +61,21 @@ const noDebugFromOthers: Filter = (record) => {
  * ```
  */
 export const logTapeConfig: Config<"console", "noDebugFromOthers"> = {
-    sinks: {
-        console: getConsoleSink({ formatter: ansiColorFormatter }),
-    },
-    filters: {
-        noDebugFromOthers,
-    },
-    loggers: RaurusPackageNames.map((name) => ({
-        category: ["raurus", name],
-        lowestLevel: resolveLogLevels()[name],
-        sinks: ["console"],
-    })),
+  sinks: {
+    console: getConsoleSink({ formatter: ansiColorFormatter }),
+  },
+  filters: {
+    noDebugFromOthers,
+  },
+  loggers: RaurusPackageNames.map((name) => ({
+    category: ["raurus", name],
+    lowestLevel: resolveLogLevels()[name],
+    sinks: ["console"],
+  })),
 };
 
 export type { Config } from "@logtape/logtape";
 
 export function initializeLogger() {
-    configureSync(logTapeConfig);
+  configureSync(logTapeConfig);
 }

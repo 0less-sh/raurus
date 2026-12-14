@@ -1,15 +1,15 @@
 {
-    "extends": ["@raurus/tsconfig"],
-    "compilerOptions": {
-        "target": "esnext",
-        "lib": ["ES2023", "DOM"],
-        "types": ["node"],
-        "rewriteRelativeImportExtensions": true,
-        "allowImportingTsExtensions": true,
-        "noImplicitReturns": false,
-        "paths": {
-            "@/*": ["./src/*"]
-        }
-    },
-    "include": ["src", "tsdown.config.ts", "src/runtime/models.ts", "src/runtime/routes.ts"]
+  "extends": ["@raurus/tsconfig"],
+  "compilerOptions": {
+    "target": "esnext",
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"],
+    "rewriteRelativeImportExtensions": true,
+    "allowImportingTsExtensions": true,
+    "noImplicitReturns": false,
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "tsdown.config.ts", "src/runtime/models.ts", "src/runtime/routes.ts"]
 }
