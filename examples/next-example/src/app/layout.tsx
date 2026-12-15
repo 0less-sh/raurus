@@ -1,9 +1,9 @@
-import { RaurusClientProvider } from "@raurus/react/client";
+import { RaurusClientProvider } from "@raurus/core-ui/client";
 import type { Metadata } from "next";
 
 import "./globals.css";
 import { Geist, Geist_Mono } from "next/font/google";
-import { FC, PropsWithChildren } from "react";
+import type { FC, PropsWithChildren } from "react";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -22,16 +22,17 @@ export const metadata: Metadata = {
 
 type Props = PropsWithChildren;
 
-const Layout: FC<Props> = ({ children }) => {
-  return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">
-        <RaurusClientProvider url="http://localhost:3000" enableEdit>
-          {children}
-        </RaurusClientProvider>
-      </body>
-    </html>
-  );
-};
+const Layout: FC<Props> = ({ children }) => (
+  <html
+    lang="en"
+    className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+  >
+    <body className="flex min-h-full flex-col">
+      <RaurusClientProvider url="http://localhost:3000" enableEdit>
+        {children}
+      </RaurusClientProvider>
+    </body>
+  </html>
+);
 
 export default Layout;

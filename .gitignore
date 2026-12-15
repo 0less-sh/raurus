@@ -5,9 +5,6 @@ node_modules
 out
 dist
 *.tgz
-apps/playground-react/raurus.db
-apps/playground-react/public/uploads/*
-!apps/playground-react/public/uploads/.gitkeep
 
 # code coverage
 coverage

@@ -1,9 +1,0 @@
-{
-  "extends": "@raurus/tsconfig",
-  "compilerOptions": {
-    "paths": {
-      "@/*": ["./src/*"]
-    }
-  },
-  "include": ["src"]
-}
