@@ -1,5 +1,7 @@
 import path from "node:path";
 
+import { injectCssPlugin } from "@bosh-code/tsdown-plugin-inject-css";
+import { tailwindPlugin } from "@bosh-code/tsdown-plugin-tailwindcss";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
@@ -71,15 +73,27 @@ export default defineConfig({
     },
     pack: {
         platform: "neutral",
-        dts: true,
+        dts: {
+            tsc: {
+                eager: true,
+            },
+        },
+        exports: true,
+        css: {
+            transformer: "postcss",
+        },
         entry: ["./src/index.ts"],
+        plugins: [tailwindPlugin(), injectCssPlugin()],
         deps: {
             // tsdown <0.23 compatibility: resolve external dependency subpaths.
             // Remove to preserve subpath imports as written (the new default).
             // https://tsdown.dev/options/dependencies#deps-resolvedepsubpath
             resolveDepSubpath: true,
+            alwaysBundle: ["@raurus/core-ui"],
+            dts: {
+                alwaysBundle: ["@raurus/core-ui"],
+            },
             neverBundle: [
-                "@raurus/core-ui",
                 "@ui-sdk/core",
                 "@ui-sdk/react",
                 "react",

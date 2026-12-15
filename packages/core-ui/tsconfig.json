@@ -11,10 +11,7 @@
         "declaration": true,
         "emitDeclarationOnly": true,
         "verbatimModuleSyntax": true,
-        "ignoreDeprecations": "6.0",
-        "paths": {
-            "@/*": ["./src/*"]
-        }
+        "ignoreDeprecations": "6.0"
     },
     "include": ["src"]
 }

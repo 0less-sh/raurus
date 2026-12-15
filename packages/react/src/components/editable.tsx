@@ -1,7 +1,7 @@
 "use client";
 
-import { raurus } from "@raurus/core-ui";
-import type { EditableProps } from "@raurus/core-ui";
+import { raurus } from "@raurus/core-ui/raurus";
+import type { EditableProps } from "@raurus/core-ui/raurus";
 import { mergeProps, usePart } from "@ui-sdk/react/primitive";
 import type { PartProps } from "@ui-sdk/react/primitive";
 import { isValidElement, useId } from "react";

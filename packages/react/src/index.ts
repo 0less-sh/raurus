@@ -1,5 +1,7 @@
 "use client";
 
+import "./style.css";
+
 export { RaurusEditable } from "./components/editable";
 export type { RaurusEditableProps } from "./components/editable";
 export { RaurusIdTooltip } from "./components/id-tooltip";
@@ -11,14 +13,16 @@ export type {
 } from "./components/provider";
 export type {
     Data,
+    ImageContent,
+    LinkContent,
+    TextContent,
+} from "@raurus/core-ui/placeholders";
+export type {
     EditModeChangeReason,
     EditableProps,
     EditingChangeReason,
-    ImageContent,
-    LinkContent,
     RaurusApi,
     RaurusOptions,
     RaurusState,
     SelectedChangeReason,
-    TextContent,
-} from "@raurus/core-ui";
+} from "@raurus/core-ui/raurus";

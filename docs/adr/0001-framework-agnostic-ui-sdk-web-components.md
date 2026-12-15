@@ -1,6 +1,6 @@
 # Framework-agnostic UI SDK Web Components
 
-`@raurus/core-ui` ships framework-agnostic custom elements built on `@ui-sdk/core` behaviors and rendered with `@ui-sdk/web`, rather than React components. The package exposes Web Components plus a bundled stylesheet so any consumer framework can integrate visual editing without adding React as a dependency.
+`@raurus/core-ui` is an internal source package with framework-agnostic custom elements built on `@ui-sdk/core` behaviors and rendered with `@ui-sdk/web`, rather than React components. It exposes source Web Components plus styles to other workspace packages; `@raurus/react` bundles the primitive, types, and stylesheet so published React consumers do not depend on a separate core-ui package.
 
 ## Considered Options
 

@@ -2,8 +2,6 @@
 /// <reference path="../src/css.d.ts" />
 import type { Preview } from "@storybook/react-vite";
 
-import "@raurus/core-ui/style.css";
-
 import { RaurusProvider } from "../src";
 
 const preview: Preview = {

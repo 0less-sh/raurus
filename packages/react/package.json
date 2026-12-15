@@ -13,14 +13,13 @@
         "url": "git+https://github.com/rayhanhamada/raurus.git"
     },
     "files": [
-        "dist",
-        "style.css"
+        "dist"
     ],
     "type": "module",
     "exports": {
         ".": "./dist/index.js",
         "./package.json": "./package.json",
-        "./style.css": "./style.css"
+        "./style.css": "./dist/style.css"
     },
     "publishConfig": {
         "access": "public"
@@ -29,18 +28,20 @@
         "build": "vp pack",
         "dev": "vp pack --watch",
         "play": "vp dev",
-        "test": "vp run @raurus/core-ui#build && vp test run",
-        "typecheck": "vp run @raurus/core-ui#build && tsc --noEmit",
+        "test": "vp test run",
+        "typecheck": "tsc --noEmit",
         "release": "bumpp",
-        "storybook": "vp run @raurus/core-ui#build && storybook dev -p 6007",
-        "build-storybook": "vp run @raurus/core-ui#build && storybook build"
+        "storybook": "storybook dev -p 6007",
+        "build-storybook": "storybook build"
     },
     "dependencies": {
-        "@raurus/core-ui": "workspace:*",
         "@ui-sdk/react": "0.1.0-beta.25"
     },
     "devDependencies": {
+        "@bosh-code/tsdown-plugin-inject-css": "^2.0.0",
+        "@bosh-code/tsdown-plugin-tailwindcss": "^1.0.1",
         "@chromatic-com/storybook": "^5.6.1",
+        "@raurus/core-ui": "workspace:*",
         "@storybook/addon-mcp": "^11.0.5",
         "@storybook/addon-vitest": "^11.0.5",
         "@storybook/react-vite": "^11.0.5",
@@ -55,6 +56,7 @@
         "@vitest/browser-playwright": "catalog:",
         "bumpp": "^12.3.0",
         "playwright": "^1.66.0",
+        "postcss-import": "^17.0.1",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "storybook": "^11.0.5",

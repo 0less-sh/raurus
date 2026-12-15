@@ -54,9 +54,7 @@ export default defineConfig({
         env: core.env,
         ignorePatterns: [
             ...new Set([...core.ignorePatterns, ...ignorePatterns]),
-            // Type-aware lint follows `@raurus/core-ui/*` into its `dist/` exports,
-            // which do not exist on a fresh clone. Examples are type-checked by
-            // their own framework build instead.
+            // Examples are type-checked by their own framework build instead.
             "**/examples",
         ],
         extends: [core, react, vitest],

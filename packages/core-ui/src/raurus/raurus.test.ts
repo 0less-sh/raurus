@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import type { Data } from "@/placeholders";
-
+import type { Data } from "../placeholders";
 import "../index";
 
 interface ProviderApi {

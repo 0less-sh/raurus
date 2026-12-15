@@ -1,6 +1,6 @@
 "use client";
 
-import { raurus } from "@raurus/core-ui";
+import { raurus } from "@raurus/core-ui/raurus";
 import { usePart } from "@ui-sdk/react/primitive";
 import type { PartProps } from "@ui-sdk/react/primitive";
 
