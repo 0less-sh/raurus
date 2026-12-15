@@ -109,6 +109,31 @@ describe("raurus", () => {
         expect(document.querySelectorAll("raurus-id-tooltip")).toHaveLength(1);
     });
 
+    it("turns off edit mode when enable-edit is removed", async () => {
+        const { hero, provider } = await mountProvider();
+
+        hero.click();
+        hero.click();
+        await flush();
+        expect(provider.api.getEditMode()).toBeTruthy();
+        expect(hero.getAttribute("contenteditable")).toBe("true");
+
+        provider.removeAttribute("enable-edit");
+        await flush();
+
+        expect({
+            contenteditable: hero.getAttribute("contenteditable"),
+            editMode: provider.api.getEditMode(),
+            editing: Object.hasOwn(hero.dataset, "raurusEditing"),
+            selected: Object.hasOwn(hero.dataset, "raurusSelected"),
+        }).toStrictEqual({
+            contenteditable: null,
+            editMode: false,
+            editing: false,
+            selected: false,
+        });
+    });
+
     it("stores upserted placeholders by id", async () => {
         const { provider } = await mountProvider();
 

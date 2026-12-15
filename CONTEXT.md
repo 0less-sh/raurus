@@ -12,7 +12,7 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 **Editable field**: A `<raurus-editable>` element whose first HTML child (`div`, `span`, `h1`–`h6`, `p`, `a`) renders its **Placeholder**. _Avoid_: editable component, editable element, wrapper
 
-**Edit mode**: Whether **Placeholder**s respond to **Selection** and **Editing** instead of behaving like plain content. Controlled by the **Provider**'s `enable-edit` attribute, or toggled through `setEditMode` when that attribute is absent. _Avoid_: editing state, design mode, authoring
+**Edit mode**: Whether **Placeholder**s respond to **Selection** and **Editing** instead of behaving like plain content. Controlled by the **Provider**'s `enable-edit` attribute — removing it turns Edit mode off — or toggled through `setEditMode` when that attribute is absent. _Avoid_: editing state, design mode, authoring
 
 **Selection**: The single **Placeholder** currently marked in **Edit mode**, if any. Selecting happens on the first click and does not focus or edit the placeholder. _Avoid_: active, focus, hover
 

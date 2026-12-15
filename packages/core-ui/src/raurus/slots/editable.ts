@@ -23,7 +23,7 @@ export const createEditableSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
         props: { placeholderId: "string", plainText: "boolean" },
         attrs: (state, { key, props }) => {
             const id = props.placeholderId ?? key;
-            const selected = state.selected[0] === id;
+            const selected = state.editMode && state.selected[0] === id;
             const editing = state.editMode && state.editing === id;
             let contenteditable: string | undefined;
 

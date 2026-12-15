@@ -19,6 +19,15 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
     const change = createChange(context);
     const placeholders =
         context.options().initialPlaceholders ?? new Map<string, Data>();
+    let lastEnableEdit = context.options().enableEdit;
+
+    context.onOptions((options) => {
+        if (lastEnableEdit !== undefined && options.enableEdit === undefined) {
+            store.set({ editMode: false });
+        }
+
+        lastEnableEdit = options.enableEdit;
+    });
 
     const selection = createSelection<
         RaurusOptions,

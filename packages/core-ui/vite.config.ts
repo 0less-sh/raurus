@@ -1,10 +1,10 @@
 import path from "node:path";
 
+import { injectCssPlugin } from "@bosh-code/tsdown-plugin-inject-css";
+import { tailwindPlugin } from "@bosh-code/tsdown-plugin-tailwindcss";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { defineConfig } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
-
-import tsdownConfig from "./tsdown.config.js";
 
 // More info at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon
 export default defineConfig({
@@ -72,5 +72,21 @@ export default defineConfig({
             },
         ],
     },
-    pack: tsdownConfig,
+    pack: {
+        platform: "neutral",
+        dts: true,
+        exports: true,
+        css: {
+            transformer: "postcss",
+        },
+        entry: ["./src/index.ts"],
+        plugins: [tailwindPlugin(), injectCssPlugin()],
+        deps: {
+            // tsdown <0.23 compatibility: resolve external dependency subpaths.
+            // Remove to preserve subpath imports as written (the new default).
+            // https://tsdown.dev/options/dependencies#deps-resolvedepsubpath
+            resolveDepSubpath: true,
+            neverBundle: ["@ui-sdk/core", "@ui-sdk/web"],
+        },
+    },
 });

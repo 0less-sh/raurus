@@ -1,47 +1,11 @@
-# Example: Next.js
+# Next.js Example
 
-`next-example` lives in `examples/next-example/`. It is a Next.js 16 + React 19 + Tailwind CSS v4 app that integrates `@raurus/core-ui` Web Components to demonstrate visual editing in an App Router context.
+`next-example` is a Next.js 16 + React 19 + Tailwind CSS v4 App Router app built with vinext on Vite+, demonstrating `@raurus/core-ui` Web Components. Shared workspace conventions in [AGENTS.md](../../AGENTS.md).
 
-## Architecture
+## Local Patterns
 
-```
-examples/next-example/
-├── src/
-│   └── app/
-│       ├── favicon.ico
-│       ├── globals.css         # Tailwind v4 imports + Geist font variables
-│       ├── layout.tsx          # Root layout — imports package styles and wraps children in RaurusProvider
-│       ├── page.tsx            # Home page — renders raurus-editable elements
-│       ├── raurus-elements.d.ts # React JSX typings for the custom elements
-│       └── raurus-provider.tsx # Client wrapper importing @raurus/core-ui and rendering raurus-provider
-├── public/                     # Static assets
-├── next.config.ts              # Next.js config with reactCompiler: true
-├── package.json
-├── postcss.config.mjs          # PostCSS config for @tailwindcss/postcss
-├── tsconfig.json
-└── vite.config.ts              # Vite+ config used by the vinext scripts
-```
-
-## Key Concepts
-
-- **RaurusProvider integration** — `raurus-provider.tsx` is a client component that imports `@raurus/core-ui` (registering the custom elements) and renders `<raurus-provider enable-edit>` around children in the root layout
-- **Editable fields** — Pages use `<raurus-editable id="…">` around real HTML elements; the package binds behavior to the inner element and keeps its native tag semantics
-- **Styles** — `layout.tsx` imports `@raurus/core-ui/style.css` before the app's Tailwind stylesheet
-- **React Compiler** — Next.js config enables `reactCompiler: true` for compile-time optimizations
-- **Fonts** — Uses Geist and Geist Mono via `next/font/google` with CSS variables
-
-## Conventions
-
-- All pages use the App Router (no Pages Router)
-- `@raurus/core-ui` is imported in the client wrapper only; pages render custom element tags directly
-- Custom element JSX typings live in `raurus-elements.d.ts` so the example under React 19 type-checks without the package depending on React
-- Tailwind CSS v4 with `@tailwindcss/postcss` plugin
-- `tsconfig.json` is Next.js's own config (it does not extend a workspace base)
-- Root Ultracite rules apply here too: arrow-function components, `import type` for type-only imports, no unnecessary `async`
-
-## Workflow
-
-- `pnpm dev` starts the Next.js dev server
-- `pnpm build` builds for production
-- `pnpm dev:vinext` / `pnpm build:vinext` run the Vite+ (vinext) variants
-- Dependencies on `@raurus/core-ui` use `workspace:*`
+- `src/app/raurus-provider.tsx` is a `"use client"` wrapper; it imports `@raurus/core-ui` to register custom elements and renders `<raurus-provider enable-edit>` in the root layout.
+- Pages render `<raurus-editable id="…">` around native HTML elements. `layout.tsx` imports `@raurus/core-ui/style.css` before `./globals.css`.
+- Custom-element JSX typings live in `src/app/raurus-elements.d.ts`, keeping React out of the package.
+- React Compiler is enabled through `vinext({ react: { compiler: true } })` in `vite.config.ts` (requires `oxc-transform-react`); Tailwind uses `@tailwindcss/postcss`; `tsconfig.json` is Next.js's own config and does not extend a workspace base.
+- `package.json` runs Vite+ for dev/build (`vp dev --port 3001`, `vp build`) and `vinext start` for production.
