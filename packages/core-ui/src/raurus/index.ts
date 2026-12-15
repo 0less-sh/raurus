@@ -5,9 +5,12 @@ import { createSlots } from "./slots";
 import type { RaurusOptions, RaurusState } from "./types";
 
 export type {
+    EditableProps,
     EditModeChangeReason,
     EditingChangeReason,
+    RaurusApi,
     RaurusOptions,
+    RaurusState,
     SelectedChangeReason,
 } from "./types";
 
