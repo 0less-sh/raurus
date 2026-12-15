@@ -30,3 +30,7 @@ permissions:
 allowBuilds:
     esbuild: true
     sharp: true
+
+minimumReleaseAgeExclude:
+    - "@types/react@19.3.4"
+    - vinext@1.4.9

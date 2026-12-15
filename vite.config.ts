@@ -8,6 +8,7 @@ const ignorePatterns = [
     "**/node_modules",
     "**/dist",
     "**/.next",
+    "**/.vinext",
     "**/.changeset",
     "**/.claude",
     "**/.codex",
@@ -46,7 +47,7 @@ export default defineConfig({
             ...new Set([...core.ignorePatterns, ...ignorePatterns]),
             // Type-aware lint follows `@raurus/core-ui/*` into its `dist/` exports,
             // which do not exist on a fresh clone. Examples are type-checked by
-            // their own framework build (`next build`) instead.
+            // their own framework build instead.
             "**/examples",
         ],
         extends: [core, react, vitest],

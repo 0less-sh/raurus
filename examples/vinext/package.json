@@ -1,0 +1,30 @@
+{
+    "name": "vinext-example",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vp dev --port 3001",
+        "build": "vp build",
+        "start": "vinext start"
+    },
+    "dependencies": {
+        "@raurus/core-ui": "workspace:*",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "react-server-dom-webpack": "^19.3.1",
+        "vinext": "^1.4.9"
+    },
+    "devDependencies": {
+        "@tailwindcss/postcss": "^4.3.5",
+        "@types/node": "^26.6.12",
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.3.1",
+        "@vitejs/plugin-rsc": "^0.5.41",
+        "tailwindcss": "^4.3.5",
+        "typescript": "^6.0.2",
+        "vite": "catalog:",
+        "vite-plus": "catalog:"
+    }
+}

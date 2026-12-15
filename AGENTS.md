@@ -1,6 +1,6 @@
 # Raurus Monorepo
 
-Raurus is a TypeScript monorepo for a framework-agnostic visual editing library on UI SDK Web Components. `@raurus/core-ui` renders editable HTML elements backed by page-local placeholder metadata; `examples/next-example` demonstrates Next.js integration. Shared conventions live here; package and example `AGENTS.md` files hold local context only and reference this file.
+Raurus is a TypeScript monorepo for a framework-agnostic visual editing library on UI SDK Web Components. `@raurus/core-ui` renders editable HTML elements backed by page-local placeholder metadata; `examples/vinext` and `examples/tanstack-start` demonstrate framework integrations. Shared conventions live here; package and example `AGENTS.md` files hold local context only and reference this file.
 
 ## Commands
 
@@ -24,7 +24,8 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 ## Workspace
 
 - `packages/core-ui/` — `@raurus/core-ui`, framework-agnostic UI SDK Web Components; no React imports or dependencies (`packages/core-ui/AGENTS.md`).
-- `examples/next-example/` — Next.js 16 + React 19 App Router integration built with vinext on Vite+ (`examples/next-example/AGENTS.md`).
+- `examples/vinext/` — vinext App Router integration on Vite+ (`examples/vinext/AGENTS.md`).
+- `examples/tanstack-start/` — TanStack Start + React integration on Vite+ (`examples/tanstack-start/AGENTS.md`).
 - `docs/agents/` — issue tracker, triage, and domain workflow docs; `CONTEXT.md` — domain language.
 
 ## Agent Docs
