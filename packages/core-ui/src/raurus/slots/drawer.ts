@@ -93,7 +93,17 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             const body = doc.createElement("div");
             body.dataset["raurusDrawerBody"] = "";
-            el.replaceChildren(header, body);
+
+            const footer = doc.createElement("footer");
+            footer.dataset["raurusDrawerFooter"] = "";
+            footer.hidden = true;
+            const submit = doc.createElement("button");
+            submit.type = "button";
+            submit.dataset["raurusSubmit"] = "";
+            submit.textContent = "Save changes";
+            footer.append(submit);
+
+            el.replaceChildren(header, body, footer);
 
             const setHeader = (titleText: string, typeText: string) => {
                 title.textContent = titleText;
@@ -356,6 +366,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 renderedId = id;
                 renderedType = nextType;
                 form = null;
+                footer.hidden = true;
                 body.replaceChildren();
 
                 if (id === null) {
@@ -388,6 +399,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 }
 
                 body.append(form.root);
+                footer.hidden = false;
                 form.sync(data);
             };
 

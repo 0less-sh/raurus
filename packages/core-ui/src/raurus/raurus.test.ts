@@ -323,6 +323,29 @@ describe("raurus", () => {
         expect(drawer.dataset["raurusSide"]).toBe("left");
     });
 
+    it("renders a submit button when a placeholder is selected", async () => {
+        const { hero } = await mountProvider();
+        const drawer = query("raurus-drawer");
+
+        expect(
+            drawer
+                .querySelector("[data-raurus-drawer-footer]")
+                ?.hasAttribute("hidden")
+        ).toBeTruthy();
+
+        hero.click();
+        await flush();
+
+        const footer = drawer.querySelector("[data-raurus-drawer-footer]");
+        const submit = drawer.querySelector<HTMLButtonElement>(
+            "[data-raurus-submit]"
+        );
+
+        expect(footer?.hasAttribute("hidden")).toBeFalsy();
+        expect(submit?.type).toBe("button");
+        expect(submit?.textContent).toBe("Save changes");
+    });
+
     it("keeps the selection when pressing inside the drawer", async () => {
         const { hero, provider } = await mountProvider();
         const drawer = query("raurus-drawer");
