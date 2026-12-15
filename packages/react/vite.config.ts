@@ -72,7 +72,6 @@ export default defineConfig({
     pack: {
         platform: "neutral",
         dts: true,
-        exports: true,
         entry: ["./src/index.ts"],
         deps: {
             // tsdown <0.23 compatibility: resolve external dependency subpaths.

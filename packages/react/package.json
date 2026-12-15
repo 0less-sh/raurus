@@ -13,12 +13,14 @@
         "url": "git+https://github.com/rayhanhamada/raurus.git"
     },
     "files": [
-        "dist"
+        "dist",
+        "style.css"
     ],
     "type": "module",
     "exports": {
         ".": "./dist/index.js",
-        "./package.json": "./package.json"
+        "./package.json": "./package.json",
+        "./style.css": "./style.css"
     },
     "publishConfig": {
         "access": "public"

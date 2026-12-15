@@ -1,3 +1,4 @@
+import { RaurusEditable } from "@raurus/react";
 import { createFileRoute } from "@tanstack/react-router";
 
 const Home = () => (
@@ -5,17 +6,17 @@ const Home = () => (
         <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase">
             TanStack Start + Vite+ example
         </p>
-        <raurus-editable id="tanstack-hero-title">
+        <RaurusEditable id="tanstack-hero-title">
             <h1 className="text-4xl font-semibold tracking-tight">
                 Welcome to Raurus
             </h1>
-        </raurus-editable>
-        <raurus-editable id="tanstack-hero-subtitle">
+        </RaurusEditable>
+        <RaurusEditable id="tanstack-hero-subtitle">
             <p className="text-lg text-zinc-600">
                 Select this text in edit mode, then click again to edit it
                 directly on the page.
             </p>
-        </raurus-editable>
+        </RaurusEditable>
     </main>
 );
 

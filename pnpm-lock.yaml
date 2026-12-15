@@ -228,9 +228,9 @@ importers:
 
   examples/tanstack-start:
     dependencies:
-      '@raurus/core-ui':
+      '@raurus/react':
         specifier: workspace:*
-        version: link:../../packages/core-ui
+        version: link:../../packages/react
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@6.0.3)(yaml@2.9.1))
@@ -274,9 +274,9 @@ importers:
 
   examples/vinext:
     dependencies:
-      '@raurus/core-ui':
+      '@raurus/react':
         specifier: workspace:*
-        version: link:../../packages/core-ui
+        version: link:../../packages/react
       react:
         specifier: ^19.3.1
         version: 19.3.1

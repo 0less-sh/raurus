@@ -1,6 +1,6 @@
 # Vinext Example
 
-App Router example using [vinext](https://github.com/cloudflare/vinext) on Vite+ with `@raurus/core-ui`.
+App Router example using [vinext](https://github.com/cloudflare/vinext) on Vite+ with `@raurus/react`.
 
 ## Scripts
 

@@ -9,6 +9,7 @@ React 19 components derived from the `raurus` primitive in `@raurus/core-ui`. Sh
 - `src/components/editable.tsx` — `RaurusEditable` binds the `editable` slot to its first native element child (preserving its tag) and falls back to a `div`.
 - `src/components/id-tooltip.tsx` — `RaurusIdTooltip` binds the `id-tooltip` slot.
 - `src/components/*.stories.tsx` — Storybook stories for the React components and browser tests in `raurus.test.tsx`.
+- `style.css` — forwards `@raurus/core-ui/style.css` through the `@raurus/react/style.css` export.
 
 ## Standards
 
