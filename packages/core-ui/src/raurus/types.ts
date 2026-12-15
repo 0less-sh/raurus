@@ -1,6 +1,6 @@
 import type { ChangeDetails } from "@ui-sdk/core";
 
-import type { Data } from "../placeholders";
+import type { Data } from "@/placeholders";
 
 export type EditModeChangeReason = "press" | "imperative";
 export type SelectedChangeReason =

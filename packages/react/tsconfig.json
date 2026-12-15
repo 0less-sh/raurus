@@ -12,7 +12,11 @@
         "declaration": true,
         "emitDeclarationOnly": true,
         "verbatimModuleSyntax": true,
-        "ignoreDeprecations": "6.0"
+        "ignoreDeprecations": "6.0",
+        "paths": {
+            "@/*": ["./src/*", "../core-ui/src/*"],
+            "@raurus/core-ui": ["../core-ui/src/index.ts"]
+        }
     },
     "include": ["src", ".storybook/**/*"]
 }

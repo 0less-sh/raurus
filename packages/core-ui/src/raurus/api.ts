@@ -1,7 +1,8 @@
 import { createChange, createSelection, elements } from "@ui-sdk/core";
 import type { PrimitiveContext } from "@ui-sdk/core";
 
-import type { Data } from "../placeholders";
+import type { Data } from "@/placeholders";
+
 import type {
     EditableProps,
     EditingChangeReason,

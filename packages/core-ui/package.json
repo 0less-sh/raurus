@@ -1,8 +1,7 @@
 {
     "name": "@raurus/core-ui",
     "version": "0.0.0",
-    "private": true,
-    "description": "Internal framework-agnostic visual editing elements built with UI SDK Web Components",
+    "description": "Framework-agnostic visual editing elements built with UI SDK Web Components",
     "homepage": "https://github.com/rayhanhamada/raurus#readme",
     "bugs": {
         "url": "https://github.com/rayhanhamada/raurus/issues"
@@ -14,18 +13,25 @@
         "url": "git+https://github.com/rayhanhamada/raurus.git",
         "directory": "packages/core-ui"
     },
+    "files": [
+        "dist"
+    ],
     "type": "module",
     "exports": {
-        ".": "./src/index.ts",
+        ".": "./dist/index.js",
         "./package.json": "./package.json",
-        "./placeholders": "./src/placeholders/index.ts",
-        "./raurus": "./src/raurus/index.ts",
-        "./style.css": "./src/styles/index.css"
+        "./style.css": "./dist/style.css"
+    },
+    "publishConfig": {
+        "access": "public"
     },
     "scripts": {
+        "build": "vp pack",
+        "dev": "vp pack --watch",
         "play": "vp dev",
         "test": "vp test run",
         "typecheck": "tsc --noEmit",
+        "prepublishOnly": "vp run build",
         "storybook": "storybook dev -p 6006",
         "build-storybook": "storybook build"
     },
@@ -34,6 +40,8 @@
         "@ui-sdk/web": "0.1.0-beta.25"
     },
     "devDependencies": {
+        "@bosh-code/tsdown-plugin-inject-css": "^2.0.0",
+        "@bosh-code/tsdown-plugin-tailwindcss": "^1.0.1",
         "@chromatic-com/storybook": "^5.6.1",
         "@storybook/addon-mcp": "^11.0.5",
         "@storybook/addon-vitest": "^11.0.5",
@@ -45,6 +53,7 @@
         "@vitest/browser-playwright": "catalog:",
         "lit": "^3.3.3",
         "playwright": "^1.66.0",
+        "postcss-import": "^17.0.1",
         "storybook": "^11.0.5",
         "tailwindcss": "^4.3.5",
         "typescript": "npm:@typescript/typescript6@^6.0.2",

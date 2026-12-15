@@ -1,6 +1,6 @@
 # @raurus/core-ui
 
-Internal framework-agnostic Web Component source package built on UI SDK, consumed by other workspace packages. Not published; no build step is required. Shared workspace conventions in [AGENTS.md](../../AGENTS.md).
+Framework-agnostic Web Components package built on UI SDK. Shared workspace conventions in [AGENTS.md](../../AGENTS.md).
 
 ## Layout
 
@@ -11,7 +11,6 @@ Internal framework-agnostic Web Component source package built on UI SDK, consum
 - `src/styles/index.css` — Tailwind v4 entry and built-in `data-raurus-*` styles.
 - `src/css.d.ts` — CSS import declaration.
 - `src/raurus/raurus.test.ts` — browser tests for element behavior and API.
-- `package.json` exports source entries (`.` plus `./placeholders`, `./raurus`, and `./style.css`); there is no `dist/` contract.
 
 ## Behavior
 
@@ -24,12 +23,13 @@ Internal framework-agnostic Web Component source package built on UI SDK, consum
 ## Standards
 
 - Read `node_modules/@ui-sdk/web/docs/llms.txt` before changing UI SDK primitives or parts. Import public `@ui-sdk/core` and `@ui-sdk/web` entries only, never `@ui-sdk/core/internal/*`.
-- Use relative imports, kebab-case filenames, and arrow functions so other workspace packages can consume the source without alias setup. Keep source, types, and stories framework-agnostic Web Components.
+- Use the `@/` alias, kebab-case filenames, and arrow functions. Keep source, types, and stories framework-agnostic Web Components.
 - Storybook 11 uses `@storybook/web-components-vite` with `lit`; preview wraps stories in `<raurus-provider>`; toolbar defaults use `initialGlobals`.
 - TypeScript 7 runs `tsc` via `@typescript/native`; `typescript` aliases `@typescript/typescript6` so Storybook keeps its compiler API.
-- `private: true` marks the package internal; Changesets ignores private packages and `@raurus/react` bundles the primitive source and styles it imports.
+- Build config is the `pack` block in `vite.config.ts`: entry `src/index.ts`, declarations, CSS via PostCSS, `@ui-sdk/*` as `neverBundle`, and the `@bosh-code` Tailwind/inject-css plugins. `postcss-import` is required by the PostCSS transformer; `@tsdown/css` is bundled by Vite+.
+- Releases use Changesets at the repo root; `prepublishOnly` runs `vp run build` so `pnpm publish` ships `dist/`.
 
 ## Testing
 
-- `vp test run` runs unit and Storybook projects; `vp test run --project unit` and `--project storybook` narrow them.
+- `vp run test` runs unit and Storybook projects; `vp test run --project unit` and `--project storybook` narrow them.
 - `pnpm --filter @raurus/core-ui typecheck` checks types; root `pnpm check` covers formatting, lint, and types.
