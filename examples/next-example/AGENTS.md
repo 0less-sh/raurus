@@ -1,6 +1,6 @@
 # Example: Next.js
 
-`next-example` lives in `examples/next-example/`. It is a Next.js 16 + React 19 + Tailwind CSS v4 app that integrates `@raurus/core-ui` to demonstrate visual editing in an App Router context.
+`next-example` lives in `examples/next-example/`. It is a Next.js 16 + React 19 + Tailwind CSS v4 app that integrates `@raurus/core-ui` Web Components to demonstrate visual editing in an App Router context.
 
 ## Architecture
 
@@ -10,8 +10,10 @@ examples/next-example/
 │   └── app/
 │       ├── favicon.ico
 │       ├── globals.css         # Tailwind v4 imports + Geist font variables
-│       ├── layout.tsx          # Root layout — wraps children in RaurusClientProvider
-│       └── page.tsx            # Home page — renders EditableDiv components
+│       ├── layout.tsx          # Root layout — imports package styles and wraps children in RaurusProvider
+│       ├── page.tsx            # Home page — renders raurus-editable elements
+│       ├── raurus-elements.d.ts # React JSX typings for the custom elements
+│       └── raurus-provider.tsx # Client wrapper importing @raurus/core-ui and rendering raurus-provider
 ├── public/                     # Static assets
 ├── next.config.ts              # Next.js config with reactCompiler: true
 ├── package.json
@@ -22,17 +24,18 @@ examples/next-example/
 
 ## Key Concepts
 
-- **RaurusClientProvider integration** — The root layout wraps children in `<RaurusClientProvider url="http://localhost:3000" enableEdit>`, providing edit-mode state to all pages
-- **Editable components** — Pages import editable components from `@raurus/core-ui/client` and render them with `id` and `className` props
+- **RaurusProvider integration** — `raurus-provider.tsx` is a client component that imports `@raurus/core-ui` (registering the custom elements) and renders `<raurus-provider enable-edit>` around children in the root layout
+- **Editable fields** — Pages use `<raurus-editable id="…">` around real HTML elements; the package binds behavior to the inner element and keeps its native tag semantics
+- **Styles** — `layout.tsx` imports `@raurus/core-ui/style.css` before the app's Tailwind stylesheet
 - **React Compiler** — Next.js config enables `reactCompiler: true` for compile-time optimizations
 - **Fonts** — Uses Geist and Geist Mono via `next/font/google` with CSS variables
 
 ## Conventions
 
 - All pages use the App Router (no Pages Router)
-- Components import from `@raurus/core-ui/client` (client-side exports)
+- `@raurus/core-ui` is imported in the client wrapper only; pages render custom element tags directly
+- Custom element JSX typings live in `raurus-elements.d.ts` so the example under React 19 type-checks without the package depending on React
 - Tailwind CSS v4 with `@tailwindcss/postcss` plugin
-- `suppressContentEditableWarning` is handled internally by `@raurus/core-ui` — do not suppress it at the app level
 - `tsconfig.json` is Next.js's own config (it does not extend a workspace base)
 - Root Ultracite rules apply here too: arrow-function components, `import type` for type-only imports, no unnecessary `async`
 

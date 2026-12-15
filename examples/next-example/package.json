@@ -1,35 +1,35 @@
 {
-  "name": "next-example",
-  "version": "0.1.0",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "dev:vinext": "vinext dev --port 3001",
-    "build:vinext": "vinext build",
-    "start:vinext": "vinext start"
-  },
-  "dependencies": {
-    "@raurus/core-ui": "workspace:*",
-    "next": "16.2.9",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "react-server-dom-webpack": "^19.2.8",
-    "vinext": "^1.0.0-beta.8"
-  },
-  "devDependencies": {
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "^26.0.0",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "@vitejs/plugin-react": "^6.1.1",
-    "@vitejs/plugin-rsc": "^0.5.34",
-    "babel-plugin-react-compiler": "1.0.0",
-    "tailwindcss": "^4",
-    "typescript": "^6.0.0",
-    "vite": "catalog:",
-    "vite-plus": "catalog:"
-  }
+    "name": "next-example",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "next dev",
+        "build": "next build",
+        "start": "next start",
+        "dev:vinext": "vinext dev --port 3001",
+        "build:vinext": "vinext build",
+        "start:vinext": "vinext start"
+    },
+    "dependencies": {
+        "@raurus/core-ui": "workspace:*",
+        "next": "16.2.9",
+        "react": "^19.2.8",
+        "react-dom": "^19.2.8",
+        "react-server-dom-webpack": "^19.2.8",
+        "vinext": "^1.0.0-beta.8"
+    },
+    "devDependencies": {
+        "@tailwindcss/postcss": "^4",
+        "@types/node": "^26.0.0",
+        "@types/react": "^19",
+        "@types/react-dom": "^19",
+        "@vitejs/plugin-react": "^6.1.1",
+        "@vitejs/plugin-rsc": "^0.5.34",
+        "babel-plugin-react-compiler": "1.0.0",
+        "tailwindcss": "^4",
+        "typescript": "^6.0.0",
+        "vite": "catalog:",
+        "vite-plus": "catalog:"
+    }
 }

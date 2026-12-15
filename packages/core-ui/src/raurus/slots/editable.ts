@@ -1,0 +1,95 @@
+import type { SlotFactory } from "@ui-sdk/core";
+
+import type { EditableProps, RaurusApi, RaurusState } from "../types";
+
+const focusEditable = (el: HTMLElement) => {
+    el.focus();
+
+    const selection = window.getSelection();
+    if (!selection) {
+        return;
+    }
+
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+
+    selection.removeAllRanges();
+    selection.addRange(range);
+};
+
+export const createEditableSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
+    slot<EditableProps>({
+        props: { placeholderId: "string", plainText: "boolean" },
+        attrs: (state, { key, props }) => {
+            const id = props.placeholderId ?? key;
+            const selected = state.selected[0] === id;
+            const editing = state.editMode && state.editing === id;
+            let contenteditable: string | undefined;
+
+            if (editing) {
+                contenteditable =
+                    props.plainText === true ? "plaintext-only" : "true";
+            }
+
+            return {
+                "data-raurus-id": id,
+                "data-raurus-edit-mode": state.editMode ? "" : undefined,
+                "data-raurus-selected": selected ? "" : undefined,
+                "data-raurus-editing": editing ? "" : undefined,
+                contenteditable,
+            };
+        },
+        on: {
+            click: (event, { api, el, key, props }) => {
+                api.handleClick(props.placeholderId ?? key, event, el);
+            },
+            focusout: (event, { api, el, key, props }) => {
+                const next = event.relatedTarget;
+                if (el && next instanceof Node && el.contains(next)) {
+                    return;
+                }
+
+                api.handleFocusOut(props.placeholderId ?? key, event);
+            },
+            mouseenter: (_event, { api, key, props }) => {
+                api.handleMouseEnter(props.placeholderId ?? key);
+            },
+            mouseleave: (_event, { api, key, props }) => {
+                api.handleMouseLeave(props.placeholderId ?? key);
+            },
+        },
+        bind: (el, part) => {
+            const id = part.props.placeholderId ?? part.key;
+            part.api.registerPlaceholder(id, el.innerHTML);
+
+            let wasEditing = false;
+
+            const sync = () => {
+                const state = part.store.get();
+                const editing = state.editMode && state.editing === id;
+
+                if (editing && !wasEditing) {
+                    queueMicrotask(() => {
+                        const current = part.store.get();
+                        if (
+                            current.editMode &&
+                            current.editing === id &&
+                            el.isConnected
+                        ) {
+                            focusEditable(el);
+                        }
+                    });
+                }
+
+                wasEditing = editing;
+            };
+
+            const unsubscribe = part.store.subscribe(sync);
+            sync();
+
+            return () => {
+                unsubscribe();
+            };
+        },
+    });

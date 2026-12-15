@@ -2,16 +2,16 @@
 
 ## Project Context
 
-Raurus is a TypeScript monorepo building a React visual editing library. `@raurus/core-ui` renders editable HTML elements that read and write placeholder metadata; consumers wire it to their own runtime. The project is managed with pnpm workspaces and the Vite+ toolchain, and its lint/format rules come from Ultracite.
+Raurus is a TypeScript monorepo building a framework-agnostic visual editing library on UI SDK Web Components. `@raurus/core-ui` renders editable HTML elements that read and write placeholder metadata; consumers wire it to their own runtime and can use it from any framework. The project is managed with pnpm workspaces and the Vite+ toolchain, and its lint/format rules come from Ultracite.
 
 ## Workspace Structure
 
 ```
 raurus/
 ├── examples/
-│   └── next-example/          # Next.js 16 + React 19 + Tailwind CSS v4 app integrating @raurus/core-ui
+│   └── next-example/          # Next.js 16 + React 19 + Tailwind CSS v4 app integrating @raurus/core-ui Web Components
 ├── packages/
-│   └── core-ui/              # @raurus/core-ui — React 19 visual editing component library
+│   └── core-ui/              # @raurus/core-ui — framework-agnostic visual editing Web Components
 ├── docs/agents/              # Agent workflow docs (issue tracker, triage labels, domain docs)
 ├── CONTEXT.md                # Domain language
 ├── pnpm-workspace.yaml       # Workspace packages, catalogs, overrides, build approvals
@@ -33,6 +33,7 @@ raurus/
 
 - Use pnpm as the package manager — all scripts use `pnpm run`, not `npm`, `yarn`, or `bun`
 - Use Vite+ for tooling — `vp test`, `vp pack`, `vp check`, and `vp run`; do not add standalone `turbo`, `tsdown`, `vitest`, `oxlint`, `oxfmt`, `eslint`, `prettier`, or `biome` dependencies
+- `@raurus/core-ui` is framework-agnostic and must not depend on React; it uses `@ui-sdk/core` behaviors and `@ui-sdk/web` custom elements
 - Lint and format rules come from Ultracite: the root `vite.config.ts` spreads `ultracite/oxfmt` into `fmt` and extends `ultracite/oxlint/{core,react,vitest}` in `lint`. Do not restate preset rules per package; add a package-level override only for rules the presets cannot express
 - `oxlint` and `oxfmt` are resolved from `vite-plus` through the `publicHoistPattern` entries in `pnpm-workspace.yaml`, so the presets' `oxlint`/`oxfmt` imports always match the toolchain
 - Ignored paths for linting and formatting are defined in the root `vite.config.ts`; there is no `oxcignore.json`
