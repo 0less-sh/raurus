@@ -18,7 +18,7 @@ Framework-agnostic Web Components package built on UI SDK. Shared workspace conv
 - `<raurus-editable id|placeholder-id>` binds its first element child (preserving native tag) and wrappers use `display: contents`. `id` comes through slot context; explicit `placeholder-id` wins. It sets `data-raurus-id`, `data-raurus-edit-mode`, `data-raurus-selected`, `data-raurus-editing`, and `contenteditable`. First click selects; second click edits (`plain-text` uses `plaintext-only`); blur stops editing; outside press deselects; links prevent default in edit mode; initial `innerHTML` registers in the store if the id is absent.
 - `<raurus-id-tooltip>` is auto-appended once per provider and shows the hovered, selected, or edited placeholder id in edit mode using UI SDK `position`.
 - Placeholder IDs are page-local. Placeholder store is an in-memory `Map` seeded from `initialPlaceholders`; no persistence.
-- Keep `@layer ui-sdk, theme, components, utilities;` first in `src/styles/index.css`. Tailwind utilities use the `raurus:` prefix and `@source "../"` scans `src/`.
+- Keep `@layer ui-sdk, theme, base, components, utilities;` first in `src/styles/index.css` so consumer Tailwind preflight stays below Raurus styles. Write Raurus component styles with prefixed Tailwind utilities via `@apply`; Tailwind utilities use the `raurus:` prefix and `@source "../"` scans `src/`.
 
 ## Standards
 

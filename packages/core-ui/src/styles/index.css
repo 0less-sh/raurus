@@ -1,4 +1,4 @@
-@layer ui-sdk, theme, components, utilities;
+@layer ui-sdk, theme, base, components, utilities;
 
 @import "tailwindcss/theme.css" layer(theme) prefix(raurus);
 @import "tailwindcss/utilities.css" layer(utilities) prefix(raurus);
@@ -7,35 +7,22 @@
 
 @layer components {
     [data-raurus-id][data-raurus-edit-mode] {
-        outline: 1px dotted #a1a1aa;
+        @apply raurus:outline-1 raurus:outline-dotted raurus:outline-zinc-400;
     }
 
     [data-raurus-id][data-raurus-edit-mode]:hover {
-        outline-color: #60a5fa;
+        @apply raurus:outline-blue-400;
     }
 
     [data-raurus-id][data-raurus-selected] {
-        outline: 2px solid #3b82f6;
+        @apply raurus:outline-2 raurus:outline-solid raurus:outline-blue-500;
     }
 
     [data-raurus-id][data-raurus-editing] {
-        outline-color: #22c55e;
-        cursor: text;
+        @apply raurus:outline-green-500 raurus:cursor-text;
     }
 
     [data-slot="raurus-id-tooltip"] {
-        position: fixed;
-        z-index: 50;
-        pointer-events: none;
-        border-radius: 0.25rem;
-        background-color: #3b82f6;
-        padding: 0.125rem 0.375rem;
-        color: #fff;
-        font-family:
-            ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-            "Liberation Mono", monospace;
-        font-size: 0.75rem;
-        line-height: 1rem;
-        white-space: nowrap;
+        @apply raurus:pointer-events-none raurus:fixed raurus:z-50 raurus:rounded raurus:bg-blue-500 raurus:px-1.5 raurus:py-0.5 raurus:font-mono raurus:text-xs raurus:whitespace-nowrap raurus:text-white;
     }
 }
