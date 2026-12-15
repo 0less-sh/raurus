@@ -5,52 +5,58 @@ import vitest from "ultracite/oxlint/vitest";
 import { defineConfig } from "vite-plus";
 
 const ignorePatterns = [
-  "**/node_modules",
-  "**/dist",
-  "**/.next",
-  "**/.changeset",
-  "**/.claude",
-  "**/.codex",
-  "**/.opencode",
-  "**/.commandcode",
-  "**/.vite-hooks",
-  "**/.vscode",
-  "**/.zed",
-  "**/docs",
-  "**/coverage",
-  "**/*.gen.*",
-  "**/routeTree.gen.ts",
-  "**/components/ui/**",
-  "**/migrations/meta",
-  "**/.vitepress/cache",
-  "**/openapi.json",
-  "**/next-env.d.ts",
-  "**/worker-configuration.d.ts",
-  "**/pnpm-lock.yaml",
+    "**/node_modules",
+    "**/dist",
+    "**/.next",
+    "**/.vinext",
+    "**/.changeset",
+    "**/.claude",
+    "**/.codex",
+    "**/.opencode",
+    "**/.commandcode",
+    "**/.vite-hooks",
+    "**/.vscode",
+    "**/.zed",
+    "**/docs",
+    "**/coverage",
+    "**/*.gen.*",
+    "**/routeTree.gen.ts",
+    "**/components/ui/**",
+    "**/migrations/meta",
+    "**/.vitepress/cache",
+    "**/openapi.json",
+    "**/next-env.d.ts",
+    "**/worker-configuration.d.ts",
+    "**/pnpm-lock.yaml",
 ];
 
 export default defineConfig({
-  staged: {
-    "*": "vp check --fix",
-  },
-  fmt: {
-    ...oxfmt,
-    ignorePatterns: [...new Set([...oxfmt.ignorePatterns, ...ignorePatterns])],
-  },
-  lint: {
-    env: core.env,
-    ignorePatterns: [
-      ...new Set([...core.ignorePatterns, ...ignorePatterns]),
-      // Type-aware lint follows `@raurus/core-ui/*` into its `dist/` exports,
-      // which do not exist on a fresh clone. Examples are type-checked by
-      // their own framework build (`next build`) instead.
-      "**/examples",
-    ],
-    extends: [core, react, vitest],
-    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
-    rules: {
-      "vite-plus/prefer-vite-plus-imports": "error",
+    staged: {
+        "*": "vp check --fix",
     },
-    options: { typeAware: true, typeCheck: true },
-  },
+    fmt: {
+        ...oxfmt,
+        ignorePatterns: [
+            ...new Set([...oxfmt.ignorePatterns, ...ignorePatterns]),
+        ],
+        tabWidth: 4,
+    },
+    lint: {
+        env: core.env,
+        ignorePatterns: [
+            ...new Set([...core.ignorePatterns, ...ignorePatterns]),
+            // Type-aware lint follows `@raurus/core-ui/*` into its `dist/` exports,
+            // which do not exist on a fresh clone. Examples are type-checked by
+            // their own framework build instead.
+            "**/examples",
+        ],
+        extends: [core, react, vitest],
+        jsPlugins: [
+            { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
+        ],
+        rules: {
+            "vite-plus/prefer-vite-plus-imports": "error",
+        },
+        options: { typeAware: true, typeCheck: true },
+    },
 });

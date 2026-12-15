@@ -1,78 +1,34 @@
-# Package Agent Guide
+# @raurus/core-ui
 
-## Package Context
+Framework-agnostic Web Components package built on UI SDK. Shared workspace conventions in [AGENTS.md](../../AGENTS.md).
 
-`@raurus/core-ui` is the React 19 visual editing component library for Raurus. It provides a context-based editing system with editable HTML elements, shipped as both client and server exports. This package uses Tailwind CSS v4 for styling and bundles CSS via Vite+ pack (tsdown) plugins. It is currently the only package in the workspace.
+## Layout
 
-This file extends the root [AGENTS.md](../AGENTS.md).
+- `src/index.ts` — browser entry; imports styles and exports elements, `raurus`, and types.
+- `src/raurus/` — primitive definition, state/API, and slots (`root`, `editable`, `id-tooltip`).
+- `src/elements/` — `createParts` custom elements and colocated Storybook stories.
+- `src/placeholders/` — placeholder content types.
+- `src/styles/index.css` — Tailwind v4 entry and built-in `data-raurus-*` styles.
+- `src/css.d.ts` — CSS import declaration.
+- `src/raurus/raurus.test.ts` — browser tests for element behavior and API.
 
-## Architecture
+## Behavior
 
-```
-src/
-├── client.ts                    # "use client" barrel — re-exports components + hooks + imports CSS
-├── server.ts                    # Server-only exports (currently placeholder)
-├── index.css                    # Tailwind v4 entry — prefixed with "raurus:" layer
-├── components/
-│   ├── index.ts                 # Barrel for all components
-│   ├── client-provider.tsx      # RaurusClientProvider — React context provider with useState-based state
-│   └── editable-field.tsx       # Editable field components (Div, Span, H1–H6, A, P)
-├── context/
-│   └── index.ts                 # IRaurusContext interface + createContext
-├── hooks/
-│   ├── index.ts                 # Barrel for hooks
-│   └── use-raurus.ts            # useRaurus hook — accesses IRaurusContext, throws if outside provider
-├── common/
-│   ├── index.ts                 # Barrel for common types
-│   └── types.ts                 # Data, TextContent, ImageContent types
-└── css.d.ts                     # CSS module declarations
-```
+- `<raurus-provider>` owns edit state and the placeholder store. `enable-edit` controls edit mode and removal turns it off; without it `setEditMode()` toggles. Live properties: `editMode`, `selectedId`, `editingId`; API: `get*`, `select`, `deselect`, `startEditing`, `stopEditing`, `getById`, `upsertPlaceholder`, `registerPlaceholder`. Events: `editmodechange`, `selectedchange`, `editingchange` (non-bubbling).
+- `<raurus-editable id|placeholder-id>` binds its first element child (preserving native tag) and wrappers use `display: contents`. `id` comes through slot context; explicit `placeholder-id` wins. It sets `data-raurus-id`, `data-raurus-edit-mode`, `data-raurus-selected`, `data-raurus-editing`, and `contenteditable`. First click selects; second click edits (`plain-text` uses `plaintext-only`); blur stops editing; outside press deselects; links prevent default in edit mode; initial `innerHTML` registers in the store if the id is absent.
+- `<raurus-id-tooltip>` is auto-appended once per provider and shows the hovered, selected, or edited placeholder id in edit mode using UI SDK `position`.
+- Placeholder IDs are page-local. Placeholder store is an in-memory `Map` seeded from `initialPlaceholders`; no persistence.
+- Keep `@layer ui-sdk, theme, components, utilities;` first in `src/styles/index.css`. Tailwind utilities use the `raurus:` prefix and `@source "../"` scans `src/`.
 
-## Key Concepts
+## Standards
 
-- **Dual exports** — `@raurus/core-ui/client` for client components and `@raurus/core-ui/server` for server-only utilities. The `"use client"` directive is in `src/client.ts`, not on individual components.
-- **State management** — All editing state (`editMode`, `selectedId`, `editingId`, `placeholders`) is managed via React `useState` in the `RaurusClientProvider` and exposed through React context. Components consume state via `useRaurus()` — there is no external state library. Portal-rendered components (IdTooltip, future overlays) access state through context like any other component.
-- **RaurusClientProvider** — Context provider managing all editing state with React `useState` and exposing the `IRaurusContext` interface. Accepts `url` and `enableEdit` (defaults to `false`). Deselection is handled globally on mousedown events outside `[data-raurus-id]` elements via `useLayoutEffect`.
-- **Editable field components** — Factory-pattern generated components (`EditableDiv`, `EditableSpan`, `EditableH1`–`EditableH6`, `EditableLink`) created by `createEditableField()`. Each handles select→edit two-click flow, focus management, hover state, an `IdTooltip` portal overlay showing the component's `id`, and visual state via `data-raurus-*` attributes. The `EditableLink` component prevents default click behavior in edit mode to allow selection without navigation. Each component auto-registers on mount via `registerPlaceholder(id, el.innerHTML)` if its `id` is not already in the placeholder store — this captures the element's initial innerHTML as a `{ type: "text", content: innerHTML }` Data entry.
-- **Placeholder ID convention** — Editable components require an `id` prop (enforced by TypeScript via `EditableFieldOwnProps`). IDs are page-local — they only need to be unique within a single page, not globally. Use `kebab-case` descriptive names (e.g., `hero-title`, `nav.cta`, `footer.copyright`). Pages that persist placeholders must key them by `(placeholder_id, pathname)`, so the same ID (`hero-title`) can exist on `/` and `/about` with different values. There is no type locking; a placeholder can change type between edits.
-- **IdTooltip** — A portal-rendered tooltip that appears above editable elements on hover, select, or edit (when in edit mode). Uses `useLayoutEffect` for position calculation relative to the target element.
-- **Tailwind v4 prefix** — All Tailwind utilities are prefixed with `raurus:` to avoid collisions with consumer stylesheets. CSS is sourced from `./components/` directory.
-- **cnfast** — Uses `cnfast`'s named `cn` export for className merging (not clsx/classnames).
+- Read `node_modules/@ui-sdk/web/docs/llms.txt` before changing UI SDK primitives or parts. Import public `@ui-sdk/core` and `@ui-sdk/web` entries only, never `@ui-sdk/core/internal/*`.
+- Use the `@/` alias, kebab-case filenames, and arrow functions. Keep source, types, and stories framework-agnostic Web Components.
+- Storybook 11 uses `@storybook/web-components-vite` with `lit`; preview wraps stories in `<raurus-provider>`; toolbar defaults use `initialGlobals`.
+- TypeScript 7 runs `tsc` via `@typescript/native`; `typescript` aliases `@typescript/typescript6` so Storybook keeps its compiler API.
+- Build config is the `pack` block in `vite.config.ts`: entry `src/index.ts`, declarations, CSS via PostCSS, `@ui-sdk/*` as `neverBundle`, and the `@bosh-code` Tailwind/inject-css plugins. `postcss-import` is required by the PostCSS transformer; `@tsdown/css` is bundled by Vite+.
 
-## Package Standards
+## Testing
 
-- Use `@/` path alias for internal imports (configured in tsconfig paths)
-- Use function components; the root Ultracite presets enforce `func-style: expression`, so declare components and hooks as arrow functions (`const Foo = () => …`) rather than `function` declarations
-- Keep filenames kebab-case (`use-raurus.ts`), per `unicorn/filename-case`
-- Context value follows the `IRaurusContext` interface — extend it when adding new state
-- The `useRaurus()` hook throws if called outside `RaurusClientProvider`; destructure the fields a component needs so hook dependency lists stay exact
-- Editable components carry `data-raurus-id` (always present), `data-raurus-edit-mode`, `data-raurus-selected`, and `data-raurus-editing` data attributes for CSS targeting and DOM queries
-- Use `suppressContentEditableWarning` on contentEditable elements
-- Tailwind classes use the `raurus:` prefix consistently
-- State is managed in `RaurusClientProvider` via React `useState` — add new state variables there and expose them through the `IRaurusContext` interface
-- State is not persisted to localStorage (no persistent state mechanism)
-- All components (including portal-rendered) access state through `useRaurus()` via React context
-- Types come from `@tsconfig/strictest` (the package extends it directly for JSX/DOM); no `@raurus/tsconfig` package exists
-
-## Workflow
-
-- Read the root `AGENTS.md` before planning or implementing changes
-- Build with `pnpm --filter @raurus/core-ui build` (Vite+ pack with tailwind + inject-css plugins)
-- Run tests with `pnpm --filter @raurus/core-ui test` (Vite+ test / Vitest with browser-playwright)
-- Type-check with `pnpm --filter @raurus/core-ui typecheck`
-- The `play` script (`vp dev`) runs a Vite dev server for manual testing
-- Lint/format rules are the root Ultracite presets; run `pnpm check` at the root instead of adding package-local rule config
-
-## Package Notes
-
-- Build uses `vp pack` with a `tsdown.config.ts` defining two entries (`src/client.ts`, `src/server.ts`), exports mode, and PostCSS CSS transformer
-- `react` and `react-dom` are configured as `neverBundle` deps in tsdown config
-- The `@bosh-code/tsdown-plugin-tailwindcss` and `@bosh-code/tsdown-plugin-inject-css` plugins handle Tailwind v4 compilation and CSS injection in the build output
-- Editing state is managed via React `useState` in `RaurusClientProvider` — no external state library is used
-- Test config lives in `vite.config.ts` and uses `@vitejs/plugin-react` with tsconfig path resolution and `passWithNoTests: true`
-- Tests run against a real browser via `vite-plus/test/browser-playwright` and `@vitest/browser-playwright`
-- Storybook is configured with `@storybook/addon-vitest` for running stories as Vitest tests (`pnpm --filter @raurus/core-ui exec vp test --project storybook run`)
-- The Storybook preview wraps all stories in `RaurusClientProvider` and imports the project's Tailwind CSS
-- Storybook stories must NOT nest additional `RaurusClientProvider` instances — the global preview decorator already provides one
-- `@tailwindcss/vite` plugin is used in `.storybook/main.ts` `viteFinal` to process Tailwind CSS classes
-- Storybook init boilerplate (`src/stories/`) was removed; real stories are colocated with their components
+- `vp run test` runs unit and Storybook projects; `vp test run --project unit` and `--project storybook` narrow them.
+- `pnpm --filter @raurus/core-ui typecheck` checks types; root `pnpm check` covers formatting, lint, and types.

@@ -1,79 +1,35 @@
 # Raurus Monorepo
 
-## Project Context
+Raurus is a TypeScript monorepo for a framework-agnostic visual editing library on UI SDK Web Components. `@raurus/core-ui` renders editable HTML elements backed by page-local placeholder metadata; `examples/vinext` and `examples/tanstack-start` demonstrate framework integrations. Shared conventions live here; package and example `AGENTS.md` files hold local context only and reference this file.
 
-Raurus is a TypeScript monorepo building a React visual editing library. `@raurus/core-ui` renders editable HTML elements that read and write placeholder metadata; consumers wire it to their own runtime. The project is managed with pnpm workspaces and the Vite+ toolchain, and its lint/format rules come from Ultracite.
+## Commands
 
-## Workspace Structure
-
-```
-raurus/
-├── examples/
-│   └── next-example/          # Next.js 16 + React 19 + Tailwind CSS v4 app integrating @raurus/core-ui
-├── packages/
-│   └── core-ui/              # @raurus/core-ui — React 19 visual editing component library
-├── docs/agents/              # Agent workflow docs (issue tracker, triage labels, domain docs)
-├── CONTEXT.md                # Domain language
-├── pnpm-workspace.yaml       # Workspace packages, catalogs, overrides, build approvals
-├── vite.config.ts            # Vite+ lint, format, and staged-check config
-└── package.json              # Root scripts (pnpm@12.29.0)
-```
-
-## Tooling
-
-| Tool | Purpose |
-| --- | --- |
-| **Vite+** | Unified toolchain: dev/build, tests, lint (Oxlint), format (Oxfmt), packaging (`vp pack`), task runner |
-| **Ultracite** | Lint and format presets consumed by the root `vite.config.ts` (`ultracite/oxlint/*`, `ultracite/oxfmt`) |
-| **pnpm** | Package manager, workspaces, catalogs, overrides, and dependency build approvals |
-| **TypeScript 6** | Type checking with `@tsconfig/strictest` as baseline |
-| **@changesets/cli** | Versioning and changelog management |
+- Install: `pnpm install` (runs `vp config` via `prepare` to install git hooks).
+- Root scripts: `pnpm build`, `pnpm test`, `pnpm typecheck`, `pnpm check`, `pnpm fix`.
+- Target one package: `pnpm --filter @raurus/<name> <script>` or `pnpm exec vp -C packages/<name> <command>`.
+- Pre-commit hook `.vite-hooks/pre-commit` runs `vp staged` (`vp check --fix` on staged files).
+- Use `pnpm` and Vite+ (`vp test`, `vp pack`, `vp check`, `vp run`); scripts use `pnpm run`. Do not add standalone `turbo`, `tsdown`, `vitest`, `oxlint`, `oxfmt`, `eslint`, `prettier`, or `biome` dependencies.
 
 ## Standards
 
-- Use pnpm as the package manager — all scripts use `pnpm run`, not `npm`, `yarn`, or `bun`
-- Use Vite+ for tooling — `vp test`, `vp pack`, `vp check`, and `vp run`; do not add standalone `turbo`, `tsdown`, `vitest`, `oxlint`, `oxfmt`, `eslint`, `prettier`, or `biome` dependencies
-- Lint and format rules come from Ultracite: the root `vite.config.ts` spreads `ultracite/oxfmt` into `fmt` and extends `ultracite/oxlint/{core,react,vitest}` in `lint`. Do not restate preset rules per package; add a package-level override only for rules the presets cannot express
-- `oxlint` and `oxfmt` are resolved from `vite-plus` through the `publicHoistPattern` entries in `pnpm-workspace.yaml`, so the presets' `oxlint`/`oxfmt` imports always match the toolchain
-- Ignored paths for linting and formatting are defined in the root `vite.config.ts`; there is no `oxcignore.json`
-- Package builds are configured in each package's `tsdown.config.ts` and executed through `vp pack` from its `vite.config.ts`
-- Shared dependency versions live in the `catalog` section of `pnpm-workspace.yaml`; workspace overrides live in the same file
-- All packages output build artifacts to `dist/`
-- Extend `@tsconfig/strictest` in every package's `tsconfig.json`; keep package-specific compiler options (`jsx`, `lib`, `types`, `paths`, `include`) local
-- Every package-level AGENTS.md references this root AGENTS.md
-- **When a task touches one or more packages or examples, update the relevant `packages/<name>/AGENTS.md` or `examples/<name>/AGENTS.md`** to reflect any new conventions, patterns, dependencies, or architectural decisions introduced by the change
-- **At the end of every task, verify `AGENTS.md` files are current** — check that root and any affected package-level or example-level AGENTS.md files accurately reflect the current codebase. If stale, update them before considering the task complete
+- Workspaces, catalogs, overrides, and build approvals live in `pnpm-workspace.yaml`; workspace dependencies use `workspace:*`; shared versions use `catalog:`.
+- Lint and format come from Ultracite via root `vite.config.ts` (`ultracite/oxfmt`, `ultracite/oxlint/{core,react,vitest}`). Keep overrides at root unless a rule cannot express package needs; ignored paths live there (no `oxcignore.json`). `oxlint` and `oxfmt` resolve through `publicHoistPattern`.
+- TypeScript extends `@tsconfig/strictest`; keep compiler options local per package.
+- Package names follow `@raurus/<name>` and packages use ESM (`"type": "module"`).
+- Package builds use the `pack` block in each package's `vite.config.ts` via `vp pack`; artifacts go to `dist/`.
+- Use Changesets (`pnpm changeset`) for feature or breaking changes.
+- Agent skills live globally under `~/.agents/skills`; do not vendor them.
+- Tests import Vitest APIs from `vite-plus/test` and browser providers from `vite-plus/test/browser-*`, never `vitest`.
 
-## Workflow
+## Workspace
 
-- Install dependencies with `pnpm install` (runs `vp config` via `prepare` to install git hooks)
-- Run `pnpm build` at the root to build all packages with cached `vp run` tasks
-- Run `pnpm test` at the root to test all packages
-- Run `pnpm typecheck` at the root to type-check all packages
-- Use `pnpm check` for format, lint, and type checks; use `pnpm fix` for auto-fixes
-- Target one package with `pnpm --filter @raurus/<name> <script>` or `pnpm exec vp -C packages/<name> <command>`
-- Use Changesets (`pnpm changeset`) before committing feature or breaking changes
-- The pre-commit hook at `.vite-hooks/pre-commit` runs `vp staged` (`vp check --fix` on staged files)
+- `packages/core-ui/` — `@raurus/core-ui`, framework-agnostic UI SDK Web Components; no React imports or dependencies (`packages/core-ui/AGENTS.md`).
+- `examples/vinext/` — vinext App Router integration on Vite+ (`examples/vinext/AGENTS.md`).
+- `examples/tanstack-start/` — TanStack Start + React integration on Vite+ (`examples/tanstack-start/AGENTS.md`).
+- `docs/agents/` — issue tracker, triage, and domain workflow docs; `CONTEXT.md` — domain language.
 
-## Conventions
+## Agent Docs
 
-- Package names follow the `@raurus/<name>` pattern
-- Packages use ESM (`"type": "module"`) exclusively
-- Tests import Vitest APIs from `vite-plus/test` (and browser providers from `vite-plus/test/browser-*`), not from `vitest`
-- Each package documents its own conventions in `packages/<name>/AGENTS.md`; examples document theirs in `examples/<name>/AGENTS.md`
-- Agent skills are installed globally under `~/.agents/skills`; this repository does not vendor them
-- Domain language lives in `CONTEXT.md`
-
-## Agent skills
-
-### Issue tracker
-
-Issues are tracked in GitHub Issues via the `gh` CLI. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Default canonical labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context — `CONTEXT.md` at repo root. See `docs/agents/domain.md`.
+- Issues and triage: `docs/agents/issue-tracker.md` and `docs/agents/triage-labels.md` (canonical labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`).
+- Domain language and workflow: `CONTEXT.md` and `docs/agents/domain.md`.
+- When changing a package or example, update its `AGENTS.md` with new local conventions or dependencies; verify root and affected `AGENTS.md` files are current before finishing.
