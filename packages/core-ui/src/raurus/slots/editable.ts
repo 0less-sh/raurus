@@ -46,19 +46,6 @@ export const createEditableSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             click: (event, { api, el, key, props }) => {
                 api.handleClick(props.placeholderId ?? key, event, el);
             },
-            input: (event, { api, el, key, props }) => {
-                if (!el) {
-                    return;
-                }
-
-                const id = props.placeholderId ?? key;
-                api.upsertPlaceholder(
-                    id,
-                    readPlaceholderData(el, id),
-                    "editable",
-                    event
-                );
-            },
             focusout: (event, { api, el, key, props }) => {
                 const next = event.relatedTarget;
                 if (el && next instanceof Node && el.contains(next)) {
@@ -88,6 +75,17 @@ export const createEditableSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 );
             }
 
+            const handleInput = (event: Event) => {
+                part.api.upsertPlaceholder(
+                    id,
+                    readPlaceholderData(el, id),
+                    "editable",
+                    event
+                );
+            };
+
+            el.addEventListener("input", handleInput);
+
             let wasEditing = false;
 
             const sync = () => {
@@ -114,6 +112,7 @@ export const createEditableSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             sync();
 
             return () => {
+                el.removeEventListener("input", handleInput);
                 unsubscribe();
             };
         },

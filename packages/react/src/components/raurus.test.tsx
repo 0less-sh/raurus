@@ -185,6 +185,71 @@ describe("raurus react", () => {
         expect(heading.innerHTML).toBe("<strong>Drawer edit</strong>");
     });
 
+    it("mirrors editable edits into the drawer", async () => {
+        const container = await mount(
+            <RaurusProvider enableEdit>
+                <RaurusEditable id="hero">
+                    <h1>Welcome</h1>
+                </RaurusEditable>
+                <RaurusEditable id="link">
+                    <a href="https://example.com">Example</a>
+                </RaurusEditable>
+            </RaurusProvider>
+        );
+
+        const heading = container.querySelector<HTMLElement>("h1");
+        const link = container.querySelector<HTMLElement>("a");
+        if (!heading || !link) {
+            throw new Error("Missing editable elements");
+        }
+
+        await act(async () => {
+            heading.click();
+            heading.click();
+            await flush();
+        });
+
+        const editor = container.querySelector<HTMLElement>(
+            "[data-raurus-rich-text]"
+        );
+        if (!editor) {
+            throw new Error("Missing drawer rich text editor");
+        }
+
+        await act(async () => {
+            heading.innerHTML = "<em>Page edit</em>";
+            heading.dispatchEvent(new Event("input", { bubbles: true }));
+            await flush();
+        });
+
+        expect(editor.innerHTML).toBe("<em>Page edit</em>");
+
+        await act(async () => {
+            link.click();
+            await flush();
+        });
+
+        const inputs = [
+            ...container.querySelectorAll<HTMLInputElement>(
+                '[data-raurus-form="link"] input[type="text"]'
+            ),
+        ];
+        if (inputs.length !== 2) {
+            throw new Error("Missing link inputs");
+        }
+
+        await act(async () => {
+            link.textContent = "Read the docs";
+            link.dispatchEvent(new Event("input", { bubbles: true }));
+            await flush();
+        });
+
+        expect(inputs.map((input) => input.value)).toStrictEqual([
+            "Read the docs",
+            "https://example.com",
+        ]);
+    });
+
     it("forwards placeholder change and image resolver options", async () => {
         const changes: { reason: string; type: string }[] = [];
         let api: RaurusContextValue | undefined;
