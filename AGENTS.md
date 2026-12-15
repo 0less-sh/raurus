@@ -17,7 +17,7 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 - TypeScript extends `@tsconfig/strictest`; keep compiler options local per package.
 - Package names follow `@raurus/<name>` and packages use ESM (`"type": "module"`).
 - Package builds use the `pack` block in each package's `vite.config.ts` via `vp pack`; artifacts go to `dist/`.
-- Use Changesets (`pnpm changeset`) for feature or breaking changes.
+- Use Changesets (`pnpm changeset`) for feature or breaking changes. Releases are automated by `.github/workflows/release.yml`: merging a Version Packages PR publishes `@raurus/core-ui` (requires the `NPM_TOKEN` secret; otherwise the workflow only versions).
 - Agent skills live globally under `~/.agents/skills`; do not vendor them.
 - Tests import Vitest APIs from `vite-plus/test` and browser providers from `vite-plus/test/browser-*`, never `vitest`.
 

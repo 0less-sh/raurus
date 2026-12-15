@@ -10,7 +10,8 @@
     "author": "Rayhan Hamada <rayhanhamada@gmail.com>",
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/rayhanhamada/raurus.git"
+        "url": "git+https://github.com/rayhanhamada/raurus.git",
+        "directory": "packages/core-ui"
     },
     "files": [
         "dist"
@@ -30,7 +31,7 @@
         "play": "vp dev",
         "test": "vp test run",
         "typecheck": "tsc --noEmit",
-        "release": "bumpp",
+        "prepublishOnly": "vp run build",
         "storybook": "storybook dev -p 6006",
         "build-storybook": "storybook build"
     },
@@ -50,7 +51,6 @@
         "@types/node": "^26.6.12",
         "@typescript/native": "npm:typescript@^7.0.2",
         "@vitest/browser-playwright": "catalog:",
-        "bumpp": "^12.3.0",
         "lit": "^3.3.3",
         "playwright": "^1.66.0",
         "postcss-import": "^17.0.1",
