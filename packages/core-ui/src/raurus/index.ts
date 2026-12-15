@@ -8,6 +8,9 @@ export type {
     EditableProps,
     EditModeChangeReason,
     EditingChangeReason,
+    ImageResolver,
+    PlaceholderChangeReason,
+    PlaceholderListener,
     RaurusApi,
     RaurusOptions,
     RaurusState,
@@ -22,6 +25,8 @@ export const raurus = definePrimitive({
         onEditModeChange: "callback",
         onSelectedChange: "callback",
         onEditingChange: "callback",
+        onPlaceholderChange: "callback",
+        resolveImage: "value",
     },
     state: (options: RaurusOptions): RaurusState => ({
         editMode: options.enableEdit ?? false,

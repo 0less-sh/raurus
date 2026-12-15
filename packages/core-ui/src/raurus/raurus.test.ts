@@ -9,12 +9,14 @@ interface ProviderApi {
     getEditMode: () => boolean;
     getEditingId: () => string | null;
     getSelectedId: () => string | null;
+    resolveImage: (file: File) => Promise<string>;
     setEditMode: (value: boolean) => boolean;
     upsertPlaceholder: (id: string, data: Data) => void;
 }
 
 interface ProviderElement extends HTMLElement {
     api: ProviderApi;
+    resolveImage?: (file: File) => string | Promise<string>;
 }
 
 const flush = async () => {
@@ -100,13 +102,26 @@ describe("raurus", () => {
         });
     });
 
-    it("keeps one tooltip when provider options change", async () => {
+    it("keeps one tooltip and drawer when provider options change", async () => {
         const { provider } = await mountProvider();
 
         provider.setAttribute("enable-edit", "false");
         await flush();
 
         expect(document.querySelectorAll("raurus-id-tooltip")).toHaveLength(1);
+        expect(document.querySelectorAll("raurus-drawer")).toHaveLength(1);
+    });
+
+    it("shows the drawer only in edit mode", async () => {
+        const { provider } = await mountProvider("");
+        const drawer = query("raurus-drawer");
+
+        expect(drawer.hidden).toBeTruthy();
+
+        provider.api.setEditMode(true);
+        await flush();
+
+        expect(drawer.hidden).toBeFalsy();
     });
 
     it("turns off edit mode when enable-edit is removed", async () => {
@@ -159,6 +174,171 @@ describe("raurus", () => {
         expect(provider.api.getEditingId()).toBeNull();
         expect(Object.hasOwn(hero.dataset, "raurusSelected")).toBeTruthy();
         expect(Object.hasOwn(hero.dataset, "raurusEditing")).toBeFalsy();
+    });
+
+    it("mirrors text edits between the editable element and drawer", async () => {
+        const { hero, provider } = await mountProvider();
+
+        hero.click();
+        await flush();
+
+        const editor = query("[data-raurus-rich-text]");
+        expect(editor).toBeTruthy();
+
+        editor.innerHTML = "<strong>Drawer edit</strong>";
+        editor.dispatchEvent(new Event("input", { bubbles: true }));
+        await flush();
+
+        expect(hero.innerHTML).toBe("<strong>Drawer edit</strong>");
+        expect(provider.api.getById("hero")).toMatchObject({
+            type: "text",
+            content: "<strong>Drawer edit</strong>",
+        });
+
+        hero.click();
+        await flush();
+        hero.innerHTML = "<em>Page edit</em>";
+        hero.dispatchEvent(new Event("input", { bubbles: true }));
+        await flush();
+
+        expect(editor.innerHTML).toBe("<em>Page edit</em>");
+        expect(provider.api.getById("hero")).toMatchObject({
+            type: "text",
+            content: "<em>Page edit</em>",
+        });
+    });
+
+    it("mirrors link text and href between the anchor and drawer", async () => {
+        const { link, provider } = await mountProvider();
+
+        link.click();
+        await flush();
+
+        const drawer = query("raurus-drawer");
+        expect(drawer.querySelector('[data-raurus-form="link"]')).toBeTruthy();
+        const inputs = [
+            ...drawer.querySelectorAll<HTMLInputElement>('input[type="text"]'),
+        ];
+        expect(inputs.map((input) => input.value)).toStrictEqual([
+            "Example",
+            "https://example.com",
+        ]);
+
+        const [textInput, linkInput] = inputs;
+        if (textInput === undefined || linkInput === undefined) {
+            throw new Error("Missing link inputs");
+        }
+
+        textInput.value = "Read the docs";
+        textInput.dispatchEvent(new Event("input", { bubbles: true }));
+        await flush();
+        expect(link.textContent).toBe("Read the docs");
+
+        linkInput.value = "https://raurus.dev";
+        linkInput.dispatchEvent(new Event("input", { bubbles: true }));
+        await flush();
+        expect(link.getAttribute("href")).toBe("https://raurus.dev");
+        expect(provider.api.getById("link")).toMatchObject({
+            type: "link",
+            link: "https://raurus.dev",
+            text: "Read the docs",
+        });
+    });
+
+    it("mirrors image file imports into the editable image and preview", async () => {
+        document.body.innerHTML = `
+            <raurus-provider enable-edit>
+                <raurus-editable id="cover">
+                    <img src="data:image/svg+xml,%3Csvg/%3E" alt="Cover" />
+                </raurus-editable>
+            </raurus-provider>
+        `;
+        await customElements.whenDefined("raurus-drawer");
+        await flush();
+
+        const provider = queryProvider();
+        provider.resolveImage = (file) => `https://cdn.example/${file.name}`;
+
+        const cover = query('[data-raurus-id="cover"]');
+        cover.click();
+        await flush();
+
+        const drawer = query("raurus-drawer");
+        expect(drawer.querySelector('[data-raurus-form="image"]')).toBeTruthy();
+        const preview = query("[data-raurus-image-preview]");
+        expect(preview.getAttribute("src")).toBe(
+            "data:image/svg+xml,%3Csvg/%3E"
+        );
+
+        const fileInput = query('input[type="file"]');
+        if (!(fileInput instanceof HTMLInputElement)) {
+            throw new TypeError("Missing image file input");
+        }
+        const file = new File(["image"], "cover.png", { type: "image/png" });
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        fileInput.files = transfer.files;
+        fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+        await flush();
+
+        expect(cover.getAttribute("src")).toBe("https://cdn.example/cover.png");
+        expect(preview.getAttribute("src")).toBe(
+            "https://cdn.example/cover.png"
+        );
+    });
+
+    it("reads imported images as local data URLs by default", async () => {
+        const { provider } = await mountProvider();
+        const file = new File(["image"], "cover.png", { type: "image/png" });
+
+        const url = await provider.api.resolveImage(file);
+
+        expect(url).toMatch(/^data:image\/png;base64,/u);
+    });
+
+    it("chooses the drawer side opposite the selected element", async () => {
+        document.body.innerHTML = `
+            <raurus-provider enable-edit>
+                <raurus-editable id="top">
+                    <h1 style="margin: 0">Top content</h1>
+                </raurus-editable>
+                <raurus-editable id="right">
+                    <p style="margin: 0; position: absolute; right: 0; top: 50%">
+                        Right content
+                    </p>
+                </raurus-editable>
+            </raurus-provider>
+        `;
+        await customElements.whenDefined("raurus-drawer");
+        await flush();
+
+        const drawer = query("raurus-drawer");
+        query('[data-raurus-id="top"]').click();
+        await flush();
+        expect(drawer.dataset["raurusSide"]).toBe("bottom");
+
+        const right = query('[data-raurus-id="right"]');
+        right.click();
+        await flush();
+        expect(drawer.dataset["raurusSide"]).toBe("left");
+    });
+
+    it("keeps the selection when pressing inside the drawer", async () => {
+        const { hero, provider } = await mountProvider();
+        const drawer = query("raurus-drawer");
+
+        hero.click();
+        await flush();
+        drawer.dispatchEvent(
+            new MouseEvent("mousedown", { bubbles: true, cancelable: true })
+        );
+
+        expect(provider.api.getSelectedId()).toBe("hero");
+
+        document.body.dispatchEvent(
+            new MouseEvent("mousedown", { bubbles: true, cancelable: true })
+        );
+        expect(provider.api.getSelectedId()).toBeNull();
     });
 
     it("edits on the second click", async () => {
@@ -251,6 +431,29 @@ describe("raurus", () => {
         hero.dispatchEvent(new MouseEvent("mouseleave"));
         await flush();
         expect(tooltip.hidden).toBeTruthy();
+    });
+
+    it("emits placeholder change events", async () => {
+        const { provider } = await mountProvider();
+        const values: unknown[] = [];
+
+        provider.addEventListener("placeholderchange", (event) => {
+            values.push(eventValue(event));
+        });
+
+        provider.api.upsertPlaceholder("hero", {
+            placeholder_id: "hero",
+            type: "text",
+            content: "Updated",
+        });
+
+        expect(values).toStrictEqual([
+            {
+                placeholder_id: "hero",
+                type: "text",
+                content: "Updated",
+            },
+        ]);
     });
 
     it("emits selection and editing change events", async () => {

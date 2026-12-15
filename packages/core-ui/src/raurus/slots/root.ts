@@ -9,7 +9,7 @@ export const createRootSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 const { target } = event;
                 if (
                     target instanceof Element &&
-                    target.closest("[data-raurus-id]")
+                    target.closest("[data-raurus-id], [data-raurus-drawer]")
                 ) {
                     return;
                 }

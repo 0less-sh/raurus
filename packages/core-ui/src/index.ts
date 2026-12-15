@@ -1,6 +1,7 @@
 import "./styles/index.css";
 
 export {
+    RaurusDrawerElement,
     RaurusEditableElement,
     RaurusIdTooltipElement,
     RaurusProviderElement,
@@ -10,6 +11,9 @@ export type {
     EditableProps,
     EditModeChangeReason,
     EditingChangeReason,
+    ImageResolver,
+    PlaceholderChangeReason,
+    PlaceholderListener,
     RaurusApi,
     RaurusOptions,
     RaurusState,

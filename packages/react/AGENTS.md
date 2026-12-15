@@ -4,10 +4,11 @@ React 19 components derived from the `raurus` primitive in `@raurus/core-ui`. Sh
 
 ## Layout
 
-- `src/index.ts` — client entry; exports `RaurusProvider`, `RaurusEditable`, `RaurusIdTooltip`, `useRaurus`, and core-ui types.
-- `src/components/provider.tsx` — `RaurusProvider` creates the primitive with `usePrimitive`, renders the root `usePart`, exposes state/api through `useRaurus`, and mounts one `RaurusIdTooltip`.
+- `src/index.ts` — client entry; exports `RaurusProvider`, `RaurusEditable`, `RaurusIdTooltip`, `RaurusDrawer`, `useRaurus`, and core-ui types.
+- `src/components/provider.tsx` — `RaurusProvider` creates the primitive with `usePrimitive`, renders the root `usePart`, exposes state/api through `useRaurus`, forwards `onPlaceholderChange`/`resolveImage`, and mounts one `RaurusIdTooltip` and `RaurusDrawer`.
 - `src/components/editable.tsx` — `RaurusEditable` binds the `editable` slot to its first native element child (preserving its tag) and falls back to a `div`.
 - `src/components/id-tooltip.tsx` — `RaurusIdTooltip` binds the `id-tooltip` slot.
+- `src/components/drawer.tsx` — `RaurusDrawer` binds the `drawer` slot.
 - `src/components/*.stories.tsx` — Storybook stories for the React components and browser tests in `raurus.test.tsx`.
 - `style.css` — forwards `@raurus/core-ui/style.css` through the `@raurus/react/style.css` export.
 

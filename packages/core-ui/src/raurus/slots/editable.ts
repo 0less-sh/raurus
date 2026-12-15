@@ -1,5 +1,7 @@
 import type { SlotFactory } from "@ui-sdk/core";
 
+import { applyPlaceholderData, readPlaceholderData } from "@/placeholders/data";
+
 import type { EditableProps, RaurusApi, RaurusState } from "../types";
 
 const focusEditable = (el: HTMLElement) => {
@@ -44,6 +46,19 @@ export const createEditableSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             click: (event, { api, el, key, props }) => {
                 api.handleClick(props.placeholderId ?? key, event, el);
             },
+            input: (event, { api, el, key, props }) => {
+                if (!el) {
+                    return;
+                }
+
+                const id = props.placeholderId ?? key;
+                api.upsertPlaceholder(
+                    id,
+                    readPlaceholderData(el, id),
+                    "editable",
+                    event
+                );
+            },
             focusout: (event, { api, el, key, props }) => {
                 const next = event.relatedTarget;
                 if (el && next instanceof Node && el.contains(next)) {
@@ -61,7 +76,17 @@ export const createEditableSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
         },
         bind: (el, part) => {
             const id = part.props.placeholderId ?? part.key;
-            part.api.registerPlaceholder(id, el.innerHTML);
+            const existing = part.api.getById(id);
+
+            if (existing) {
+                applyPlaceholderData(el, existing);
+            } else {
+                part.api.upsertPlaceholder(
+                    id,
+                    readPlaceholderData(el, id),
+                    "editable"
+                );
+            }
 
             let wasEditing = false;
 

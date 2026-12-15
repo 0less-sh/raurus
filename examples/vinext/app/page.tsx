@@ -1,5 +1,8 @@
 import { RaurusEditable } from "@raurus/react";
 
+const coverImage =
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Crect width='1200' height='400' fill='%233b82f6'/%3E%3C/svg%3E";
+
 const Home = () => (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center gap-6 px-6 py-16">
         <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase">
@@ -15,6 +18,21 @@ const Home = () => (
                 Select this text in edit mode, then click again to edit it
                 directly on the page.
             </p>
+        </RaurusEditable>
+        <RaurusEditable id="vinext-hero-image">
+            <img
+                alt="Example cover"
+                className="h-40 w-full rounded-xl object-cover"
+                src={coverImage}
+            />
+        </RaurusEditable>
+        <RaurusEditable id="vinext-hero-link">
+            <a
+                className="text-sm font-medium text-blue-600 underline"
+                href="https://raurus.dev"
+            >
+                Learn more
+            </a>
         </RaurusEditable>
     </main>
 );

@@ -144,4 +144,83 @@ describe("raurus react", () => {
             content: "Welcome",
         });
     });
+
+    it("renders the mirrored drawer for the selected editable", async () => {
+        const container = await mount(
+            <RaurusProvider enableEdit>
+                <RaurusEditable id="hero">
+                    <h1>Welcome</h1>
+                </RaurusEditable>
+            </RaurusProvider>
+        );
+
+        const heading = container.querySelector<HTMLElement>("h1");
+        if (!heading) {
+            throw new Error("Missing editable heading");
+        }
+
+        await act(async () => {
+            heading.click();
+            await flush();
+        });
+
+        const drawer = container.querySelector<HTMLElement>(
+            "[data-raurus-drawer]"
+        );
+        const editor = drawer?.querySelector<HTMLElement>(
+            "[data-raurus-rich-text]"
+        );
+        if (!editor) {
+            throw new Error("Missing drawer rich text editor");
+        }
+
+        expect(editor.innerHTML).toBe("Welcome");
+
+        await act(async () => {
+            editor.innerHTML = "<strong>Drawer edit</strong>";
+            editor.dispatchEvent(new Event("input", { bubbles: true }));
+            await flush();
+        });
+
+        expect(heading.innerHTML).toBe("<strong>Drawer edit</strong>");
+    });
+
+    it("forwards placeholder change and image resolver options", async () => {
+        const changes: { reason: string; type: string }[] = [];
+        let api: RaurusContextValue | undefined;
+
+        const Capture = () => {
+            api = useRaurus();
+            return null;
+        };
+
+        await mount(
+            <RaurusProvider
+                enableEdit
+                onPlaceholderChange={(data, details) => {
+                    changes.push({ reason: details.reason, type: data.type });
+                }}
+                resolveImage={(file) => `https://cdn.example/${file.name}`}
+            >
+                <Capture />
+                <RaurusEditable id="hero">
+                    <h1>Welcome</h1>
+                </RaurusEditable>
+            </RaurusProvider>
+        );
+
+        expect(changes.at(-1)).toStrictEqual({
+            reason: "editable",
+            type: "text",
+        });
+
+        if (!api) {
+            throw new Error("Missing Raurus context");
+        }
+
+        const file = new File(["image"], "cover.png", { type: "image/png" });
+        await expect(api.resolveImage(file)).resolves.toBe(
+            "https://cdn.example/cover.png"
+        );
+    });
 });

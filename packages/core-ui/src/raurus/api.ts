@@ -1,11 +1,19 @@
-import { createChange, createSelection, elements } from "@ui-sdk/core";
+import {
+    createChange,
+    createSelection,
+    dispatch,
+    elements,
+} from "@ui-sdk/core";
 import type { PrimitiveContext } from "@ui-sdk/core";
 
 import type { Data } from "@/placeholders";
+import { applyPlaceholderData, samePlaceholderData } from "@/placeholders/data";
 
 import type {
     EditableProps,
     EditingChangeReason,
+    PlaceholderChangeReason,
+    PlaceholderListener,
     RaurusApi,
     RaurusOptions,
     RaurusState,
@@ -14,11 +22,36 @@ import type {
 
 type RaurusContext = PrimitiveContext<RaurusOptions, RaurusState, string>;
 
+const readFileAsDataUrl = async (file: File): Promise<string> => {
+    const { promise, resolve, reject } = Promise.withResolvers<string>();
+    const reader = new FileReader();
+
+    reader.addEventListener("load", () => {
+        if (typeof reader.result === "string") {
+            resolve(reader.result);
+            return;
+        }
+
+        reject(new Error("Unable to read image file as a data URL."));
+    });
+
+    reader.addEventListener("error", () => {
+        reject(reader.error ?? new Error("Unable to read image file."));
+    });
+
+    reader.readAsDataURL(file);
+    return await promise;
+};
+
 export const createRaurusApi = (context: RaurusContext): RaurusApi => {
     const { store } = context;
     const change = createChange(context);
-    const placeholders =
-        context.options().initialPlaceholders ?? new Map<string, Data>();
+    const { initialPlaceholders } = context.options();
+    const placeholders: Map<string, Data> =
+        initialPlaceholders === undefined
+            ? new Map<string, Data>()
+            : new Map(initialPlaceholders);
+    const placeholderListeners = new Set<PlaceholderListener>();
     let lastEnableEdit = context.options().enableEdit;
 
     context.onOptions((options) => {
@@ -91,6 +124,42 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         setEditing(null, reason, event);
     };
 
+    const syncElements = (id: string, data: Data) => {
+        for (const part of elements<EditableProps>(context, "editable")) {
+            const partId = part.props.placeholderId ?? part.key;
+            if (partId === id && part.el !== undefined) {
+                applyPlaceholderData(part.el, data);
+            }
+        }
+    };
+
+    const setPlaceholder = (
+        id: string,
+        data: Data,
+        reason: PlaceholderChangeReason,
+        event?: Event
+    ) => {
+        const previous = placeholders.get(id);
+        if (samePlaceholderData(previous, data)) {
+            return;
+        }
+
+        const canceled = dispatch(context, "onPlaceholderChange", data, {
+            reason,
+            ...(event === undefined ? {} : { event }),
+        });
+        if (canceled) {
+            return;
+        }
+
+        placeholders.set(id, data);
+        syncElements(id, data);
+
+        for (const listener of placeholderListeners) {
+            listener(id, data);
+        }
+    };
+
     return {
         getEditMode: () => store.get().editMode,
         setEditMode: (value: boolean, event?: Event) => {
@@ -110,19 +179,42 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         startEditing,
         stopEditing,
         getById: (id: string) => placeholders.get(id),
-        upsertPlaceholder: (id: string, data: Data) => {
-            placeholders.set(id, data);
+        upsertPlaceholder: (
+            id: string,
+            data: Data,
+            reason: PlaceholderChangeReason = "imperative",
+            event?: Event
+        ) => {
+            setPlaceholder(id, data, reason, event);
         },
         registerPlaceholder: (id: string, innerHTML: string) => {
             if (placeholders.has(id)) {
                 return;
             }
 
-            placeholders.set(id, {
-                placeholder_id: id,
-                type: "text",
-                content: innerHTML,
-            });
+            setPlaceholder(
+                id,
+                {
+                    placeholder_id: id,
+                    type: "text",
+                    content: innerHTML,
+                },
+                "imperative"
+            );
+        },
+        subscribePlaceholders: (listener: PlaceholderListener) => {
+            placeholderListeners.add(listener);
+            return () => {
+                placeholderListeners.delete(listener);
+            };
+        },
+        resolveImage: async (file: File) => {
+            const resolver = context.options().resolveImage;
+            if (resolver) {
+                return await resolver(file);
+            }
+
+            return await readFileAsDataUrl(file);
         },
         handleClick: (id: string, event: Event, el?: HTMLElement) => {
             const state = store.get();

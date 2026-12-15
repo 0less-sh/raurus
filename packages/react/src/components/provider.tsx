@@ -15,6 +15,7 @@ import {
 import type { CSSProperties, ReactNode } from "react";
 
 import { flattenChildren } from "./children";
+import { RaurusDrawer } from "./drawer";
 import { RaurusIdTooltip } from "./id-tooltip";
 
 export interface RaurusProviderProps
@@ -42,7 +43,9 @@ export const RaurusProvider = ({
     initialPlaceholders,
     onEditModeChange,
     onEditingChange,
+    onPlaceholderChange,
     onSelectedChange,
+    resolveImage,
     style,
     ...props
 }: RaurusProviderProps) => {
@@ -62,6 +65,12 @@ export const RaurusProvider = ({
     }
     if (onEditingChange !== undefined) {
         options.onEditingChange = onEditingChange;
+    }
+    if (onPlaceholderChange !== undefined) {
+        options.onPlaceholderChange = onPlaceholderChange;
+    }
+    if (resolveImage !== undefined) {
+        options.resolveImage = resolveImage;
     }
 
     const handle = usePrimitive(raurus, options);
@@ -85,8 +94,12 @@ export const RaurusProvider = ({
         [handle.api, state]
     );
 
-    const hasTooltip = flattenChildren(children).some(
+    const items = flattenChildren(children);
+    const hasTooltip = items.some(
         (child) => isValidElement(child) && child.type === RaurusIdTooltip
+    );
+    const hasDrawer = items.some(
+        (child) => isValidElement(child) && child.type === RaurusDrawer
     );
 
     return usePart(
@@ -101,6 +114,7 @@ export const RaurusProvider = ({
                 <RaurusContext.Provider value={contextValue}>
                     {children}
                     {hasTooltip ? null : <RaurusIdTooltip />}
+                    {hasDrawer ? null : <RaurusDrawer />}
                 </RaurusContext.Provider>
             ),
         },

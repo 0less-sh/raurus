@@ -7,26 +7,32 @@ const editableTarget = (el: HTMLElement): HTMLElement => {
     return child instanceof HTMLElement ? child : el;
 };
 
-const ensureTooltip = (el: HTMLElement) => {
-    const hasTooltip = [...el.children].some(
-        (child) => child.localName === "raurus-id-tooltip"
+const ensureOverlay = (el: HTMLElement, tag: string) => {
+    const hasOverlay = [...el.children].some(
+        (child) => child.localName === tag
     );
-    if (hasTooltip) {
+    if (hasOverlay) {
         return;
     }
 
-    el.append(el.ownerDocument.createElement("raurus-id-tooltip"));
+    el.append(el.ownerDocument.createElement(tag));
+};
+
+const ensureOverlays = (el: HTMLElement) => {
+    ensureOverlay(el, "raurus-id-tooltip");
+    ensureOverlay(el, "raurus-drawer");
 };
 
 export const {
     Root: RaurusProviderElement,
     Editable: RaurusEditableElement,
     IdTooltip: RaurusIdTooltipElement,
+    Drawer: RaurusDrawerElement,
 } = createParts(raurus, {
     root: {
         tag: "raurus-provider",
         display: "contents",
-        render: ensureTooltip,
+        render: ensureOverlays,
         api: [
             "getEditMode",
             "setEditMode",
@@ -39,6 +45,8 @@ export const {
             "getById",
             "upsertPlaceholder",
             "registerPlaceholder",
+            "subscribePlaceholders",
+            "resolveImage",
         ],
         state: {
             editMode: {
@@ -79,5 +87,9 @@ export const {
     },
     "id-tooltip": {
         tag: "raurus-id-tooltip",
+    },
+    drawer: {
+        tag: "raurus-drawer",
+        display: "block",
     },
 });
