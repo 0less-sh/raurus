@@ -51,6 +51,18 @@
         @apply raurus:flex raurus:shrink-0 raurus:items-center raurus:justify-between raurus:gap-3 raurus:border-b raurus:border-zinc-100 raurus:bg-zinc-50/80 raurus:px-5 raurus:py-3.5;
     }
 
+    [data-raurus-drawer-heading] {
+        @apply raurus:flex raurus:min-w-0 raurus:items-center raurus:gap-2;
+    }
+
+    [data-raurus-drawer-handle] {
+        @apply raurus:inline-flex raurus:h-6 raurus:w-6 raurus:shrink-0 raurus:cursor-grab raurus:touch-none raurus:select-none raurus:items-center raurus:justify-center raurus:rounded-md raurus:border-0 raurus:bg-transparent raurus:p-0 raurus:text-zinc-400 raurus:transition raurus:hover:bg-zinc-200/70 raurus:hover:text-zinc-600 raurus:active:cursor-grabbing raurus:focus-visible:outline-2 raurus:focus-visible:outline-offset-2 raurus:focus-visible:outline-blue-600;
+    }
+
+    [data-raurus-drawer][data-raurus-dragging] {
+        @apply raurus:select-none;
+    }
+
     [data-raurus-drawer-title] {
         @apply raurus:truncate raurus:text-sm raurus:font-semibold raurus:tracking-tight raurus:text-zinc-900;
     }

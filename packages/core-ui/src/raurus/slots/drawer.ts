@@ -11,6 +11,11 @@ type TextData = Extract<Data, { type: "text" }>;
 type LinkData = Extract<Data, { type: "link" }>;
 type ImageData = Extract<Data, { type: "image" }>;
 
+const DRAWER_MARGIN = 16;
+
+const clamp = (value: number, min: number, max: number): number =>
+    Math.min(Math.max(value, min), max);
+
 interface FormController {
     root: HTMLElement;
     sync: (data: Data) => void;
@@ -85,11 +90,46 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             const header = doc.createElement("header");
             header.dataset["raurusDrawerHeader"] = "";
+
+            const heading = doc.createElement("div");
+            heading.dataset["raurusDrawerHeading"] = "";
+
+            const handle = doc.createElement("button");
+            handle.type = "button";
+            handle.dataset["raurusDrawerHandle"] = "";
+            handle.setAttribute("aria-label", "Move editor");
+            handle.title = "Drag to move";
+
+            const grip = doc.createElementNS(
+                "http://www.w3.org/2000/svg",
+                "svg"
+            );
+            grip.setAttribute("viewBox", "0 0 12 16");
+            grip.setAttribute("aria-hidden", "true");
+            grip.setAttribute("width", "10");
+            grip.setAttribute("height", "14");
+            for (const cy of [3, 8, 13]) {
+                for (const cx of [3, 9]) {
+                    const dot = doc.createElementNS(
+                        "http://www.w3.org/2000/svg",
+                        "circle"
+                    );
+                    dot.setAttribute("cx", String(cx));
+                    dot.setAttribute("cy", String(cy));
+                    dot.setAttribute("r", "1.25");
+                    dot.setAttribute("fill", "currentColor");
+                    grip.append(dot);
+                }
+            }
+            handle.append(grip);
+
             const title = doc.createElement("span");
             title.dataset["raurusDrawerTitle"] = "";
+            heading.append(handle, title);
+
             const typeLabel = doc.createElement("span");
             typeLabel.dataset["raurusDrawerType"] = "";
-            header.append(title, typeLabel);
+            header.append(heading, typeLabel);
 
             const body = doc.createElement("div");
             body.dataset["raurusDrawerBody"] = "";
@@ -104,6 +144,109 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             footer.append(submit);
 
             el.replaceChildren(header, body, footer);
+
+            let cancelDrag: (() => void) | null = null;
+
+            const clampDragged = () => {
+                if (
+                    view === null ||
+                    !Object.hasOwn(el.dataset, "raurusDragged")
+                ) {
+                    return;
+                }
+
+                const rect = el.getBoundingClientRect();
+                const maxLeft = Math.max(
+                    DRAWER_MARGIN,
+                    view.innerWidth - rect.width - DRAWER_MARGIN
+                );
+                const maxTop = Math.max(
+                    DRAWER_MARGIN,
+                    view.innerHeight - rect.height - DRAWER_MARGIN
+                );
+
+                el.style.left = `${clamp(rect.left, DRAWER_MARGIN, maxLeft)}px`;
+                el.style.top = `${clamp(rect.top, DRAWER_MARGIN, maxTop)}px`;
+            };
+
+            const onHandlePointerDown = (event: PointerEvent) => {
+                if (view === null || event.button !== 0) {
+                    return;
+                }
+
+                event.preventDefault();
+                cancelDrag?.();
+
+                const rect = el.getBoundingClientRect();
+                const originLeft = rect.left;
+                const originTop = rect.top;
+                const startX = event.clientX;
+                const startY = event.clientY;
+                const maxLeft = Math.max(
+                    DRAWER_MARGIN,
+                    view.innerWidth - rect.width - DRAWER_MARGIN
+                );
+                const maxTop = Math.max(
+                    DRAWER_MARGIN,
+                    view.innerHeight - rect.height - DRAWER_MARGIN
+                );
+
+                const moveTo = (left: number, top: number) => {
+                    el.dataset["raurusDragged"] = "";
+                    el.style.left = `${left}px`;
+                    el.style.top = `${top}px`;
+                    el.style.right = "auto";
+                    el.style.bottom = "auto";
+                    el.style.translate = "none";
+                    el.style.transform = "none";
+                };
+
+                moveTo(originLeft, originTop);
+                el.dataset["raurusDragging"] = "";
+
+                try {
+                    handle.setPointerCapture(event.pointerId);
+                } catch {
+                    // Synthetic pointer events have no active pointer to capture.
+                }
+
+                const onMove = (moveEvent: PointerEvent) => {
+                    moveTo(
+                        clamp(
+                            originLeft + (moveEvent.clientX - startX),
+                            DRAWER_MARGIN,
+                            maxLeft
+                        ),
+                        clamp(
+                            originTop + (moveEvent.clientY - startY),
+                            DRAWER_MARGIN,
+                            maxTop
+                        )
+                    );
+                };
+
+                const endDrag = () => {
+                    delete el.dataset["raurusDragging"];
+                    doc.removeEventListener("pointermove", onMove);
+                    doc.removeEventListener("pointerup", onEnd);
+                    doc.removeEventListener("pointercancel", onEnd);
+                    cancelDrag = null;
+                };
+
+                const onEnd = (endEvent: PointerEvent) => {
+                    endDrag();
+                    if (handle.hasPointerCapture(endEvent.pointerId)) {
+                        handle.releasePointerCapture(endEvent.pointerId);
+                    }
+                };
+
+                cancelDrag = endDrag;
+                doc.addEventListener("pointermove", onMove);
+                doc.addEventListener("pointerup", onEnd);
+                doc.addEventListener("pointercancel", onEnd);
+            };
+
+            handle.addEventListener("pointerdown", onHandlePointerDown);
 
             const setHeader = (titleText: string, typeText: string) => {
                 title.textContent = titleText;
@@ -404,6 +547,15 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             };
 
             const updateSide = (id: string | null) => {
+                if (view === null) {
+                    return;
+                }
+
+                if (Object.hasOwn(el.dataset, "raurusDragged")) {
+                    clampDragged();
+                    return;
+                }
+
                 const target = id === null ? undefined : part.api.elementOf(id);
                 const side = drawerSide(target, view);
 
@@ -450,6 +602,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             sync();
 
             return () => {
+                cancelDrag?.();
                 unsubscribeStore();
                 unsubscribePlaceholders();
 
