@@ -19,3 +19,7 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 **Editing**: The single **Placeholder** currently made editable in **Edit mode**, entered on a click while selected. Its bound element becomes `contentEditable` and receives focus until blur or deselection. _Avoid_: focus, active, open
 
 **IdTooltip**: The overlay showing the `id` of the hovered, selected, or edited **Placeholder** in **Edit mode**. _Avoid_: badge, label, tooltip
+
+**Drawer**: The mirror editor overlay shown in **Edit mode** for the selected **Placeholder**, with a form derived from its placeholder data type and positioned opposite the selected **Editable field**. _Avoid_: panel, inspector, modal
+
+**Mirror editing**: Bidirectional synchronization between an **Editable field** and the **Drawer** form, updating both the **Placeholder store** and the rendered element. _Avoid_: two-way binding, linking

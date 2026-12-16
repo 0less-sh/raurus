@@ -24,6 +24,7 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 ## Workspace
 
 - `packages/core-ui/` — `@raurus/core-ui`, framework-agnostic UI SDK Web Components; no React imports or dependencies (`packages/core-ui/AGENTS.md`).
+- `packages/react/` — `@raurus/react`, React 19 components derived from the `@raurus/core-ui` primitive with `@ui-sdk/react/primitive` and Storybook (`packages/react/AGENTS.md`).
 - `examples/vinext/` — vinext App Router integration on Vite+ (`examples/vinext/AGENTS.md`).
 - `examples/tanstack-start/` — TanStack Start + React integration on Vite+ (`examples/tanstack-start/AGENTS.md`).
 - `docs/agents/` — issue tracker, triage, and domain workflow docs; `CONTEXT.md` — domain language.

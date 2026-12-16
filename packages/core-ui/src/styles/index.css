@@ -1,4 +1,4 @@
-@layer ui-sdk, theme, components, utilities;
+@layer ui-sdk, theme, base, components, utilities;
 
 @import "tailwindcss/theme.css" layer(theme) prefix(raurus);
 @import "tailwindcss/utilities.css" layer(utilities) prefix(raurus);
@@ -7,35 +7,132 @@
 
 @layer components {
     [data-raurus-id][data-raurus-edit-mode] {
-        outline: 1px dotted #a1a1aa;
+        @apply raurus:outline-1 raurus:outline-dotted raurus:outline-zinc-400;
     }
 
     [data-raurus-id][data-raurus-edit-mode]:hover {
-        outline-color: #60a5fa;
+        @apply raurus:outline-blue-400;
     }
 
     [data-raurus-id][data-raurus-selected] {
-        outline: 2px solid #3b82f6;
+        @apply raurus:outline-2 raurus:outline-solid raurus:outline-blue-500;
     }
 
     [data-raurus-id][data-raurus-editing] {
-        outline-color: #22c55e;
-        cursor: text;
+        @apply raurus:outline-green-500 raurus:cursor-text;
     }
 
     [data-slot="raurus-id-tooltip"] {
-        position: fixed;
-        z-index: 50;
-        pointer-events: none;
-        border-radius: 0.25rem;
-        background-color: #3b82f6;
-        padding: 0.125rem 0.375rem;
-        color: #fff;
-        font-family:
-            ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-            "Liberation Mono", monospace;
-        font-size: 0.75rem;
-        line-height: 1rem;
-        white-space: nowrap;
+        @apply raurus:pointer-events-none raurus:fixed raurus:z-50 raurus:rounded raurus:bg-blue-500 raurus:px-1.5 raurus:py-0.5 raurus:font-mono raurus:text-xs raurus:whitespace-nowrap raurus:text-white;
+    }
+
+    [data-raurus-drawer]:not([hidden]) {
+        @apply raurus:fixed raurus:flex raurus:w-96 raurus:max-w-[calc(100vw-2rem)] raurus:max-h-[calc(100vh-2rem)] raurus:flex-col raurus:gap-0 raurus:overflow-hidden raurus:rounded-2xl raurus:border raurus:border-zinc-200/80 raurus:bg-white/95 raurus:p-0 raurus:text-sm raurus:text-zinc-900 raurus:shadow-2xl raurus:ring-1 raurus:ring-black/5 raurus:backdrop-blur-md;
+        z-index: 2147483647 !important;
+    }
+
+    [data-raurus-drawer][data-raurus-side="bottom"] {
+        @apply raurus:bottom-4 raurus:left-1/2 raurus:-translate-x-1/2;
+    }
+
+    [data-raurus-drawer][data-raurus-side="top"] {
+        @apply raurus:top-4 raurus:left-1/2 raurus:-translate-x-1/2;
+    }
+
+    [data-raurus-drawer][data-raurus-side="left"] {
+        @apply raurus:top-1/2 raurus:left-4 raurus:-translate-y-1/2;
+    }
+
+    [data-raurus-drawer][data-raurus-side="right"] {
+        @apply raurus:top-1/2 raurus:right-4 raurus:-translate-y-1/2;
+    }
+
+    [data-raurus-drawer-header] {
+        @apply raurus:flex raurus:shrink-0 raurus:items-center raurus:justify-between raurus:gap-3 raurus:border-b raurus:border-zinc-100 raurus:bg-zinc-50/80 raurus:px-5 raurus:py-3.5;
+    }
+
+    [data-raurus-drawer-heading] {
+        @apply raurus:flex raurus:min-w-0 raurus:items-center raurus:gap-2;
+    }
+
+    [data-raurus-drawer-handle] {
+        @apply raurus:inline-flex raurus:h-6 raurus:w-6 raurus:shrink-0 raurus:cursor-grab raurus:touch-none raurus:select-none raurus:items-center raurus:justify-center raurus:rounded-md raurus:border-0 raurus:bg-transparent raurus:p-0 raurus:text-zinc-400 raurus:transition raurus:hover:bg-zinc-200/70 raurus:hover:text-zinc-600 raurus:active:cursor-grabbing raurus:focus-visible:outline-2 raurus:focus-visible:outline-offset-2 raurus:focus-visible:outline-blue-600;
+    }
+
+    [data-raurus-drawer][data-raurus-dragging] {
+        @apply raurus:select-none;
+    }
+
+    [data-raurus-drawer-title] {
+        @apply raurus:truncate raurus:text-sm raurus:font-semibold raurus:tracking-tight raurus:text-zinc-900;
+    }
+
+    [data-raurus-drawer-type] {
+        @apply raurus:shrink-0 raurus:rounded-full raurus:border raurus:border-zinc-200 raurus:bg-white raurus:px-2 raurus:py-0.5 raurus:font-mono raurus:text-[0.625rem] raurus:font-medium raurus:tracking-wide raurus:text-zinc-500 raurus:uppercase raurus:shadow-sm;
+    }
+
+    [data-raurus-drawer-body] {
+        @apply raurus:flex raurus:min-h-0 raurus:flex-1 raurus:flex-col raurus:gap-4 raurus:overflow-y-auto raurus:px-5 raurus:py-4;
+    }
+
+    [data-raurus-drawer-footer]:not([hidden]) {
+        @apply raurus:flex raurus:shrink-0 raurus:items-center raurus:justify-end raurus:gap-2 raurus:border-t raurus:border-zinc-100 raurus:bg-zinc-50/80 raurus:px-5 raurus:py-3;
+    }
+
+    [data-raurus-submit] {
+        @apply raurus:inline-flex raurus:h-9 raurus:cursor-pointer raurus:items-center raurus:justify-center raurus:rounded-lg raurus:bg-blue-600 raurus:px-3.5 raurus:text-xs raurus:font-semibold raurus:text-white raurus:shadow-sm raurus:transition raurus:hover:bg-blue-700 raurus:focus-visible:outline-2 raurus:focus-visible:outline-offset-2 raurus:focus-visible:outline-blue-600 raurus:active:scale-[0.98];
+    }
+
+    [data-raurus-form] {
+        @apply raurus:flex raurus:flex-col raurus:gap-4;
+    }
+
+    [data-raurus-field] {
+        @apply raurus:flex raurus:flex-col raurus:gap-1.5 raurus:text-xs raurus:font-medium raurus:text-zinc-600;
+    }
+
+    [data-raurus-field] input[type="text"] {
+        @apply raurus:h-9 raurus:w-full raurus:rounded-lg raurus:border raurus:border-zinc-200 raurus:bg-white raurus:px-3 raurus:text-sm raurus:font-normal raurus:text-zinc-900 raurus:shadow-sm raurus:transition raurus:outline-none;
+    }
+
+    [data-raurus-field] input[type="text"]:focus {
+        @apply raurus:border-blue-500 raurus:ring-4 raurus:ring-blue-500/10;
+    }
+
+    [data-raurus-field] input[type="file"] {
+        @apply raurus:w-full raurus:cursor-pointer raurus:rounded-lg raurus:border raurus:border-dashed raurus:border-zinc-300 raurus:bg-zinc-50 raurus:p-2 raurus:text-xs raurus:font-normal raurus:text-zinc-500 raurus:transition raurus:hover:border-blue-400 raurus:hover:bg-blue-50/40;
+    }
+
+    [data-raurus-toolbar] {
+        @apply raurus:flex raurus:w-fit raurus:items-center raurus:gap-1 raurus:rounded-lg raurus:border raurus:border-zinc-200 raurus:bg-zinc-50 raurus:p-1;
+    }
+
+    [data-raurus-toolbar] button {
+        @apply raurus:inline-flex raurus:h-7 raurus:min-w-7 raurus:cursor-pointer raurus:items-center raurus:justify-center raurus:rounded-md raurus:border raurus:border-transparent raurus:bg-transparent raurus:px-2 raurus:text-xs raurus:font-semibold raurus:text-zinc-600 raurus:transition;
+    }
+
+    [data-raurus-toolbar] button:hover {
+        @apply raurus:bg-white raurus:text-zinc-900 raurus:shadow-sm;
+    }
+
+    [data-raurus-rich-text] {
+        @apply raurus:min-h-28 raurus:rounded-xl raurus:border raurus:border-zinc-200 raurus:bg-white raurus:px-3 raurus:py-2.5 raurus:text-sm raurus:leading-6 raurus:text-zinc-900 raurus:shadow-sm raurus:transition raurus:outline-none;
+    }
+
+    [data-raurus-rich-text]:focus {
+        @apply raurus:border-blue-500 raurus:ring-4 raurus:ring-blue-500/10;
+    }
+
+    [data-raurus-rich-text] :where(p, ul, ol) {
+        @apply raurus:my-1;
+    }
+
+    [data-raurus-image-preview] {
+        @apply raurus:max-h-44 raurus:w-full raurus:rounded-xl raurus:border raurus:border-zinc-200 raurus:bg-zinc-50 raurus:object-contain raurus:shadow-sm;
+    }
+
+    [data-raurus-image-empty],
+    [data-raurus-drawer-empty] {
+        @apply raurus:m-0 raurus:rounded-xl raurus:border raurus:border-dashed raurus:border-zinc-200 raurus:bg-zinc-50/60 raurus:px-4 raurus:py-6 raurus:text-center raurus:text-xs raurus:leading-5 raurus:text-zinc-500;
     }
 }

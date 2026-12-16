@@ -1,10 +1,9 @@
+import { RaurusProvider } from "@raurus/react";
 import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import { RaurusProvider } from "../components/raurus-provider";
-
 import appCss from "../styles.css?url";
-import raurusCss from "@raurus/core-ui/style.css?url";
+import raurusCss from "@raurus/react/style.css?url";
 
 const RootDocument = ({ children }: Readonly<{ children: ReactNode }>) => (
     <html lang="en">
@@ -12,7 +11,7 @@ const RootDocument = ({ children }: Readonly<{ children: ReactNode }>) => (
             <HeadContent />
         </head>
         <body className="min-h-screen bg-zinc-50 font-sans text-black antialiased">
-            <RaurusProvider>{children}</RaurusProvider>
+            <RaurusProvider enableEdit>{children}</RaurusProvider>
             <Scripts />
         </body>
     </html>

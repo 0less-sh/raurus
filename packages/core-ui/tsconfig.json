@@ -2,7 +2,7 @@
     "extends": "@tsconfig/strictest/tsconfig.json",
     "compilerOptions": {
         "target": "esnext",
-        "lib": ["es2023", "DOM"],
+        "lib": ["es2024", "DOM"],
         "moduleDetection": "force",
         "module": "preserve",
         "moduleResolution": "bundler",

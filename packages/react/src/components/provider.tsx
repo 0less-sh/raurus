@@ -1,0 +1,133 @@
+"use client";
+
+import { raurus } from "@raurus/core-ui";
+import type { RaurusApi, RaurusOptions, RaurusState } from "@raurus/core-ui";
+import { usePart, usePrimitive } from "@ui-sdk/react/primitive";
+import type { PartProps } from "@ui-sdk/react/primitive";
+import {
+    createContext,
+    isValidElement,
+    useCallback,
+    useContext,
+    useMemo,
+    useSyncExternalStore,
+} from "react";
+import type { CSSProperties, ReactNode } from "react";
+
+import { flattenChildren } from "./children";
+import { RaurusDrawer } from "./drawer";
+import { RaurusIdTooltip } from "./id-tooltip";
+
+export interface RaurusProviderProps
+    extends
+        RaurusOptions,
+        Omit<PartProps<"div">, "children" | "className" | "style"> {
+    children?: ReactNode;
+    className?: string;
+    style?: CSSProperties;
+}
+
+export interface RaurusContextValue extends RaurusApi {
+    state: RaurusState;
+    editMode: boolean;
+    selectedId: string | null;
+    editingId: string | null;
+}
+
+const RaurusContext = createContext<RaurusContextValue | null>(null);
+
+export const RaurusProvider = ({
+    children,
+    className,
+    enableEdit,
+    initialPlaceholders,
+    onEditModeChange,
+    onEditingChange,
+    onPlaceholderChange,
+    onSelectedChange,
+    resolveImage,
+    style,
+    ...props
+}: RaurusProviderProps) => {
+    const options: RaurusOptions = {};
+
+    if (enableEdit !== undefined) {
+        options.enableEdit = enableEdit;
+    }
+    if (initialPlaceholders !== undefined) {
+        options.initialPlaceholders = initialPlaceholders;
+    }
+    if (onEditModeChange !== undefined) {
+        options.onEditModeChange = onEditModeChange;
+    }
+    if (onSelectedChange !== undefined) {
+        options.onSelectedChange = onSelectedChange;
+    }
+    if (onEditingChange !== undefined) {
+        options.onEditingChange = onEditingChange;
+    }
+    if (onPlaceholderChange !== undefined) {
+        options.onPlaceholderChange = onPlaceholderChange;
+    }
+    if (resolveImage !== undefined) {
+        options.resolveImage = resolveImage;
+    }
+
+    const handle = usePrimitive(raurus, options);
+    const { instance } = handle;
+
+    const subscribe = useCallback(
+        (onStoreChange: () => void) => instance.subscribe(onStoreChange),
+        [instance]
+    );
+    const getSnapshot = useCallback(() => instance.get(), [instance]);
+    const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+
+    const contextValue = useMemo<RaurusContextValue>(
+        () => ({
+            ...handle.api,
+            state,
+            editMode: state.editMode,
+            selectedId: state.selected[0] ?? null,
+            editingId: state.editing,
+        }),
+        [handle.api, state]
+    );
+
+    const items = flattenChildren(children);
+    const hasTooltip = items.some(
+        (child) => isValidElement(child) && child.type === RaurusIdTooltip
+    );
+    const hasDrawer = items.some(
+        (child) => isValidElement(child) && child.type === RaurusDrawer
+    );
+
+    return usePart(
+        handle,
+        "root",
+        {},
+        {
+            ...props,
+            ...(className === undefined ? {} : { className }),
+            style: { display: "contents", ...style },
+            children: (
+                <RaurusContext.Provider value={contextValue}>
+                    {children}
+                    {hasTooltip ? null : <RaurusIdTooltip />}
+                    {hasDrawer ? null : <RaurusDrawer />}
+                </RaurusContext.Provider>
+            ),
+        },
+        "div"
+    );
+};
+
+export const useRaurus = (): RaurusContextValue => {
+    const context = useContext(RaurusContext);
+
+    if (!context) {
+        throw new Error("useRaurus must be used within RaurusProvider");
+    }
+
+    return context;
+};

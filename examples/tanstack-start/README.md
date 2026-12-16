@@ -1,6 +1,6 @@
 # TanStack Start Example
 
-TanStack Start example built with Vite+ and `@raurus/core-ui`.
+TanStack Start example built with Vite+ and `@raurus/react`.
 
 ## Scripts
 

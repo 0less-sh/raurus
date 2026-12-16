@@ -40,6 +40,15 @@ export default defineConfig({
             ...new Set([...oxfmt.ignorePatterns, ...ignorePatterns]),
         ],
         tabWidth: 4,
+        overrides: [
+            {
+                files: ["packages/react/**/*.{jsx,tsx}"],
+                options: {
+                    bracketSameLine: false,
+                    jsxSingleQuote: false,
+                },
+            },
+        ],
     },
     lint: {
         env: core.env,
@@ -57,6 +66,17 @@ export default defineConfig({
         rules: {
             "vite-plus/prefer-vite-plus-imports": "error",
         },
+        overrides: [
+            {
+                files: ["packages/react/**/*.{ts,tsx}"],
+                rules: {
+                    "react/jsx-filename-extension": [
+                        "error",
+                        { extensions: [".tsx"] },
+                    ],
+                },
+            },
+        ],
         options: { typeAware: true, typeCheck: true },
     },
 });
