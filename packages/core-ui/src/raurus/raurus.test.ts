@@ -346,6 +346,99 @@ describe("raurus", () => {
         expect(submit?.textContent).toBe("Save changes");
     });
 
+    it("drags the drawer from its top-left header handle", async () => {
+        const { hero } = await mountProvider();
+        const drawer = query("raurus-drawer");
+
+        hero.click();
+        await flush();
+
+        const header = query("[data-raurus-drawer-header]");
+        const handle = header.querySelector<HTMLButtonElement>(
+            "[data-raurus-drawer-handle]"
+        );
+        if (!(handle instanceof HTMLButtonElement)) {
+            throw new TypeError("Missing drawer handle");
+        }
+
+        expect(header.firstElementChild?.contains(handle)).toBeTruthy();
+        expect(handle.type).toBe("button");
+
+        const before = drawer.getBoundingClientRect();
+        const expectedLeft = Math.max(16, before.left - 40);
+        const expectedTop = Math.max(16, before.top - 40);
+        handle.dispatchEvent(
+            new PointerEvent("pointerdown", {
+                bubbles: true,
+                button: 0,
+                clientX: 500,
+                clientY: 300,
+            })
+        );
+        document.dispatchEvent(
+            new PointerEvent("pointermove", {
+                bubbles: true,
+                clientX: 460,
+                clientY: 260,
+            })
+        );
+        document.dispatchEvent(
+            new PointerEvent("pointerup", {
+                bubbles: true,
+                clientX: 460,
+                clientY: 260,
+            })
+        );
+        await flush();
+
+        expect({
+            bottom: drawer.style.bottom,
+            dragged: Object.hasOwn(drawer.dataset, "raurusDragged"),
+            dragging: Object.hasOwn(drawer.dataset, "raurusDragging"),
+            left: drawer.style.left,
+            right: drawer.style.right,
+            top: drawer.style.top,
+            translate: drawer.style.translate,
+        }).toStrictEqual({
+            bottom: "auto",
+            dragged: true,
+            dragging: false,
+            left: `${expectedLeft}px`,
+            right: "auto",
+            top: `${expectedTop}px`,
+            translate: "none",
+        });
+
+        handle.dispatchEvent(
+            new PointerEvent("pointerdown", {
+                bubbles: true,
+                button: 0,
+                clientX: 500,
+                clientY: 300,
+            })
+        );
+        document.dispatchEvent(
+            new PointerEvent("pointermove", {
+                bubbles: true,
+                clientX: -10_000,
+                clientY: -10_000,
+            })
+        );
+        document.dispatchEvent(
+            new PointerEvent("pointerup", {
+                bubbles: true,
+                clientX: -10_000,
+                clientY: -10_000,
+            })
+        );
+        await flush();
+
+        expect([drawer.style.left, drawer.style.top]).toStrictEqual([
+            "16px",
+            "16px",
+        ]);
+    });
+
     it("keeps the selection when pressing inside the drawer", async () => {
         const { hero, provider } = await mountProvider();
         const drawer = query("raurus-drawer");
