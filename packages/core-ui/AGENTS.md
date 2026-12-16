@@ -28,7 +28,7 @@ Framework-agnostic Web Components package built on UI SDK. Shared workspace conv
 - Storybook 11 uses `@storybook/web-components-vite` with `lit`; preview wraps stories in `<raurus-provider>`; toolbar defaults use `initialGlobals`.
 - TypeScript 7 runs `tsc` via `@typescript/native`; `typescript` aliases `@typescript/typescript6` so Storybook keeps its compiler API.
 - Build config is the `pack` block in `vite.config.ts`: entry `src/index.ts`, declarations, CSS via PostCSS, `@ui-sdk/*` as `neverBundle`, and the `@bosh-code` Tailwind/inject-css plugins. `postcss-import` is required by the PostCSS transformer; `@tsdown/css` is bundled by Vite+.
-- Releases use Changesets at the repo root; `prepublishOnly` runs `vp run build` so `pnpm publish` ships `dist/`.
+- Releases use Changesets at the repo root; `prepublishOnly` runs `vp run build` so `vp pm publish` ships `dist/`.
 
 ## Testing
 
