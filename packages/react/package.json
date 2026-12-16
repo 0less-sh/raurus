@@ -2,15 +2,15 @@
     "name": "@raurus/react",
     "version": "0.0.0",
     "description": "React components for Raurus visual editing built on @raurus/core-ui",
-    "homepage": "https://github.com/rayhanhamada/raurus#readme",
+    "homepage": "https://github.com/RayhanHamada/raurus#readme",
     "bugs": {
-        "url": "https://github.com/rayhanhamada/raurus/issues"
+        "url": "https://github.com/RayhanHamada/raurus/issues"
     },
     "license": "MIT",
     "author": "Rayhan Hamada <rayhanhamada@gmail.com>",
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/rayhanhamada/raurus.git"
+        "url": "git+https://github.com/RayhanHamada/raurus.git"
     },
     "files": [
         "dist",
