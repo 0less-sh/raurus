@@ -1,0 +1,213 @@
+import { ArkTypeToJsonSchemaConverter } from "@orpc/arktype";
+import { OpenAPIGenerator } from "@orpc/openapi";
+import { OpenAPIHandler } from "@orpc/openapi/fetch";
+import { OpenAPIReferenceHandlerPlugin } from "@orpc/openapi/plugins";
+import { COMMON_ERROR_STATUSES } from "@orpc/server";
+import { BodyLimitPlugin } from "@orpc/server/fetch";
+
+import type { ContentRepository } from "./database/types";
+import { createRaurusRouter, errorResponseBodyEncoder } from "./router";
+import { errorResponseBodyJsonSchema } from "./schemas";
+import type { ObjectStorage } from "./storage/types";
+
+const DEFAULT_PATH = "/api/raurus";
+const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
+const DEFAULT_UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
+const DEFAULT_UPLOAD_EXPIRES_IN = 300;
+const MAX_UPLOAD_EXPIRES_IN = 604_800;
+
+const DEFAULT_ALLOWED_TYPES = [
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+    "image/gif",
+    "image/avif",
+] as const;
+
+export interface UploadOptions {
+    maxBytes?: number;
+    allowedContentTypes?: readonly string[];
+    expiresIn?: number;
+}
+
+export interface DocsOptions {
+    /** Display title for the Scalar reference UI and OpenAPI document. Defaults to "Raurus API". */
+    title?: string;
+    /** URL path relative to `path` for the Scalar UI. Defaults to "/docs". */
+    path?: string;
+    /** URL path relative to `path` for the OpenAPI JSON document. Defaults to "/spec.json". */
+    specPath?: string;
+}
+
+export interface RaurusServerOptions {
+    /** Full request pathname prefix. Defaults to `/api/raurus`. */
+    path?: string;
+    storage: ObjectStorage;
+    database: ContentRepository;
+    upload?: UploadOptions;
+    /** Maximum JSON request body size in bytes. Defaults to 1 MiB. */
+    maxBodyBytes?: number;
+    /** Scalar/OpenAPI reference. Defaults to enabled at `{path}/docs` and `{path}/spec.json`. Set false to disable. */
+    docs?: DocsOptions | false;
+}
+
+export interface RaurusServer {
+    fetch: (request: Request) => Promise<Response>;
+}
+
+interface ResolvedDocsOptions {
+    title: string;
+    path: `/${string}`;
+    specPath: `/${string}`;
+}
+
+const normalizePath = (path: string, name: string): `/${string}` => {
+    const trimmed = path.trim();
+    if (trimmed.length === 0) {
+        throw new TypeError(`${name} must not be empty.`);
+    }
+
+    const prefixed = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+    const normalized = prefixed.replace(/\/+$/u, "");
+    return `/${normalized.replace(/^\/+/u, "")}`;
+};
+
+const resolveUploadOptions = (
+    options: UploadOptions | undefined
+): {
+    maxBytes: number;
+    allowedContentTypes: readonly string[];
+    expiresIn: number;
+} => {
+    const maxBytes = options?.maxBytes ?? DEFAULT_UPLOAD_MAX_BYTES;
+    const expiresIn = options?.expiresIn ?? DEFAULT_UPLOAD_EXPIRES_IN;
+    const allowedContentTypes =
+        options?.allowedContentTypes ?? DEFAULT_ALLOWED_TYPES;
+
+    if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
+        throw new TypeError("upload.maxBytes must be a positive integer.");
+    }
+
+    if (
+        !Number.isFinite(expiresIn) ||
+        expiresIn <= 0 ||
+        expiresIn > MAX_UPLOAD_EXPIRES_IN
+    ) {
+        throw new TypeError(
+            `upload.expiresIn must be between 1 and ${MAX_UPLOAD_EXPIRES_IN} seconds.`
+        );
+    }
+
+    return { maxBytes, allowedContentTypes, expiresIn };
+};
+
+const resolveDocsOptions = (
+    options: DocsOptions | false | undefined
+): ResolvedDocsOptions | false => {
+    if (options === false) {
+        return false;
+    }
+
+    return {
+        title: options?.title ?? "Raurus API",
+        path: normalizePath(options?.path ?? "/docs", "docs.path"),
+        specPath: normalizePath(
+            options?.specPath ?? "/spec.json",
+            "docs.specPath"
+        ),
+    };
+};
+
+export const createRaurusServer = (
+    options: RaurusServerOptions
+): RaurusServer => {
+    const basePath = normalizePath(options.path ?? DEFAULT_PATH, "path");
+    const upload = resolveUploadOptions(options.upload);
+    const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
+    if (!Number.isSafeInteger(maxBodyBytes) || maxBodyBytes <= 0) {
+        throw new TypeError("maxBodyBytes must be a positive integer.");
+    }
+
+    const docs = resolveDocsOptions(options.docs);
+    const router = createRaurusRouter({
+        basePath,
+        storage: options.storage,
+        database: options.database,
+        upload,
+    });
+
+    const converter = new ArkTypeToJsonSchemaConverter({
+        cache: true,
+        fallback: {
+            default: (ctx) => {
+                if (ctx.code === "proto" && ctx.proto === ReadableStream) {
+                    return {
+                        ...ctx.base,
+                        type: "string",
+                        format: "binary",
+                    };
+                }
+
+                return ctx.base;
+            },
+        },
+    });
+
+    const generator = new OpenAPIGenerator({ converters: [converter] });
+    const generateSpec = async () =>
+        await generator.generate(router, {
+            version: "3.1.0",
+            base: {
+                info: {
+                    title: docs === false ? "Raurus API" : docs.title,
+                    version: "1.0.0",
+                },
+            },
+            errorStatuses: COMMON_ERROR_STATUSES,
+            errorResponseBodySchema: errorResponseBodyJsonSchema,
+        });
+
+    const handler = new OpenAPIHandler(router, {
+        plugins:
+            docs === false
+                ? [new BodyLimitPlugin({ maxBodySize: maxBodyBytes })]
+                : [
+                      new BodyLimitPlugin({ maxBodySize: maxBodyBytes }),
+                      new OpenAPIReferenceHandlerPlugin({
+                          spec: generateSpec,
+                          docsPath: docs.path,
+                          specPath: docs.specPath,
+                          provider: "scalar",
+                          docsTitle: docs.title,
+                      }),
+                  ],
+        errorStatuses: COMMON_ERROR_STATUSES,
+        errorResponseBodyEncoder,
+    });
+
+    const fetch = async (request: Request): Promise<Response> => {
+        try {
+            const result = await handler.handle(request, { prefix: basePath });
+            if (result.matched) {
+                return result.response;
+            }
+
+            return Response.json(
+                { error: { code: "NOT_FOUND", message: "Not found." } },
+                { status: 404 }
+            );
+        } catch {
+            return Response.json(
+                {
+                    error: {
+                        code: "INTERNAL_SERVER_ERROR",
+                        message: "Internal server error.",
+                    },
+                },
+                { status: 500 }
+            );
+        }
+    };
+
+    return { fetch };
+};
