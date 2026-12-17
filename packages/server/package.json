@@ -1,0 +1,59 @@
+{
+    "name": "@raurus/server",
+    "version": "0.0.0",
+    "description": "Fetch-first backend server for Raurus placeholder content and asset uploads",
+    "homepage": "https://github.com/RayhanHamada/raurus#readme",
+    "bugs": {
+        "url": "https://github.com/RayhanHamada/raurus/issues"
+    },
+    "license": "MIT",
+    "author": "Rayhan Hamada <rayhanhamada@gmail.com>",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/RayhanHamada/raurus.git",
+        "directory": "packages/server"
+    },
+    "files": [
+        "dist"
+    ],
+    "type": "module",
+    "exports": {
+        ".": "./dist/index.js",
+        "./database/d1": "./dist/database/d1.js",
+        "./database/local": "./dist/database/local.js",
+        "./database/memory": "./dist/database/memory.js",
+        "./database/mongo": "./dist/database/mongo.js",
+        "./database/postgres": "./dist/database/postgres.js",
+        "./database/sql": "./dist/database/sql.js",
+        "./database/turso": "./dist/database/turso.js",
+        "./storage/local": "./dist/storage/local.js",
+        "./storage/s3mini": "./dist/storage/s3mini.js",
+        "./package.json": "./package.json"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "build": "vp pack",
+        "dev": "vp pack --watch",
+        "test": "vp test run",
+        "typecheck": "tsc --noEmit",
+        "prepublishOnly": "vp run build"
+    },
+    "dependencies": {
+        "@orpc/arktype": "2.0.0-beta.55",
+        "@orpc/openapi": "2.0.0-beta.55",
+        "@orpc/server": "2.0.0-beta.55",
+        "arktype": "3.0.10",
+        "s3mini": "^1.0.3"
+    },
+    "devDependencies": {
+        "@tsconfig/strictest": "^2.0.9",
+        "@types/node": "^26.6.12",
+        "@typescript/native": "npm:typescript@^7.0.2",
+        "typescript": "npm:@typescript/typescript6@^6.0.2",
+        "vite": "catalog:",
+        "vite-plus": "catalog:",
+        "vitest": "catalog:"
+    }
+}

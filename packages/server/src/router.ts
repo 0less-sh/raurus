@@ -1,0 +1,425 @@
+import { openapi } from "@orpc/openapi";
+import type { AnyORPCError, AnyRouter } from "@orpc/server";
+import { ORPCError, os } from "@orpc/server";
+
+import type {
+    AssetRecord,
+    AssetView,
+    ContentRepository,
+} from "./database/types";
+import { cloneData } from "./placeholders";
+import {
+    CompleteAssetInput,
+    CompleteAssetOutput,
+    CreateAssetInput,
+    CreateAssetOutput,
+    DeleteAssetInput,
+    DeleteAssetOutput,
+    DeletePlaceholderInput,
+    DeletePlaceholderOutput,
+    GetAssetInput,
+    GetAssetOutput,
+    GetPageInput,
+    GetPageOutput,
+    SavePlaceholderInput,
+    SavePlaceholderOutput,
+} from "./schemas";
+import type { ObjectStorage } from "./storage/types";
+import { isRecord } from "./type-guards";
+
+const EXTENSIONS: Record<string, string> = {
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/webp": "webp",
+    "image/gif": "gif",
+    "image/avif": "avif",
+};
+
+export interface UploadSettings {
+    maxBytes: number;
+    allowedContentTypes: readonly string[];
+    expiresIn: number;
+}
+
+const routerErrors = {
+    BAD_REQUEST: { message: "Bad Request" },
+    NOT_FOUND: { message: "Not Found" },
+    CONFLICT: { message: "Conflict" },
+    PAYLOAD_TOO_LARGE: { message: "Payload Too Large" },
+    UNSUPPORTED_MEDIA_TYPE: { message: "Unsupported Media Type" },
+    INTERNAL_SERVER_ERROR: { message: "Internal Server Error" },
+} as const;
+
+const extensionForType = (contentType: string): string => {
+    const known = EXTENSIONS[contentType];
+    if (known !== undefined) {
+        return known;
+    }
+
+    const subtype = contentType.split("/")[1] ?? "bin";
+    const sanitized = subtype.replaceAll(/[^a-z0-9]+/giu, "");
+    return sanitized.length > 0 ? sanitized.toLowerCase() : "bin";
+};
+
+const toAssetView = (asset: AssetRecord): AssetView => ({
+    id: asset.id,
+    status: asset.status,
+    contentType: asset.contentType,
+    size: asset.size,
+    filename: asset.filename,
+    pageId: asset.pageId,
+    placeholderId: asset.placeholderId,
+    url: asset.url,
+    createdAt: asset.createdAt,
+    updatedAt: asset.updatedAt,
+});
+
+export interface RouterDependencies {
+    basePath: string;
+    storage: ObjectStorage;
+    database: ContentRepository;
+    upload: UploadSettings;
+    uploadPath: `/${string}`;
+}
+
+export const createRaurusRouter = ({
+    basePath,
+    storage,
+    database,
+    upload,
+    uploadPath,
+}: RouterDependencies): AnyRouter => {
+    const assetPath = (assetId: string): string =>
+        `${basePath === "/" ? "" : basePath}/assets/${encodeURIComponent(assetId)}`;
+
+    const routerBase = os.errors(routerErrors);
+
+    const getPage = routerBase
+        .meta(
+            openapi({
+                method: "GET",
+                path: "/pages/{pageId}",
+                operationId: "getPage",
+                summary: "Get placeholders for a page",
+                tags: ["pages"],
+                inputStructure: "detailed",
+                outputStructure: "detailed",
+                successStatus: 200,
+            })
+        )
+        .input(GetPageInput)
+        .output(GetPageOutput)
+        .handler(async ({ input }) => {
+            const { pageId } = input.params;
+            const placeholders = await database.listPlaceholders(pageId);
+            return {
+                status: 200,
+                body: {
+                    pageId,
+                    placeholders: placeholders.map((item) => cloneData(item)),
+                },
+            };
+        });
+
+    const savePlaceholder = routerBase
+        .meta(
+            openapi({
+                method: "PUT",
+                path: "/pages/{pageId}/placeholders/{placeholderId}",
+                operationId: "savePlaceholder",
+                summary: "Save a placeholder",
+                tags: ["placeholders"],
+                inputStructure: "detailed",
+                outputStructure: "detailed",
+                successStatus: 200,
+            })
+        )
+        .input(SavePlaceholderInput)
+        .output(SavePlaceholderOutput)
+        .handler(async ({ input }) => {
+            const { pageId, placeholderId } = input.params;
+            const data = input.body;
+            if (data.placeholder_id !== placeholderId) {
+                throw new ORPCError("BAD_REQUEST", {
+                    message: "placeholder_id must match the URL.",
+                });
+            }
+
+            await database.savePlaceholder(pageId, cloneData(data));
+            return { status: 200, body: data };
+        });
+
+    const deletePlaceholder = routerBase
+        .meta(
+            openapi({
+                method: "DELETE",
+                path: "/pages/{pageId}/placeholders/{placeholderId}",
+                operationId: "deletePlaceholder",
+                summary: "Delete a placeholder",
+                tags: ["placeholders"],
+                inputStructure: "detailed",
+                outputStructure: "detailed",
+                successStatus: 204,
+            })
+        )
+        .input(DeletePlaceholderInput)
+        .output(DeletePlaceholderOutput)
+        .handler(async ({ input }) => {
+            await database.deletePlaceholder(
+                input.params.pageId,
+                input.params.placeholderId
+            );
+            return { status: 204 };
+        });
+
+    const createAsset = routerBase
+        .meta(
+            openapi({
+                method: "POST",
+                path: "/assets",
+                operationId: "createAsset",
+                summary: "Create an asset upload target",
+                tags: ["assets"],
+                inputStructure: "detailed",
+                outputStructure: "detailed",
+                successStatus: 201,
+            })
+        )
+        .input(CreateAssetInput)
+        .output(CreateAssetOutput)
+        .handler(async ({ input }) => {
+            const {
+                filename,
+                contentType,
+                size = null,
+                pageId = null,
+                placeholderId = null,
+            } = input.body;
+
+            if (!upload.allowedContentTypes.includes(contentType)) {
+                throw new ORPCError("UNSUPPORTED_MEDIA_TYPE", {
+                    message: "Content type is not allowed.",
+                });
+            }
+
+            if (size !== null && size > upload.maxBytes) {
+                throw new ORPCError("PAYLOAD_TOO_LARGE", {
+                    message: "File exceeds the upload size limit.",
+                });
+            }
+
+            const now = new Date().toISOString();
+            const id = crypto.randomUUID();
+            const objectKey = `assets/${id}.${extensionForType(contentType)}`;
+
+            const target = await storage.createUploadUrl({
+                key: objectKey,
+                contentType,
+                expiresIn: upload.expiresIn,
+                uploadPath,
+            });
+
+            const record: AssetRecord = {
+                id,
+                objectKey,
+                status: "pending",
+                contentType,
+                size,
+                filename,
+                pageId,
+                placeholderId,
+                url: null,
+                createdAt: now,
+                updatedAt: now,
+            };
+
+            await database.saveAsset(record);
+
+            return {
+                status: 201,
+                body: {
+                    asset: toAssetView(record),
+                    upload: target,
+                },
+            };
+        });
+
+    const completeAsset = routerBase
+        .meta(
+            openapi({
+                method: "POST",
+                path: "/assets/{assetId}/complete",
+                operationId: "completeAsset",
+                summary: "Complete an asset upload",
+                tags: ["assets"],
+                inputStructure: "detailed",
+                outputStructure: "detailed",
+                successStatus: 200,
+            })
+        )
+        .input(CompleteAssetInput)
+        .output(CompleteAssetOutput)
+        .handler(async ({ input }) => {
+            const { assetId } = input.params;
+            const record = await database.getAsset(assetId);
+            if (record === null) {
+                throw new ORPCError("NOT_FOUND", {
+                    message: "Asset not found.",
+                });
+            }
+
+            if (record.status === "ready") {
+                return { status: 200, body: { asset: toAssetView(record) } };
+            }
+
+            const head = await storage.headObject(record.objectKey);
+            if (head === null) {
+                throw new ORPCError("CONFLICT", {
+                    message: "Uploaded object was not found.",
+                });
+            }
+
+            if (head.size > upload.maxBytes) {
+                await storage.deleteObject(record.objectKey);
+                await database.deleteAsset(record.id);
+                throw new ORPCError("PAYLOAD_TOO_LARGE", {
+                    message: "Uploaded file exceeds the upload size limit.",
+                });
+            }
+
+            const publicUrl = storage.publicUrl?.(record.objectKey) ?? null;
+            const ready: AssetRecord = {
+                ...record,
+                status: "ready",
+                size: head.size,
+                url: publicUrl ?? assetPath(record.id),
+                updatedAt: new Date().toISOString(),
+            };
+
+            await database.saveAsset(ready);
+            return { status: 200, body: { asset: toAssetView(ready) } };
+        });
+
+    const getAsset = routerBase
+        .meta(
+            openapi({
+                method: "GET",
+                path: "/assets/{assetId}",
+                operationId: "getAsset",
+                summary: "Fetch an asset",
+                tags: ["assets"],
+                inputStructure: "detailed",
+                outputStructure: "detailed",
+                successStatus: 200,
+            })
+        )
+        .input(GetAssetInput)
+        .output(GetAssetOutput)
+        .handler(async ({ input }) => {
+            const { assetId } = input.params;
+            const record = await database.getAsset(assetId);
+            if (record === null || record.status !== "ready") {
+                throw new ORPCError("NOT_FOUND", {
+                    message: "Asset not found.",
+                });
+            }
+
+            const publicUrl = storage.publicUrl?.(record.objectKey) ?? null;
+            if (publicUrl !== null) {
+                return { status: 302, headers: { location: publicUrl } };
+            }
+
+            const object = await storage.getObject(record.objectKey);
+            if (object === null || object.body === null) {
+                throw new ORPCError("NOT_FOUND", {
+                    message: "Asset not found.",
+                });
+            }
+
+            const headers: {
+                "content-type": string;
+                "cache-control": string;
+                "x-content-type-options": string;
+                "content-length"?: string;
+                etag?: string;
+            } = {
+                "content-type": object.contentType ?? record.contentType,
+                "cache-control": "public, max-age=31536000, immutable",
+                "x-content-type-options": "nosniff",
+            };
+
+            if (object.contentLength !== null) {
+                headers["content-length"] = String(object.contentLength);
+            }
+
+            if (object.etag !== null) {
+                headers.etag = object.etag;
+            }
+
+            return { status: 200, headers, body: object.body };
+        });
+
+    const deleteAsset = routerBase
+        .meta(
+            openapi({
+                method: "DELETE",
+                path: "/assets/{assetId}",
+                operationId: "deleteAsset",
+                summary: "Delete an asset",
+                tags: ["assets"],
+                inputStructure: "detailed",
+                outputStructure: "detailed",
+                successStatus: 204,
+            })
+        )
+        .input(DeleteAssetInput)
+        .output(DeleteAssetOutput)
+        .handler(async ({ input }) => {
+            const { assetId } = input.params;
+            const record = await database.getAsset(assetId);
+            if (record === null) {
+                throw new ORPCError("NOT_FOUND", {
+                    message: "Asset not found.",
+                });
+            }
+
+            await storage.deleteObject(record.objectKey);
+            await database.deleteAsset(record.id);
+            return { status: 204 };
+        });
+
+    return {
+        getPage,
+        savePlaceholder,
+        deletePlaceholder,
+        createAsset,
+        completeAsset,
+        getAsset,
+        deleteAsset,
+    };
+};
+
+export const errorResponseBodyEncoder = (error: AnyORPCError): unknown => {
+    const data: unknown = error.data;
+    const code = String(error.code);
+    const message =
+        code === "INTERNAL_SERVER_ERROR"
+            ? "Internal server error."
+            : error.message;
+    if (isRecord(data) && Array.isArray(data["issues"])) {
+        return {
+            error: {
+                code,
+                message,
+                issues: data["issues"],
+            },
+        };
+    }
+
+    return {
+        error: {
+            code,
+            message,
+        },
+    };
+};
