@@ -1,0 +1,35 @@
+# Roadmap
+
+Unscheduled future recommendations for Raurus. Items here are not v1 commitments; move them into an ADR and implementation plan only when scheduled. Last updated: 2026-12-18.
+
+Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md).
+
+## Admin and identity
+
+- Additional owner/editor roles, invitations, ownership transfer, and per-page permissions.
+- Account recovery and login options beyond the default password flow: magic links requiring email delivery, OAuth/social providers, passkey-first onboarding, MFA, active-session management, and audit logs.
+- Raurus-hosted account service for teams that do not want to operate auth infrastructure.
+- Theming, white-labeling, or headless component APIs for framework-owned setup/login/dashboard pages when the built-in admin surface is too rigid.
+
+## Dashboard and content operations
+
+- Asset library with listing, replacement cleanup, pending-upload garbage collection, and deletion controls.
+- Page management beyond the derived page list: creating/deleting/renaming page metadata or namespaces.
+- Draft/published versions, preview tokens, rollback/history, and draft-only private assets.
+- Conflict handling for concurrent/multi-tab edits beyond last-write-wins (for example revision checks or merge prompts).
+- Scheduling, publishing controls, and content validation before going live.
+
+## On-page editing UX
+
+- Optional persistent Edit mode per owner session/tab, authenticated deep links, and keyboard shortcuts for entering/exiting.
+- Configurable save behavior (explicit-only vs debounced autosave) and undo/redo or change history.
+- Optional fixed Drawer layouts alongside the shipped opposite-selected, draggable Drawer.
+- Lazy-loading editor overlays and their bundles only for owner sessions to reduce visitor payload.
+- Additional on-page workflows that are not simple Placeholder replacement, once dashboard scope grows.
+
+## Platform and integration
+
+- Admin route mounting helpers for frameworks where the configured admin prefix collides with file-system routing conventions.
+- Static/ISR deployment guidance and helpers for session-aware launchers without leaking owner chrome into shared caches.
+- Custom-element and non-React parity for the launcher, session binding, and page content client.
+- Additional database/storage auth adapter coverage and automated schema migration helpers.
