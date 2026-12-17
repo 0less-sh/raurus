@@ -8,6 +8,6 @@
 - `app/layout.tsx` imports `@raurus/react/style.css` before `./globals.css` and wraps route content in `RaurusProvider` from `@raurus/react`.
 - `app/page.tsx` uses `RaurusEditable` from `@raurus/react` around native HTML elements (`h1`/`p`/`img`/`a`) instead of custom-element tags, demonstrating text, image, and link drawer forms.
 - `vite.config.ts` uses `defineConfig` from `vite-plus` with `vinext()`; Tailwind uses `@tailwindcss/postcss`.
-- `lib/local-storage.ts` and `lib/raurus-server.ts` own this example's filesystem `ObjectStorage` and `createVinextRaurusBackend()` factory.
-- `app/api/raurus/[...path]/route.ts` forwards `GET`/`POST`/`PUT`/`DELETE` to the `@raurus/server` fetch handler built by `lib/raurus-server.ts` (memory repository + local filesystem uploads); UI is not wired to it yet.
+- `lib/raurus-server.ts` wires `@raurus/server/storage/local` `createLocalStorage` (`.data/uploads`, `RAURUS_STORAGE_DIR`) and `@raurus/server/database/local` `createLocalRepository` (`.data/raurus.sqlite`, `RAURUS_DATABASE_PATH`) into `createRaurusServer`.
+- `app/api/raurus/[...path]/route.ts` forwards `GET`/`POST`/`PUT`/`DELETE` to the `@raurus/server` fetch handler built by `lib/raurus-server.ts` (local SQLite repository + local filesystem uploads); UI is not wired to it yet.
 - Scripts: `vp dev --port 3001`, `vp build`, `vinext start`.

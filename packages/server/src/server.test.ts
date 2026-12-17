@@ -2,7 +2,12 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { createMemoryRepository } from "./database/memory";
 import { createRaurusServer } from "./server";
-import type { ObjectStorage, StoredObject } from "./storage/types";
+import type {
+    ObjectStorage,
+    StoredObject,
+    UploadHandlingStorage,
+    UploadRequestOptions,
+} from "./storage/types";
 import { isRecord } from "./type-guards";
 
 class MemoryStorage implements ObjectStorage {
@@ -15,6 +20,7 @@ class MemoryStorage implements ObjectStorage {
         key: string;
         contentType: string;
         expiresIn: number;
+        uploadPath?: string;
     }[] = [];
     failUpload = false;
     publicUrl?: (key: string) => string | null;
@@ -23,6 +29,7 @@ class MemoryStorage implements ObjectStorage {
         key: string;
         contentType: string;
         expiresIn: number;
+        uploadPath?: string;
     }) {
         await Promise.resolve();
         if (this.failUpload) {
@@ -33,6 +40,9 @@ class MemoryStorage implements ObjectStorage {
             key: input.key,
             contentType: input.contentType,
             expiresIn: input.expiresIn,
+            ...(input.uploadPath === undefined
+                ? {}
+                : { uploadPath: input.uploadPath }),
         });
 
         return {
@@ -332,6 +342,64 @@ describe("createRaurusServer assets", () => {
             request(`/api/raurus/assets/${assetId}`)
         );
         expect(fetched.status).toBe(302);
+    });
+});
+
+describe("createRaurusServer upload handling", () => {
+    it("lets a handling storage answer upload requests before routing", async () => {
+        const storage = new MemoryStorage();
+        const calls: UploadRequestOptions[] = [];
+        const handling: UploadHandlingStorage = {
+            createUploadUrl: async (input) =>
+                await storage.createUploadUrl(input),
+            headObject: async (key) => await storage.headObject(key),
+            getObject: async (key) => await storage.getObject(key),
+            deleteObject: async (key) => {
+                await storage.deleteObject(key);
+            },
+            handleUploadRequest: async (incoming, options) => {
+                await Promise.resolve();
+                calls.push(options);
+                if (
+                    new URL(incoming.url).pathname.startsWith(
+                        options.uploadPath
+                    )
+                ) {
+                    return new Response(null, { status: 204 });
+                }
+
+                return null;
+            },
+        };
+        const server = createRaurusServer({
+            storage: handling,
+            database: createMemoryRepository(),
+            path: "/custom",
+            upload: { path: "/direct", maxBytes: 123 },
+        });
+
+        const upload = await server.fetch(
+            request("/custom/raurus-upload", { method: "PUT" })
+        );
+        expect(upload.status).toBe(404);
+        expect(calls.at(-1)).toStrictEqual({
+            uploadPath: "/custom/direct",
+            maxBytes: 123,
+        });
+
+        const handled = await server.fetch(
+            request("/custom/direct/assets/a.png", { method: "PUT" })
+        );
+        expect(handled.status).toBe(204);
+
+        const created = await server.fetch(
+            jsonRequest("https://example.com/custom/assets", {
+                method: "POST",
+                body: { filename: "a.png", contentType: "image/png" },
+            })
+        );
+        expect(created.status).toBe(201);
+        expect(storage.uploads.at(-1)?.uploadPath).toBe("/custom/direct");
     });
 });
 

@@ -2,6 +2,8 @@ export interface CreateUploadUrlInput {
     key: string;
     contentType: string;
     expiresIn: number;
+    /** Mount path for direct upload URLs. Local adapters use it; object storage ignores it. */
+    uploadPath?: string;
 }
 
 export interface UploadTarget {
@@ -34,3 +36,27 @@ export interface ObjectStorage {
 export interface PublicUrlObjectStorage extends ObjectStorage {
     publicUrl: (key: string) => string | null;
 }
+
+export interface UploadRequestOptions {
+    /** Absolute mount path resolved from the server `path` and `upload.path`. */
+    uploadPath: string;
+    /** Maximum accepted upload size in bytes. Matches `upload.maxBytes`. */
+    maxBytes: number;
+}
+
+/**
+ * Storage that fulfills direct upload requests itself (local filesystem dev
+ * storage). The server calls `handleUploadRequest` before routing API requests.
+ */
+export interface UploadHandlingStorage extends ObjectStorage {
+    handleUploadRequest: (
+        request: Request,
+        options: UploadRequestOptions
+    ) => Promise<Response | null>;
+}
+
+export const isUploadHandlingStorage = (
+    storage: ObjectStorage
+): storage is UploadHandlingStorage =>
+    typeof (storage as Partial<UploadHandlingStorage>).handleUploadRequest ===
+    "function";

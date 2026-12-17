@@ -29,5 +29,8 @@ export type {
     ObjectStorage,
     PublicUrlObjectStorage,
     StoredObject,
+    UploadHandlingStorage,
+    UploadRequestOptions,
     UploadTarget,
 } from "./storage/types";
+export { isUploadHandlingStorage } from "./storage/types";

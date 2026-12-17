@@ -20,11 +20,13 @@
     "exports": {
         ".": "./dist/index.js",
         "./database/d1": "./dist/database/d1.js",
+        "./database/local": "./dist/database/local.js",
         "./database/memory": "./dist/database/memory.js",
         "./database/mongo": "./dist/database/mongo.js",
         "./database/postgres": "./dist/database/postgres.js",
         "./database/sql": "./dist/database/sql.js",
         "./database/turso": "./dist/database/turso.js",
+        "./storage/local": "./dist/storage/local.js",
         "./storage/s3mini": "./dist/storage/s3mini.js",
         "./package.json": "./package.json"
     },

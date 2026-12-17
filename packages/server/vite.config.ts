@@ -31,6 +31,8 @@ export default defineConfig({
             "./src/database/postgres.ts",
             "./src/database/mongo.ts",
             "./src/database/sql.ts",
+            "./src/database/local.ts",
+            "./src/storage/local.ts",
         ],
         deps: {
             neverBundle: ["s3mini"],

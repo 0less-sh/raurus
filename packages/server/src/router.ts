@@ -79,6 +79,7 @@ export interface RouterDependencies {
     storage: ObjectStorage;
     database: ContentRepository;
     upload: UploadSettings;
+    uploadPath: `/${string}`;
 }
 
 export const createRaurusRouter = ({
@@ -86,6 +87,7 @@ export const createRaurusRouter = ({
     storage,
     database,
     upload,
+    uploadPath,
 }: RouterDependencies): AnyRouter => {
     const assetPath = (assetId: string): string =>
         `${basePath === "/" ? "" : basePath}/assets/${encodeURIComponent(assetId)}`;
@@ -214,6 +216,7 @@ export const createRaurusRouter = ({
                 key: objectKey,
                 contentType,
                 expiresIn: upload.expiresIn,
+                uploadPath,
             });
 
             const record: AssetRecord = {

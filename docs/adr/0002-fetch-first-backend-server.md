@@ -1,6 +1,6 @@
 # Fetch-first backend server
 
-Raurus needs a backend for editing content: placeholders stored per page and image uploads stored in object storage. The server ships as a fetch-API module that a framework mounts under a configurable path, and depends on two small seams: object storage and a content repository. Framework-specific route files and provider adapters are thin glue around one core module.
+Raurus needs a backend for editing content: placeholders stored per page and image uploads stored in object storage. The server ships as a fetch-API module that a framework mounts under a configurable path, and depends on two seams: object storage and a content repository. Framework-specific route files and provider adapters are thin glue around one core module. Local development ships as Node-only storage/repository adapters behind subpath exports rather than files duplicated in each example.
 
 ## Considered Options
 
@@ -9,6 +9,8 @@ Raurus needs a backend for editing content: placeholders stored per page and ima
 - **Generic query-builder/ORM database seam** — dropped; Kysely/Drizzle cover SQL but not MongoDB, and still require dialect packages. A domain repository interface is smaller, maps to both SQL tables and Mongo collections, and keeps validation and URL logic in one module.
 - **Generic key-value/document database seam** — dropped; listing placeholders by page and atomic per-placeholder upserts need either prefix queries or domain-specific query methods. Putting the domain operations in the seam keeps each adapter short and explicit.
 - **Separate packages per storage/database provider** — deferred; adapters accept user-constructed provider clients through structural types, so they add no runtime dependencies. Subpath exports in `@raurus/server` keep them out of bundles that do not import them. Split a package out only if an adapter needs a heavy runtime dependency.
+- **oRPC plugin or direct upload procedure for local uploads** — dropped; oRPC routing interceptors only match under the handler prefix and run behind `BodyLimitPlugin` (`maxBodyBytes`, default 1 MiB), while a direct upload procedure reverses the presigned-upload decision for every environment. Local upload fulfillment runs before `handler.handle` in `createRaurusServer.fetch` instead.
+- **Duplicated local storage in each example** — dropped; both examples carried identical Node filesystem code and hand-written fetch wrappers that drifted from the server mount path. The adapters live in `@raurus/server/storage/local` and `@raurus/server/database/local` subpaths.
 
 ## Decision
 
@@ -17,11 +19,12 @@ Raurus needs a backend for editing content: placeholders stored per page and ima
 ```
 framework route file (one-line Request → Response forward)
   └─ RaurusServer.fetch(Request): Promise<Response>
-       ├─ ContentRepository        placeholders + asset metadata
-       └─ ObjectStorage            pre-signed uploads, object read/head/delete
+       ├─ UploadHandlingStorage?    signed local upload PUT fulfillment (optional capability)
+       ├─ ContentRepository         placeholders + asset metadata
+       └─ ObjectStorage             pre-signed uploads, object read/head/delete
 ```
 
-The HTTP layer is built on oRPC 2 beta: an `OpenAPIHandler` from `@orpc/openapi/fetch` exposes procedures defined with `os` in `router.ts`, validates requests and responses with ArkType 3 schemas via Standard Schema, and backs `OpenAPIReferenceHandlerPlugin` so Scalar serves the docs UI and OpenAPI JSON document. oRPC owns routing, OpenAPI metadata, body parsing, and error serialization; procedures own upload state transitions, asset URL resolution, and domain errors. Adapters only translate storage and persistence calls. The handler is stateless per request and uses Web APIs only (`Request`, `Response`, `ReadableStream`, `crypto.randomUUID`), so it runs on Node 20+, Bun, Deno, and Workers without Node built-ins or compatibility flags.
+The HTTP layer is built on oRPC 2 beta: an `OpenAPIHandler` from `@orpc/openapi/fetch` exposes procedures defined with `os` in `router.ts`, validates requests and responses with ArkType 3 schemas via Standard Schema, and backs `OpenAPIReferenceHandlerPlugin` so Scalar serves the docs UI and OpenAPI JSON document. oRPC owns routing, OpenAPI metadata, body parsing, and error serialization; procedures own upload state transitions, asset URL resolution, and domain errors. Adapters only translate storage and persistence calls. The core handler is stateless per request and uses Web APIs only (`Request`, `Response`, `ReadableStream`, `crypto.randomUUID`), so it runs on Node 20+, Bun, Deno, and Workers without Node built-ins or compatibility flags. Node built-ins live only in the Node-only local adapter subpaths.
 
 ### Server module
 
@@ -35,11 +38,14 @@ const server = createRaurusServer({
         maxBytes: 10 * 1024 * 1024, // default 10 MiB
         allowedContentTypes: ["image/png", "image/jpeg", "image/webp", "image/gif"],
         expiresIn: 300, // pre-signed PUT lifetime in seconds
+        path: "/uploads", // relative to path; local direct-upload mount, default "/uploads"
     },
     maxBodyBytes: 1024 * 1024, // default 1 MiB, enforced by oRPC RequestLimitHandlerPlugin
     docs: { title: "Raurus API", path: "/docs", specPath: "/spec.json" }, // or false
 });
 ```
+
+`upload.path` resolves once against `path` (default `{path}/uploads`, e.g. `/api/raurus/uploads`). The same resolved path is passed to `storage.createUploadUrl({ ..., uploadPath })` and to `handleUploadRequest`, and `upload.maxBytes` is the single size limit shared by local upload handling, declaration checks, and completion checks. Object storage ignores `uploadPath`.
 
 oRPC's `OpenAPIReferenceHandlerPlugin` serves the Scalar API reference at `{path}/docs` (or `docs.path`) and the OpenAPI document at `{path}/spec.json` (or `docs.specPath`) by default, keeping at least one segment below the mount prefix so every framework catch-all route matches; set `docs: false` to disable both. The OpenAPI document is produced by `OpenAPIGenerator` with `ArkTypeToJsonSchemaConverter` and documents both success and error response schemas. oRPC packages are pinned on the 2.0 beta line and should be upgraded together.
 
@@ -61,22 +67,25 @@ Placeholder payloads mirror `@raurus/core-ui`'s `Data` union (`text`, `image`, `
 
 Startup does not perform network I/O. The upload flow:
 
-1. `POST /assets` validates `contentType` against the allowlist and `size` against `maxBytes`, generates `assetId = crypto.randomUUID()`, and sets the storage key to `assets/{assetId}.{ext-from-mime}` (never user-supplied path text). It creates a `pending` asset record, asks `ObjectStorage.createUploadUrl` for a URL signed with `contentType`, and returns `{ asset, upload: { method: "PUT", url, headers, expiresAt } }`.
-2. The client PUTs the file directly to `upload.url` with `upload.headers` (the signed `Content-Type`). Bucket CORS must allow the site origin, `PUT`, and `Content-Type`.
+1. `POST /assets` validates `contentType` against the allowlist and `size` against `maxBytes`, generates `assetId = crypto.randomUUID()`, and sets the storage key to `assets/{assetId}.{ext-from-mime}` (never user-supplied path text). It creates a `pending` asset record, asks `ObjectStorage.createUploadUrl` for a URL signed with `contentType` (passing the resolved `uploadPath`), and returns `{ asset, upload: { method: "PUT", url, headers, expiresAt } }`.
+2. The client PUTs the file directly to `upload.url` with `upload.headers` (the signed `Content-Type`). Bucket CORS must allow the site origin, `PUT`, and `Content-Type`. With `UploadHandlingStorage` (local filesystem), `createRaurusServer.fetch` calls `storage.handleUploadRequest(request, { uploadPath, maxBytes })` before `handler.handle`; a non-null `Response` is returned directly, so local uploads bypass the JSON body limit and need no per-example fetch wrapper.
 3. `POST /assets/{assetId}/complete` verifies the object with `headObject`, rejects or removes an object larger than `maxBytes`, replaces the declared size with the verified size, sets `url`, and marks the record `ready`. The response's `asset.url` is what the editor stores in an image placeholder.
 4. `url` resolution: if the storage adapter exposes a `publicUrl(key)` (CDN/custom domain configured), use that absolute URL for zero server traffic; otherwise return the stable root-relative API URL `{path}/assets/{assetId}`, which the GET route streams from storage.
 
-Asset responses expose an `AssetView` (`id`, `url`, `status`, `contentType`, `size`, `filename`, `pageId`, `placeholderId`, `createdAt`, `updatedAt`); the object key stays server-internal. Errors are JSON `{ error: { code, message, issues? } }` with standard statuses mapped from oRPC codes: `BAD_REQUEST` 400 (malformed request, validation, mismatched placeholder id; validation errors include public Standard Schema `issues`), `NOT_FOUND` 404 (unknown route/method or asset), `CONFLICT` 409 (completion before upload), `PAYLOAD_TOO_LARGE` 413 (body or upload over limit), `UNSUPPORTED_MEDIA_TYPE` 415, `INTERNAL_SERVER_ERROR` 500 (sanitized; internal error details are not leaked). Unmatched paths or methods return 404 rather than a 405 with `Allow`, since oRPC's matcher does not distinguish them. Request validation is ArkType (via oRPC's Standard Schema support); body size is limited by oRPC's `RequestLimitHandlerPlugin` exposed as `BodyLimitPlugin`. SVG is excluded from the default allowlist because same-origin SVG navigation executes script; asset responses send `X-Content-Type-Options: nosniff`.
+Asset responses expose an `AssetView` (`id`, `url`, `status`, `contentType`, `size`, `filename`, `pageId`, `placeholderId`, `createdAt`, `updatedAt`); the object key stays server-internal. Errors are JSON `{ error: { code, message, issues? } }` with standard statuses mapped from oRPC codes: `BAD_REQUEST` 400 (malformed request, validation, mismatched placeholder id; validation errors include public Standard Schema `issues`), `NOT_FOUND` 404 (unknown route/method or asset), `CONFLICT` 409 (completion before upload), `PAYLOAD_TOO_LARGE` 413 (body or upload over limit), `UNSUPPORTED_MEDIA_TYPE` 415, `INTERNAL_SERVER_ERROR` 500 (sanitized; internal error details are not leaked). Unmatched paths or methods return 404 rather than a 405 with `Allow`, since oRPC's handler reports `matched: false` for both.
 
 ### Object storage seam
 
 ```ts
+export interface CreateUploadUrlInput {
+    key: string;
+    contentType: string;
+    expiresIn: number;
+    uploadPath?: string; // local adapters use it; object storage ignores it
+}
+
 export interface ObjectStorage {
-    createUploadUrl(input: {
-        key: string;
-        contentType: string;
-        expiresIn: number;
-    }): Promise<{
+    createUploadUrl(input: CreateUploadUrlInput): Promise<{
         method: "PUT";
         url: string;
         headers: Record<string, string>;
@@ -93,15 +102,27 @@ export interface ObjectStorage {
     /** Present when the adapter can serve objects directly (public bucket/CDN). */
     publicUrl?(key: string): string | null;
 }
+
+/** Optional capability: storage that fulfills direct upload PUTs itself. */
+export interface UploadHandlingStorage extends ObjectStorage {
+    handleUploadRequest(
+        request: Request,
+        options: { uploadPath: string; maxBytes: number }
+    ): Promise<Response | null>;
+}
+
+export const isUploadHandlingStorage: (
+    storage: ObjectStorage
+) => storage is UploadHandlingStorage;
 ```
 
-`s3miniStorage(config)` implements this seam with `s3mini` (`createUploadUrl` → `getPresignedUrl("PUT", key, expiresIn, {}, { "Content-Type": contentType })`; `headObject` → `objectExists`/`getContentLength`; `getObject` → `getObjectResponse`; `deleteObject`; optional `publicUrl` built from `publicBaseUrl`). s3mini takes a **bucket-scoped endpoint** and runs on Node, Bun, and Workers without polyfills. Since it speaks S3-compatible SigV4, S3 and R2 are presets over the same adapter, not duplicate adapters:
+`s3miniStorage(config)` implements `ObjectStorage` with `s3mini` (`createUploadUrl` → `getPresignedUrl("PUT", key, expiresIn, {}, { "Content-Type": contentType })`; `headObject` → `objectExists`/`getContentLength`; `getObject` → `getObjectResponse`; `deleteObject`; optional `publicUrl` built from `publicBaseUrl`). s3mini takes a **bucket-scoped endpoint** and runs on Node, Bun, and Workers without polyfills. Since it speaks S3-compatible SigV4, S3 and R2 are presets over the same adapter, not duplicate adapters:
 
 - `s3miniStorage({ endpoint, region, ... })` — MinIO, Backblaze B2, Spaces, Garage, Ceph, Scaleway, or a custom endpoint.
 - `r2Storage({ accountId, bucket, accessKeyId, secretAccessKey, publicBaseUrl? })` — endpoint `https://{accountId}.r2.cloudflarestorage.com/{bucket}`, region `auto`.
 - `s3Storage({ bucket, region, accessKeyId, secretAccessKey, publicBaseUrl? })` — virtual-hosted bucket endpoint, region explicit.
 
-Future providers implement `ObjectStorage` directly; one adapter already proves the seam, and tests use an in-memory fake.
+`@raurus/server/storage/local` (`createLocalStorage(options?)`, Node-only) implements `UploadHandlingStorage` for local development. Defaults: directory `.data/uploads` from `process.cwd()`, HMAC-signed relative PUT URLs under the server-resolved `uploadPath` (never configured separately), `RAURUS_SIGNING_SECRET` or a random secret persisted in `<directory>/.signing-secret` so upload URLs survive dev-server reloads, path-traversal guard on object keys, `Content-Length` + actual byte-size enforcement against `options.maxBytes`, `headObject`/`getObject`/`deleteObject`. Unrelated requests return `null` and fall through to the API handler. Future providers implement `ObjectStorage` directly; tests use an in-memory fake.
 
 ### Content repository seam and database adapters
 
@@ -135,9 +156,26 @@ The shared implementation owns two tables — `raurus_placeholders (page_id, pla
 - `postgresRepository(pool)` — wraps a `pg`/Neon-shaped `query(sql, params)` client, Postgres dialect.
 - `createSqlRepository(driver)` — shared SQL implementation and escape hatch for any driver with `{ dialect, all, run }`.
 - `mongoRepository(db)` — `raurus_placeholders` collection keyed by `(pageId, placeholderId)` with a unique compound index, `raurus_assets` keyed by `_id`; upserts via `updateOne({ ..., }, { $set }, { upsert: true })`.
-- `createMemoryRepository()` — in-memory maps for tests, demos, and local prototyping.
+- `createMemoryRepository()` — in-memory maps for tests and ephemeral demos.
+- `createLocalRepository(options?)` — `@raurus/server/database/local`, Node-only `node:sqlite` (`DatabaseSync`, requires Node >= 22.5) wrapped as a `SqlDriver` over the shared SQL implementation; default `.data/raurus.sqlite` from `process.cwd()`, `":memory:"` supported, `close()` for cleanup, WAL journaling for file databases. Persists placeholders and asset metadata across dev-server restarts/reloads and composes with the existing schema/upsert logic; it is a subpath because `node:sqlite` is Node-only (Workers resolves it to a non-functional stub) and still experimental/release-candidate upstream.
 
 Adapters accept already-connected client objects typed structurally, so the package does not depend on or bundle `pg`, libsql, or MongoDB drivers and does not lock their versions. The driver packages remain the application's dependencies.
+
+### Local development wiring
+
+```ts
+import { createRaurusServer } from "@raurus/server";
+import { createLocalRepository } from "@raurus/server/database/local";
+import { createLocalStorage } from "@raurus/server/storage/local";
+
+const server = createRaurusServer({
+    storage: createLocalStorage(),
+    database: createLocalRepository(),
+});
+export const fetch = server.fetch;
+```
+
+Defaults keep local dev zero-config: uploads in `.data/uploads` (`RAURUS_STORAGE_DIR` overrides), metadata in `.data/raurus.sqlite` (`RAURUS_DATABASE_PATH` overrides), signing secret in `RAURUS_SIGNING_SECRET` or the storage directory, uploads handled by `server.fetch` at `/api/raurus/uploads` without a separate wrapper. Delete `.data` to reset local state; incomplete pending assets persist there until removed.
 
 ### Framework mounting
 
@@ -153,23 +191,27 @@ Every target framework exposes a standard `Request` and accepts a standard `Resp
 | TanStack Start | `src/routes/api/raurus/$.ts` | `createFileRoute("/api/raurus/$")({ server: { handlers: { GET, POST, PUT, DELETE } } })` forwarding `request` |
 | Fetch runtimes | module export / server entry | Cloudflare Workers `export default server`; Bun `Bun.serve({ fetch: (request) => server.fetch(request) })`; Deno `Deno.serve(server.fetch)` |
 
-Both Astro rest params and SvelteKit rest params match zero or more trailing segments; Next.js `[...path]` and TanStack `$` need at least one segment after the mount point, which holds because every API route starts with `/pages/` or `/assets/`. Astro's `ALL` catches every method; the other frameworks require explicit method exports (their route handlers only dispatch exported methods). The route folder and `server.path` are configured independently by the app and must agree; `path` is the single source used for asset URLs.
+Both Astro rest params and SvelteKit rest params match zero or more trailing segments; Next.js `[...path]` and TanStack `$` need at least one segment after the mount point, which holds because every API route starts with `/pages/`, `/assets/`, or the default `/uploads/` local upload path. Astro's `ALL` catches every method; the other frameworks require explicit method exports (their route handlers only dispatch exported methods). The route folder and `server.path` are configured independently by the app and must agree; `path` is the single source used for asset URLs and local upload URLs.
 
 ### Testing seams
 
-The handler is tested directly through its interface with `createMemoryRepository()` and an in-memory `ObjectStorage` fake: routing, base path, ArkType validation/issues, upload state transitions, size/content-type rejection, error mapping, Scalar/OpenAPI docs, and public-vs-proxy asset delivery all run without a framework or network. SQL adapters are tested against an in-memory SQLite database via `node:sqlite`; D1, Postgres, and Mongo clients use fakes in unit tests, and provider integration tests can be added behind env gating. The s3mini adapter accepts an injected `fetch` in its config, so pre-signing and object operations can be unit-tested without a bucket.
+The handler is tested directly through its interface with `createMemoryRepository()` and an in-memory `ObjectStorage` fake: routing, base path, ArkType validation/issues, upload state transitions, size/content-type rejection, error mapping, Scalar/OpenAPI docs, upload-handling capability wiring, and public-vs-proxy asset delivery all run without a framework or network. SQL adapters are tested against an in-memory SQLite database via `node:sqlite`; local storage/repository tests use temporary directories and `DatabaseSync(":memory:")`; D1, Postgres, and Mongo clients use fakes in unit tests, and provider integration tests can be added behind env gating. The s3mini adapter accepts an injected `fetch` in its config, so pre-signing and object operations can be unit-tested without a bucket.
 
 ## Risks and non-goals
 
 - **Authentication/authorization is not in the core handler.** These routes can mutate content, so deployments must wrap `server.fetch` with app middleware/hooks (every framework above has a server middleware seam). A future optional operation-aware authorizer can live behind the same seam.
 - **Last-write-wins per placeholder.** No locking or ETag/If-Match conflict detection in v1; two editors changing the same placeholder concurrently overwrite each other. Different placeholders on a page do not conflict because each is its own row/document.
-- **Pending assets are not garbage-collected.** An upload that is never completed leaves a pending metadata row and an unreferenced object; a cleanup job is future work.
-- **Pre-signed PUTs do not enforce size client-side at storage.** `maxBytes` is checked at completion; an oversized object can temporarily exist until `complete` deletes it (or bucket-side policies are added).
+- **Pending assets are not garbage-collected.** An upload that is never completed leaves a pending metadata row and an unreferenced object; a cleanup job is future work. Local development persists these under `.data` until it is deleted.
+- **Pre-signed PUTs do not enforce size client-side at storage.** `maxBytes` is checked at completion; an oversized object can temporarily exist until `complete` deletes it (or bucket-side policies are added). Local upload handling checks `Content-Length` and the received byte count before writing.
+- **Node-only local adapters.** `@raurus/server/storage/local` and `@raurus/server/database/local` use Node built-ins and `node:sqlite` (Node >= 22.5, release-candidate stability upstream); they are subpath exports and must not be imported in Workers or browser bundles. The core handler and other adapters stay Web-API-only.
 - **Image transformation, page registry/listing, multi-tenant isolation, versioning/migrations beyond lazy table creation, and shared client/server schema generation** are out of scope. Placeholder wire types duplicate `@raurus/core-ui`'s discriminated union; extract a shared schema package if the contract grows.
 
 ## References
 
 - s3mini: <https://code.nolog.cz/thinking.tools/s3mini>, usage/API: <https://github.com/good-lly/s3mini/blob/master/USAGE.md>, Cloudflare R2 guide (bucket-scoped endpoint, Workers without `nodejs_compat`): <https://developers.cloudflare.com/r2/examples/aws/s3mini/>
+- Node.js SQLite (`node:sqlite`, Release candidate, added v22.5.0): <https://nodejs.org/api/sqlite.html>
+- Node.js `crypto.timingSafeEqual`: <https://nodejs.org/api/crypto.html#cryptotimingsafeequalequala>
+- Cloudflare Workers Node.js compatibility (`node:sqlite` stub): <https://developers.cloudflare.com/workers/runtime-apis/nodejs/>
 - Astro endpoints/`ALL` and rest params: <https://docs.astro.build/en/guides/endpoints/>, <https://docs.astro.build/en/guides/routing/>
 - Next.js route handlers and catch-all segments: <https://nextjs.org/docs/app/api-reference/file-conventions/route>, <https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes>
 - Nuxt server routes: <https://nuxt.com/docs/guide/directory-structure/server>, h3 `toWebRequest`/`sendWebResponse`: <https://github.com/unjs/h3/blob/v1.15.11/src/utils/request.ts>, h3 v2 `H3Event.req`: <https://h3.dev/guide/api/h3event>

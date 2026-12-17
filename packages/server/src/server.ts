@@ -9,6 +9,7 @@ import type { ContentRepository } from "./database/types";
 import { createRaurusRouter, errorResponseBodyEncoder } from "./router";
 import { errorResponseBodyJsonSchema } from "./schemas";
 import type { ObjectStorage } from "./storage/types";
+import { isUploadHandlingStorage } from "./storage/types";
 
 const DEFAULT_PATH = "/api/raurus";
 const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
@@ -28,6 +29,8 @@ export interface UploadOptions {
     maxBytes?: number;
     allowedContentTypes?: readonly string[];
     expiresIn?: number;
+    /** URL path relative to `path` for local direct uploads. Defaults to "/uploads". */
+    path?: string;
 }
 
 export interface DocsOptions {
@@ -72,17 +75,33 @@ const normalizePath = (path: string, name: string): `/${string}` => {
     return `/${normalized.replace(/^\/+/u, "")}`;
 };
 
-const resolveUploadOptions = (
-    options: UploadOptions | undefined
-): {
+const joinPath = (base: `/${string}`, sub: `/${string}`): `/${string}` => {
+    if (base === "/") {
+        return sub;
+    }
+
+    return sub === "/" ? base : `${base}${sub}`;
+};
+
+interface ResolvedUploadOptions {
     maxBytes: number;
     allowedContentTypes: readonly string[];
     expiresIn: number;
-} => {
+    path: `/${string}`;
+}
+
+const resolveUploadOptions = (
+    basePath: `/${string}`,
+    options: UploadOptions | undefined
+): ResolvedUploadOptions => {
     const maxBytes = options?.maxBytes ?? DEFAULT_UPLOAD_MAX_BYTES;
     const expiresIn = options?.expiresIn ?? DEFAULT_UPLOAD_EXPIRES_IN;
     const allowedContentTypes =
         options?.allowedContentTypes ?? DEFAULT_ALLOWED_TYPES;
+    const uploadPath = joinPath(
+        basePath,
+        normalizePath(options?.path ?? "/uploads", "upload.path")
+    );
 
     if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
         throw new TypeError("upload.maxBytes must be a positive integer.");
@@ -98,7 +117,7 @@ const resolveUploadOptions = (
         );
     }
 
-    return { maxBytes, allowedContentTypes, expiresIn };
+    return { maxBytes, allowedContentTypes, expiresIn, path: uploadPath };
 };
 
 const resolveDocsOptions = (
@@ -122,7 +141,7 @@ export const createRaurusServer = (
     options: RaurusServerOptions
 ): RaurusServer => {
     const basePath = normalizePath(options.path ?? DEFAULT_PATH, "path");
-    const upload = resolveUploadOptions(options.upload);
+    const upload = resolveUploadOptions(basePath, options.upload);
     const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
     if (!Number.isSafeInteger(maxBodyBytes) || maxBodyBytes <= 0) {
         throw new TypeError("maxBodyBytes must be a positive integer.");
@@ -134,6 +153,7 @@ export const createRaurusServer = (
         storage: options.storage,
         database: options.database,
         upload,
+        uploadPath: upload.path,
     });
 
     const converter = new ArkTypeToJsonSchemaConverter({
@@ -185,8 +205,23 @@ export const createRaurusServer = (
         errorResponseBodyEncoder,
     });
 
+    const uploadHandlingStorage = isUploadHandlingStorage(options.storage)
+        ? options.storage
+        : null;
+
     const fetch = async (request: Request): Promise<Response> => {
         try {
+            if (uploadHandlingStorage !== null) {
+                const uploadResponse =
+                    await uploadHandlingStorage.handleUploadRequest(request, {
+                        uploadPath: upload.path,
+                        maxBytes: upload.maxBytes,
+                    });
+                if (uploadResponse !== null) {
+                    return uploadResponse;
+                }
+            }
+
             const result = await handler.handle(request, { prefix: basePath });
             if (result.matched) {
                 return result.response;

@@ -1,35 +1,19 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { dirname, extname, resolve, sep } from "node:path";
+import path from "node:path";
 
 import type {
     CreateUploadUrlInput,
     ObjectHead,
-    ObjectStorage,
     StoredObject,
+    UploadHandlingStorage,
+    UploadRequestOptions,
     UploadTarget,
-} from "@raurus/server";
+} from "./types";
 
-export interface LocalStorageOptions {
-    /** Directory where uploaded objects are stored. */
-    directory: string;
-    /** Path prefix that serves signed uploads. Default "/api/raurus/uploads". */
-    uploadPath?: string;
-    /** Secret used to sign upload URLs. Random per process by default. */
-    signingSecret?: string;
-    /** Maximum accepted upload size in bytes. Default 10 MiB. */
-    maxBytes?: number;
-}
-
-export interface LocalStorage extends ObjectStorage {
-    /**
-     * Handles signed PUT uploads created by `createUploadUrl`. Returns null for
-     * unrelated requests so they can be forwarded to the Raurus handler.
-     */
-    handleUploadRequest: (request: Request) => Promise<Response | null>;
-}
-
-const DEFAULT_MAX_BYTES = 10 * 1024 * 1024;
+const DEFAULT_DIRECTORY = ".data/uploads";
+const DEFAULT_UPLOAD_PATH = "/api/raurus/uploads";
+const SECRET_FILE = ".signing-secret";
 
 const CONTENT_TYPES: Record<string, string> = {
     ".avif": "image/avif",
@@ -40,9 +24,25 @@ const CONTENT_TYPES: Record<string, string> = {
     ".webp": "image/webp",
 };
 
-const normalizePath = (path: string): string => {
-    const prefixed = path.startsWith("/") ? path : `/${path}`;
-    return prefixed.replace(/\/+$/u, "");
+export interface LocalStorageOptions {
+    /** Directory where uploaded objects are stored. Default `.data/uploads` from the process cwd. */
+    directory?: string;
+    /**
+     * Secret used to sign upload URLs. Defaults to `RAURUS_SIGNING_SECRET`, then a
+     * random secret persisted in the storage directory for the local development server.
+     */
+    signingSecret?: string;
+}
+
+const normalizePath = (value: string): `/${string}` => {
+    const trimmed = value.trim();
+    if (trimmed.length === 0) {
+        throw new TypeError("uploadPath must not be empty.");
+    }
+
+    const prefixed = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+    const normalized = prefixed.replace(/\/+$/u, "");
+    return `/${normalized.replace(/^\/+/u, "")}`;
 };
 
 const encodeKey = (key: string): string =>
@@ -63,18 +63,22 @@ const resolveObjectPath = (root: string, key: string): string | null => {
         return null;
     }
 
-    const objectPath = resolve(root, ...segments);
-    const rootPrefix = root.endsWith(sep) ? root : `${root}${sep}`;
+    const objectPath = path.resolve(root, ...segments);
+    const rootPrefix = root.endsWith(path.sep) ? root : `${root}${path.sep}`;
     return objectPath.startsWith(rootPrefix) ? objectPath : null;
 };
 
 const contentTypeForKey = (key: string): string =>
-    CONTENT_TYPES[extname(key).toLowerCase()] ?? "application/octet-stream";
+    CONTENT_TYPES[path.extname(key).toLowerCase()] ??
+    "application/octet-stream";
 
-const isNotFound = (error: unknown): boolean =>
-    error instanceof Error &&
-    "code" in error &&
-    (error as NodeJS.ErrnoException).code === "ENOENT";
+const errorCode = (error: unknown): unknown =>
+    error instanceof Error && "code" in error ? error.code : undefined;
+
+const isNotFound = (error: unknown): boolean => errorCode(error) === "ENOENT";
+
+const isAlreadyExists = (error: unknown): boolean =>
+    errorCode(error) === "EEXIST";
 
 const signaturePayload = (
     key: string,
@@ -94,24 +98,67 @@ const signaturesMatch = (actual: string, expected: string): boolean => {
     );
 };
 
+const readOrCreateSecret = async (root: string): Promise<string> => {
+    await mkdir(root, { recursive: true });
+    const secretPath = path.resolve(root, SECRET_FILE);
+    try {
+        return await readFile(secretPath, "utf-8");
+    } catch (error: unknown) {
+        if (!isNotFound(error)) {
+            throw error;
+        }
+    }
+
+    const generated = crypto.randomUUID();
+    try {
+        await writeFile(secretPath, generated, { flag: "wx", mode: 0o600 });
+        return generated;
+    } catch (error: unknown) {
+        if (!isAlreadyExists(error)) {
+            throw error;
+        }
+
+        return await readFile(secretPath, "utf-8");
+    }
+};
+
 export const createLocalStorage = (
-    options: LocalStorageOptions
-): LocalStorage => {
-    const root = resolve(options.directory);
-    const uploadPath = normalizePath(
-        options.uploadPath ?? "/api/raurus/uploads"
-    );
-    const signingSecret = options.signingSecret ?? crypto.randomUUID();
-    const maxBytes = options.maxBytes ?? DEFAULT_MAX_BYTES;
+    options: LocalStorageOptions = {}
+): UploadHandlingStorage => {
+    const root = path.resolve(options.directory ?? DEFAULT_DIRECTORY);
+    const configuredSecret =
+        options.signingSecret ?? process.env["RAURUS_SIGNING_SECRET"];
+
+    let secretPromise: Promise<string> | undefined;
+    const loadSecret = async (): Promise<string> => {
+        try {
+            return await readOrCreateSecret(root);
+        } catch (error: unknown) {
+            secretPromise = undefined;
+            throw error;
+        }
+    };
+    const resolveSecret = async (): Promise<string> => {
+        if (configuredSecret !== undefined) {
+            return configuredSecret;
+        }
+
+        secretPromise ??= loadSecret();
+        return await secretPromise;
+    };
 
     return {
         createUploadUrl: async (
             input: CreateUploadUrlInput
         ): Promise<UploadTarget> => {
             const expiresAt = Date.now() + input.expiresIn * 1000;
+            const secret = await resolveSecret();
             const signature = sign(
-                signingSecret,
+                secret,
                 signaturePayload(input.key, input.contentType, expiresAt)
+            );
+            const uploadPath = normalizePath(
+                input.uploadPath ?? DEFAULT_UPLOAD_PATH
             );
             const url = `${uploadPath}/${encodeKey(input.key)}?expires=${expiresAt}&signature=${signature}`;
 
@@ -174,9 +221,11 @@ export const createLocalStorage = (
         },
 
         handleUploadRequest: async (
-            request: Request
+            request: Request,
+            uploadOptions: UploadRequestOptions
         ): Promise<Response | null> => {
             const url = new URL(request.url);
+            const uploadPath = normalizePath(uploadOptions.uploadPath);
             const prefix = `${uploadPath}/`;
             if (!url.pathname.startsWith(prefix)) {
                 return null;
@@ -210,9 +259,10 @@ export const createLocalStorage = (
             }
 
             const contentType = request.headers.get("content-type") ?? "";
+            const secret = await resolveSecret();
             const signature = url.searchParams.get("signature");
             const expected = sign(
-                signingSecret,
+                secret,
                 signaturePayload(key, contentType, expiresAt)
             );
             if (signature === null || !signaturesMatch(signature, expected)) {
@@ -222,7 +272,10 @@ export const createLocalStorage = (
             }
 
             const declaredSize = Number(request.headers.get("content-length"));
-            if (Number.isFinite(declaredSize) && declaredSize > maxBytes) {
+            if (
+                Number.isFinite(declaredSize) &&
+                declaredSize > uploadOptions.maxBytes
+            ) {
                 return new Response(
                     "Uploaded file exceeds the upload size limit.",
                     { status: 413 }
@@ -230,7 +283,7 @@ export const createLocalStorage = (
             }
 
             const bytes = new Uint8Array(await request.arrayBuffer());
-            if (bytes.byteLength > maxBytes) {
+            if (bytes.byteLength > uploadOptions.maxBytes) {
                 return new Response(
                     "Uploaded file exceeds the upload size limit.",
                     { status: 413 }
@@ -242,7 +295,7 @@ export const createLocalStorage = (
                 return new Response("Invalid object key.", { status: 400 });
             }
 
-            await mkdir(dirname(objectPath), { recursive: true });
+            await mkdir(path.dirname(objectPath), { recursive: true });
             await writeFile(objectPath, bytes);
             return new Response(null, { status: 204 });
         },
