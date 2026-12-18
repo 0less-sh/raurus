@@ -33,8 +33,6 @@
     },
     "dependencies": {
         "@raurus/server": "workspace:*",
-        "@t3-oss/env-core": "catalog:",
-        "arktype": "catalog:",
         "better-auth": "catalog:"
     },
     "devDependencies": {

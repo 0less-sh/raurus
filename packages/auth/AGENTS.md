@@ -1,6 +1,6 @@
 # @raurus/auth
 
-Optional owner onboarding, authentication, and built-in admin surface for Raurus. Shared workspace conventions in [AGENTS.md](../../AGENTS.md). Design: [ADR-0003](../../docs/adr/0003-raurus-admin-surface.md) and [ADR-0004](../../docs/adr/0004-browser-password-recovery.md); deferred work lives in [`docs/roadmap.md`](../../docs/roadmap.md). Environment variables are documented in [`docs/environment.md`](../../docs/environment.md).
+Optional owner onboarding, authentication, and built-in admin surface for Raurus. Shared workspace conventions in [AGENTS.md](../../AGENTS.md). Design: [ADR-0003](../../docs/adr/0003-raurus-admin-surface.md) and [ADR-0004](../../docs/adr/0004-browser-password-recovery.md); deferred work lives in [`docs/roadmap.md`](../../docs/roadmap.md). This package reads no environment variables; callers pass configuration explicitly.
 
 ## Stack
 
@@ -10,7 +10,6 @@ Optional owner onboarding, authentication, and built-in admin surface for Raurus
 
 ## Layout
 
-- `src/env.ts` — validates Node env fallbacks (`BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `RAURUS_SETUP_TOKEN`) with `@t3-oss/env-core` and ArkType; explicit options win over env.
 - `src/admin.ts` — `createRaurusAuth` builds Better Auth with signup disabled, session/cookie/rate-limit defaults, the configurable admin prefix (default `/_raurus`), lazy schema migration, password-reset sender wiring, and the built-in setup/login/recovery/dashboard/session/logout handler.
 - `src/authorize.ts` — `ensureAuthSchema` (memoized Better Auth programmatic migrations) and `createRaurusAuthorize(auth, { publicReads?, publicDocs? })`.
 - `src/html.ts` — escaped setup, login, forgot/reset password, dashboard, and notice pages with inline CSS.
@@ -18,10 +17,10 @@ Optional owner onboarding, authentication, and built-in admin surface for Raurus
 
 ## Behavior
 
-- `createRaurusAuth({ database, content?, path?, baseURL?, secret?, trustedOrigins?, setupToken?, sendResetPassword?, appName?, cookiePrefix?, publicReads?, publicDocs? })` returns `{ auth, fetch, authorize, ensureSchema, adminPath }`. `content` supplies `listPages`/`listPlaceholders` for the v1 dashboard; without it the dashboard returns a 500 notice. `sendResetPassword` receives `{ to, name, token, url, expiresInSeconds }`; omitting it disables browser recovery.
+- `createRaurusAuth({ database, content?, path?, baseURL, secret, trustedOrigins?, setupToken?, sendResetPassword?, appName?, cookiePrefix?, publicReads?, publicDocs? })` returns `{ auth, fetch, authorize, ensureSchema, adminPath }`. `baseURL` and `secret` are required explicit parameters; the package reads no env variables. `content` supplies `listPages`/`listPlaceholders` for the v1 dashboard; without it the dashboard returns a 500 notice. `sendResetPassword` receives `{ to, name, token, url, expiresInSeconds }`; omitting it disables browser recovery.
 - Routes under `path` (default `/_raurus`): `GET {path}` redirects by state; `GET/POST {path}/setup` handles the first owner; `GET/POST {path}/login`; `GET/POST {path}/forgot-password`; `GET/POST {path}/reset-password`; `GET {path}/dashboard`; `GET {path}/session` returns `{ authenticated, canEdit }`; `POST {path}/logout`. `GET {path}/setup` and `/login` redirect to setup, login, or dashboard according to user/session state.
 - The content API defaults to `/_raurus/api` under the default admin prefix; apps mount it separately from this admin handler via `@raurus/server`'s `fetch`. `adminPath` and the content API's `path` remain independently configurable.
-- First-user setup requires the one-time token (`setupToken`, `RAURUS_SETUP_TOKEN`, or a generated process-local token printed once to the console), checks the token in constant time, validates name/email/password, reserves a Better Auth verification claim atomically (10-minute TTL; retries after Better Auth cleans an expired claim), rechecks the zero-user invariant, creates the user + credential account, releases the claim, signs in via Better Auth, and redirects to the dashboard with session cookies. Setup POST returns 409 once an owner exists. No Better Auth sign-up route is exposed.
+- First-user setup requires the one-time token (`setupToken` option or a generated process-local token printed once to the console), checks the token in constant time, validates name/email/password, reserves a Better Auth verification claim atomically (10-minute TTL; retries after Better Auth cleans an expired claim), rechecks the zero-user invariant, creates the user + credential account, releases the claim, signs in via Better Auth, and redirects to the dashboard with session cookies. Setup POST returns 409 once an owner exists. No Better Auth sign-up route is exposed.
 - Browser password recovery uses Better Auth's reset token flow: forgot-password returns the same generic success page for existing and unknown emails and calls `sendResetPassword` only for an existing owner; reset-password consumes the one-hour single-use token, sets the new password, revokes existing sessions via `revokeSessionsOnPasswordReset`, and redirects to login. Both POST routes use the Origin/Fetch Metadata guard and an explicit per-client in-memory attempt limit (5/minute). Invalid/expired/reused tokens return 400 with a request-new-link action.
 - Sessions use Better Auth defaults with `HttpOnly`/`SameSite=Lax` cookies (`Secure` follows `baseURL`), 7-day expiry, 24-hour update age, `raurus` cookie prefix, signup disabled, and in-memory rate limiting. Unsafe admin POSTs require an allowed Origin or same-origin/none Fetch Metadata; pages send `Referrer-Policy: same-origin` so same-origin form POSTs do not produce `Origin: null`.
 - Dashboard v1 shows the derived page list and the selected page's Placeholder overview (ids, types, text/link/image summaries). No editing controls, asset library, or account management are included.
@@ -30,7 +29,7 @@ Optional owner onboarding, authentication, and built-in admin surface for Raurus
 
 ## Standards
 
-- Keep Better Auth out of `@raurus/server`; this package is the optional integration. Keep the runtime source framework-agnostic (`Request`/`Response` only) and Web-API-only with no Node built-ins (tests may use `node:sqlite` for in-memory databases).
+- Keep Better Auth out of `@raurus/server`; this package is the optional integration. Keep the runtime source framework-agnostic (`Request`/`Response` only), Web-API-only with no Node built-ins (tests may use `node:sqlite` for in-memory databases), and free of environment-variable reads.
 - Render user-controlled values through `escapeHtml`; keep CSP, no-store, nosniff, and referrer headers on HTML/admin responses. Never expose a public signup route or open first-user setup after the owner exists.
 - Keep the admin prefix configurable and URL-encoded in framework route files (`%5Fraurus` in vinext/Next private folders; `[_]raurus` in TanStack Router), including nested content API routes (`%5Fraurus/api`, `[_]raurus/api`). Do not hardcode it in links or redirects.
 - Defer dashboard/auth extensions (asset library, users/roles, recovery codes, magic links/OAuth, draft/publish) to `docs/roadmap.md`.

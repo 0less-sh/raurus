@@ -7,7 +7,6 @@ import { betterAuth } from "better-auth";
 import type { Auth, BetterAuthOptions } from "better-auth";
 
 import { createRaurusAuthorize, ensureAuthSchema } from "./authorize";
-import { env } from "./env";
 import {
     renderDashboardPage,
     renderForgotPasswordPage,
@@ -58,13 +57,13 @@ export interface RaurusAuthOptions {
     content?: RaurusAdminContent;
     /** Admin URL prefix. Defaults to `/_raurus`. Must not be `/`. */
     path?: string;
-    /** Public base URL of the site. Better Auth reads `BETTER_AUTH_URL` when omitted. */
-    baseURL?: string;
-    /** Auth secret. Better Auth reads `BETTER_AUTH_SECRET` when omitted. */
-    secret?: string;
+    /** Public base URL of the site. */
+    baseURL: string;
+    /** Auth secret. */
+    secret: string;
     /** Additional trusted browser origins. */
     trustedOrigins?: readonly string[];
-    /** One-time setup token. Better Auth setup reads `RAURUS_SETUP_TOKEN` when omitted. */
+    /** One-time setup token. Generates and prints one when omitted. */
     setupToken?: string;
     /**
      * Email sender for browser password recovery. When omitted, the
@@ -326,28 +325,18 @@ const createResetPasswordCallback =
         sendResetPassword: (
             message: RaurusPasswordResetEmail
         ) => void | Promise<void>,
-        baseURL: string | undefined,
+        baseURL: string,
         adminPath: string
     ) =>
-    async (
-        {
-            user,
-            token,
-            url: fallbackUrl,
-        }: {
-            user: { email: string; name: string };
-            token: string;
-            url: string;
-        },
-        request?: Request
-    ): Promise<void> => {
-        const origin =
-            baseURL?.replace(/\/+$/u, "") ??
-            (request === undefined ? "" : new URL(request.url).origin);
-        const resetUrl =
-            origin.length === 0
-                ? fallbackUrl
-                : `${origin}${adminPath}/reset-password?token=${encodeURIComponent(token)}`;
+    async ({
+        user,
+        token,
+    }: {
+        user: { email: string; name: string };
+        token: string;
+        url: string;
+    }): Promise<void> => {
+        const resetUrl = `${baseURL.replace(/\/+$/u, "")}${adminPath}/reset-password?token=${encodeURIComponent(token)}`;
         await sendResetPassword({
             to: user.email,
             name: user.name,
@@ -361,7 +350,7 @@ const createEmailPasswordOptions = (
     sendResetPassword:
         | ((message: RaurusPasswordResetEmail) => void | Promise<void>)
         | undefined,
-    baseURL: string | undefined,
+    baseURL: string,
     adminPath: string
 ): NonNullable<BetterAuthOptions["emailAndPassword"]> => ({
     enabled: true,
@@ -405,9 +394,8 @@ const reserveSetupClaim = async (
 
 export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
     const adminPath = normalizeAdminPath(options.path ?? DEFAULT_ADMIN_PATH);
-    const baseURL = options.baseURL ?? env.BETTER_AUTH_URL;
-    const configuredToken = options.setupToken ?? env.RAURUS_SETUP_TOKEN;
-    const secret = options.secret ?? env.BETTER_AUTH_SECRET;
+    const { baseURL, secret } = options;
+    const configuredToken = options.setupToken;
     const { sendResetPassword } = options;
     const passwordRecoveryEnabled = sendResetPassword !== undefined;
     const forgotPasswordLimiter = createAttemptLimiter(
@@ -436,7 +424,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
     }
 
     if (configuredToken === undefined) {
-        const setupUrl = `${baseURL === undefined ? "" : baseURL.replace(/\/+$/u, "")}${adminPath}/setup?token=${encodeURIComponent(setupToken)}`;
+        const setupUrl = `${baseURL.replace(/\/+$/u, "")}${adminPath}/setup?token=${encodeURIComponent(setupToken)}`;
         console.info(
             `Raurus setup token: ${setupToken}\nOpen ${setupUrl} to create the first owner.`
         );
@@ -467,9 +455,9 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
             max: 100,
             storage: "memory",
         },
+        baseURL,
+        secret,
         ...(options.appName === undefined ? {} : { appName: options.appName }),
-        ...(baseURL === undefined ? {} : { baseURL }),
-        ...(secret === undefined ? {} : { secret }),
         ...(options.trustedOrigins === undefined
             ? {}
             : { trustedOrigins: [...options.trustedOrigins] }),

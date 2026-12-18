@@ -360,12 +360,6 @@ importers:
       '@raurus/server':
         specifier: workspace:*
         version: link:../server
-      '@t3-oss/env-core':
-        specifier: 'catalog:'
-        version: 0.13.11(@typescript/typescript6@6.0.2)(arktype@3.0.10)(valibot@1.6.0(@typescript/typescript6@6.0.2))(zod@4.6.7)
-      arktype:
-        specifier: 'catalog:'
-        version: 3.0.10
       better-auth:
         specifier: 'catalog:'
         version: 1.7.30(babb4b1014a9ac75e7ffd895b3591e8e)
