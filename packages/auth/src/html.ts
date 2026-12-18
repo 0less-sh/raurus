@@ -18,6 +18,9 @@ button.primary, a.button.primary { background: #2563eb; color: #fff; }
 button.primary:hover, a.button.primary:hover { background: #1d4ed8; }
 button.secondary { background: #fff; color: #3f3f46; border: 1px solid #d4d4d8; }
 .alert { margin: 0 0 1rem; border: 1px solid #fecaca; background: #fef2f2; color: #991b1b; border-radius: 0.55rem; padding: 0.75rem; font-size: 0.875rem; }
+.notice { margin: 0 0 1rem; border: 1px solid #bbf7d0; background: #f0fdf4; color: #166534; border-radius: 0.55rem; padding: 0.75rem; font-size: 0.875rem; }
+.muted a { color: #2563eb; text-decoration: none; }
+.muted a:hover { text-decoration: underline; }
 .layout { display: grid; grid-template-columns: minmax(12rem, 15rem) 1fr; gap: 1.5rem; align-items: start; }
 @media (max-width: 720px) { .layout { grid-template-columns: 1fr; } }
 nav.pages ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
@@ -102,6 +105,8 @@ export interface LoginPageInput {
     next: string;
     email?: string | undefined;
     error?: string | undefined;
+    notice?: string | undefined;
+    showForgotPassword?: boolean | undefined;
 }
 
 export const renderLoginPage = ({
@@ -109,11 +114,14 @@ export const renderLoginPage = ({
     next,
     email = "",
     error,
+    notice,
+    showForgotPassword = false,
 }: LoginPageInput): string =>
     renderDocument({
         title: "Log in to Raurus",
         body: `<h1>Log in to Raurus</h1>
 <p class="muted">Sign in to edit this site and open the owner dashboard.</p>
+${notice === undefined ? "" : `<p class="notice" role="status">${escapeHtml(notice)}</p>`}
 ${error === undefined ? "" : `<p class="alert" role="alert">${escapeHtml(error)}</p>`}
 <section class="card">
 <form class="stack" method="post" action="${escapeHtml(path)}/login">
@@ -122,6 +130,58 @@ ${error === undefined ? "" : `<p class="alert" role="alert">${escapeHtml(error)}
 <label>Password <input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
 <button class="primary" type="submit">Log in</button>
 </form>
+${showForgotPassword ? `<p class="muted"><a href="${escapeHtml(path)}/forgot-password">Forgot password?</a></p>` : ""}
+</section>`,
+    });
+
+export interface ForgotPasswordPageInput {
+    path: string;
+    email?: string | undefined;
+    error?: string | undefined;
+}
+
+export const renderForgotPasswordPage = ({
+    path,
+    email = "",
+    error,
+}: ForgotPasswordPageInput): string =>
+    renderDocument({
+        title: "Recover your Raurus password",
+        body: `<h1>Recover your password</h1>
+<p class="muted">Enter the owner email address for this site. If it matches an account, we will send a one-time password reset link.</p>
+${error === undefined ? "" : `<p class="alert" role="alert">${escapeHtml(error)}</p>`}
+<section class="card">
+<form class="stack" method="post" action="${escapeHtml(path)}/forgot-password">
+<label>Email <input name="email" type="email" value="${escapeHtml(email)}" autocomplete="username" maxlength="254" required></label>
+<button class="primary" type="submit">Send reset link</button>
+</form>
+<p class="muted"><a href="${escapeHtml(path)}/login">Back to login</a></p>
+</section>`,
+    });
+
+export interface ResetPasswordPageInput {
+    path: string;
+    token: string;
+    error?: string | undefined;
+}
+
+export const renderResetPasswordPage = ({
+    path,
+    token,
+    error,
+}: ResetPasswordPageInput): string =>
+    renderDocument({
+        title: "Reset your Raurus password",
+        body: `<h1>Reset your password</h1>
+<p class="muted">Enter a new password for the owner account. Resetting the password logs out existing sessions.</p>
+${error === undefined ? "" : `<p class="alert" role="alert">${escapeHtml(error)}</p>`}
+<section class="card">
+<form class="stack" method="post" action="${escapeHtml(path)}/reset-password">
+<input type="hidden" name="token" value="${escapeHtml(token)}">
+<label>New password <input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+<button class="primary" type="submit">Update password</button>
+</form>
+<p class="muted"><a href="${escapeHtml(path)}/forgot-password">Request a new reset link</a></p>
 </section>`,
     });
 

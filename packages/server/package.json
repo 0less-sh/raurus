@@ -44,7 +44,8 @@
         "@orpc/arktype": "2.0.0-beta.55",
         "@orpc/openapi": "2.0.0-beta.55",
         "@orpc/server": "2.0.0-beta.55",
-        "arktype": "3.0.10",
+        "@t3-oss/env-core": "catalog:",
+        "arktype": "catalog:",
         "s3mini": "^1.0.3"
     },
     "devDependencies": {

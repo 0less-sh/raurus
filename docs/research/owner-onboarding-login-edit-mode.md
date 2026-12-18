@@ -2,7 +2,7 @@
 
 > **Status (2026-12-18): implemented.** The first-user setup, login/logout, admin dashboard, owner launcher, and Drawer save/close flow now ship via `@raurus/auth`, `@raurus/server`, `@raurus/core-ui`, and `@raurus/react`; see [ADR-0003](../adr/0003-raurus-admin-surface.md). The note remains the research record.
 >
-> **Direction update (2026-12-18):** Product review replaced the live-page owner toolbar recommendation in §3 with a reserved admin namespace, a built-in admin surface, and a floating Edit-mode launcher. See [ADR-0003](../adr/0003-raurus-admin-surface.md) for the decision and [the roadmap](../roadmap.md) for deferred work. The evidence, alternatives, and references below remain the research record.
+> **Direction update (2026-12-18):** Product review replaced the live-page owner toolbar recommendation in §3 with a reserved admin namespace, a built-in admin surface, and a floating Edit-mode launcher. See [ADR-0003](../adr/0003-raurus-admin-surface.md) for the decision and [the roadmap](../roadmap.md) for deferred work. Browser password recovery replaced the CLI recovery path; see [ADR-0004](../adr/0004-browser-password-recovery.md). The evidence, alternatives, and references below remain the research record.
 
 Research date: 2026-12-17. Repository commit: `0cb6523`. Question: how should a website owner using Raurus set up the first Raurus user, log in, and switch to Raurus **Edit mode**, and what should Raurus ship or document so that integration DX is minimal and secure?
 

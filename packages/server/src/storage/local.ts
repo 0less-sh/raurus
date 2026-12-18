@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import { env } from "../env";
 import type {
     CreateUploadUrlInput,
     ObjectHead,
@@ -126,8 +127,7 @@ export const createLocalStorage = (
     options: LocalStorageOptions = {}
 ): UploadHandlingStorage => {
     const root = path.resolve(options.directory ?? DEFAULT_DIRECTORY);
-    const configuredSecret =
-        options.signingSecret ?? process.env["RAURUS_SIGNING_SECRET"];
+    const configuredSecret = options.signingSecret ?? env.RAURUS_SIGNING_SECRET;
 
     let secretPromise: Promise<string> | undefined;
     const loadSecret = async (): Promise<string> => {

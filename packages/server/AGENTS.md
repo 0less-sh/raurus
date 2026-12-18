@@ -1,6 +1,6 @@
 # @raurus/server
 
-Fetch-first backend server for Raurus placeholder content and asset uploads. Shared workspace conventions in [AGENTS.md](../../AGENTS.md). Design: [ADR-0002](../../docs/adr/0002-fetch-first-backend-server.md).
+Fetch-first backend server for Raurus placeholder content and asset uploads. Shared workspace conventions in [AGENTS.md](../../AGENTS.md). Design: [ADR-0002](../../docs/adr/0002-fetch-first-backend-server.md). Environment variables are documented in [`docs/environment.md`](../../docs/environment.md).
 
 ## Stack
 
@@ -32,7 +32,7 @@ Fetch-first backend server for Raurus placeholder content and asset uploads. Sha
 - SQL adapters share one implementation and create `raurus_placeholders` / `raurus_assets` lazily on first use; Mongo uses `raurus_placeholders` / `raurus_assets` collections with a unique `(pageId, placeholderId)` index.
 - `s3mini` expects a bucket-scoped endpoint; `r2Storage` uses region `auto`, `s3Storage` defaults to a virtual-hosted bucket endpoint. Presigned PUTs sign `Content-Type`.
 - Only Web APIs are used in the core module (`Request`, `Response`, `ReadableStream`, `crypto.randomUUID`); adapters accept structurally-typed user clients so provider drivers are not bundled. Node built-ins are confined to the Node-only local subpaths (`storage/local`, `database/local`).
-- Local dev: `createLocalStorage` defaults to `.data/uploads` (`RAURUS_STORAGE_DIR`), signs relative PUT URLs with `RAURUS_SIGNING_SECRET` or `<directory>/.signing-secret`, and validates traversal/size. `createLocalRepository` defaults to `.data/raurus.sqlite` (`RAURUS_DATABASE_PATH`), wraps `node:sqlite` `DatabaseSync` (Node >= 22.5) in a `SqlDriver` over `createSqlRepository`, and exposes `close()`.
+- Local dev: `createLocalStorage` defaults to `.data/uploads` (`RAURUS_STORAGE_DIR`), signs relative PUT URLs with `RAURUS_SIGNING_SECRET` (validated with `@t3-oss/env-core` and ArkType in `src/env.ts`) or `<directory>/.signing-secret`, and validates traversal/size. `createLocalRepository` defaults to `.data/raurus.sqlite` (`RAURUS_DATABASE_PATH`), wraps `node:sqlite` `DatabaseSync` (Node >= 22.5) in a `SqlDriver` over `createSqlRepository`, and exposes `close()`.
 - Core has no user/session store. `createRaurusServer` accepts an operation-aware `authorize({ request, operation, params })` hook called for matched page, Placeholder, asset, and docs operations. Without `authorize`, reads (and docs) remain public while Placeholder/asset mutations are denied 401 unless `allowAnonymousWrites: true` is set explicitly for dev/demos/tests. Use `@raurus/auth`'s `createRaurusAuthorize` or a site-owned adapter.
 - Unsafe API requests are rejected 403 when cross-origin or cross-site using the request origin, `trustedOrigins`, `Origin`, and Fetch Metadata; local signed upload PUTs are handled before this guard. Denials return `{ error: { code: "UNAUTHORIZED" | "FORBIDDEN", message } }`. Docs/spec requests are gated through `docs:read` when an authorizer is configured. Placeholder writes are last-write-wins per placeholder.
 

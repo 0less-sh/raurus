@@ -2,12 +2,12 @@
 
 Unscheduled future recommendations for Raurus. Items here are not v1 commitments; move them into an ADR and implementation plan only when scheduled. Last updated: 2026-12-18.
 
-Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md).
+Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-browser-password-recovery.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md).
 
 ## Admin and identity
 
 - Additional owner/editor roles, invitations, ownership transfer, and per-page permissions.
-- Account recovery and login options beyond the default password flow: magic links requiring email delivery, OAuth/social providers, passkey-first onboarding, MFA, active-session management, and audit logs.
+- Additional login and recovery options beyond email password reset: recovery codes for deployments without email delivery, magic-link login, OAuth/social providers, passkey-first onboarding, MFA, active-session management, and audit logs.
 - Raurus-hosted account service for teams that do not want to operate auth infrastructure.
 - Theming, white-labeling, or headless component APIs for framework-owned setup/login/dashboard pages when the built-in admin surface is too rigid.
 

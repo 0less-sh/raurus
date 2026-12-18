@@ -3,6 +3,8 @@ packages:
     - examples/*
 
 catalog:
+    "@t3-oss/env-core": 0.13.11
+    arktype: 3.0.10
     better-auth: 1.7.30
     "@vitest/browser": 5.1.2
     "@vitest/browser-playwright": 5.1.2
@@ -15,6 +17,8 @@ catalog:
 overrides:
     "vite@*": "catalog:"
     "vitest@*": "catalog:"
+    # @t3-oss/env-core validates through Standard Schema; widen its stale ArkType 2 peer range.
+    "@t3-oss/env-core>arktype:peer": "catalog:"
 
 # ultracite's Oxlint/Oxfmt presets import `oxlint` and `oxfmt` directly;
 # hoisting them from vite-plus keeps those versions tied to the toolchain.

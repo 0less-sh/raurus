@@ -22,6 +22,6 @@ export default defineConfig({
                 return exports;
             },
         },
-        entry: ["./src/index.ts", "./src/cli.ts"],
+        entry: ["./src/index.ts"],
     },
 });

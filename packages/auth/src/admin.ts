@@ -7,10 +7,13 @@ import { betterAuth } from "better-auth";
 import type { Auth, BetterAuthOptions } from "better-auth";
 
 import { createRaurusAuthorize, ensureAuthSchema } from "./authorize";
+import { env } from "./env";
 import {
     renderDashboardPage,
+    renderForgotPasswordPage,
     renderLoginPage,
     renderNoticePage,
+    renderResetPasswordPage,
     renderSetupPage,
 } from "./html";
 
@@ -18,7 +21,10 @@ export const DEFAULT_ADMIN_PATH = "/_raurus";
 
 const SETUP_CLAIM_ID = "raurus:setup-claim";
 const MAX_ADMIN_FORM_BYTES = 64 * 1024;
-const SETUP_CLAIM_TTL_MS = 60 * 60 * 1000;
+const SETUP_CLAIM_TTL_MS = 10 * 60 * 1000;
+const RESET_PASSWORD_TOKEN_EXPIRES_IN_SECONDS = 60 * 60;
+const RECOVERY_ATTEMPT_LIMIT = 5;
+const RECOVERY_ATTEMPT_WINDOW_MS = 60 * 1000;
 const SESSION_EXPIRES_IN_SECONDS = 60 * 60 * 24 * 7;
 const SESSION_UPDATE_AGE_SECONDS = 60 * 60 * 24;
 const MIN_PASSWORD_LENGTH = 8;
@@ -30,6 +36,19 @@ const CONTENT_SECURITY_POLICY =
 export interface RaurusAdminContent {
     listPages: ContentRepository["listPages"];
     listPlaceholders: ContentRepository["listPlaceholders"];
+}
+
+export interface RaurusPasswordResetEmail {
+    /** Owner email address. */
+    to: string;
+    /** Owner display name. */
+    name: string;
+    /** One-time reset token. */
+    token: string;
+    /** Browser reset URL under the configured admin path. */
+    url: string;
+    /** Token lifetime in seconds. */
+    expiresInSeconds: number;
 }
 
 export interface RaurusAuthOptions {
@@ -47,6 +66,13 @@ export interface RaurusAuthOptions {
     trustedOrigins?: readonly string[];
     /** One-time setup token. Better Auth setup reads `RAURUS_SETUP_TOKEN` when omitted. */
     setupToken?: string;
+    /**
+     * Email sender for browser password recovery. When omitted, the
+     * forgot-password flow is disabled.
+     */
+    sendResetPassword?: (
+        message: RaurusPasswordResetEmail
+    ) => void | Promise<void>;
     appName?: string;
     cookiePrefix?: string;
     /** Allow public reads of page and asset content. Defaults to true. */
@@ -74,13 +100,6 @@ const normalizeAdminPath = (path: string): string => {
         throw new TypeError("admin path must not be '/'.");
     }
     return normalized;
-};
-
-const readEnv = (name: string): string | undefined => {
-    if (typeof process === "undefined") {
-        return undefined;
-    }
-    return process.env[name];
 };
 
 const generateSetupToken = (): string => {
@@ -258,10 +277,147 @@ const parseForm = async (
     return new URLSearchParams(new TextDecoder().decode(body));
 };
 
+const createAttemptLimiter = (max: number, windowMs: number) => {
+    const buckets = new Map<string, { count: number; resetAt: number }>();
+    return (key: string): boolean => {
+        const now = Date.now();
+        if (buckets.size > 1024) {
+            for (const [bucketKey, bucket] of buckets) {
+                if (bucket.resetAt <= now) {
+                    buckets.delete(bucketKey);
+                }
+            }
+        }
+        const current = buckets.get(key);
+        if (current === undefined || current.resetAt <= now) {
+            buckets.set(key, { count: 1, resetAt: now + windowMs });
+            return true;
+        }
+        if (current.count >= max) {
+            return false;
+        }
+        current.count += 1;
+        return true;
+    };
+};
+
+const attemptKey = (request: Request): string => {
+    const forwarded = request.headers.get("x-forwarded-for");
+    const candidate = forwarded?.split(",")[0]?.trim();
+    return candidate !== undefined && candidate.length > 0
+        ? candidate
+        : "local";
+};
+
+const errorStatus = (error: unknown, fallback: number): number => {
+    if (typeof error === "object" && error !== null) {
+        if ("statusCode" in error && typeof error.statusCode === "number") {
+            return error.statusCode;
+        }
+        if ("status" in error && typeof error.status === "number") {
+            return error.status;
+        }
+    }
+    return fallback;
+};
+
+const createResetPasswordCallback =
+    (
+        sendResetPassword: (
+            message: RaurusPasswordResetEmail
+        ) => void | Promise<void>,
+        baseURL: string | undefined,
+        adminPath: string
+    ) =>
+    async (
+        {
+            user,
+            token,
+            url: fallbackUrl,
+        }: {
+            user: { email: string; name: string };
+            token: string;
+            url: string;
+        },
+        request?: Request
+    ): Promise<void> => {
+        const origin =
+            baseURL?.replace(/\/+$/u, "") ??
+            (request === undefined ? "" : new URL(request.url).origin);
+        const resetUrl =
+            origin.length === 0
+                ? fallbackUrl
+                : `${origin}${adminPath}/reset-password?token=${encodeURIComponent(token)}`;
+        await sendResetPassword({
+            to: user.email,
+            name: user.name,
+            token,
+            url: resetUrl,
+            expiresInSeconds: RESET_PASSWORD_TOKEN_EXPIRES_IN_SECONDS,
+        });
+    };
+
+const createEmailPasswordOptions = (
+    sendResetPassword:
+        | ((message: RaurusPasswordResetEmail) => void | Promise<void>)
+        | undefined,
+    baseURL: string | undefined,
+    adminPath: string
+): NonNullable<BetterAuthOptions["emailAndPassword"]> => ({
+    enabled: true,
+    disableSignUp: true,
+    minPasswordLength: MIN_PASSWORD_LENGTH,
+    maxPasswordLength: MAX_PASSWORD_LENGTH,
+    revokeSessionsOnPasswordReset: true,
+    resetPasswordTokenExpiresIn: RESET_PASSWORD_TOKEN_EXPIRES_IN_SECONDS,
+    ...(sendResetPassword === undefined
+        ? {}
+        : {
+              sendResetPassword: createResetPasswordCallback(
+                  sendResetPassword,
+                  baseURL,
+                  adminPath
+              ),
+          }),
+});
+
+const reserveSetupClaim = async (
+    context: Awaited<Auth["$context"]>
+): Promise<boolean> => {
+    let reserved = await context.internalAdapter.reserveVerificationValue({
+        identifier: SETUP_CLAIM_ID,
+        value: "raurus-owner-setup",
+        expiresAt: new Date(Date.now() + SETUP_CLAIM_TTL_MS),
+    });
+    if (!reserved) {
+        // `findVerificationValue` cleans an expired claim row. Retrying the
+        // atomic reservation lets a crashed setup recover without manual
+        // database access, while an active claim still wins.
+        await context.internalAdapter.findVerificationValue(SETUP_CLAIM_ID);
+        reserved = await context.internalAdapter.reserveVerificationValue({
+            identifier: SETUP_CLAIM_ID,
+            value: "raurus-owner-setup",
+            expiresAt: new Date(Date.now() + SETUP_CLAIM_TTL_MS),
+        });
+    }
+    return reserved;
+};
+
 export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
     const adminPath = normalizeAdminPath(options.path ?? DEFAULT_ADMIN_PATH);
-    const baseURL = options.baseURL ?? readEnv("BETTER_AUTH_URL");
-    const configuredToken = options.setupToken ?? readEnv("RAURUS_SETUP_TOKEN");
+    const baseURL = options.baseURL ?? env.BETTER_AUTH_URL;
+    const configuredToken = options.setupToken ?? env.RAURUS_SETUP_TOKEN;
+    const secret = options.secret ?? env.BETTER_AUTH_SECRET;
+    const { sendResetPassword } = options;
+    const passwordRecoveryEnabled = sendResetPassword !== undefined;
+    const forgotPasswordLimiter = createAttemptLimiter(
+        RECOVERY_ATTEMPT_LIMIT,
+        RECOVERY_ATTEMPT_WINDOW_MS
+    );
+    const resetPasswordLimiter = createAttemptLimiter(
+        RECOVERY_ATTEMPT_LIMIT,
+        RECOVERY_ATTEMPT_WINDOW_MS
+    );
     const setupToken = configuredToken ?? generateSetupToken();
     const explicitTrustedOrigins = new Set<string>();
     if (baseURL !== undefined) {
@@ -288,14 +444,13 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
 
     const authOptions: BetterAuthOptions = {
         // Better Auth's database union is not resolved by oxlint's type-aware pass.
-        // eslint-disable-next-line typescript/no-unsafe-assignment
+        // oxlint-disable-next-line typescript/no-unsafe-assignment
         database: options.database,
-        emailAndPassword: {
-            enabled: true,
-            disableSignUp: true,
-            minPasswordLength: MIN_PASSWORD_LENGTH,
-            maxPasswordLength: MAX_PASSWORD_LENGTH,
-        },
+        emailAndPassword: createEmailPasswordOptions(
+            sendResetPassword,
+            baseURL,
+            adminPath
+        ),
         session: {
             expiresIn: SESSION_EXPIRES_IN_SECONDS,
             updateAge: SESSION_UPDATE_AGE_SECONDS,
@@ -314,7 +469,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         },
         ...(options.appName === undefined ? {} : { appName: options.appName }),
         ...(baseURL === undefined ? {} : { baseURL }),
-        ...(options.secret === undefined ? {} : { secret: options.secret }),
+        ...(secret === undefined ? {} : { secret }),
         ...(options.trustedOrigins === undefined
             ? {}
             : { trustedOrigins: [...options.trustedOrigins] }),
@@ -474,11 +629,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         const context = await auth.$context;
         let reserved = false;
         try {
-            reserved = await context.internalAdapter.reserveVerificationValue({
-                identifier: SETUP_CLAIM_ID,
-                value: "raurus-owner-setup",
-                expiresAt: new Date(Date.now() + SETUP_CLAIM_TTL_MS),
-            });
+            reserved = await reserveSetupClaim(context);
         } catch {
             return noticeResponse(
                 500,
@@ -585,6 +736,11 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                     next.startsWith("/") && !next.startsWith("//")
                         ? next
                         : `${adminPath}/dashboard`,
+                showForgotPassword: passwordRecoveryEnabled,
+                notice:
+                    url.searchParams.get("reset") === "1"
+                        ? "Password updated. Log in with your new password."
+                        : undefined,
             })
         );
     };
@@ -644,13 +800,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
             });
             return redirectResponse(next, 303, signedIn.headers);
         } catch (error: unknown) {
-            const status =
-                typeof error === "object" &&
-                error !== null &&
-                "status" in error &&
-                typeof error.status === "number"
-                    ? error.status
-                    : 401;
+            const status = errorStatus(error, 401);
             if (status === 429) {
                 return htmlResponse(
                     renderLoginPage({
@@ -672,6 +822,236 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 401
             );
         }
+    };
+
+    const handleForgotPasswordGet = async (
+        request: Request
+    ): Promise<Response> => {
+        const state = await readAuthState(request);
+        if (!state.hasUsers) {
+            return redirectResponse(`${adminPath}/setup`, 302);
+        }
+        if (state.session !== null) {
+            return redirectResponse(
+                `${adminPath}/dashboard`,
+                302,
+                state.headers
+            );
+        }
+        if (!passwordRecoveryEnabled) {
+            return noticeResponse(
+                503,
+                "Password recovery unavailable",
+                "Password recovery is not configured for this site.",
+                { href: `${adminPath}/login`, label: "Back to login" }
+            );
+        }
+        return htmlResponse(renderForgotPasswordPage({ path: adminPath }));
+    };
+
+    const handleForgotPasswordPost = async (
+        request: Request
+    ): Promise<Response> => {
+        if (!(await isAllowedPost(request))) {
+            return noticeResponse(
+                403,
+                "Forbidden",
+                "Cross-site requests cannot request a password reset.",
+                { href: `${adminPath}/login`, label: "Back to login" }
+            );
+        }
+        if (!forgotPasswordLimiter(attemptKey(request))) {
+            return noticeResponse(
+                429,
+                "Too many requests",
+                "Too many password reset attempts. Try again in a minute.",
+                { href: `${adminPath}/login`, label: "Back to login" }
+            );
+        }
+        const form = await parseForm(request);
+        if (form instanceof Response) {
+            return form;
+        }
+
+        const state = await readAuthState(request);
+        if (!state.hasUsers) {
+            return redirectResponse(`${adminPath}/setup`, 303);
+        }
+        if (state.session !== null) {
+            return redirectResponse(
+                `${adminPath}/dashboard`,
+                303,
+                state.headers
+            );
+        }
+        if (!passwordRecoveryEnabled) {
+            return noticeResponse(
+                503,
+                "Password recovery unavailable",
+                "Password recovery is not configured for this site.",
+                { href: `${adminPath}/login`, label: "Back to login" }
+            );
+        }
+
+        const email = (form.get("email") ?? "").trim().toLowerCase();
+        if (!isValidEmail(email)) {
+            return htmlResponse(
+                renderForgotPasswordPage({
+                    path: adminPath,
+                    email,
+                    error: "Enter a valid email address.",
+                }),
+                400
+            );
+        }
+
+        try {
+            await auth.api.requestPasswordReset({
+                body: { email },
+                headers: request.headers,
+            });
+        } catch (error: unknown) {
+            console.error("Raurus password reset email failed", error);
+            return noticeResponse(
+                500,
+                "Unable to send reset link",
+                "Password recovery could not be started. Try again later.",
+                { href: `${adminPath}/login`, label: "Back to login" }
+            );
+        }
+
+        return noticeResponse(
+            200,
+            "Check your email",
+            "If that email belongs to the Raurus owner, a password reset link has been sent.",
+            { href: `${adminPath}/login`, label: "Back to login" }
+        );
+    };
+
+    const handleResetPasswordGet = async (
+        request: Request
+    ): Promise<Response> => {
+        const state = await readAuthState(request);
+        if (!state.hasUsers) {
+            return redirectResponse(`${adminPath}/setup`, 302);
+        }
+        if (!passwordRecoveryEnabled) {
+            return noticeResponse(
+                503,
+                "Password recovery unavailable",
+                "Password recovery is not configured for this site.",
+                { href: `${adminPath}/login`, label: "Back to login" }
+            );
+        }
+        const token = new URL(request.url).searchParams.get("token") ?? "";
+        if (token.length === 0) {
+            return noticeResponse(
+                400,
+                "Invalid reset link",
+                "This password reset link is missing or invalid. Request a new one.",
+                {
+                    href: `${adminPath}/forgot-password`,
+                    label: "Request a new reset link",
+                }
+            );
+        }
+        return htmlResponse(
+            renderResetPasswordPage({ path: adminPath, token })
+        );
+    };
+
+    const handleResetPasswordPost = async (
+        request: Request
+    ): Promise<Response> => {
+        if (!(await isAllowedPost(request))) {
+            return noticeResponse(
+                403,
+                "Forbidden",
+                "Cross-site requests cannot reset a password.",
+                { href: `${adminPath}/login`, label: "Back to login" }
+            );
+        }
+        if (!resetPasswordLimiter(attemptKey(request))) {
+            return noticeResponse(
+                429,
+                "Too many requests",
+                "Too many password reset attempts. Try again in a minute.",
+                { href: `${adminPath}/login`, label: "Back to login" }
+            );
+        }
+        const form = await parseForm(request);
+        if (form instanceof Response) {
+            return form;
+        }
+
+        const state = await readAuthState(request);
+        if (!state.hasUsers) {
+            return redirectResponse(`${adminPath}/setup`, 303);
+        }
+        if (!passwordRecoveryEnabled) {
+            return noticeResponse(
+                503,
+                "Password recovery unavailable",
+                "Password recovery is not configured for this site.",
+                { href: `${adminPath}/login`, label: "Back to login" }
+            );
+        }
+
+        const token = form.get("token") ?? "";
+        const password = form.get("password") ?? "";
+        if (token.length === 0) {
+            return htmlResponse(
+                renderResetPasswordPage({
+                    path: adminPath,
+                    token: "",
+                    error: "This reset link is invalid or expired. Request a new one.",
+                }),
+                400
+            );
+        }
+        if (
+            password.length < MIN_PASSWORD_LENGTH ||
+            password.length > MAX_PASSWORD_LENGTH
+        ) {
+            return htmlResponse(
+                renderResetPasswordPage({
+                    path: adminPath,
+                    token,
+                    error: `Password must be ${MIN_PASSWORD_LENGTH}–${MAX_PASSWORD_LENGTH} characters.`,
+                }),
+                400
+            );
+        }
+
+        try {
+            await auth.api.resetPassword({
+                body: { token, newPassword: password },
+            });
+        } catch (error: unknown) {
+            const status = errorStatus(error, 500);
+            if (status === 400) {
+                return htmlResponse(
+                    renderResetPasswordPage({
+                        path: adminPath,
+                        token,
+                        error: "This reset link is invalid or expired. Request a new one.",
+                    }),
+                    400
+                );
+            }
+            console.error("Raurus password reset failed", error);
+            return noticeResponse(
+                500,
+                "Unable to reset password",
+                "Password reset could not be completed. Try again later.",
+                {
+                    href: `${adminPath}/forgot-password`,
+                    label: "Request a new reset link",
+                }
+            );
+        }
+
+        return redirectResponse(`${adminPath}/login?reset=1`, 303);
     };
 
     const handleLogoutPost = async (request: Request): Promise<Response> => {
@@ -783,6 +1163,14 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         [`${adminPath}/login`]: {
             get: handleLoginGet,
             post: handleLoginPost,
+        },
+        [`${adminPath}/forgot-password`]: {
+            get: handleForgotPasswordGet,
+            post: handleForgotPasswordPost,
+        },
+        [`${adminPath}/reset-password`]: {
+            get: handleResetPasswordGet,
+            post: handleResetPasswordPost,
         },
         [`${adminPath}/logout`]: { post: handleLogoutPost },
         [`${adminPath}/dashboard`]: { get: handleDashboardGet },

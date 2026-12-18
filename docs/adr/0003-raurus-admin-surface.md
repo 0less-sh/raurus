@@ -1,6 +1,8 @@
 # Raurus admin surface and owner onboarding
 
 > Status: implemented 2026-12-18 (`@raurus/auth`, `@raurus/server`, `@raurus/core-ui`, `@raurus/react`, examples). Future items are tracked in [`docs/roadmap.md`](../roadmap.md).
+>
+> Update 2026-12-18: the CLI recovery path in §2 is superseded by browser password recovery; see [ADR-0004](0004-browser-password-recovery.md).
 
 Raurus needs an owner-facing path for first-time setup, login, and operations that do not belong in the on-page editor. Today `@raurus/server` has no authentication or authorization boundary, `@raurus/core-ui` owns **Edit mode**, Selection, Editing, the **Drawer**, and the in-memory **Placeholder store**, and both examples enable Edit mode unconditionally. The owner journey also needs a way to connect page content to the server, upload images, and show save state without making every visitor an editor.
 
@@ -47,7 +49,7 @@ The product direction after research review is:
 - `@raurus/server` gains an operation-aware `authorize({ request, operation, params })` seam called before content reads as configured, and before every Placeholder/asset mutation. It maps denial to consistent 401/403 JSON errors and never leaks resource existence to unauthorized callers.
 - Mutations default to denied when neither an authorizer nor an explicit public/dev access option is configured. Signed local upload PUTs remain capability-URL checked; asset declaration and completion are authorized.
 - Add an unsafe-method Origin/Fetch Metadata guard with configurable trusted origins, plus docs/spec gating. Core stays Web-API-only and does not import auth libraries.
-- `@raurus/auth` is optional and built on Better Auth with public signup disabled. Default login is email/password; passkeys are an optional enrollment, and a CLI recovery path is required so a self-hosted owner cannot be locked out. Magic link/OAuth can be added when email/provider infrastructure exists.
+- `@raurus/auth` is optional and built on Better Auth with public signup disabled. Default login is email/password; passkeys are an optional enrollment, and browser password recovery through an injected reset-email sender replaces the earlier CLI recovery path (see [ADR-0004](0004-browser-password-recovery.md)). Magic link/OAuth can be added when email/provider infrastructure exists.
 - First-user claim tokens are high-entropy, hashed at rest, short-lived, single-use, rate-limited, and compared in constant time. The zero-user invariant is enforced atomically in storage, not by a read-then-write check. Environment-seeded bootstrap is documented only as an optional fallback.
 - The server-side session is the security boundary. Client Edit mode is presentation state only.
 

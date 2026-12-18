@@ -12,9 +12,11 @@
         "@raurus/auth": "workspace:*",
         "@raurus/react": "workspace:*",
         "@raurus/server": "workspace:*",
+        "@t3-oss/env-core": "catalog:",
         "@tailwindcss/vite": "^4.3.5",
         "@tanstack/react-router": "1.171.0",
         "@tanstack/react-start": "1.170.1",
+        "arktype": "catalog:",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "tailwindcss": "^4.3.5"

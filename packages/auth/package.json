@@ -13,16 +13,12 @@
         "url": "git+https://github.com/RayhanHamada/raurus.git",
         "directory": "packages/auth"
     },
-    "bin": {
-        "auth": "./dist/cli.js"
-    },
     "files": [
         "dist"
     ],
     "type": "module",
     "exports": {
         ".": "./dist/index.js",
-        "./cli": "./dist/cli.js",
         "./package.json": "./package.json"
     },
     "publishConfig": {
@@ -37,6 +33,8 @@
     },
     "dependencies": {
         "@raurus/server": "workspace:*",
+        "@t3-oss/env-core": "catalog:",
+        "arktype": "catalog:",
         "better-auth": "catalog:"
     },
     "devDependencies": {
