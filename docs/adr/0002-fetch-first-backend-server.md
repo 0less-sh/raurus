@@ -30,8 +30,8 @@ The HTTP layer is built on oRPC 2 beta: an `OpenAPIHandler` from `@orpc/openapi/
 
 ```ts
 const server = createRaurusServer({
-    // Full request pathname prefix, including any app base path. Default "/api/raurus".
-    path: "/api/raurus",
+    // Full request pathname prefix, including any app base path. Default "/_raurus/api".
+    path: "/_raurus/api",
     storage: s3miniStorage({ endpoint, region, accessKeyId, secretAccessKey }),
     database: d1Repository(env.DB),
     upload: {
@@ -45,7 +45,7 @@ const server = createRaurusServer({
 });
 ```
 
-`upload.path` resolves once against `path` (default `{path}/uploads`, e.g. `/api/raurus/uploads`). The same resolved path is passed to `storage.createUploadUrl({ ..., uploadPath })` and to `handleUploadRequest`, and `upload.maxBytes` is the single size limit shared by local upload handling, declaration checks, and completion checks. Object storage ignores `uploadPath`.
+`upload.path` resolves once against `path` (default `{path}/uploads`, e.g. `/_raurus/api/uploads`). The same resolved path is passed to `storage.createUploadUrl({ ..., uploadPath })` and to `handleUploadRequest`, and `upload.maxBytes` is the single size limit shared by local upload handling, declaration checks, and completion checks. Object storage ignores `uploadPath`.
 
 oRPC's `OpenAPIReferenceHandlerPlugin` serves the Scalar API reference at `{path}/docs` (or `docs.path`) and the OpenAPI document at `{path}/spec.json` (or `docs.specPath`) by default, keeping at least one segment below the mount prefix so every framework catch-all route matches; set `docs: false` to disable both. The OpenAPI document is produced by `OpenAPIGenerator` with `ArkTypeToJsonSchemaConverter` and documents both success and error response schemas. oRPC packages are pinned on the 2.0 beta line and should be upgraded together.
 
@@ -175,7 +175,7 @@ const server = createRaurusServer({
 export const fetch = server.fetch;
 ```
 
-Defaults keep local dev zero-config: uploads in `.data/uploads` (`RAURUS_STORAGE_DIR` overrides), metadata in `.data/raurus.sqlite` (`RAURUS_DATABASE_PATH` overrides), signing secret in `RAURUS_SIGNING_SECRET` or the storage directory, uploads handled by `server.fetch` at `/api/raurus/uploads` without a separate wrapper. Delete `.data` to reset local state; incomplete pending assets persist there until removed.
+Defaults keep local dev zero-config: uploads in `.data/uploads` (`RAURUS_STORAGE_DIR` overrides), metadata in `.data/raurus.sqlite` (`RAURUS_DATABASE_PATH` overrides), signing secret in `RAURUS_SIGNING_SECRET` or the storage directory, uploads handled by `server.fetch` at `/_raurus/api/uploads` without a separate wrapper. Delete `.data` to reset local state; incomplete pending assets persist there until removed.
 
 ### Framework mounting
 
@@ -183,15 +183,15 @@ Every target framework exposes a standard `Request` and accepts a standard `Resp
 
 | Framework | Route file | Glue |
 | --- | --- | --- |
-| Astro | `src/pages/api/raurus/[...path].ts` | `export const prerender = false; export const ALL = ({ request }) => server.fetch(request);` |
-| Next.js App Router | `app/api/raurus/[...path]/route.ts` | export `GET`, `POST`, `PUT`, `DELETE` functions taking `request` and returning `server.fetch(request)` |
-| Nuxt / Nitro (h3 v1) | `server/api/raurus/[...path].ts` | `export default defineEventHandler((event) => server.fetch(toWebRequest(event)))` |
+| Astro | `src/pages/_raurus/api/[...path].ts` | `export const prerender = false; export const ALL = ({ request }) => server.fetch(request);` |
+| Next.js App Router | `app/%5Fraurus/api/[[...path]]/route.ts` | export `GET`, `POST`, `PUT`, `DELETE` functions taking `request` and returning `server.fetch(request)` |
+| Nuxt / Nitro (h3 v1) | `server/routes/_raurus/api/[...path].ts` | `export default defineEventHandler((event) => server.fetch(toWebRequest(event)))` |
 | Nitro v3 / h3 v2 | same route | `export default defineHandler((event) => server.fetch(event.req))` |
-| SvelteKit | `src/routes/api/raurus/[...path]/+server.ts` | export `GET`, `POST`, `PUT`, `DELETE` handlers forwarding `request` |
-| TanStack Start | `src/routes/api/raurus/$.ts` | `createFileRoute("/api/raurus/$")({ server: { handlers: { GET, POST, PUT, DELETE } } })` forwarding `request` |
+| SvelteKit | `src/routes/_raurus/api/[...path]/+server.ts` | export `GET`, `POST`, `PUT`, `DELETE` handlers forwarding `request` |
+| TanStack Start | `src/routes/[_]raurus/api/$.ts` | `createFileRoute("/_raurus/api/$")({ server: { handlers: { GET, POST, PUT, DELETE } } })` forwarding `request` |
 | Fetch runtimes | module export / server entry | Cloudflare Workers `export default server`; Bun `Bun.serve({ fetch: (request) => server.fetch(request) })`; Deno `Deno.serve(server.fetch)` |
 
-Both Astro rest params and SvelteKit rest params match zero or more trailing segments; Next.js `[...path]` and TanStack `$` need at least one segment after the mount point, which holds because every API route starts with `/pages/`, `/assets/`, or the default `/uploads/` local upload path. Astro's `ALL` catches every method; the other frameworks require explicit method exports (their route handlers only dispatch exported methods). The route folder and `server.path` are configured independently by the app and must agree; `path` is the single source used for asset URLs and local upload URLs.
+Astro rest params, SvelteKit rest params, and Next.js optional catch-all `[[...path]]` match zero or more trailing segments; TanStack `$` needs at least one segment after the mount point, which holds because every API route starts with `/pages/`, `/assets/`, or the default `/uploads/` local upload path. Framework file-system rules may require escaping or a server catch-all for the leading `_` segment (Next/vinext uses `%5F`, TanStack uses `[_]`); the served URL remains `/_raurus/api`. Astro's `ALL` catches every method; the other frameworks require explicit method exports (their route handlers only dispatch exported methods). The route folder and `server.path` are configured independently by the app and must agree; `path` is the single source used for asset URLs and local upload URLs.
 
 ### Testing seams
 

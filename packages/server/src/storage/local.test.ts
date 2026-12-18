@@ -21,7 +21,7 @@ const uploadTo = async (
     storage: ReturnType<typeof createLocalStorage>,
     key: string,
     bytes: Uint8Array<ArrayBuffer>,
-    uploadPath = "/api/raurus/uploads"
+    uploadPath = "/_raurus/api/uploads"
 ): Promise<Response> => {
     const upload = await storage.createUploadUrl({
         key,
@@ -58,9 +58,11 @@ describe(createLocalStorage, () => {
                 key: "assets/hero.png",
                 contentType: "image/png",
                 expiresIn: 60,
-                uploadPath: "/api/raurus/uploads",
+                uploadPath: "/_raurus/api/uploads",
             });
-            expect(upload.url).toContain("/api/raurus/uploads/assets/hero.png");
+            expect(upload.url).toContain(
+                "/_raurus/api/uploads/assets/hero.png"
+            );
 
             const response = await storage.handleUploadRequest(
                 new Request(`https://example.com${upload.url}`, {
@@ -68,7 +70,7 @@ describe(createLocalStorage, () => {
                     headers: upload.headers,
                     body: bytes,
                 }),
-                { uploadPath: "/api/raurus/uploads", maxBytes: 64 }
+                { uploadPath: "/_raurus/api/uploads", maxBytes: 64 }
             );
             expect(response?.status).toBe(204);
 
@@ -117,7 +119,7 @@ describe(createLocalStorage, () => {
                     headers: upload.headers,
                     body: new Uint8Array([1]),
                 }),
-                { uploadPath: "/api/raurus/uploads", maxBytes: 64 }
+                { uploadPath: "/_raurus/api/uploads", maxBytes: 64 }
             );
             expect(tamperedResponse?.status).toBe(403);
 
@@ -129,7 +131,7 @@ describe(createLocalStorage, () => {
                     headers: upload.headers,
                     body: new Uint8Array([1]),
                 }),
-                { uploadPath: "/api/raurus/uploads", maxBytes: 64 }
+                { uploadPath: "/_raurus/api/uploads", maxBytes: 64 }
             );
             expect(expiredResponse?.status).toBe(403);
 
@@ -143,14 +145,14 @@ describe(createLocalStorage, () => {
             );
             const traversal = await storage.handleUploadRequest(
                 new Request(
-                    `https://example.com/api/raurus/uploads/${encodeURIComponent("../escape.png")}${traversalUrl.search}`,
+                    `https://example.com/_raurus/api/uploads/${encodeURIComponent("../escape.png")}${traversalUrl.search}`,
                     {
                         method: "PUT",
                         headers: traversalUpload.headers,
                         body: new Uint8Array([1]),
                     }
                 ),
-                { uploadPath: "/api/raurus/uploads", maxBytes: 64 }
+                { uploadPath: "/_raurus/api/uploads", maxBytes: 64 }
             );
             expect(traversal?.status).toBe(400);
 
@@ -171,8 +173,8 @@ describe(createLocalStorage, () => {
             });
 
             const response = await storage.handleUploadRequest(
-                new Request("https://example.com/api/raurus/pages/home"),
-                { uploadPath: "/api/raurus/uploads", maxBytes: 64 }
+                new Request("https://example.com/_raurus/api/pages/home"),
+                { uploadPath: "/_raurus/api/uploads", maxBytes: 64 }
             );
             expect(response).toBeNull();
         });
@@ -199,7 +201,7 @@ describe(createLocalStorage, () => {
                     headers: firstUpload.headers,
                     body: new Uint8Array([1]),
                 }),
-                { uploadPath: "/api/raurus/uploads", maxBytes: 64 }
+                { uploadPath: "/_raurus/api/uploads", maxBytes: 64 }
             );
             expect(accepted?.status).toBe(204);
         });

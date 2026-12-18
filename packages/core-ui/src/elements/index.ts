@@ -19,6 +19,7 @@ const ensureOverlay = (el: HTMLElement, tag: string) => {
 };
 
 const ensureOverlays = (el: HTMLElement) => {
+    ensureOverlay(el, "raurus-launcher");
     ensureOverlay(el, "raurus-id-tooltip");
     ensureOverlay(el, "raurus-drawer");
 };
@@ -27,6 +28,7 @@ export const {
     Root: RaurusProviderElement,
     Editable: RaurusEditableElement,
     IdTooltip: RaurusIdTooltipElement,
+    Launcher: RaurusLauncherElement,
     Drawer: RaurusDrawerElement,
 } = createParts(raurus, {
     root: {
@@ -36,6 +38,12 @@ export const {
         api: [
             "getEditMode",
             "setEditMode",
+            "getCanEdit",
+            "getDashboardUrl",
+            "getSaveStatus",
+            "canSave",
+            "requestSave",
+            "exitEditMode",
             "getSelectedId",
             "select",
             "deselect",
@@ -87,6 +95,10 @@ export const {
     },
     "id-tooltip": {
         tag: "raurus-id-tooltip",
+    },
+    launcher: {
+        tag: "raurus-launcher",
+        display: "contents",
     },
     drawer: {
         tag: "raurus-drawer",

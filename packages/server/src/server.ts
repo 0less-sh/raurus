@@ -5,13 +5,23 @@ import { OpenAPIReferenceHandlerPlugin } from "@orpc/openapi/plugins";
 import { COMMON_ERROR_STATUSES } from "@orpc/server";
 import { BodyLimitPlugin } from "@orpc/server/fetch";
 
+import {
+    authorizationResponse,
+    crossOriginResponse,
+    defaultAuthorizationResult,
+    isCrossOriginUnsafeRequest,
+    isWithinBasePath,
+    normalizeTrustedOrigins,
+    resolveOperation,
+} from "./authorization";
+import type { RaurusAuthorization } from "./authorization";
 import type { ContentRepository } from "./database/types";
 import { createRaurusRouter, errorResponseBodyEncoder } from "./router";
 import { errorResponseBodyJsonSchema } from "./schemas";
 import type { ObjectStorage } from "./storage/types";
 import { isUploadHandlingStorage } from "./storage/types";
 
-const DEFAULT_PATH = "/api/raurus";
+const DEFAULT_PATH = "/_raurus/api";
 const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
 const DEFAULT_UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
 const DEFAULT_UPLOAD_EXPIRES_IN = 300;
@@ -43,7 +53,7 @@ export interface DocsOptions {
 }
 
 export interface RaurusServerOptions {
-    /** Full request pathname prefix. Defaults to `/api/raurus`. */
+    /** Full request pathname prefix. Defaults to `/_raurus/api`. */
     path?: string;
     storage: ObjectStorage;
     database: ContentRepository;
@@ -52,6 +62,22 @@ export interface RaurusServerOptions {
     maxBodyBytes?: number;
     /** Scalar/OpenAPI reference. Defaults to enabled at `{path}/docs` and `{path}/spec.json`. Set false to disable. */
     docs?: DocsOptions | false;
+    /**
+     * Operation-aware authorization hook. When set, it is called for every
+     * matched page, Placeholder, asset, and docs request.
+     */
+    authorize?: RaurusAuthorization;
+    /**
+     * Explicitly allow Placeholder/asset mutations without an authorizer.
+     * Defaults to false: mutations are denied when `authorize` is absent.
+     * Intended for local demos and tests only.
+     */
+    allowAnonymousWrites?: boolean;
+    /**
+     * Additional browser origins allowed to call the JSON API with cookies.
+     * The request URL's own origin is always allowed.
+     */
+    trustedOrigins?: readonly string[];
 }
 
 export interface RaurusServer {
@@ -148,6 +174,9 @@ export const createRaurusServer = (
     }
 
     const docs = resolveDocsOptions(options.docs);
+    const { authorize } = options;
+    const allowAnonymousWrites = options.allowAnonymousWrites === true;
+    const trustedOrigins = normalizeTrustedOrigins(options.trustedOrigins);
     const router = createRaurusRouter({
         basePath,
         storage: options.storage,
@@ -219,6 +248,31 @@ export const createRaurusServer = (
                     });
                 if (uploadResponse !== null) {
                     return uploadResponse;
+                }
+            }
+
+            const { pathname } = new URL(request.url);
+            if (
+                isWithinBasePath(pathname, basePath) &&
+                isCrossOriginUnsafeRequest(request, trustedOrigins)
+            ) {
+                return crossOriginResponse();
+            }
+
+            const matchedOperation = resolveOperation(request, basePath, docs);
+            if (matchedOperation !== null) {
+                const authorization = authorize
+                    ? await authorize({
+                          request,
+                          ...matchedOperation,
+                      })
+                    : defaultAuthorizationResult(
+                          matchedOperation.operation,
+                          allowAnonymousWrites
+                      );
+                const denied = authorizationResponse(authorization);
+                if (denied !== null) {
+                    return denied;
                 }
             }
 

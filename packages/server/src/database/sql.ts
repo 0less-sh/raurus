@@ -1,6 +1,6 @@
 import type { Data } from "../placeholders";
 import { cloneData, parseData } from "../placeholders";
-import type { AssetRecord, ContentRepository } from "./types";
+import type { AssetRecord, ContentRepository, PageSummary } from "./types";
 
 export type SqlDialect = "sqlite" | "postgres" | "mysql";
 
@@ -84,6 +84,20 @@ const readNullableString = (
     }
 
     return value;
+};
+
+const readCount = (row: Record<string, unknown>, column: string): number => {
+    const value = row[column];
+    if (typeof value === "number") {
+        return value;
+    }
+    if (typeof value === "bigint") {
+        return Number(value);
+    }
+    if (typeof value === "string" && /^\d+$/u.test(value)) {
+        return Number(value);
+    }
+    throw new TypeError(`Stored ${column} is not a count.`);
 };
 
 const readNullableNumber = (
@@ -170,6 +184,18 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
     };
 
     return {
+        listPages: async (): Promise<PageSummary[]> => {
+            await ensureSchema();
+            const rows = await driver.all(
+                "SELECT page_id, COUNT(*) AS placeholder_count FROM raurus_placeholders GROUP BY page_id ORDER BY page_id",
+                []
+            );
+            return rows.map((row) => ({
+                pageId: readString(row, "page_id"),
+                placeholderCount: readCount(row, "placeholder_count"),
+            }));
+        },
+
         listPlaceholders: async (pageId) => {
             await ensureSchema();
             const rows = await driver.all(

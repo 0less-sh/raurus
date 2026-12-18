@@ -1,0 +1,51 @@
+{
+    "name": "@raurus/auth",
+    "version": "0.0.0",
+    "description": "Owner onboarding, authentication, and admin surface for Raurus",
+    "homepage": "https://github.com/RayhanHamada/raurus#readme",
+    "bugs": {
+        "url": "https://github.com/RayhanHamada/raurus/issues"
+    },
+    "license": "MIT",
+    "author": "Rayhan Hamada <rayhanhamada@gmail.com>",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/RayhanHamada/raurus.git",
+        "directory": "packages/auth"
+    },
+    "bin": {
+        "auth": "./dist/cli.js"
+    },
+    "files": [
+        "dist"
+    ],
+    "type": "module",
+    "exports": {
+        ".": "./dist/index.js",
+        "./cli": "./dist/cli.js",
+        "./package.json": "./package.json"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "build": "vp pack",
+        "dev": "vp pack --watch",
+        "test": "vp run @raurus/server#build && vp test run",
+        "typecheck": "vp run @raurus/server#build && tsc --noEmit",
+        "prepublishOnly": "vp run build"
+    },
+    "dependencies": {
+        "@raurus/server": "workspace:*",
+        "better-auth": "catalog:"
+    },
+    "devDependencies": {
+        "@tsconfig/strictest": "^2.0.9",
+        "@types/node": "^26.6.12",
+        "@typescript/native": "npm:typescript@^7.0.2",
+        "typescript": "npm:@typescript/typescript6@^6.0.2",
+        "vite": "catalog:",
+        "vite-plus": "catalog:",
+        "vitest": "catalog:"
+    }
+}

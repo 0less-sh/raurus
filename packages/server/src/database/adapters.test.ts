@@ -195,11 +195,15 @@ describe(mongoRepository, () => {
                 content: "Updated",
             },
         ]);
+        await expect(repository.listPages()).resolves.toStrictEqual([
+            { pageId: "home", placeholderCount: 1 },
+        ]);
 
         await repository.deletePlaceholder("home", "hero");
         await expect(
             repository.listPlaceholders("home")
         ).resolves.toStrictEqual([]);
+        await expect(repository.listPages()).resolves.toStrictEqual([]);
     });
 
     it("saves and deletes assets", async () => {
@@ -246,8 +250,12 @@ describe(createMemoryRepository, () => {
         await expect(
             repository.listPlaceholders("about")
         ).resolves.toStrictEqual([]);
+        await expect(repository.listPages()).resolves.toStrictEqual([
+            { pageId: "home", placeholderCount: 1 },
+        ]);
 
         await repository.deletePlaceholder("home", "hero");
+        await expect(repository.listPages()).resolves.toStrictEqual([]);
         await expect(
             repository.listPlaceholders("home")
         ).resolves.toStrictEqual([]);

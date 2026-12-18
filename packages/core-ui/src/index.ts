@@ -4,9 +4,10 @@ export {
     RaurusDrawerElement,
     RaurusEditableElement,
     RaurusIdTooltipElement,
+    RaurusLauncherElement,
     RaurusProviderElement,
 } from "./elements";
-export { raurus } from "./raurus";
+export { DEFAULT_DASHBOARD_URL, raurus } from "./raurus";
 export type {
     EditableProps,
     EditModeChangeReason,
@@ -17,6 +18,10 @@ export type {
     RaurusApi,
     RaurusOptions,
     RaurusState,
+    SaveHandler,
+    SaveRequestDetails,
+    SaveRequestReason,
+    SaveStatus,
     SelectedChangeReason,
 } from "./raurus";
 export type {

@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { createTanStackStartRaurusBackend } from "@/lib/raurus-server";
+import { getTanStackStartRaurusBackend } from "@/lib/raurus-server";
 
-const backend = createTanStackStartRaurusBackend();
+const backend = getTanStackStartRaurusBackend();
 
-export const Route = createFileRoute("/api/raurus/$")({
+export const Route = createFileRoute("/_raurus/api/$")({
     server: {
         handlers: {
             GET: ({ request }) => backend.fetch(request),

@@ -9,6 +9,7 @@
         "start": "vinext start"
     },
     "dependencies": {
+        "@raurus/auth": "workspace:*",
         "@raurus/react": "workspace:*",
         "@raurus/server": "workspace:*",
         "react": "^19.3.1",

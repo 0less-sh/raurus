@@ -9,6 +9,7 @@
         "preview": "vp preview"
     },
     "dependencies": {
+        "@raurus/auth": "workspace:*",
         "@raurus/react": "workspace:*",
         "@raurus/server": "workspace:*",
         "@tailwindcss/vite": "^4.3.5",

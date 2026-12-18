@@ -27,7 +27,7 @@ describe(createLocalRepository, () => {
                 filename: "hero.png",
                 pageId: "home",
                 placeholderId: "hero",
-                url: "/api/raurus/assets/asset-1",
+                url: "/_raurus/api/assets/asset-1",
                 createdAt: now,
                 updatedAt: now,
             });

@@ -41,7 +41,7 @@ const seedPlaceholders = async (
     await repository.savePlaceholder("home", {
         placeholder_id: "cover",
         type: "image",
-        url: "/api/raurus/assets/abc",
+        url: "/_raurus/api/assets/abc",
     });
     await repository.savePlaceholder("about", {
         placeholder_id: "heading",
@@ -62,7 +62,7 @@ const seedAsset = async (repository: ContentRepository): Promise<void> => {
         filename: "hero.png",
         pageId: "home",
         placeholderId: "cover",
-        url: "/api/raurus/assets/asset-1",
+        url: "/_raurus/api/assets/asset-1",
         createdAt: now,
         updatedAt: now,
     });
@@ -75,6 +75,10 @@ const exerciseRepository = async (
     await seedAsset(repository);
 
     await expect(repository.listPlaceholders("home")).resolves.toHaveLength(2);
+    await expect(repository.listPages()).resolves.toStrictEqual([
+        { pageId: "about", placeholderCount: 1 },
+        { pageId: "home", placeholderCount: 2 },
+    ]);
 
     await repository.deletePlaceholder("home", "hero");
     await expect(repository.listPlaceholders("home")).resolves.toHaveLength(1);

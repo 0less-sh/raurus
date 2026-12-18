@@ -71,7 +71,7 @@ export const createEditableSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 part.api.upsertPlaceholder(
                     id,
                     readPlaceholderData(el, id),
-                    "editable"
+                    "capture"
                 );
             }
 

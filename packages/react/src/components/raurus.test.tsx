@@ -275,7 +275,7 @@ describe("raurus react", () => {
         );
 
         expect(changes.at(-1)).toStrictEqual({
-            reason: "editable",
+            reason: "capture",
             type: "text",
         });
 

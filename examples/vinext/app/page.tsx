@@ -1,9 +1,11 @@
-import { RaurusEditable } from "@raurus/react";
+"use client";
+
+import { RaurusEditable, RaurusPageProvider } from "@raurus/react";
 
 const coverImage =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Crect width='1200' height='400' fill='%233b82f6'/%3E%3C/svg%3E";
 
-const Home = () => (
+const content = (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center gap-6 px-6 py-16">
         <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase">
             Vinext + Vite+ example
@@ -35,6 +37,20 @@ const Home = () => (
             </a>
         </RaurusEditable>
     </main>
+);
+
+const Home = () => (
+    <RaurusPageProvider
+        pageId="home"
+        adminPath="/_raurus"
+        fallback={
+            <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center gap-6 px-6 py-16">
+                <p className="text-sm text-zinc-500">Loading page…</p>
+            </main>
+        }
+    >
+        {content}
+    </RaurusPageProvider>
 );
 
 export default Home;

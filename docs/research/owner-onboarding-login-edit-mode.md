@@ -1,6 +1,6 @@
 # Research: owner onboarding, login, and Raurus Edit mode
 
-> **Status (2026-12-17): open research.** No authentication, account setup, or owner Edit mode entry flow is implemented. This note records the current repository state, primary-source evidence, options, and a recommended direction; it does not change behavior.
+> **Status (2026-12-18): implemented.** The first-user setup, login/logout, admin dashboard, owner launcher, and Drawer save/close flow now ship via `@raurus/auth`, `@raurus/server`, `@raurus/core-ui`, and `@raurus/react`; see [ADR-0003](../adr/0003-raurus-admin-surface.md). The note remains the research record.
 >
 > **Direction update (2026-12-18):** Product review replaced the live-page owner toolbar recommendation in §3 with a reserved admin namespace, a built-in admin surface, and a floating Edit-mode launcher. See [ADR-0003](../adr/0003-raurus-admin-surface.md) for the decision and [the roadmap](../roadmap.md) for deferred work. The evidence, alternatives, and references below remain the research record.
 

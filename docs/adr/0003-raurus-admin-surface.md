@@ -1,5 +1,7 @@
 # Raurus admin surface and owner onboarding
 
+> Status: implemented 2026-12-18 (`@raurus/auth`, `@raurus/server`, `@raurus/core-ui`, `@raurus/react`, examples). Future items are tracked in [`docs/roadmap.md`](../roadmap.md).
+
 Raurus needs an owner-facing path for first-time setup, login, and operations that do not belong in the on-page editor. Today `@raurus/server` has no authentication or authorization boundary, `@raurus/core-ui` owns **Edit mode**, Selection, Editing, the **Drawer**, and the in-memory **Placeholder store**, and both examples enable Edit mode unconditionally. The owner journey also needs a way to connect page content to the server, upload images, and show save state without making every visitor an editor.
 
 The product direction after research review is:
@@ -23,8 +25,8 @@ The product direction after research review is:
 
 ### 1. Admin namespace and route state machine
 
-- The admin prefix is configurable (`adminPath`, default `/_raurus`), separate from the content API prefix (`path`, default `/api/raurus`).
-- An optional `@raurus/auth` package provides identity plus the built-in, framework-agnostic admin fetch handler mounted at `adminPath`. The integrator mounts catch-all routes for the content API and the admin prefix; no framework-specific auth UI is required.
+- The admin prefix is configurable (`adminPath`, default `/_raurus`); the content API prefix defaults to `/_raurus/api` under that reserved namespace and remains configurable via `path` (independent when overridden).
+- An optional `@raurus/auth` package provides identity plus the built-in, framework-agnostic admin fetch handler mounted at `adminPath`. The integrator mounts catch-all routes for the content API and the admin prefix (`/_raurus/api` and `/_raurus` by default); no framework-specific auth UI is required.
 - Route behavior when no users exist:
   - `GET {adminPath}`, `{adminPath}/login`, and `{adminPath}/dashboard` redirect to `{adminPath}/setup`.
   - `GET {adminPath}/setup` renders the first-user claim form. `POST` creates the owner only with a valid one-time token and only while the user count is zero, then establishes a session and redirects to the dashboard.
@@ -78,6 +80,6 @@ The product direction after research review is:
 - Default-deny is a breaking server behavior change; tests and examples need explicit development/public configuration until auth is wired.
 - The built-in admin surface introduces `@raurus/auth` as an optional package with auth database schema/migration obligations. A bounded integration spike verifies Better Auth across the supported runtimes before shipping; sites with existing auth can use the `authorize` seam directly.
 - Repository adapters expand by the page-list query and require adapter tests plus a Changeset.
-- Framework route files need escaping or configuration for the default `/_raurus` prefix; both examples must verify their mounted paths.
+- Framework route files need escaping or configuration for the default `/_raurus` prefix, including the nested `/_raurus/api` content endpoint; both examples must verify their mounted paths.
 - The Drawer header, slot state, and save flow change in `@raurus/core-ui`/`@raurus/react`; existing mirror editing and drag behavior stay intact.
 - Live, last-write-wins saves and single-owner access are explicit v1 limits; future recommendations live in the roadmap rather than being silently folded into implementation.

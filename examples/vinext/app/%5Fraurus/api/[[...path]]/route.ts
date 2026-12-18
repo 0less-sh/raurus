@@ -1,6 +1,6 @@
-import { createVinextRaurusBackend } from "@/lib/raurus-server";
+import { getVinextRaurusBackend } from "@/lib/raurus-server";
 
-const backend = createVinextRaurusBackend();
+const backend = getVinextRaurusBackend();
 
 export const GET = (request: Request): Promise<Response> =>
     backend.fetch(request);

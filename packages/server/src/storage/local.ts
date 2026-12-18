@@ -12,7 +12,7 @@ import type {
 } from "./types";
 
 const DEFAULT_DIRECTORY = ".data/uploads";
-const DEFAULT_UPLOAD_PATH = "/api/raurus/uploads";
+const DEFAULT_UPLOAD_PATH = "/_raurus/api/uploads";
 const SECRET_FILE = ".signing-secret";
 
 const CONTENT_TYPES: Record<string, string> = {

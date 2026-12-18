@@ -2,7 +2,7 @@ import type { SlotFactory } from "@ui-sdk/core";
 
 import type { Data } from "@/placeholders";
 
-import type { RaurusApi, RaurusState } from "../types";
+import type { RaurusApi, RaurusState, SaveStatus } from "../types";
 
 type DrawerSide = "top" | "right" | "bottom" | "left";
 type DrawerEdge = "top" | "right" | "bottom" | "left";
@@ -91,8 +91,27 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             const header = doc.createElement("header");
             header.dataset["raurusDrawerHeader"] = "";
 
+            const close = doc.createElement("button");
+            close.type = "button";
+            close.dataset["raurusDrawerClose"] = "";
+            close.textContent = "X";
+            close.setAttribute("aria-label", "Exit edit mode");
+            close.title = "Exit edit mode";
+
             const heading = doc.createElement("div");
             heading.dataset["raurusDrawerHeading"] = "";
+
+            const actions = doc.createElement("div");
+            actions.dataset["raurusDrawerActions"] = "";
+            const dashboardLink = doc.createElement("a");
+            dashboardLink.dataset["raurusDrawerDashboard"] = "";
+            dashboardLink.target = "_blank";
+            dashboardLink.rel = "noopener noreferrer";
+            dashboardLink.textContent = "Dashboard";
+            dashboardLink.setAttribute(
+                "aria-label",
+                "Go to dashboard (opens in a new tab)"
+            );
 
             const handle = doc.createElement("button");
             handle.type = "button";
@@ -125,11 +144,12 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             const title = doc.createElement("span");
             title.dataset["raurusDrawerTitle"] = "";
-            heading.append(handle, title);
 
             const typeLabel = doc.createElement("span");
             typeLabel.dataset["raurusDrawerType"] = "";
-            header.append(heading, typeLabel);
+            heading.append(title, typeLabel);
+            actions.append(dashboardLink, handle);
+            header.append(close, heading, actions);
 
             const body = doc.createElement("div");
             body.dataset["raurusDrawerBody"] = "";
@@ -137,11 +157,16 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             const footer = doc.createElement("footer");
             footer.dataset["raurusDrawerFooter"] = "";
             footer.hidden = true;
+            const status = doc.createElement("span");
+            status.dataset["raurusSaveStatus"] = "idle";
+            status.setAttribute("role", "status");
+            status.setAttribute("aria-live", "polite");
+            status.hidden = true;
             const submit = doc.createElement("button");
             submit.type = "button";
             submit.dataset["raurusSubmit"] = "";
             submit.textContent = "Save changes";
-            footer.append(submit);
+            footer.append(status, submit);
 
             el.replaceChildren(header, body, footer);
 
@@ -247,6 +272,113 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             };
 
             handle.addEventListener("pointerdown", onHandlePointerDown);
+
+            let localStatus: SaveStatus = "idle";
+            let localMessage: string | null = null;
+            let localResetTimer: ReturnType<typeof setTimeout> | undefined;
+            let saving = false;
+
+            const applyStatus = () => {
+                const state = part.store.get();
+                const kind =
+                    localStatus === "idle" ? state.saveStatus : localStatus;
+                let text = "";
+                if (kind === "saving") {
+                    text = "Saving…";
+                } else if (kind === "saved") {
+                    text = "Saved";
+                } else if (kind === "error") {
+                    text = localMessage ?? "Save failed. Try again.";
+                }
+                status.textContent = text;
+                status.dataset["raurusSaveStatus"] = kind;
+                status.hidden = text.length === 0;
+                if (kind === "error") {
+                    status.title = text;
+                } else {
+                    status.removeAttribute("title");
+                }
+                submit.hidden = !part.api.canSave();
+                submit.disabled = saving;
+                footer.hidden =
+                    form === null || (submit.hidden && status.hidden);
+            };
+
+            const setLocalStatus = (
+                kind: SaveStatus,
+                message?: string
+            ): void => {
+                if (localResetTimer !== undefined) {
+                    clearTimeout(localResetTimer);
+                    localResetTimer = undefined;
+                }
+                localStatus = kind;
+                localMessage =
+                    kind === "error"
+                        ? (message ?? "Save failed. Try again.")
+                        : null;
+                applyStatus();
+                if (kind === "saved") {
+                    localResetTimer = setTimeout(() => {
+                        localResetTimer = undefined;
+                        localStatus = "idle";
+                        localMessage = null;
+                        applyStatus();
+                    }, 1500);
+                }
+            };
+
+            const flushSave = async (
+                reason: "button" | "exit"
+            ): Promise<boolean> => {
+                if (saving) {
+                    return false;
+                }
+                saving = true;
+                setLocalStatus("saving");
+                try {
+                    await part.api.requestSave(reason);
+                    saving = false;
+                    setLocalStatus("saved");
+                    return true;
+                } catch (error: unknown) {
+                    saving = false;
+                    setLocalStatus(
+                        "error",
+                        error instanceof Error && error.message.length > 0
+                            ? error.message
+                            : undefined
+                    );
+                    return false;
+                }
+            };
+
+            submit.addEventListener("click", () => {
+                void flushSave("button");
+            });
+
+            close.addEventListener("click", (event) => {
+                if (saving) {
+                    return;
+                }
+                saving = true;
+                setLocalStatus("saving");
+                void (async () => {
+                    try {
+                        const exited = await part.api.exitEditMode(event);
+                        saving = false;
+                        setLocalStatus(exited ? "saved" : "idle");
+                    } catch (error: unknown) {
+                        saving = false;
+                        setLocalStatus(
+                            "error",
+                            error instanceof Error && error.message.length > 0
+                                ? error.message
+                                : undefined
+                        );
+                    }
+                })();
+            });
 
             const setHeader = (titleText: string, typeText: string) => {
                 title.textContent = titleText;
@@ -436,25 +568,34 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 fileInput.type = "file";
                 fileInput.accept = "image/*";
                 const importFile = async (file: File) => {
-                    const url = await part.api
-                        .resolveImage(file)
-                        .catch(() => null);
-                    if (
-                        url === null ||
-                        part.store.get().selected[0] !== formId
-                    ) {
-                        return;
+                    setLocalStatus("saving");
+                    try {
+                        const url = await part.api.resolveImage(file);
+                        if (part.store.get().selected[0] !== formId) {
+                            setLocalStatus("idle");
+                            return;
+                        }
+                        if (url.length === 0) {
+                            throw new Error("Image upload returned no URL.");
+                        }
+                        part.api.upsertPlaceholder(
+                            formId,
+                            {
+                                placeholder_id: formId,
+                                type: "image",
+                                url,
+                            },
+                            "drawer"
+                        );
+                        setLocalStatus("idle");
+                    } catch (error: unknown) {
+                        setLocalStatus(
+                            "error",
+                            error instanceof Error && error.message.length > 0
+                                ? error.message
+                                : "Image upload failed. Try again."
+                        );
                     }
-
-                    part.api.upsertPlaceholder(
-                        formId,
-                        {
-                            placeholder_id: formId,
-                            type: "image",
-                            url,
-                        },
-                        "drawer"
-                    );
                 };
 
                 fileInput.addEventListener("change", () => {
@@ -509,7 +650,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 renderedId = id;
                 renderedType = nextType;
                 form = null;
-                footer.hidden = true;
+                applyStatus();
                 body.replaceChildren();
 
                 if (id === null) {
@@ -542,8 +683,8 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 }
 
                 body.append(form.root);
-                footer.hidden = false;
                 form.sync(data);
+                applyStatus();
             };
 
             const updateSide = (id: string | null) => {
@@ -567,13 +708,30 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             const sync = () => {
                 const state = part.store.get();
                 if (!state.editMode) {
+                    if (localStatus !== "idle") {
+                        if (localResetTimer !== undefined) {
+                            clearTimeout(localResetTimer);
+                            localResetTimer = undefined;
+                        }
+                        localStatus = "idle";
+                        localMessage = null;
+                    }
                     return;
                 }
 
+                if (localStatus === "error" && state.saveStatus === "saving") {
+                    localStatus = "idle";
+                    localMessage = null;
+                }
+                const href = part.api.getDashboardUrl();
+                if (dashboardLink.getAttribute("href") !== href) {
+                    dashboardLink.setAttribute("href", href);
+                }
                 const id = state.selected[0] ?? null;
                 const data = id === null ? undefined : part.api.getById(id);
                 render(id, data);
                 updateSide(id);
+                applyStatus();
             };
 
             const onViewportChange = () => {
@@ -603,6 +761,10 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             return () => {
                 cancelDrag?.();
+                if (localResetTimer !== undefined) {
+                    clearTimeout(localResetTimer);
+                    localResetTimer = undefined;
+                }
                 unsubscribeStore();
                 unsubscribePlaceholders();
 

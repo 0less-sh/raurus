@@ -3,8 +3,19 @@ import type { ChangeDetails } from "@ui-sdk/core";
 import type { Data } from "@/placeholders";
 
 export type EditModeChangeReason = "press" | "imperative";
-export type PlaceholderChangeReason = "editable" | "drawer" | "imperative";
+export type PlaceholderChangeReason =
+    | "capture"
+    | "editable"
+    | "drawer"
+    | "imperative";
+export type SaveStatus = "idle" | "saving" | "saved" | "error";
+export type SaveRequestReason = "button" | "exit";
+export interface SaveRequestDetails {
+    reason: SaveRequestReason;
+}
+export type SaveHandler = (details: SaveRequestDetails) => void | Promise<void>;
 export type ImageResolver = (file: File) => string | Promise<string>;
+export const DEFAULT_DASHBOARD_URL = "/_raurus";
 export type PlaceholderListener = (id: string, data: Data | undefined) => void;
 export type SelectedChangeReason =
     | "item-press"
@@ -18,6 +29,14 @@ export type EditingChangeReason =
 
 export interface RaurusOptions {
     enableEdit?: boolean;
+    /** Whether the current viewer may enter Edit mode (from a server session). */
+    canEdit?: boolean;
+    /** URL opened by the Drawer's dashboard link. Defaults to `/_raurus`. */
+    dashboardUrl?: string;
+    /** Visible save status shown in the Drawer. Defaults to `idle`. */
+    saveStatus?: SaveStatus;
+    /** Called when the Drawer saves or exits Edit mode; throw to keep the Drawer open. */
+    onSave?: SaveHandler;
     initialPlaceholders?: Map<string, Data>;
     onEditModeChange?: (
         editMode: boolean,
@@ -48,6 +67,8 @@ export interface RaurusState {
     selected: string[];
     editing: string | null;
     hoveredId: string | null;
+    canEdit: boolean;
+    saveStatus: SaveStatus;
 }
 
 export interface EditableProps {
@@ -58,6 +79,12 @@ export interface EditableProps {
 export interface RaurusApi {
     getEditMode: () => boolean;
     setEditMode: (value: boolean, event?: Event) => boolean;
+    getCanEdit: () => boolean;
+    getDashboardUrl: () => string;
+    getSaveStatus: () => SaveStatus;
+    canSave: () => boolean;
+    requestSave: (reason?: SaveRequestReason) => Promise<void>;
+    exitEditMode: (event?: Event) => Promise<boolean>;
     getSelectedId: () => string | null;
     select: (id: string, event?: Event) => void;
     deselect: (event?: Event) => void;
