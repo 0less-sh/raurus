@@ -287,6 +287,67 @@ describe("raurus", () => {
         );
     });
 
+    it("removes the selected image from the drawer without confirmation", async () => {
+        document.body.innerHTML = `
+            <raurus-provider enable-edit>
+                <raurus-editable id="cover">
+                    <img src="https://cdn.example/cover.png" alt="Cover" />
+                </raurus-editable>
+            </raurus-provider>
+        `;
+        await customElements.whenDefined("raurus-drawer");
+        await flush();
+
+        const provider = queryProvider();
+        const changes: unknown[] = [];
+        provider.addEventListener("placeholderchange", (event) => {
+            changes.push(eventValue(event));
+        });
+
+        const cover = query('[data-raurus-id="cover"]');
+        cover.click();
+        await flush();
+
+        const drawer = query("raurus-drawer");
+        const remove = drawer.querySelector<HTMLButtonElement>(
+            "[data-raurus-image-remove]"
+        );
+        if (!(remove instanceof HTMLButtonElement)) {
+            throw new TypeError("Missing image remove button");
+        }
+        expect(remove.textContent).toBe("Remove image");
+        expect(remove.hidden).toBeFalsy();
+
+        remove.click();
+        await flush();
+
+        expect({
+            data: provider.api.getById("cover"),
+            hasSrc: cover.hasAttribute("src"),
+            previewHidden: query("[data-raurus-image-preview]").hidden,
+            emptyHidden: query("[data-raurus-image-empty]").hidden,
+            removeHidden: remove.hidden,
+            changes,
+        }).toStrictEqual({
+            data: {
+                placeholder_id: "cover",
+                type: "image",
+                url: "",
+            },
+            hasSrc: false,
+            previewHidden: true,
+            emptyHidden: false,
+            removeHidden: true,
+            changes: [
+                {
+                    placeholder_id: "cover",
+                    type: "image",
+                    url: "",
+                },
+            ],
+        });
+    });
+
     it("reads imported images as local data URLs by default", async () => {
         const { provider } = await mountProvider();
         const file = new File(["image"], "cover.png", { type: "image/png" });

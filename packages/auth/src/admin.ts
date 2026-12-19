@@ -16,6 +16,8 @@ import {
     renderSetupPage,
 } from "./html";
 
+import adminCss from "./admin.css?raw";
+
 export const DEFAULT_ADMIN_PATH = "/_raurus";
 
 const SETUP_CLAIM_ID = "raurus:setup-claim";
@@ -30,7 +32,7 @@ const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 128;
 
 const CONTENT_SECURITY_POLICY =
-    "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+    "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 
 export interface RaurusAdminContent {
     listPages: ContentRepository["listPages"];
@@ -226,7 +228,15 @@ const redirectResponse = (
     return new Response(null, { status, headers });
 };
 
+const cssResponse = (): Response => {
+    const headers = baseHeaders();
+    headers.set("content-type", "text/css; charset=utf-8");
+    headers.set("content-security-policy", CONTENT_SECURITY_POLICY);
+    return new Response(adminCss, { status: 200, headers });
+};
+
 const noticeResponse = (
+    path: string,
     status: number,
     title: string,
     message: string,
@@ -234,19 +244,21 @@ const noticeResponse = (
     allow?: string
 ): Response =>
     htmlResponse(
-        renderNoticePage({ title, message, link }),
+        renderNoticePage({ path, title, message, link }),
         status,
         allow === undefined ? undefined : { allow }
     );
 
 const parseForm = async (
-    request: Request
+    request: Request,
+    path: string
 ): Promise<URLSearchParams | Response> => {
     const contentType = (
         request.headers.get("content-type") ?? ""
     ).toLowerCase();
     if (!contentType.startsWith("application/x-www-form-urlencoded")) {
         return noticeResponse(
+            path,
             415,
             "Unsupported request",
             "Submit the Raurus admin form instead of a raw request."
@@ -258,6 +270,7 @@ const parseForm = async (
         const declared = Number(contentLength);
         if (!Number.isFinite(declared) || declared > MAX_ADMIN_FORM_BYTES) {
             return noticeResponse(
+                path,
                 413,
                 "Request too large",
                 "The form submission exceeds the allowed size."
@@ -268,6 +281,7 @@ const parseForm = async (
     const body = await request.arrayBuffer();
     if (body.byteLength > MAX_ADMIN_FORM_BYTES) {
         return noticeResponse(
+            path,
             413,
             "Request too large",
             "The form submission exceeds the allowed size."
@@ -536,13 +550,14 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
     const handleSetupPost = async (request: Request): Promise<Response> => {
         if (!(await isAllowedPost(request))) {
             return noticeResponse(
+                adminPath,
                 403,
                 "Forbidden",
                 "Cross-site requests cannot complete setup.",
                 { href: `${adminPath}/setup`, label: "Back to setup" }
             );
         }
-        const form = await parseForm(request);
+        const form = await parseForm(request, adminPath);
         if (form instanceof Response) {
             return form;
         }
@@ -550,6 +565,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         const state = await readAuthState(request);
         if (state.hasUsers) {
             return noticeResponse(
+                adminPath,
                 409,
                 "Setup is closed",
                 "The first owner already exists. Log in instead.",
@@ -620,6 +636,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
             reserved = await reserveSetupClaim(context);
         } catch {
             return noticeResponse(
+                adminPath,
                 500,
                 "Setup unavailable",
                 "Could not start owner setup. Try again."
@@ -627,6 +644,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         }
         if (!reserved) {
             return noticeResponse(
+                adminPath,
                 409,
                 "Setup already claimed",
                 "Setup is already in progress or has been completed.",
@@ -646,6 +664,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         if (usersNow > 0) {
             await releaseClaim();
             return noticeResponse(
+                adminPath,
                 409,
                 "Setup is closed",
                 "The first owner already exists. Log in instead.",
@@ -679,6 +698,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
             }
             await releaseClaim();
             return noticeResponse(
+                adminPath,
                 500,
                 "Setup failed",
                 "The owner account could not be created. Try again."
@@ -736,13 +756,14 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
     const handleLoginPost = async (request: Request): Promise<Response> => {
         if (!(await isAllowedPost(request))) {
             return noticeResponse(
+                adminPath,
                 403,
                 "Forbidden",
                 "Cross-site requests cannot sign in.",
                 { href: `${adminPath}/login`, label: "Back to login" }
             );
         }
-        const form = await parseForm(request);
+        const form = await parseForm(request, adminPath);
         if (form instanceof Response) {
             return form;
         }
@@ -828,6 +849,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         }
         if (!passwordRecoveryEnabled) {
             return noticeResponse(
+                adminPath,
                 503,
                 "Password recovery unavailable",
                 "Password recovery is not configured for this site.",
@@ -842,6 +864,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
     ): Promise<Response> => {
         if (!(await isAllowedPost(request))) {
             return noticeResponse(
+                adminPath,
                 403,
                 "Forbidden",
                 "Cross-site requests cannot request a password reset.",
@@ -850,13 +873,14 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         }
         if (!forgotPasswordLimiter(attemptKey(request))) {
             return noticeResponse(
+                adminPath,
                 429,
                 "Too many requests",
                 "Too many password reset attempts. Try again in a minute.",
                 { href: `${adminPath}/login`, label: "Back to login" }
             );
         }
-        const form = await parseForm(request);
+        const form = await parseForm(request, adminPath);
         if (form instanceof Response) {
             return form;
         }
@@ -874,6 +898,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         }
         if (!passwordRecoveryEnabled) {
             return noticeResponse(
+                adminPath,
                 503,
                 "Password recovery unavailable",
                 "Password recovery is not configured for this site.",
@@ -901,6 +926,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         } catch (error: unknown) {
             console.error("Raurus password reset email failed", error);
             return noticeResponse(
+                adminPath,
                 500,
                 "Unable to send reset link",
                 "Password recovery could not be started. Try again later.",
@@ -909,6 +935,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         }
 
         return noticeResponse(
+            adminPath,
             200,
             "Check your email",
             "If that email belongs to the Raurus owner, a password reset link has been sent.",
@@ -925,6 +952,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         }
         if (!passwordRecoveryEnabled) {
             return noticeResponse(
+                adminPath,
                 503,
                 "Password recovery unavailable",
                 "Password recovery is not configured for this site.",
@@ -934,6 +962,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         const token = new URL(request.url).searchParams.get("token") ?? "";
         if (token.length === 0) {
             return noticeResponse(
+                adminPath,
                 400,
                 "Invalid reset link",
                 "This password reset link is missing or invalid. Request a new one.",
@@ -953,6 +982,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
     ): Promise<Response> => {
         if (!(await isAllowedPost(request))) {
             return noticeResponse(
+                adminPath,
                 403,
                 "Forbidden",
                 "Cross-site requests cannot reset a password.",
@@ -961,13 +991,14 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         }
         if (!resetPasswordLimiter(attemptKey(request))) {
             return noticeResponse(
+                adminPath,
                 429,
                 "Too many requests",
                 "Too many password reset attempts. Try again in a minute.",
                 { href: `${adminPath}/login`, label: "Back to login" }
             );
         }
-        const form = await parseForm(request);
+        const form = await parseForm(request, adminPath);
         if (form instanceof Response) {
             return form;
         }
@@ -978,6 +1009,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         }
         if (!passwordRecoveryEnabled) {
             return noticeResponse(
+                adminPath,
                 503,
                 "Password recovery unavailable",
                 "Password recovery is not configured for this site.",
@@ -1029,6 +1061,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
             }
             console.error("Raurus password reset failed", error);
             return noticeResponse(
+                adminPath,
                 500,
                 "Unable to reset password",
                 "Password reset could not be completed. Try again later.",
@@ -1045,6 +1078,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
     const handleLogoutPost = async (request: Request): Promise<Response> => {
         if (!(await isAllowedPost(request))) {
             return noticeResponse(
+                adminPath,
                 403,
                 "Forbidden",
                 "Cross-site requests cannot log out."
@@ -1080,6 +1114,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         }
         if (options.content === undefined) {
             return noticeResponse(
+                adminPath,
                 500,
                 "Dashboard unavailable",
                 "The dashboard content repository is not configured."
@@ -1137,13 +1172,16 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         return redirectResponse(`${adminPath}/dashboard`, 302, state.headers);
     };
 
-    type AdminRouteHandler = (request: Request) => Promise<Response>;
+    type AdminRouteHandler = (request: Request) => Response | Promise<Response>;
     const adminRoutes: Record<
         string,
         { get?: AdminRouteHandler; post?: AdminRouteHandler }
     > = {
         [adminPath]: { get: handleRootGet },
         [`${adminPath}/session`]: { get: handleSessionGet },
+        [`${adminPath}/style.css`]: {
+            get: () => cssResponse(),
+        },
         [`${adminPath}/setup`]: {
             get: handleSetupGet,
             post: handleSetupPost,
@@ -1177,6 +1215,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 !pathname.startsWith(`${adminPath}/`)
             ) {
                 return noticeResponse(
+                    adminPath,
                     404,
                     "Not found",
                     "This is not a Raurus admin route."
@@ -1185,6 +1224,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
             const route = adminRoutes[pathname];
             if (route === undefined) {
                 return noticeResponse(
+                    adminPath,
                     404,
                     "Not found",
                     "That Raurus admin page does not exist.",
@@ -1205,6 +1245,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                     ...(route.post === undefined ? [] : ["POST"]),
                 ].join(", ");
                 return noticeResponse(
+                    adminPath,
                     405,
                     "Method not allowed",
                     "Use an allowed method for this admin route.",
@@ -1216,6 +1257,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         } catch (error: unknown) {
             console.error("Raurus admin request failed", error);
             return noticeResponse(
+                adminPath,
                 500,
                 "Something went wrong",
                 "The Raurus admin request could not be completed."

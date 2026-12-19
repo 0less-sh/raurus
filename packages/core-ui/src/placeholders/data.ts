@@ -34,11 +34,14 @@ export const applyPlaceholderData = (el: HTMLElement, data: Data): void => {
     }
 
     if (data.type === "image") {
-        if (
-            el.tagName === "IMG" &&
-            (el.getAttribute("src") ?? "") !== data.url
-        ) {
-            el.setAttribute("src", data.url);
+        if (el.tagName === "IMG") {
+            if (data.url.length === 0) {
+                if (el.hasAttribute("src")) {
+                    el.removeAttribute("src");
+                }
+            } else if (el.getAttribute("src") !== data.url) {
+                el.setAttribute("src", data.url);
+            }
         }
         return;
     }

@@ -167,6 +167,10 @@
         @apply raurus:max-h-44 raurus:w-full raurus:rounded-xl raurus:border raurus:border-zinc-200 raurus:bg-zinc-50 raurus:object-contain raurus:shadow-sm;
     }
 
+    [data-raurus-image-remove]:not([hidden]) {
+        @apply raurus:inline-flex raurus:h-9 raurus:cursor-pointer raurus:items-center raurus:justify-center raurus:self-start raurus:rounded-lg raurus:border raurus:border-red-200 raurus:bg-white raurus:px-3.5 raurus:text-xs raurus:font-semibold raurus:text-red-600 raurus:shadow-sm raurus:transition raurus:hover:border-red-300 raurus:hover:bg-red-50 raurus:focus-visible:outline-2 raurus:focus-visible:outline-offset-2 raurus:focus-visible:outline-red-600 raurus:active:scale-[0.98];
+    }
+
     [data-raurus-image-empty],
     [data-raurus-drawer-empty] {
         @apply raurus:m-0 raurus:rounded-xl raurus:border raurus:border-dashed raurus:border-zinc-200 raurus:bg-zinc-50/60 raurus:px-4 raurus:py-6 raurus:text-center raurus:text-xs raurus:leading-5 raurus:text-zinc-500;

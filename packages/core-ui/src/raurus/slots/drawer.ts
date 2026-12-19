@@ -605,10 +605,33 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     }
                 });
 
+                const removeImage = doc.createElement("button");
+                removeImage.type = "button";
+                removeImage.dataset["raurusImageRemove"] = "";
+                removeImage.textContent = "Remove image";
+                removeImage.hidden = true;
+                removeImage.addEventListener("click", () => {
+                    if (part.store.get().selected[0] !== formId) {
+                        return;
+                    }
+
+                    part.api.upsertPlaceholder(
+                        formId,
+                        {
+                            placeholder_id: formId,
+                            type: "image",
+                            url: "",
+                        },
+                        "drawer"
+                    );
+                    fileInput.value = "";
+                });
+
                 root.append(
                     createField(doc, "Import image", fileInput),
                     preview,
-                    empty
+                    empty,
+                    removeImage
                 );
 
                 const sync = (data: Data) => {
@@ -627,6 +650,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
                     preview.hidden = !hasImage;
                     empty.hidden = hasImage;
+                    removeImage.hidden = !hasImage;
                 };
 
                 sync(initial);

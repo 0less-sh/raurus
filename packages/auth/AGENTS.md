@@ -5,14 +5,15 @@ Optional owner onboarding, authentication, and built-in admin surface for Raurus
 ## Stack
 
 - Better Auth 1.7 (`better-auth`, catalog-pinned) with the built-in Kysely/SQLite database adapter (accepts `node:sqlite` `DatabaseSync`, D1, or another Better Auth-supported database).
-- Web `Request`/`Response` admin handler with server-rendered HTML forms; no external assets or client bundle.
+- Web `Request`/`Response` admin handler with server-rendered React JSX forms (`react-dom/server`, `react` peer dependency); no external assets or client bundle.
 - `@raurus/server` types for the `authorize` seam and content repository reads.
 
 ## Layout
 
 - `src/admin.ts` — `createRaurusAuth` builds Better Auth with signup disabled, session/cookie/rate-limit defaults, the configurable admin prefix (default `/_raurus`), lazy schema migration, password-reset sender wiring, and the built-in setup/login/recovery/dashboard/session/logout handler.
 - `src/authorize.ts` — `ensureAuthSchema` (memoized Better Auth programmatic migrations) and `createRaurusAuthorize(auth, { publicReads?, publicDocs? })`.
-- `src/html.ts` — escaped setup, login, forgot/reset password, dashboard, and notice pages with inline CSS.
+- `src/html.tsx` — React JSX setup, login, forgot/reset password, dashboard, and notice pages rendered with `renderToStaticMarkup`; pages link `${path}/style.css`.
+- `src/admin.css` — admin surface stylesheet served at `GET {path}/style.css` and loaded via `?raw`/build-time text import.
 - `src/auth.test.ts` — route state machine, first-user claim races, login/logout, browser password recovery, CSRF/origin checks, dashboard rendering, and authorizer tests.
 
 ## Behavior
@@ -30,8 +31,9 @@ Optional owner onboarding, authentication, and built-in admin surface for Raurus
 ## Standards
 
 - Keep Better Auth out of `@raurus/server`; this package is the optional integration. Keep the runtime source framework-agnostic (`Request`/`Response` only), Web-API-only with no Node built-ins (tests may use `node:sqlite` for in-memory databases), and free of environment-variable reads.
-- Render user-controlled values through `escapeHtml`; keep CSP, no-store, nosniff, and referrer headers on HTML/admin responses. Never expose a public signup route or open first-user setup after the owner exists.
+- Interpolate user-controlled text through React children/attributes (escaped by React) and keep CSP (`style-src 'self'`), no-store, nosniff, and referrer headers on HTML/admin responses. Never expose a public signup route or open first-user setup after the owner exists.
 - Keep the admin prefix configurable and URL-encoded in framework route files (`%5Fraurus` in vinext/Next private folders; `[_]raurus` in TanStack Router), including nested content API routes (`%5Fraurus/api`, `[_]raurus/api`). Do not hardcode it in links or redirects.
+- In vinext App Router, route handlers build under the `react-server` condition where `react-dom/server` is blocked; keep `react-dom` in `serverExternalPackages` so the runtime loads the Node server renderer.
 - Defer dashboard/auth extensions (asset library, users/roles, recovery codes, magic links/OAuth, draft/publish) to `docs/roadmap.md`.
 - Use Changesets at the repo root for public changes.
 

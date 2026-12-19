@@ -17,10 +17,7 @@ export default defineConfig({
         platform: "neutral",
         dts: true,
         exports: {
-            customExports(exports) {
-                exports["./package.json"] = "./package.json";
-                return exports;
-            },
+            packageJson: true,
         },
         entry: [
             "./src/index.ts",
