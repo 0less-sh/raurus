@@ -9,7 +9,6 @@
         "preview": "vp preview"
     },
     "dependencies": {
-        "@raurus/auth": "workspace:*",
         "@raurus/react": "workspace:*",
         "@raurus/server": "workspace:*",
         "@t3-oss/env-core": "catalog:",

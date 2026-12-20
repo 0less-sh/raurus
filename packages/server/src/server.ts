@@ -81,6 +81,8 @@ export interface RaurusServerOptions {
 }
 
 export interface RaurusServer {
+    /** Full request pathname prefix for the content API. */
+    readonly path: string;
     fetch: (request: Request) => Promise<Response>;
 }
 
@@ -298,5 +300,5 @@ export const createRaurusServer = (
         }
     };
 
-    return { fetch };
+    return { fetch, path: basePath };
 };

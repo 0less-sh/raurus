@@ -1,11 +1,9 @@
-import type {
-    ContentRepository,
-    PlaceholderData,
-    RaurusAuthorization,
-} from "@raurus/server";
 import { betterAuth } from "better-auth";
 import type { Auth, BetterAuthOptions } from "better-auth";
 
+import type { RaurusAuthorization } from "../authorization";
+import type { ContentRepository } from "../database/types";
+import type { PlaceholderData } from "../placeholders";
 import { createRaurusAuthorize, ensureAuthSchema } from "./authorize";
 import {
     renderDashboardPage,

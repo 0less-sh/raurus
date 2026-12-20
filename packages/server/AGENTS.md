@@ -1,53 +1,68 @@
 # @raurus/server
 
-Fetch-first backend server for Raurus placeholder content and asset uploads. Shared workspace conventions in [AGENTS.md](../../AGENTS.md). Design: [ADR-0002](../../docs/adr/0002-fetch-first-backend-server.md). Environment variables are documented in [`docs/environment.md`](../../docs/environment.md).
+Fetch-first backend for Raurus placeholder content, asset uploads, and the optional Better Auth owner/admin surface. Shared workspace conventions in [AGENTS.md](../../AGENTS.md). Design: [ADR-0002](../../docs/adr/0002-fetch-first-backend-server.md) and [ADR-0003](../../docs/adr/0003-raurus-admin-surface.md). Environment variables: [`docs/environment.md`](../../docs/environment.md).
 
 ## Stack
 
-- oRPC 2 beta (`@orpc/server`, `@orpc/openapi`, `@orpc/arktype`) as the router/OpenAPI handler.
-- ArkType 3 (`arktype`) schemas for request/response validation and OpenAPI JSON Schema generation.
-- `@orpc/openapi/fetch` `OpenAPIHandler` for the Web `Request`/`Response` fetch adapter.
-- `OpenAPIReferenceHandlerPlugin` + Scalar for the interactive docs UI and OpenAPI JSON document.
+- oRPC 2 beta (`@orpc/server`, `@orpc/openapi`, `@orpc/arktype`) with ArkType 3 schemas for request/response validation and OpenAPI JSON Schema generation.
+- `@orpc/openapi/fetch` `OpenAPIHandler` + Scalar reference UI and OpenAPI JSON.
+- Better Auth 1.7 with the built-in SQLite/Kysely adapter (accepts `node:sqlite` `DatabaseSync`, D1, or another Better Auth-supported database).
+- Server-rendered React JSX admin pages (`react`/`react-dom` peer dependencies); no client bundle or external assets.
+
+## Minimal API
+
+```ts
+import { createRaurus } from "@raurus/server";
+import { createLocalRepository } from "@raurus/server/database/local";
+import { createLocalStorage } from "@raurus/server/storage/local";
+
+const repository = createLocalRepository();
+export const raurus = createRaurus({
+    content: repository,
+    authDatabase: repository.database,
+    storage: createLocalStorage(),
+    baseURL: "http://localhost:3000",
+    secret: process.env.BETTER_AUTH_SECRET!,
+});
+export const fetch = raurus.fetch;
+```
+
+`createRaurus({ content, authDatabase, storage, baseURL, secret, ... })` composes `createRaurusServer` and `createRaurusAuth` and returns a single `fetch(request)` that dispatches content API requests (`path`, default `/_raurus/api`) to the server handler and admin requests (`adminPath`, default `/_raurus`) to the built-in admin handler. It wires `auth.authorize` for the content API and forwards `trustedOrigins`. `baseURL` accepts a string or `(request) => string` for per-request origins (Cloudflare Workers). Low-level `createRaurusServer`, `createRaurusAuth`, `createRaurusAuthorize`, and `ensureAuthSchema` remain exported for custom composition.
 
 ## Layout
 
-- `src/index.ts` — public entry; exports `createRaurusServer`, placeholder types/cloning, `ContentRepository`/`ObjectStorage`/`UploadHandlingStorage` seams and `isUploadHandlingStorage`, and `createMemoryRepository`/`createSqlRepository`.
-- `src/server.ts` — assembles the oRPC `OpenAPIHandler`, body limit plugin, Scalar/OpenAPI reference plugin, ArkType→JSON Schema converter, authorization/origin guards, and `fetch(Request): Promise<Response>`.
+- `src/raurus.ts` — `createRaurus` composition, `Raurus`/`RaurusOptions`/`RaurusBaseURL`; dynamic base URLs lazily create one backend per origin.
+- `src/index.ts` — public entry; exports `createRaurus`, server/auth/authorizer helpers and types, placeholder types/cloning, repository/storage seams, and memory/SQL repository factories.
+- `src/server.ts` — content server: oRPC `OpenAPIHandler`, body limit, Scalar/OpenAPI reference plugin, ArkType→JSON Schema converter, authorization/origin guards, and `fetch(Request): Promise<Response>`. Returns `{ path, fetch }`.
 - `src/authorization.ts` — operation-aware `authorize` types, path/operation resolver, Origin/Fetch Metadata CSRF check, and default-deny mutation policy.
-- `src/router.ts` — oRPC procedures with `openapi()` routing metadata, upload lifecycle logic, and `errorResponseBodyEncoder`.
-- `src/schemas.ts` — ArkType schemas for params, bodies, outputs, and the error response JSON Schema.
-- `src/placeholders.ts` — ArkType schemas for placeholder data matching `@raurus/core-ui`'s `Data` union, plus clone/parse helpers.
-- `src/database/` — `ContentRepository` seam (`listPages`, `listPlaceholders`, Placeholder/asset writes) and adapters: `memory`, shared `sql` driver, `d1`, `turso`, `postgres`, `mongo`, Node-only `local` (`node:sqlite`).
-- `src/storage/` — `ObjectStorage` seam, optional `UploadHandlingStorage` capability, the `s3mini` adapter with `r2Storage`/`s3Storage` presets, and Node-only `local` filesystem adapter.
-- `src/**/*.test.ts` — handler tests using memory repository/fake storage, adapter tests, and s3mini tests with injected `fetch`.
+- `src/router.ts`, `src/schemas.ts`, `src/placeholders.ts` — oRPC procedures/upload lifecycle, ArkType request/response schemas, and placeholder data schemas.
+- `src/auth/admin.ts` — `createRaurusAuth` builds Better Auth (signup disabled, session/cookie/rate-limit defaults, configurable admin path, lazy schema migration, password-reset sender) and serves setup/login/recovery/dashboard/session/logout HTML pages.
+- `src/auth/authorize.ts` — `ensureAuthSchema` (memoized Better Auth migrations) and `createRaurusAuthorize(auth, { publicReads?, publicDocs? })`.
+- `src/auth/html.tsx`, `src/auth/admin.css` — React JSX admin pages and stylesheet served at `GET {adminPath}/style.css`.
+- `src/database/` — `ContentRepository` seam and adapters: `memory`, shared `sql` driver, `d1`, `turso`, `postgres`, `mongo`, Node-only `local` (`node:sqlite`, exposes `database` for sharing with auth).
+- `src/storage/` — `ObjectStorage` seam, optional `UploadHandlingStorage` capability, `s3mini` adapter with `r2Storage`/`s3Storage` presets, Cloudflare R2 bucket binding adapter (`r2BucketStorage`), and Node-only `local` filesystem adapter.
+- `src/**/*.test.ts` — handler, adapter, admin/auth, R2 binding, and `createRaurus` dispatch tests.
 
 ## Behavior
 
-- `createRaurusServer({ path, storage, database, upload?, maxBodyBytes?, docs? })` returns `{ fetch(request): Promise<Response> }`, safe to detach and mount in any framework catch-all route. `path` defaults to `/_raurus/api` and also prefixes generated asset URLs. `upload.path` (relative to `path`, default `/uploads`) resolves to the local direct-upload mount (default `/_raurus/api/uploads`) passed to storage via `uploadPath`.
-- Routes: `GET {path}/pages/{pageId}`, `PUT`/`DELETE {path}/pages/{pageId}/placeholders/{placeholderId}`, `POST {path}/assets`, `POST {path}/assets/{assetId}/complete`, `GET`/`DELETE {path}/assets/{assetId}`.
-- Docs: Scalar UI at `{path}/docs` and OpenAPI JSON at `{path}/spec.json` by default; configurable with `docs: { title?, path?, specPath? }`, disabled with `docs: false`.
-- Request bodies are limited by `BodyLimitPlugin` (`maxBodyBytes`, default 1 MiB); upload declarations are checked against `upload.maxBytes`. Shape validation is ArkType via oRPC Standard Schema support; validation errors return 400 with `{ error: { code, message, issues? } }`.
-- Errors map to HTTP statuses through oRPC `COMMON_ERROR_STATUSES`: `BAD_REQUEST` 400, `NOT_FOUND` 404, `CONFLICT` 409, `PAYLOAD_TOO_LARGE` 413, `UNSUPPORTED_MEDIA_TYPE` 415, `INTERNAL_SERVER_ERROR` 500; internal error messages are sanitized. Unmatched routes/methods return 404 with `{ error: { code: "NOT_FOUND", message } }` (oRPC does not emit a 405 Allow response).
-- Upload flow: create pending asset + signed PUT URL (with resolved `uploadPath`), client uploads directly, `complete` verifies with `headObject`, rejects oversized objects, and resolves `url` from `storage.publicUrl` or the API proxy route. If storage implements `UploadHandlingStorage`, `server.fetch` calls `handleUploadRequest(request, { uploadPath, maxBytes })` before `handler.handle` and returns non-null responses directly (bypassing the JSON body limit).
-- SQL adapters share one implementation and create `raurus_placeholders` / `raurus_assets` lazily on first use; Mongo uses `raurus_placeholders` / `raurus_assets` collections with a unique `(pageId, placeholderId)` index.
-- `s3mini` expects a bucket-scoped endpoint; `r2Storage` uses region `auto`, `s3Storage` defaults to a virtual-hosted bucket endpoint. Presigned PUTs sign `Content-Type`.
-- Only Web APIs are used in the core module (`Request`, `Response`, `ReadableStream`, `crypto.randomUUID`); adapters accept structurally-typed user clients so provider drivers are not bundled. Node built-ins are confined to the Node-only local subpaths (`storage/local`, `database/local`).
-- Local dev: `createLocalStorage` defaults to `.data/uploads` (`RAURUS_STORAGE_DIR`), signs relative PUT URLs with `RAURUS_SIGNING_SECRET` (validated with `@t3-oss/env-core` and ArkType in `src/env.ts`) or `<directory>/.signing-secret`, and validates traversal/size. `createLocalRepository` defaults to `.data/raurus.sqlite` (`RAURUS_DATABASE_PATH`), wraps `node:sqlite` `DatabaseSync` (Node >= 22.5) in a `SqlDriver` over `createSqlRepository`, and exposes `close()`.
-- Core has no user/session store. `createRaurusServer` accepts an operation-aware `authorize({ request, operation, params })` hook called for matched page, Placeholder, asset, and docs operations. Without `authorize`, reads (and docs) remain public while Placeholder/asset mutations are denied 401 unless `allowAnonymousWrites: true` is set explicitly for dev/demos/tests. Use `@raurus/auth`'s `createRaurusAuthorize` or a site-owned adapter.
-- Unsafe API requests are rejected 403 when cross-origin or cross-site using the request origin, `trustedOrigins`, `Origin`, and Fetch Metadata; local signed upload PUTs are handled before this guard. Denials return `{ error: { code: "UNAUTHORIZED" | "FORBIDDEN", message } }`. Docs/spec requests are gated through `docs:read` when an authorizer is configured. Placeholder writes are last-write-wins per placeholder.
+- `createRaurusServer({ path, storage, database, upload?, maxBodyBytes?, docs?, authorize?, allowAnonymousWrites?, trustedOrigins? })` returns `{ path, fetch(request): Promise<Response> }`, safe to detach and mount in any framework catch-all route. `path` defaults to `/_raurus/api` and prefixes generated asset URLs. `upload.path` (default `/uploads`) resolves the local direct-upload mount (`/_raurus/api/uploads`) passed to storage via `uploadPath`.
+- Content routes: `GET {path}/pages/{pageId}`, `PUT`/`DELETE {path}/pages/{pageId}/placeholders/{placeholderId}`, `POST {path}/assets`, `POST {path}/assets/{assetId}/complete`, `GET`/`DELETE {path}/assets/{assetId}`; docs at `{path}/docs` and `{path}/spec.json` by default. Request bodies default to 1 MiB; errors map through oRPC statuses to `{ error: { code, message, issues? } }`.
+- Upload flow: create pending asset + signed PUT URL, client uploads directly, `complete` verifies with `headObject`, rejects oversized objects, and resolves `url` from `storage.publicUrl` or the API proxy route. `UploadHandlingStorage` handlers (`local`, `r2BucketStorage`) are called before routing so signed PUTs bypass the JSON body limit; both use HMAC-signed relative URLs and need no bucket CORS rules.
+- SQL adapters share one implementation and lazily create `raurus_placeholders` / `raurus_assets`; Mongo uses collections with a unique `(pageId, placeholderId)` index. Provider clients are structurally typed; no driver dependencies.
+- Core server stays Web-API-only (`Request`, `Response`, `ReadableStream`, `crypto.randomUUID`); Node built-ins are confined to Node-only local subpaths.
+- `createRaurusAuth({ database, content?, path?, baseURL, secret, trustedOrigins?, setupToken?, sendResetPassword?, appName?, cookiePrefix?, publicReads?, publicDocs? })` returns `{ auth, fetch, authorize, ensureSchema, adminPath }`; `baseURL` and `secret` are required, no env variables are read. Routes under `path` (default `/_raurus`): redirects by setup/session state; `GET/POST /setup`, `/login`, `/forgot-password`, `/reset-password`; `GET /dashboard`, `/session`, `/style.css`; `POST /logout`. First-user setup uses a one-time claim with atomic zero-user invariant; browser password recovery uses Better Auth reset tokens and revokes sessions. Unsafe admin POSTs require same-origin/trusted Origin or Fetch Metadata. Dashboard shows page list + Placeholder overview from `content`.
+- `createRaurusAuthorize` allows public page/asset reads by default, requires a session for writes and docs (unless `publicDocs`), and returns `{ allowed: false, status: 401 }` when unauthenticated.
+- Unsafe content API requests are rejected 403 when cross-origin/cross-site using request origin, `trustedOrigins`, Origin, and Fetch Metadata; local signed upload PUTs bypass this guard. Without `authorize`, reads/docs are public and mutations denied unless `allowAnonymousWrites: true`.
 
 ## Standards
 
-- Keep the core entry free of `s3mini` imports; storage adapters are subpath exports (`@raurus/server/storage/s3mini`) so unused adapters tree-shake out.
-- Database adapters are subpath exports (`@raurus/server/database/{memory,d1,turso,postgres,mongo,sql,local}`); storage adapters are `@raurus/server/storage/{s3mini,local}`. Keep provider clients structural; do not add driver dependencies. Add new adapter entries to `vite.config.ts` `pack.entry` and `package.json` `exports`.
-- Schema validation lives in `src/schemas.ts` and `src/placeholders.ts` with ArkType. Use `openapi()` metadata on each procedure for method/path/structures/status.
-- Procedures use `inputStructure: "detailed"` and `outputStructure: "detailed"`; output schemas describe `{ status, headers?, body? }` literals so OpenAPI response statuses are accurate.
-- Error codes should be listed in the router error map; throw `ORPCError` with a code from `COMMON_ERROR_STATUSES` rather than ad-hoc HTTP handling.
-- Keep the oRPC packages pinned to the beta line currently installed; upgrade them together (all `@orpc/*` packages must match).
+- Keep `createRaurusServer` auth-free; Better Auth integration lives in `src/auth/` inside this package and is composed by `createRaurus`. Keep the library runtime framework-agnostic (`Request`/`Response` only) and free of env-variable reads; adapters accept structural clients.
+- Keep core entry free of `s3mini` imports; storage/database adapters are subpath exports (`@raurus/server/storage/{s3mini,r2,local}`, `@raurus/server/database/{memory,d1,turso,postgres,mongo,sql,local}`). Add new entries to `vite.config.ts` `pack.entry` and `package.json` `exports`.
+- Schema validation lives in `src/schemas.ts` and `src/placeholders.ts` with ArkType; use `openapi()` metadata on procedures and oRPC `ORPCError` statuses mapped from `COMMON_ERROR_STATUSES`. Keep `@orpc/*` pinned together on the beta line.
+- Admin HTML interpolates user text through React and keeps CSP (`style-src 'self'`), no-store, nosniff, and same-origin referrer headers; never expose public signup or open setup after the owner exists. Keep `adminPath` configurable and URL-encoded in framework route filenames (`%5Fraurus`, `[_]raurus`).
 - Use Changesets at the repo root for public changes.
 
 ## Testing
 
-- `pnpm --filter @raurus/server test` runs node unit tests with an in-memory SQLite driver (`node:sqlite`), temporary-directory local storage/repository tests, fake D1/Postgres/Mongo clients, injected `fetch` for s3mini, and handler tests covering routes, page summaries (`listPages`), validation/issues, upload lifecycle, upload-handling capability wiring, docs/spec, authorization, and cross-origin rejection.
-- `pnpm --filter @raurus/server typecheck` checks types; root `pnpm check` covers formatting, lint, and types.
-- Build with `pnpm --filter @raurus/server build` (`vp pack`); `vp pack` maintains `package.json` exports for subpaths.
+- `pnpm --filter @raurus/server test` runs Node unit tests (in-memory SQLite, temp directories, fake D1/Postgres/Mongo/R2 clients, injected fetch for s3mini) covering content routes, upload lifecycle, authorization/origin checks, docs/spec, adapters, admin/auth routes, and `createRaurus` dispatch/dynamic base URL.
+- `pnpm --filter @raurus/server typecheck` checks types; root `pnpm check` covers formatting, lint, and types. Build with `pnpm --filter @raurus/server build` (`vp pack`).

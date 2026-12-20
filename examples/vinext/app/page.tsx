@@ -42,12 +42,7 @@ const content = (
 const Home = () => (
     <RaurusPageProvider
         pageId="home"
-        adminPath="/_raurus"
-        fallback={
-            <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center gap-6 px-6 py-16">
-                <p className="text-sm text-zinc-500">Loading page…</p>
-            </main>
-        }
+        fallback={<p className="p-6 text-sm text-zinc-500">Loading page…</p>}
     >
         {content}
     </RaurusPageProvider>

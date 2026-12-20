@@ -13,9 +13,6 @@ export const env = createEnv({
         RAURUS_DATABASE_PATH: type("string > 0 | undefined").pipe(
             (value) => value ?? ".data/raurus.sqlite"
         ),
-        RAURUS_AUTH_DATABASE_PATH: type("string > 0 | undefined").pipe(
-            (value) => value ?? ".data/raurus-auth.sqlite"
-        ),
         RAURUS_SIGNING_SECRET: type("string > 0 | undefined"),
         BETTER_AUTH_URL: type("string.url | undefined").pipe(
             (value) => value ?? DEFAULT_APP_URL

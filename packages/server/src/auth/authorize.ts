@@ -1,6 +1,7 @@
-import type { RaurusAuthorization } from "@raurus/server";
 import type { Auth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
+
+import type { RaurusAuthorization } from "../authorization";
 
 const pendingSchemas = new WeakMap<Auth, Promise<void>>();
 

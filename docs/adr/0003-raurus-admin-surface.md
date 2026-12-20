@@ -1,8 +1,10 @@
 # Raurus admin surface and owner onboarding
 
-> Status: implemented 2026-12-18 (`@raurus/auth`, `@raurus/server`, `@raurus/core-ui`, `@raurus/react`, examples). Future items are tracked in [`docs/roadmap.md`](../roadmap.md).
+> Status: implemented 2026-12-18 (`@raurus/server`, `@raurus/core-ui`, `@raurus/react`, examples). Future items are tracked in [`docs/roadmap.md`](../roadmap.md).
 >
 > Update 2026-12-18: the CLI recovery path in §2 is superseded by browser password recovery; see [ADR-0004](0004-browser-password-recovery.md).
+>
+> Update 2026-12-20: the auth/admin surface is folded into `@raurus/server` and composed by `createRaurus` (`{ fetch }` handles both the content API and admin routes); `@raurus/auth` is removed as a separate package. References to `@raurus/auth` below describe the original design.
 
 Raurus needs an owner-facing path for first-time setup, login, and operations that do not belong in the on-page editor. Today `@raurus/server` has no authentication or authorization boundary, `@raurus/core-ui` owns **Edit mode**, Selection, Editing, the **Drawer**, and the in-memory **Placeholder store**, and both examples enable Edit mode unconditionally. The owner journey also needs a way to connect page content to the server, upload images, and show save state without making every visitor an editor.
 

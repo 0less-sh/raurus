@@ -1,9 +1,6 @@
-import { getVinextRaurusBackend } from "@/lib/raurus-server";
+import { raurus } from "@/lib/raurus";
 
-const backend = getVinextRaurusBackend();
-
-export const GET = (request: Request): Promise<Response> =>
-    backend.adminFetch(request);
-
-export const POST = (request: Request): Promise<Response> =>
-    backend.adminFetch(request);
+export const GET = raurus.fetch;
+export const POST = raurus.fetch;
+export const PUT = raurus.fetch;
+export const DELETE = raurus.fetch;

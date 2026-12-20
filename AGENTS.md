@@ -1,6 +1,6 @@
 # Raurus Monorepo
 
-Raurus is a TypeScript monorepo for a framework-agnostic visual editing library on UI SDK Web Components. `@raurus/core-ui` renders editable HTML elements backed by page-local placeholder metadata; `examples/vinext` and `examples/tanstack-start` demonstrate framework integrations. Shared conventions live here; package and example `AGENTS.md` files hold local context only and reference this file.
+Raurus is a TypeScript monorepo for a framework-agnostic visual editing library on UI SDK Web Components. `@raurus/core-ui` renders editable HTML elements backed by page-local placeholder metadata; `examples/vinext`, `examples/tstart`, and `examples/tstart-cf` demonstrate framework integrations. Shared conventions live here; package and example `AGENTS.md` files hold local context only and reference this file.
 
 ## Commands
 
@@ -25,10 +25,10 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 
 - `packages/core-ui/` — `@raurus/core-ui`, framework-agnostic UI SDK Web Components; no React imports or dependencies (`packages/core-ui/AGENTS.md`).
 - `packages/react/` — `@raurus/react`, React 19 components derived from the `@raurus/core-ui` primitive with `@ui-sdk/react/primitive` and Storybook (`packages/react/AGENTS.md`).
-- `packages/server/` — `@raurus/server`, fetch-first backend handler with object storage and content repository adapters (`packages/server/AGENTS.md`).
-- `packages/auth/` — `@raurus/auth`, optional Better Auth-backed owner setup, login, session, authorizer, and built-in admin surface (`packages/auth/AGENTS.md`).
+- `packages/server/` — `@raurus/server`, fetch-first backend with object storage/content adapters, integrated Better Auth owner setup/admin surface, and the `createRaurus` entry (`packages/server/AGENTS.md`).
 - `examples/vinext/` — vinext App Router integration on Vite+ (`examples/vinext/AGENTS.md`).
-- `examples/tanstack-start/` — TanStack Start + React integration on Vite+ (`examples/tanstack-start/AGENTS.md`).
+- `examples/tstart/` — TanStack Start + React integration on Vite+ (`examples/tstart/AGENTS.md`).
+- `examples/tstart-cf/` — TanStack Start on Cloudflare Workers with D1/R2 bindings (`examples/tstart-cf/AGENTS.md`).
 - `docs/agents/` — issue tracker, triage, and domain workflow docs; `CONTEXT.md` — domain language.
 
 ## Agent Docs

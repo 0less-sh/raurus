@@ -16,6 +16,17 @@ export { createMemoryRepository } from "./database/memory";
 export { createSqlRepository } from "./database/sql";
 export type { SqlDialect, SqlDriver, SqlValue } from "./database/sql";
 
+export { createRaurus } from "./raurus";
+export type { Raurus, RaurusBaseURL, RaurusOptions } from "./raurus";
+export { createRaurusAuth, DEFAULT_ADMIN_PATH } from "./auth/admin";
+export type {
+    RaurusAdminContent,
+    RaurusAuth,
+    RaurusAuthOptions,
+    RaurusPasswordResetEmail,
+} from "./auth/admin";
+export { createRaurusAuthorize, ensureAuthSchema } from "./auth/authorize";
+export type { RaurusAuthorizeOptions } from "./auth/authorize";
 export { createRaurusServer } from "./server";
 export type {
     AuthorizeInput,
