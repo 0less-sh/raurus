@@ -340,6 +340,10 @@ describe("createRaurusAuth routes", () => {
             heading: dashboardHtml.includes("heading"),
             link: dashboardHtml.includes("https://example.com/about"),
             logout: dashboardHtml.includes("Log out"),
+            script: dashboardHtml.includes('src="/_raurus/dashboard.js"'),
+            scriptCsp: dashboard.headers
+                .get("content-security-policy")
+                ?.includes("script-src 'self'"),
         }).toStrictEqual({
             signedIn: true,
             home: true,
@@ -347,12 +351,36 @@ describe("createRaurusAuth routes", () => {
             heading: true,
             link: true,
             logout: true,
+            script: true,
+            scriptCsp: true,
         });
 
         await expectSession(
             await instance.fetch(getRequest("/_raurus/session", loginCookie)),
             { authenticated: true, canEdit: true }
         );
+    });
+
+    it("serves the dashboard focus-refresh script", async () => {
+        const { instance } = await createTestAuth();
+        const response = await instance.fetch(
+            getRequest("/_raurus/dashboard.js")
+        );
+        expectStatus(response, 200);
+        const script = await response.text();
+        expect({
+            contentType: response.headers.get("content-type"),
+            cache: response.headers.get("cache-control"),
+            checks: [
+                script.includes('addEventListener("focus"'),
+                script.includes('addEventListener("visibilitychange"'),
+                script.includes("window.location.reload()"),
+            ],
+        }).toStrictEqual({
+            contentType: "text/javascript; charset=utf-8",
+            cache: "no-store",
+            checks: [true, true, true],
+        });
     });
 
     it("rejects cross-site admin form posts", async () => {

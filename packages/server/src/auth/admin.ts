@@ -30,7 +30,21 @@ const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 128;
 
 const CONTENT_SECURITY_POLICY =
-    "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+    "default-src 'none'; script-src 'self'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+
+const DASHBOARD_REFRESH_SCRIPT = `(() => {
+  let reloading = false;
+  const refresh = () => {
+    if (reloading || document.visibilityState === "hidden") {
+      return;
+    }
+    reloading = true;
+    window.location.reload();
+  };
+  window.addEventListener("focus", refresh);
+  document.addEventListener("visibilitychange", refresh);
+})();
+`;
 
 export interface RaurusAdminContent {
     listPages: ContentRepository["listPages"];
@@ -213,6 +227,12 @@ const htmlResponse = (
     }
     appendSetCookies(headers, extra?.setCookies);
     return new Response(html, { status, headers });
+};
+
+const dashboardScriptResponse = (): Response => {
+    const headers = baseHeaders();
+    headers.set("content-type", "text/javascript; charset=utf-8");
+    return new Response(DASHBOARD_REFRESH_SCRIPT, { headers });
 };
 
 const redirectResponse = (
@@ -1197,6 +1217,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
             post: handleResetPasswordPost,
         },
         [`${adminPath}/logout`]: { post: handleLogoutPost },
+        [`${adminPath}/dashboard.js`]: { get: dashboardScriptResponse },
         [`${adminPath}/dashboard`]: { get: handleDashboardGet },
     };
 

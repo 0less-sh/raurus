@@ -1,6 +1,6 @@
 # Vinext Example
 
-App Router example using [vinext](https://github.com/cloudflare/vinext) on Vite+ with `@raurus/react` and `@raurus/server`.
+App Router example using [vinext](https://github.com/cloudflare/vinext) on Vite+ with `@raurus/react` and `@raurus/server`. Dark mode is the default (`<html className="dark">` with Tailwind's class-based `dark` variant).
 
 ## Backend
 

@@ -11,7 +11,7 @@ React 19 components derived from the `raurus` primitive in `@raurus/core-ui`. Sh
 - `src/components/drawer.tsx` — `RaurusDrawer` binds the `drawer` slot.
 - `src/components/launcher.tsx` — `RaurusLauncher` binds the `launcher` slot.
 - `src/components/raurus-page-provider.tsx` — `RaurusPageProvider` combines `useRaurusPage` with `RaurusProvider` for the common owner edit flow.
-- `src/hooks/use-raurus-page.ts` — `useRaurusPage` fetches page Placeholders + `{adminPath}/session`, ignores `"capture"` changes, debounces PUT saves with status/error retention, flushes on save/exit, uploads images through `POST /assets` → signed PUT → `/complete`, and surfaces 401/403 session expiry.
+- `src/hooks/use-raurus-page.ts` — `useRaurusPage` fetches page Placeholders + `{adminPath}/session`, ignores `"capture"` changes, debounces PUT saves with status/error retention, flushes on save/exit, uploads images through `POST /assets` → signed PUT → `/complete`, and surfaces 401/403 session expiry. It also re-fetches `{adminPath}/session` on window `focus` and `visibilitychange` to visible (one in-flight request), updating `canEdit`; `RaurusProvider` receives the new flag and core-ui revokes edit mode when `canEdit` flips from true to false.
 - `src/components/*.stories.tsx` — Storybook stories for the React components and browser tests in `raurus.test.tsx`.
 - `style.css` — forwards `@raurus/core-ui/style.css` through the `@raurus/react/style.css` export.
 

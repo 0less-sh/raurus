@@ -7,7 +7,7 @@ const coverImage =
 
 const content = (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center gap-6 px-6 py-16">
-        <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase">
+        <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
             Vinext + Vite+ example
         </p>
         <RaurusEditable id="vinext-hero-title">
@@ -16,7 +16,7 @@ const content = (
             </h1>
         </RaurusEditable>
         <RaurusEditable id="vinext-hero-subtitle">
-            <p className="text-lg text-zinc-600">
+            <p className="text-lg text-zinc-600 dark:text-zinc-300">
                 Select this text in edit mode, then click again to edit it
                 directly on the page.
             </p>
@@ -30,7 +30,7 @@ const content = (
         </RaurusEditable>
         <RaurusEditable id="vinext-hero-link">
             <a
-                className="text-sm font-medium text-blue-600 underline"
+                className="text-sm font-medium text-blue-600 underline dark:text-blue-400"
                 href="https://raurus.dev"
             >
                 Learn more
@@ -42,7 +42,11 @@ const content = (
 const Home = () => (
     <RaurusPageProvider
         pageId="home"
-        fallback={<p className="p-6 text-sm text-zinc-500">Loading page…</p>}
+        fallback={
+            <p className="p-6 text-sm text-zinc-500 dark:text-zinc-400">
+                Loading page…
+            </p>
+        }
     >
         {content}
     </RaurusPageProvider>

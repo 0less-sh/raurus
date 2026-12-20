@@ -149,6 +149,40 @@ describe("raurus", () => {
         });
     });
 
+    it("exits edit mode when can-edit is revoked", async () => {
+        const { hero, provider } = await mountProvider("");
+        const launcher = query("raurus-launcher");
+        const drawer = query("raurus-drawer");
+        provider.setAttribute("can-edit", "true");
+        await flush();
+        launcher.querySelector<HTMLButtonElement>("button")?.click();
+        await flush();
+        hero.click();
+        hero.click();
+        await flush();
+        expect(provider.api.getEditMode()).toBeTruthy();
+        expect(hero.getAttribute("contenteditable")).toBe("true");
+
+        provider.setAttribute("can-edit", "false");
+        await flush();
+
+        expect({
+            editMode: provider.api.getEditMode(),
+            selectedId: provider.api.getSelectedId(),
+            editingId: provider.api.getEditingId(),
+            contenteditable: hero.getAttribute("contenteditable"),
+            launcherHidden: launcher.hidden,
+            drawerHidden: drawer.hidden,
+        }).toStrictEqual({
+            editMode: false,
+            selectedId: null,
+            editingId: null,
+            contenteditable: null,
+            launcherHidden: true,
+            drawerHidden: true,
+        });
+    });
+
     it("stores upserted placeholders by id", async () => {
         const { provider } = await mountProvider();
 

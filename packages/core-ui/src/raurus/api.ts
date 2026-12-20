@@ -55,13 +55,24 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
             : new Map(initialPlaceholders);
     const placeholderListeners = new Set<PlaceholderListener>();
     let lastEnableEdit = context.options().enableEdit;
+    let lastCanEdit = context.options().canEdit === true;
 
     context.onOptions((options) => {
         if (lastEnableEdit !== undefined && options.enableEdit === undefined) {
             store.set({ editMode: false });
         }
-
         lastEnableEdit = options.enableEdit;
+
+        const canEdit = options.canEdit === true;
+        if (lastCanEdit && !canEdit) {
+            store.set({
+                editMode: false,
+                selected: [],
+                editing: null,
+                hoveredId: null,
+            });
+        }
+        lastCanEdit = canEdit;
     });
 
     const selection = createSelection<

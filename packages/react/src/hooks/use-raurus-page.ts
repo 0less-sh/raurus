@@ -82,6 +82,14 @@ class AuthorizationError extends Error {
     }
 }
 
+const readCanEdit = async (response: Response): Promise<boolean> => {
+    if (!response.ok) {
+        return false;
+    }
+    const body: unknown = await parseJson(response);
+    return isRecord(body) && body["canEdit"] === true;
+};
+
 const loadPage = async (
     fetcher: Fetcher,
     apiPath: string,
@@ -119,10 +127,6 @@ const loadPage = async (
         }
         placeholders.push(item);
     }
-    let sessionBody: unknown = null;
-    if (sessionResponse?.ok === true) {
-        sessionBody = await parseJson(sessionResponse);
-    }
     return {
         initialPlaceholders: new Map(
             placeholders.map((placeholder) => [
@@ -130,7 +134,10 @@ const loadPage = async (
                 placeholder,
             ])
         ),
-        canEdit: isRecord(sessionBody) && sessionBody["canEdit"] === true,
+        canEdit:
+            sessionResponse === null
+                ? false
+                : await readCanEdit(sessionResponse),
     };
 };
 
@@ -467,6 +474,57 @@ export const useRaurusPage = (
         },
         [loadKey]
     );
+
+    const sessionCheckRef = useRef<Promise<void> | null>(null);
+    const refreshCanEdit = useCallback(async (): Promise<void> => {
+        const existing = sessionCheckRef.current;
+        if (existing !== null) {
+            await existing;
+            return;
+        }
+        const task = (async (): Promise<void> => {
+            try {
+                const response = await fetcher(`${adminPath}/session`, {
+                    credentials: "same-origin",
+                });
+                if (response.status === 401 || response.status === 403) {
+                    updateCanEdit(false);
+                    return;
+                }
+                if (!response.ok) {
+                    return;
+                }
+                updateCanEdit(await readCanEdit(response));
+            } catch {
+                // Transient network failures keep the current capability; focus retries later.
+            }
+        })();
+        sessionCheckRef.current = task;
+        await task;
+        if (sessionCheckRef.current === task) {
+            sessionCheckRef.current = null;
+        }
+    }, [adminPath, fetcher, updateCanEdit]);
+
+    useEffect(() => {
+        const onFocus = (): void => {
+            void refreshCanEdit();
+        };
+        const onVisibilityChange = (): void => {
+            if (document.visibilityState === "visible") {
+                void refreshCanEdit();
+            }
+        };
+        window.addEventListener("focus", onFocus);
+        document.addEventListener("visibilitychange", onVisibilityChange);
+        return () => {
+            window.removeEventListener("focus", onFocus);
+            document.removeEventListener(
+                "visibilitychange",
+                onVisibilityChange
+            );
+        };
+    }, [refreshCanEdit]);
 
     const flushSave = useCallback(async (): Promise<void> => {
         clearTimeout(timerRef.current);

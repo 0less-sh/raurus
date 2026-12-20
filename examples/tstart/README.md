@@ -1,6 +1,6 @@
 # TanStack Start Example
 
-TanStack Start example built with Vite+ using `@raurus/react` and `@raurus/server`.
+TanStack Start example built with Vite+ using `@raurus/react` and `@raurus/server`. Dark mode is the default (`<html className="dark">` with Tailwind's class-based `dark` variant).
 
 ## Backend
 

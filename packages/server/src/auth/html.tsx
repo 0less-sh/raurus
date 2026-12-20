@@ -4,13 +4,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 const Document = ({
     path,
     title,
+    refreshOnFocus = false,
     children,
 }: {
     path: string;
     title: string;
+    refreshOnFocus?: boolean;
     children: ReactNode;
 }) => (
-    <html lang="en">
+    <html lang="en" className="dark">
         <head>
             <meta charSet="utf-8" />
             <meta
@@ -23,13 +25,21 @@ const Document = ({
         </head>
         <body>
             <main>{children}</main>
+            {refreshOnFocus ? (
+                <script defer src={`${path}/dashboard.js`} />
+            ) : null}
         </body>
     </html>
 );
 
-const renderPage = (path: string, title: string, children: ReactNode): string =>
+const renderPage = (
+    path: string,
+    title: string,
+    children: ReactNode,
+    refreshOnFocus = false
+): string =>
     `<!doctype html>${renderToStaticMarkup(
-        <Document path={path} title={title}>
+        <Document path={path} title={title} refreshOnFocus={refreshOnFocus}>
             {children}
         </Document>
     )}`;
@@ -412,7 +422,8 @@ export const renderDashboardPage = ({
                     )}
                 </section>
             </div>
-        </>
+        </>,
+        true
     );
 };
 

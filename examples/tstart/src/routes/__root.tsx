@@ -5,11 +5,11 @@ import appCss from "../styles.css?url";
 import raurusCss from "@raurus/react/style.css?url";
 
 const RootDocument = ({ children }: Readonly<{ children: ReactNode }>) => (
-    <html lang="en">
+    <html className="dark" lang="en">
         <head>
             <HeadContent />
         </head>
-        <body className="min-h-screen bg-zinc-50 font-sans text-black antialiased">
+        <body className="min-h-screen bg-zinc-50 font-sans text-black antialiased dark:bg-zinc-950 dark:text-zinc-50">
             {children}
             <Scripts />
         </body>
