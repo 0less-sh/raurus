@@ -45,8 +45,11 @@ const createFetcher = (state: { loggedOut: boolean }) => {
             ({ url } = input);
         }
         requests.push(url);
-        if (url === "/_raurus/api/pages/home") {
-            return jsonResponse({ pageId: "home", placeholders: [] });
+        if (url.startsWith("/_raurus/api/pages/")) {
+            const pageId = decodeURIComponent(
+                url.slice("/_raurus/api/pages/".length)
+            );
+            return jsonResponse({ pageId, placeholders: [] });
         }
         if (url === "/_raurus/session") {
             const canEdit = !state.loggedOut;
@@ -104,8 +107,12 @@ describe("useRaurusPage session revalidation", () => {
             return null;
         };
 
+        act(() => {
+            window.history.replaceState(null, "", "/about");
+        });
+
         const container = await mount(
-            <RaurusPageProvider pageId="home" fetcher={fetcher}>
+            <RaurusPageProvider fetcher={fetcher}>
                 <Capture />
                 <RaurusEditable id="hero">
                     <h1>Welcome</h1>
@@ -145,6 +152,40 @@ describe("useRaurusPage session revalidation", () => {
             editMode: false,
             drawerExists: false,
             launcherExists: false,
+        });
+    });
+
+    it("uses the current pathname as the pageId", async () => {
+        const state = { loggedOut: false };
+        const { fetcher, requests } = createFetcher(state);
+        const { history } = window;
+
+        act(() => {
+            history.replaceState(null, "", "/");
+        });
+
+        await mount(
+            <RaurusPageProvider fetcher={fetcher}>
+                <RaurusEditable id="hero">
+                    <h1>Welcome</h1>
+                </RaurusEditable>
+            </RaurusPageProvider>
+        );
+
+        expect(requests).toContain("/_raurus/api/pages/%2F");
+
+        requests.length = 0;
+        await act(async () => {
+            history.pushState(null, "", "/about/");
+            await flush();
+        });
+        await settle();
+        await settle();
+
+        expect(requests).toContain("/_raurus/api/pages/%2Fabout");
+
+        act(() => {
+            history.replaceState(null, "", "/");
         });
     });
 });

@@ -1,3 +1,4 @@
+import { RaurusPageProvider } from "@raurus/react";
 import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -10,7 +11,15 @@ const RootDocument = ({ children }: Readonly<{ children: ReactNode }>) => (
             <HeadContent />
         </head>
         <body className="min-h-screen bg-zinc-50 font-sans text-black antialiased dark:bg-zinc-950 dark:text-zinc-50">
-            {children}
+            <RaurusPageProvider
+                fallback={
+                    <p className="p-6 text-sm text-zinc-500 dark:text-zinc-400">
+                        Loading page…
+                    </p>
+                }
+            >
+                {children}
+            </RaurusPageProvider>
             <Scripts />
         </body>
     </html>

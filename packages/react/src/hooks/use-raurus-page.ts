@@ -10,6 +10,7 @@ import type {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { isRecord } from "../type-guards";
+import { usePathname } from "./use-pathname";
 
 type Fetcher = (
     input: RequestInfo | URL,
@@ -333,7 +334,6 @@ const uploadImage = async ({
 };
 
 export interface UseRaurusPageOptions {
-    pageId: string;
     apiPath?: string;
     adminPath?: string;
     debounceMs?: number;
@@ -362,9 +362,9 @@ interface PageLoadState {
 }
 
 export const useRaurusPage = (
-    options: UseRaurusPageOptions
+    options: UseRaurusPageOptions = {}
 ): UseRaurusPageResult => {
-    const { pageId } = options;
+    const pageId = usePathname();
     const apiPath = trimTrailingSlash(options.apiPath ?? DEFAULT_API_PATH);
     const adminPath = trimTrailingSlash(
         options.adminPath ?? DEFAULT_ADMIN_PATH

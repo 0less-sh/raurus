@@ -1,4 +1,4 @@
-import { RaurusEditable, RaurusPageProvider } from "@raurus/react";
+import { RaurusEditable } from "@raurus/react";
 import { createFileRoute } from "@tanstack/react-router";
 
 const coverImage =
@@ -38,18 +38,7 @@ const content = (
     </main>
 );
 
-const Home = () => (
-    <RaurusPageProvider
-        pageId="home"
-        fallback={
-            <p className="p-6 text-sm text-zinc-500 dark:text-zinc-400">
-                Loading page…
-            </p>
-        }
-    >
-        {content}
-    </RaurusPageProvider>
-);
+const Home = () => content;
 
 export const Route = createFileRoute("/")({
     component: Home,
