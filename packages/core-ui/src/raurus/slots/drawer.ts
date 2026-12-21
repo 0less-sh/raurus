@@ -6,12 +6,39 @@ import type { RaurusApi, RaurusState, SaveStatus } from "../types";
 
 type DrawerSide = "top" | "right" | "bottom" | "left";
 type DrawerEdge = "top" | "right" | "bottom" | "left";
+type DrawerMode = "bottom" | "current";
 type FormatTag = "strong" | "em" | "u";
 type TextData = Extract<Data, { type: "text" }>;
 type LinkData = Extract<Data, { type: "link" }>;
 type ImageData = Extract<Data, { type: "image" }>;
 
-const DRAWER_MARGIN = 16;
+const DRAWER_MARGIN = 12;
+
+const createLogo = (doc: Document): SVGSVGElement => {
+    const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 56 56");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+
+    const background = doc.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "rect"
+    );
+    background.setAttribute("width", "56");
+    background.setAttribute("height", "56");
+    background.setAttribute("rx", "20");
+    background.setAttribute("fill", "#2563eb");
+
+    const mark = doc.createElementNS("http://www.w3.org/2000/svg", "path");
+    mark.setAttribute(
+        "d",
+        "M22 12h12c12.15 0 22 9.85 22 22s-9.85 22-22 22H22V12Zm12 32c5.52 0 10-4.48 10-10s-4.48-10-10-10h-2v20h2Z"
+    );
+    mark.setAttribute("fill", "#f8fafc");
+
+    svg.append(background, mark);
+    return svg;
+};
 
 const clamp = (value: number, min: number, max: number): number =>
     Math.min(Math.max(value, min), max);
@@ -103,15 +130,23 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             const actions = doc.createElement("div");
             actions.dataset["raurusDrawerActions"] = "";
+            const stickToggle = doc.createElement("button");
+            stickToggle.type = "button";
+            stickToggle.dataset["raurusDrawerStickToggle"] = "";
+            stickToggle.setAttribute("role", "switch");
+            stickToggle.setAttribute("aria-checked", "true");
+            stickToggle.setAttribute("aria-label", "Stick drawer to bottom");
+
             const dashboardLink = doc.createElement("a");
             dashboardLink.dataset["raurusDrawerDashboard"] = "";
             dashboardLink.target = "_blank";
             dashboardLink.rel = "noopener noreferrer";
-            dashboardLink.textContent = "Dashboard";
+            dashboardLink.title = "Dashboard (opens in a new tab)";
             dashboardLink.setAttribute(
                 "aria-label",
                 "Go to dashboard (opens in a new tab)"
             );
+            dashboardLink.append(createLogo(doc));
 
             const handle = doc.createElement("button");
             handle.type = "button";
@@ -125,8 +160,8 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             );
             grip.setAttribute("viewBox", "0 0 12 16");
             grip.setAttribute("aria-hidden", "true");
-            grip.setAttribute("width", "10");
-            grip.setAttribute("height", "14");
+            grip.setAttribute("width", "8");
+            grip.setAttribute("height", "11");
             for (const cy of [3, 8, 13]) {
                 for (const cx of [3, 9]) {
                     const dot = doc.createElementNS(
@@ -148,7 +183,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             const typeLabel = doc.createElement("span");
             typeLabel.dataset["raurusDrawerType"] = "";
             heading.append(title, typeLabel);
-            actions.append(dashboardLink, handle);
+            actions.append(stickToggle, dashboardLink, handle);
             header.append(close, heading, actions);
 
             const body = doc.createElement("div");
@@ -171,6 +206,33 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             el.replaceChildren(header, body, footer);
 
             let cancelDrag: (() => void) | null = null;
+            let mode: DrawerMode = "bottom";
+
+            const applyMode = (next: DrawerMode) => {
+                mode = next;
+                el.dataset["raurusMode"] = mode;
+                const sticks = mode === "bottom";
+                stickToggle.setAttribute("aria-checked", String(sticks));
+                stickToggle.title = sticks
+                    ? "Stick to bottom: on. Click to use current mode."
+                    : "Stick to bottom: off. Click to stick to bottom.";
+                if (!sticks) {
+                    return;
+                }
+
+                cancelDrag?.();
+                delete el.dataset["raurusDragged"];
+                delete el.dataset["raurusDragging"];
+                delete el.dataset["raurusSide"];
+                el.style.removeProperty("left");
+                el.style.removeProperty("top");
+                el.style.removeProperty("right");
+                el.style.removeProperty("bottom");
+                el.style.removeProperty("translate");
+                el.style.removeProperty("transform");
+            };
+
+            applyMode(mode);
 
             const clampDragged = () => {
                 if (
@@ -201,6 +263,9 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
                 event.preventDefault();
                 cancelDrag?.();
+                if (mode === "bottom") {
+                    applyMode("current");
+                }
 
                 const rect = el.getBoundingClientRect();
                 const originLeft = rect.left;
@@ -716,6 +781,11 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     return;
                 }
 
+                if (mode === "bottom") {
+                    delete el.dataset["raurusSide"];
+                    return;
+                }
+
                 if (Object.hasOwn(el.dataset, "raurusDragged")) {
                     clampDragged();
                     return;
@@ -757,6 +827,11 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 updateSide(id);
                 applyStatus();
             };
+
+            stickToggle.addEventListener("click", () => {
+                applyMode(mode === "bottom" ? "current" : "bottom");
+                sync();
+            });
 
             const onViewportChange = () => {
                 const state = part.store.get();

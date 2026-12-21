@@ -408,14 +408,55 @@ describe("raurus", () => {
         await flush();
 
         const drawer = query("raurus-drawer");
+        const toggle = drawer.querySelector<HTMLButtonElement>(
+            "[data-raurus-drawer-stick-toggle]"
+        );
+        if (!(toggle instanceof HTMLButtonElement)) {
+            throw new TypeError("Missing stick-to-bottom toggle");
+        }
+
         query('[data-raurus-id="top"]').click();
         await flush();
-        expect(drawer.dataset["raurusSide"]).toBe("bottom");
+        expect({
+            checked: toggle.getAttribute("aria-checked"),
+            mode: drawer.dataset["raurusMode"],
+            role: toggle.getAttribute("role"),
+            side: drawer.dataset["raurusSide"] ?? null,
+        }).toStrictEqual({
+            checked: "true",
+            mode: "bottom",
+            role: "switch",
+            side: null,
+        });
+
+        toggle.click();
+        await flush();
+        expect({
+            checked: toggle.getAttribute("aria-checked"),
+            mode: drawer.dataset["raurusMode"],
+            side: drawer.dataset["raurusSide"],
+        }).toStrictEqual({
+            checked: "false",
+            mode: "current",
+            side: "bottom",
+        });
 
         const right = query('[data-raurus-id="right"]');
         right.click();
         await flush();
         expect(drawer.dataset["raurusSide"]).toBe("left");
+
+        toggle.click();
+        await flush();
+        expect({
+            checked: toggle.getAttribute("aria-checked"),
+            mode: drawer.dataset["raurusMode"],
+            side: drawer.dataset["raurusSide"] ?? null,
+        }).toStrictEqual({
+            checked: "true",
+            mode: "bottom",
+            side: null,
+        });
     });
 
     it("renders a submit button when a placeholder is selected and saving exists", async () => {
@@ -525,10 +566,21 @@ describe("raurus", () => {
         hero.click();
         await flush();
         const link = query("[data-raurus-drawer-dashboard]");
-        expect(link.getAttribute("href")).toBe("/custom/admin");
-        expect(link.getAttribute("target")).toBe("_blank");
-        expect(link.getAttribute("rel")).toBe("noopener noreferrer");
-        expect(link.textContent).toBe("Dashboard");
+        expect({
+            href: link.getAttribute("href"),
+            rel: link.getAttribute("rel"),
+            target: link.getAttribute("target"),
+            text: link.textContent,
+            logo: link.querySelector("svg") !== null,
+            label: link.getAttribute("aria-label"),
+        }).toStrictEqual({
+            href: "/custom/admin",
+            rel: "noopener noreferrer",
+            target: "_blank",
+            text: "",
+            logo: true,
+            label: "Go to dashboard (opens in a new tab)",
+        });
     });
 
     it("flushes saves from the drawer and keeps it open on failure", async () => {
@@ -619,8 +671,8 @@ describe("raurus", () => {
         expect(handle.type).toBe("button");
 
         const before = drawer.getBoundingClientRect();
-        const expectedLeft = Math.max(16, before.left - 40);
-        const expectedTop = Math.max(16, before.top - 40);
+        const expectedLeft = Math.max(12, before.left - 40);
+        const expectedTop = Math.max(12, before.top - 40);
         handle.dispatchEvent(
             new PointerEvent("pointerdown", {
                 bubbles: true,
@@ -645,11 +697,19 @@ describe("raurus", () => {
         );
         await flush();
 
+        const toggle = drawer.querySelector<HTMLButtonElement>(
+            "[data-raurus-drawer-stick-toggle]"
+        );
+        if (!(toggle instanceof HTMLButtonElement)) {
+            throw new TypeError("Missing stick-to-bottom toggle");
+        }
+
         expect({
             bottom: drawer.style.bottom,
             dragged: Object.hasOwn(drawer.dataset, "raurusDragged"),
             dragging: Object.hasOwn(drawer.dataset, "raurusDragging"),
             left: drawer.style.left,
+            mode: drawer.dataset["raurusMode"],
             right: drawer.style.right,
             top: drawer.style.top,
             translate: drawer.style.translate,
@@ -658,11 +718,16 @@ describe("raurus", () => {
             dragged: true,
             dragging: false,
             left: `${expectedLeft}px`,
+            mode: "current",
             right: "auto",
             top: `${expectedTop}px`,
             translate: "none",
         });
 
+        toggle.click();
+        await flush();
+        toggle.click();
+        await flush();
         handle.dispatchEvent(
             new PointerEvent("pointerdown", {
                 bubbles: true,
@@ -687,10 +752,19 @@ describe("raurus", () => {
         );
         await flush();
 
-        expect([drawer.style.left, drawer.style.top]).toStrictEqual([
-            "16px",
-            "16px",
-        ]);
+        expect({
+            checked: toggle.getAttribute("aria-checked"),
+            dragged: Object.hasOwn(drawer.dataset, "raurusDragged"),
+            left: drawer.style.left,
+            mode: drawer.dataset["raurusMode"],
+            top: drawer.style.top,
+        }).toStrictEqual({
+            checked: "false",
+            dragged: true,
+            left: "12px",
+            mode: "current",
+            top: "12px",
+        });
     });
 
     it("keeps the selection when pressing inside the drawer", async () => {

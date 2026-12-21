@@ -23,7 +23,7 @@ Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-brows
 
 - Optional persistent Edit mode per owner session/tab, authenticated deep links, and keyboard shortcuts for entering/exiting.
 - Configurable save behavior (explicit-only vs debounced autosave) and undo/redo or change history.
-- Optional fixed Drawer layouts alongside the shipped opposite-selected, draggable Drawer.
+- Optional fixed Drawer layouts beyond the shipped bottom-stuck, opposite-selected, and draggable Drawer.
 - Lazy-loading editor overlays and their bundles only for owner sessions to reduce visitor payload.
 - Additional on-page workflows that are not simple Placeholder replacement, once dashboard scope grows.
 
