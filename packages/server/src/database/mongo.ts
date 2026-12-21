@@ -1,6 +1,6 @@
 import type { Data } from "../placeholders";
 import { cloneData, parseData } from "../placeholders";
-import type { AssetRecord, ContentRepository } from "./types";
+import type { AssetRecord, ContentRepository, PageSummary } from "./types";
 
 export interface MongoUpdateResultLike {
     acknowledged?: boolean;
@@ -82,6 +82,25 @@ export const mongoRepository = (db: MongoDatabaseLike): ContentRepository => {
     };
 
     return {
+        listPages: async (): Promise<PageSummary[]> => {
+            const docs = await placeholders.find({}).toArray();
+            const counts = new Map<string, number>();
+            for (const doc of docs) {
+                const { pageId } = doc;
+                if (typeof pageId === "string") {
+                    counts.set(pageId, (counts.get(pageId) ?? 0) + 1);
+                }
+            }
+            return [...counts.entries()]
+                .map(([pageId, placeholderCount]) => ({
+                    pageId,
+                    placeholderCount,
+                }))
+                .toSorted((left, right) =>
+                    left.pageId.localeCompare(right.pageId)
+                );
+        },
+
         listPlaceholders: async (pageId) => {
             const docs = await placeholders.find({ pageId }).toArray();
             return docs.map(parsePlaceholderDoc);

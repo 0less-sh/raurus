@@ -15,6 +15,8 @@ export interface LocalRepositoryOptions {
 }
 
 export interface LocalRepository extends ContentRepository {
+    /** Underlying SQLite database, e.g. to share with Better Auth via `authDatabase`. */
+    database: DatabaseSync;
     close: () => void;
 }
 
@@ -58,6 +60,7 @@ export const createLocalRepository = (
 
     return {
         ...repository,
+        database,
         close: () => {
             if (database.isOpen) {
                 database.close();

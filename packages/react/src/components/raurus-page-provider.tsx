@@ -1,0 +1,48 @@
+"use client";
+
+import type { ReactNode } from "react";
+
+import { useRaurusPage } from "../hooks/use-raurus-page";
+import type { UseRaurusPageOptions } from "../hooks/use-raurus-page";
+import { RaurusProvider } from "./provider";
+
+export interface RaurusPageProviderProps extends UseRaurusPageOptions {
+    children?: ReactNode;
+    fallback?: ReactNode;
+    errorFallback?: (message: string) => ReactNode;
+}
+
+export const RaurusPageProvider = ({
+    children,
+    fallback = null,
+    errorFallback,
+    ...options
+}: RaurusPageProviderProps): ReactNode => {
+    const page = useRaurusPage(options);
+
+    if (page.loading) {
+        return fallback;
+    }
+    if (page.error !== null || page.initialPlaceholders === null) {
+        const message = page.error ?? "Unable to load page content.";
+        if (errorFallback === undefined) {
+            return <p role="alert">{message}</p>;
+        }
+        return errorFallback(message);
+    }
+
+    return (
+        <RaurusProvider
+            initialPlaceholders={page.initialPlaceholders}
+            canEdit={page.canEdit}
+            dashboardUrl={page.adminPath}
+            saveStatus={page.saveStatus}
+            onPlaceholderChange={page.handlePlaceholderChange}
+            onSelectedChange={page.handleSelectedChange}
+            onSave={page.handleSave}
+            resolveImage={page.resolveImage}
+        >
+            {children}
+        </RaurusProvider>
+    );
+};

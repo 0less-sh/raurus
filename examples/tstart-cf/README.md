@@ -1,0 +1,26 @@
+# TanStack Start on Cloudflare Example
+
+TanStack Start example built with Vite+ and deployed on Cloudflare Workers with D1 and R2, using `@raurus/react` and the Cloudflare adapters in `@raurus/server`. Dark mode is the default (`<html className="dark">` with Tailwind's class-based `dark` variant).
+
+## Setup
+
+- Copy `.env.example` to `.env` and replace the secrets. `.env` feeds local `cf dev` and can seed deployments with `cf deploy --secrets-file .env`.
+- `cloudflare.config.ts` binds D1 `DB` (content and auth metadata), R2 `UPLOADS` (uploaded images), and secrets `BETTER_AUTH_SECRET`, `RAURUS_SIGNING_SECRET`, and optional `RAURUS_SETUP_TOKEN`.
+
+## Backend
+
+`src/lib/raurus.ts` composes one handler with `createRaurus({ content: d1Repository(env.DB), authDatabase: env.DB, storage: r2BucketStorage(...), baseURL: (request) => new URL(request.url).origin, ... })`. The request-derived origin supports local dev, previews, `workers.dev`, and custom domains. All three route files (`[_]raurus/api/$.ts`, `[_]raurus/route.ts`, `[_]raurus/$.ts`) forward to `raurus.fetch(request)`: `createRaurus` dispatches `/_raurus/api` to the content API (signed same-origin uploads handled by `r2BucketStorage`; docs gated to the owner) and `/_raurus` to the admin surface (setup, login, forgot/reset password, dashboard, session, logout).
+
+## Owner flow
+
+- Open `/_raurus`. Fresh installs redirect to `/_raurus/setup`; enter the token from `RAURUS_SETUP_TOKEN` (or the dev console line when unset) to create the owner.
+- Logged-out visits to `/_raurus` or `/_raurus/dashboard` redirect to `/_raurus/login`.
+- **Forgot password?** sends a one-time reset link through `sendResetPassword`. Development logs the link; production requires a real sender callback.
+- Signed-in owners see **Edit page** on normal pages. Clicking it enters Edit mode and opens the Drawer; `X` flushes saves and exits Edit mode; **Dashboard** opens `/_raurus` in a new tab.
+
+## Scripts
+
+- `pnpm dev` — Cloudflare Vite dev server on port 3000 with local D1/R2 bindings
+- `pnpm build` — production Build Output with `cf build`
+- `pnpm preview` — preview the production build
+- `pnpm deploy` — build and deploy with `cf deploy`

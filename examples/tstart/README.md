@@ -1,0 +1,37 @@
+# TanStack Start Example
+
+TanStack Start example built with Vite+ using `@raurus/react` and `@raurus/server`. Dark mode is the default (`<html className="dark">` with Tailwind's class-based `dark` variant).
+
+## Backend
+
+`src/lib/raurus.ts` composes one handler with `createRaurus`:
+
+```ts
+export const raurus = createRaurus({
+    content: createLocalRepository(),
+    authDatabase: repository.database,
+    storage: createLocalStorage(),
+    baseURL: "http://localhost:3000",
+    secret: process.env.BETTER_AUTH_SECRET,
+});
+```
+
+`src/routes/[_]raurus/api/$.ts`, `[_]raurus/route.ts`, and `[_]raurus/$.ts` all forward requests to `raurus.fetch(request)`. `createRaurus` routes:
+
+- `/_raurus/api` — content API (Scalar docs at `/_raurus/api/docs`, gated to the owner) with public reads and owner-only Placeholder/asset writes.
+- `/_raurus` — built-in admin surface: setup, login, forgot/reset password, dashboard, session, and logout.
+
+`src/lib/env.ts` validates configuration with `@t3-oss/env-core` and ArkType. Local state persists to `.data/raurus.sqlite` (content + auth tables) and `.data/uploads`.
+
+## Owner flow
+
+- Open `/_raurus`. Fresh installs redirect to `/_raurus/setup`; enter the token from `RAURUS_SETUP_TOKEN` (or the dev console line when unset) to create the owner.
+- Logged-out visits to `/_raurus` or `/_raurus/dashboard` redirect to `/_raurus/login`.
+- **Forgot password?** sends a one-time reset link through `sendResetPassword`. Development logs the link; production requires a real sender callback.
+- Signed-in owners see **Edit page** on normal pages. Clicking it enters Edit mode and opens the Drawer; `X` flushes saves and exits Edit mode; **Dashboard** opens `/_raurus` in a new tab.
+
+## Scripts
+
+- `pnpm dev` — Vite+ dev server on port 3000
+- `pnpm build` — production build
+- `pnpm preview` — preview the production build

@@ -9,6 +9,7 @@ import type { PrimitiveContext } from "@ui-sdk/core";
 import type { Data } from "@/placeholders";
 import { applyPlaceholderData, samePlaceholderData } from "@/placeholders/data";
 
+import { DEFAULT_DASHBOARD_URL } from "./types";
 import type {
     EditableProps,
     EditingChangeReason,
@@ -17,6 +18,7 @@ import type {
     RaurusApi,
     RaurusOptions,
     RaurusState,
+    SaveRequestReason,
     SelectedChangeReason,
 } from "./types";
 
@@ -53,13 +55,24 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
             : new Map(initialPlaceholders);
     const placeholderListeners = new Set<PlaceholderListener>();
     let lastEnableEdit = context.options().enableEdit;
+    let lastCanEdit = context.options().canEdit === true;
 
     context.onOptions((options) => {
         if (lastEnableEdit !== undefined && options.enableEdit === undefined) {
             store.set({ editMode: false });
         }
-
         lastEnableEdit = options.enableEdit;
+
+        const canEdit = options.canEdit === true;
+        if (lastCanEdit && !canEdit) {
+            store.set({
+                editMode: false,
+                selected: [],
+                editing: null,
+                hoveredId: null,
+            });
+        }
+        lastCanEdit = canEdit;
     });
 
     const selection = createSelection<
@@ -133,6 +146,26 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         }
     };
 
+    const requestSave = async (
+        reason: SaveRequestReason = "button"
+    ): Promise<void> => {
+        const handler = context.options().onSave;
+        if (handler !== undefined) {
+            await handler({ reason });
+        }
+    };
+
+    const setEditMode = (value: boolean, event?: Event): boolean => {
+        if (context.options().enableEdit !== undefined) {
+            return false;
+        }
+
+        return change("editMode", value, {
+            reason: event ? "press" : "imperative",
+            event,
+        });
+    };
+
     const setPlaceholder = (
         id: string,
         data: Data,
@@ -162,15 +195,22 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
 
     return {
         getEditMode: () => store.get().editMode,
-        setEditMode: (value: boolean, event?: Event) => {
-            if (context.options().enableEdit !== undefined) {
-                return false;
-            }
-
-            return change("editMode", value, {
-                reason: event ? "press" : "imperative",
-                event,
-            });
+        setEditMode,
+        getCanEdit: () => store.get().canEdit,
+        getDashboardUrl: () => {
+            const configured = context.options().dashboardUrl?.trim();
+            return configured !== undefined && configured.length > 0
+                ? configured
+                : DEFAULT_DASHBOARD_URL;
+        },
+        getSaveStatus: () => store.get().saveStatus,
+        canSave: () => context.options().onSave !== undefined,
+        requestSave,
+        exitEditMode: async (event?: Event) => {
+            await requestSave("exit");
+            stopEditing(event);
+            deselect(event);
+            return setEditMode(false, event);
         },
         getSelectedId: () => store.get().selected[0] ?? null,
         select,

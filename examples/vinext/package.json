@@ -11,6 +11,8 @@
     "dependencies": {
         "@raurus/react": "workspace:*",
         "@raurus/server": "workspace:*",
+        "@t3-oss/env-core": "catalog:",
+        "arktype": "catalog:",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "react-server-dom-webpack": "^19.3.1",

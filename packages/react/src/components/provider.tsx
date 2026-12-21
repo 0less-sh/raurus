@@ -17,6 +17,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { flattenChildren } from "./children";
 import { RaurusDrawer } from "./drawer";
 import { RaurusIdTooltip } from "./id-tooltip";
+import { RaurusLauncher } from "./launcher";
 
 export interface RaurusProviderProps
     extends
@@ -40,6 +41,10 @@ export const RaurusProvider = ({
     children,
     className,
     enableEdit,
+    canEdit,
+    dashboardUrl,
+    saveStatus,
+    onSave,
     initialPlaceholders,
     onEditModeChange,
     onEditingChange,
@@ -53,6 +58,18 @@ export const RaurusProvider = ({
 
     if (enableEdit !== undefined) {
         options.enableEdit = enableEdit;
+    }
+    if (canEdit !== undefined) {
+        options.canEdit = canEdit;
+    }
+    if (dashboardUrl !== undefined) {
+        options.dashboardUrl = dashboardUrl;
+    }
+    if (saveStatus !== undefined) {
+        options.saveStatus = saveStatus;
+    }
+    if (onSave !== undefined) {
+        options.onSave = onSave;
     }
     if (initialPlaceholders !== undefined) {
         options.initialPlaceholders = initialPlaceholders;
@@ -101,6 +118,9 @@ export const RaurusProvider = ({
     const hasDrawer = items.some(
         (child) => isValidElement(child) && child.type === RaurusDrawer
     );
+    const hasLauncher = items.some(
+        (child) => isValidElement(child) && child.type === RaurusLauncher
+    );
 
     return usePart(
         handle,
@@ -114,6 +134,7 @@ export const RaurusProvider = ({
                 <RaurusContext.Provider value={contextValue}>
                     {children}
                     {hasTooltip ? null : <RaurusIdTooltip />}
+                    {hasLauncher ? null : <RaurusLauncher />}
                     {hasDrawer ? null : <RaurusDrawer />}
                 </RaurusContext.Provider>
             ),

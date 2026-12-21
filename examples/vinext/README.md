@@ -1,13 +1,25 @@
 # Vinext Example
 
-App Router example using [vinext](https://github.com/cloudflare/vinext) on Vite+ with `@raurus/react`.
+App Router example using [vinext](https://github.com/cloudflare/vinext) on Vite+ with `@raurus/react` and `@raurus/server`. Dark mode is the default (`<html className="dark">` with Tailwind's class-based `dark` variant).
 
-## Backend route
+## Backend
 
-`app/api/raurus/[...path]/route.ts` mounts the `@raurus/server` fetch handler at `/api/raurus` (Scalar docs at `/api/raurus/docs`). Local development persists content and asset metadata to `.data/raurus.sqlite` (`createLocalRepository`) and uploads to `.data/uploads` (`createLocalStorage`); signed upload PUTs under `/api/raurus/uploads` are handled by the same fetch handler. The UI does not call the API yet.
+`lib/raurus.ts` composes one handler with `createRaurus` over a shared local SQLite database and local upload storage. `app/%5Fraurus/api/[[...path]]/route.ts` and `app/%5Fraurus/[[...path]]/route.ts` both export `raurus.fetch` for `GET`/`POST`/`PUT`/`DELETE`. `createRaurus` routes:
+
+- `/_raurus/api` — content API (Scalar docs at `/_raurus/api/docs`, gated to the owner) with public reads and owner-only Placeholder/asset writes.
+- `/_raurus` — built-in admin surface: setup, login, forgot/reset password, dashboard, session, and logout. `%5F` escapes the leading underscore required by vinext/Next private folders.
+
+`lib/env.ts` validates configuration with `@t3-oss/env-core` and ArkType. Local state persists to `.data/raurus.sqlite` (content + auth tables) and `.data/uploads`. `vite.config.ts` marks `react-dom` in `serverExternalPackages` so server-rendered admin pages load the Node renderer.
+
+## Owner flow
+
+- Open `/_raurus`. Fresh installs redirect to `/_raurus/setup`; enter the token from `RAURUS_SETUP_TOKEN` (or the dev console line when unset) to create the owner.
+- Logged-out visits to `/_raurus` or `/_raurus/dashboard` redirect to `/_raurus/login`.
+- **Forgot password?** sends a one-time reset link through `sendResetPassword`. Development logs the link; production requires a real sender callback.
+- Signed-in owners see **Edit page** on normal pages. Clicking it enters Edit mode and opens the Drawer; `X` flushes saves and exits Edit mode; **Dashboard** opens `/_raurus` in a new tab.
 
 ## Scripts
 
-- `pnpm dev` — start the Vite+ dev server on port 3001
-- `pnpm build` — build production output with Vite+
-- `pnpm start` — start the vinext production server
+- `pnpm dev` — Vite+ dev server on port 3001
+- `pnpm build` — production build
+- `pnpm start` — vinext production server

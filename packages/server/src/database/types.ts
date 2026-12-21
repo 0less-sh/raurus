@@ -20,7 +20,13 @@ export interface AssetRecord {
 
 export type AssetView = Omit<AssetRecord, "objectKey">;
 
+export interface PageSummary {
+    pageId: string;
+    placeholderCount: number;
+}
+
 export interface ContentRepository {
+    listPages: () => Awaitable<PageSummary[]>;
     listPlaceholders: (pageId: string) => Awaitable<Data[]>;
     savePlaceholder: (pageId: string, data: Data) => Awaitable<void>;
     deletePlaceholder: (
