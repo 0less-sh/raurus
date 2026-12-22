@@ -2,7 +2,7 @@
     "$schema": "https://unpkg.com/@changesets/config@4.1.0/schema.json",
     "changelog": [
         "@changesets/changelog-github",
-        { "repo": "RayhanHamada/raurus" }
+        { "repo": "0less-sh/raurus" }
     ],
     "access": "public",
     "baseBranch": "main",

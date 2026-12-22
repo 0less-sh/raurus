@@ -2,7 +2,16 @@
     "name": "@raurus/tanstack-start",
     "version": "0.0.0",
     "description": "TanStack Start server-side snapshot loader and provider wiring for Raurus",
+    "homepage": "https://github.com/0less-sh/raurus#readme",
+    "bugs": {
+        "url": "https://github.com/0less-sh/raurus/issues"
+    },
     "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/0less-sh/raurus.git",
+        "directory": "packages/tanstack-start"
+    },
     "files": [
         "dist"
     ],
