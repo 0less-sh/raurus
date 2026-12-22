@@ -2,15 +2,15 @@
     "name": "@raurus/server",
     "version": "0.0.0",
     "description": "Fetch-first backend server for Raurus placeholder content and asset uploads",
-    "homepage": "https://github.com/RayhanHamada/raurus#readme",
+    "homepage": "https://github.com/0less-sh/raurus#readme",
     "bugs": {
-        "url": "https://github.com/RayhanHamada/raurus/issues"
+        "url": "https://github.com/0less-sh/raurus/issues"
     },
     "license": "MIT",
     "author": "Rayhan Hamada <rayhanhamada@gmail.com>",
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/RayhanHamada/raurus.git",
+        "url": "git+https://github.com/0less-sh/raurus.git",
         "directory": "packages/server"
     },
     "files": [

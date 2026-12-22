@@ -2,7 +2,16 @@
     "name": "@raurus/vinext",
     "version": "0.0.0",
     "description": "Vinext / Next App Router server-side snapshot loader and provider wiring for Raurus",
+    "homepage": "https://github.com/0less-sh/raurus#readme",
+    "bugs": {
+        "url": "https://github.com/0less-sh/raurus/issues"
+    },
     "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/0less-sh/raurus.git",
+        "directory": "packages/vinext"
+    },
     "files": [
         "dist"
     ],
