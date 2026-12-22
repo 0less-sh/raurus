@@ -96,6 +96,7 @@ export interface RaurusApi {
     startEditing: (id: string, event?: Event) => void;
     stopEditing: (event?: Event) => void;
     getById: (id: string) => Data | undefined;
+    getPlaceholderIds: () => string[];
     replacePlaceholders: (next: Map<string, Data>) => void;
     upsertPlaceholder: (
         id: string,

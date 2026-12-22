@@ -231,6 +231,10 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         startEditing,
         stopEditing,
         getById: (id: string) => placeholders.get(id),
+        getPlaceholderIds: () =>
+            elements<EditableProps>(context, "editable").map(
+                ({ key, props }) => props.placeholderId ?? key
+            ),
         upsertPlaceholder: (
             id: string,
             data: Data,

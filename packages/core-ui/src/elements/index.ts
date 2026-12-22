@@ -53,6 +53,7 @@ export const {
             "startEditing",
             "stopEditing",
             "getById",
+            "getPlaceholderIds",
             "replacePlaceholders",
             "upsertPlaceholder",
             "registerPlaceholder",
