@@ -11,19 +11,29 @@ export type {
     AssetView,
     ContentRepository,
     PageSummary,
+    PublishedPageSnapshot,
 } from "./database/types";
 export { createMemoryRepository } from "./database/memory";
 export { createSqlRepository } from "./database/sql";
 export type { SqlDialect, SqlDriver, SqlValue } from "./database/sql";
 
 export { createRaurus } from "./raurus";
-export type { Raurus, RaurusBaseURL, RaurusOptions } from "./raurus";
+export type {
+    Raurus,
+    RaurusBaseURL,
+    RaurusOptions,
+    RaurusPageSnapshot,
+    RaurusPageSnapshotError,
+    RaurusPageSnapshotResult,
+} from "./raurus";
+export { normalizePageId } from "./page-id";
 export { createRaurusAuth, DEFAULT_ADMIN_PATH } from "./auth/admin";
 export type {
     RaurusAdminContent,
     RaurusAuth,
     RaurusAuthOptions,
     RaurusPasswordResetEmail,
+    RaurusSession,
 } from "./auth/admin";
 export { createRaurusAuthorize, ensureAuthSchema } from "./auth/authorize";
 export type { RaurusAuthorizeOptions } from "./auth/authorize";

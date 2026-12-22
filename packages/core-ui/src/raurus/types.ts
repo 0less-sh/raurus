@@ -8,7 +8,7 @@ export type PlaceholderChangeReason =
     | "editable"
     | "drawer"
     | "imperative";
-export type SaveStatus = "idle" | "saving" | "saved" | "error";
+export type SaveStatus = "idle" | "saving" | "saved" | "published" | "error";
 export type SaveRequestReason = "button" | "exit";
 export interface SaveRequestDetails {
     reason: SaveRequestReason;
@@ -35,8 +35,10 @@ export interface RaurusOptions {
     dashboardUrl?: string;
     /** Visible save status shown in the Drawer. Defaults to `idle`. */
     saveStatus?: SaveStatus;
-    /** Called when the Drawer saves or exits Edit mode; throw to keep the Drawer open. */
+    /** Called when the Drawer saves draft changes or exits Edit mode; throw to keep the Drawer open. */
     onSave?: SaveHandler;
+    /** Called when the Drawer publishes changes; throw to keep the Drawer open. */
+    onPublish?: () => void | Promise<void>;
     initialPlaceholders?: Map<string, Data>;
     onEditModeChange?: (
         editMode: boolean,
@@ -84,6 +86,8 @@ export interface RaurusApi {
     getSaveStatus: () => SaveStatus;
     canSave: () => boolean;
     requestSave: (reason?: SaveRequestReason) => Promise<void>;
+    canPublish: () => boolean;
+    requestPublish: () => Promise<void>;
     exitEditMode: (event?: Event) => Promise<boolean>;
     getSelectedId: () => string | null;
     select: (id: string, event?: Event) => void;
@@ -92,6 +96,7 @@ export interface RaurusApi {
     startEditing: (id: string, event?: Event) => void;
     stopEditing: (event?: Event) => void;
     getById: (id: string) => Data | undefined;
+    replacePlaceholders: (next: Map<string, Data>) => void;
     upsertPlaceholder: (
         id: string,
         data: Data,

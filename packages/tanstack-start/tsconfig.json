@@ -1,0 +1,18 @@
+{
+    "extends": "@tsconfig/strictest/tsconfig.json",
+    "compilerOptions": {
+        "target": "esnext",
+        "lib": ["es2024", "DOM", "DOM.Iterable"],
+        "jsx": "react-jsx",
+        "moduleDetection": "force",
+        "module": "preserve",
+        "moduleResolution": "bundler",
+        "resolveJsonModule": true,
+        "types": ["react", "react/jsx-runtime"],
+        "declaration": true,
+        "emitDeclarationOnly": true,
+        "verbatimModuleSyntax": true,
+        "ignoreDeprecations": "6.0"
+    },
+    "include": ["src"]
+}

@@ -154,6 +154,12 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
             await handler({ reason });
         }
     };
+    const requestPublish = async (): Promise<void> => {
+        const handler = context.options().onPublish;
+        if (handler !== undefined) {
+            await handler();
+        }
+    };
 
     const setEditMode = (value: boolean, event?: Event): boolean => {
         if (context.options().enableEdit !== undefined) {
@@ -206,6 +212,8 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         getSaveStatus: () => store.get().saveStatus,
         canSave: () => context.options().onSave !== undefined,
         requestSave,
+        canPublish: () => context.options().onPublish !== undefined,
+        requestPublish,
         exitEditMode: async (event?: Event) => {
             await requestSave("exit");
             stopEditing(event);
@@ -247,6 +255,19 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
             return () => {
                 placeholderListeners.delete(listener);
             };
+        },
+        replacePlaceholders: (next) => {
+            placeholders.clear();
+            for (const [id, data] of next) {
+                placeholders.set(id, data);
+            }
+            for (const part of elements<EditableProps>(context, "editable")) {
+                const id = part.props.placeholderId ?? part.key;
+                const data = placeholders.get(id);
+                if (data !== undefined && part.el !== undefined) {
+                    applyPlaceholderData(part.el, data);
+                }
+            }
         },
         resolveImage: async (file: File) => {
             const resolver = context.options().resolveImage;

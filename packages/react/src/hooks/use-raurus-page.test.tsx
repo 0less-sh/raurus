@@ -5,7 +5,7 @@ import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { RaurusEditable, RaurusPageProvider, useRaurus } from "../index";
-import type { RaurusContextValue } from "../index";
+import type { RaurusContextValue, RaurusPageSnapshot } from "../index";
 
 const flush = async () => {
     await Promise.resolve();
@@ -187,5 +187,296 @@ describe("useRaurusPage session revalidation", () => {
         act(() => {
             history.replaceState(null, "", "/");
         });
+    });
+});
+
+describe("useRaurusPage snapshots, drafts, and publish", () => {
+    let root: Root | undefined;
+
+    const mount = async (element: ReactNode) => {
+        const container = document.createElement("div");
+        document.body.append(container);
+        const current = createRoot(container);
+        root = current;
+
+        await act(async () => {
+            current.render(element);
+            await flush();
+        });
+        await settle();
+        await settle();
+
+        return container;
+    };
+
+    beforeEach(() => {
+        Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+        document.body.innerHTML = "";
+    });
+
+    afterEach(async () => {
+        const current = root;
+        if (current) {
+            await act(async () => {
+                current.unmount();
+                await flush();
+            });
+            root = undefined;
+        }
+        document.body.innerHTML = "";
+    });
+
+    it("seeds from an SSR snapshot, loads drafts in edit mode, publishes, and reloads published on exit", async () => {
+        window.history.replaceState(null, "", "/about");
+        const requests: string[] = [];
+        const puts: unknown[] = [];
+        let published = "Published";
+        let draft = "Draft";
+        const fetcher = async (
+            input: RequestInfo | URL,
+            init?: RequestInit
+        ): Promise<Response> => {
+            await Promise.resolve();
+            let url: string;
+            if (typeof input === "string") {
+                url = input;
+            } else if (input instanceof URL) {
+                url = input.href;
+            } else {
+                const { url: inputUrl } = input;
+                url = inputUrl;
+            }
+            requests.push(url);
+            if (url === "/_raurus/api/pages/%2Fabout") {
+                return jsonResponse({
+                    pageId: "/about",
+                    placeholders: [
+                        {
+                            placeholder_id: "hero",
+                            type: "text",
+                            content: published,
+                        },
+                    ],
+                });
+            }
+            if (url === "/_raurus/api/pages/%2Fabout/draft") {
+                return jsonResponse({
+                    pageId: "/about",
+                    placeholders: [
+                        {
+                            placeholder_id: "hero",
+                            type: "text",
+                            content: draft,
+                        },
+                    ],
+                });
+            }
+            if (url.includes("/placeholders/hero") && init?.method === "PUT") {
+                const body: unknown = JSON.parse(
+                    typeof init.body === "string" ? init.body : "{}"
+                );
+                puts.push(body);
+                if (
+                    typeof body === "object" &&
+                    body !== null &&
+                    "content" in body &&
+                    typeof body.content === "string"
+                ) {
+                    draft = body.content;
+                }
+                return jsonResponse(body);
+            }
+            if (url.endsWith("/publish") && init?.method === "POST") {
+                published = draft;
+                return jsonResponse({
+                    pageId: "/about",
+                    placeholders: [
+                        {
+                            placeholder_id: "hero",
+                            type: "text",
+                            content: published,
+                        },
+                    ],
+                    revision: 1,
+                    publishedAt: "2026-12-21T00:00:00.000Z",
+                });
+            }
+            if (url === "/_raurus/session") {
+                return jsonResponse({ authenticated: true, canEdit: true });
+            }
+            return new Response(null, { status: 404 });
+        };
+        const snapshot: RaurusPageSnapshot = {
+            pageId: "/about",
+            placeholders: [
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "Published",
+                },
+            ],
+            canEdit: true,
+        };
+        let context: RaurusContextValue | undefined;
+        const Capture = () => {
+            context = useRaurus();
+            return null;
+        };
+        const container = await mount(
+            <RaurusPageProvider fetcher={fetcher} initialSnapshot={snapshot}>
+                <Capture />
+                <RaurusEditable id="hero">
+                    <h1>Fallback</h1>
+                </RaurusEditable>
+            </RaurusPageProvider>
+        );
+        const heading = container.querySelector<HTMLElement>("h1");
+        expect({
+            requests,
+            heading: heading?.textContent,
+        }).toStrictEqual({ requests: [], heading: "Published" });
+
+        await act(async () => {
+            context?.setEditMode(true);
+            await flush();
+        });
+        await settle();
+        await settle();
+
+        expect({
+            draftRequested: requests.includes(
+                "/_raurus/api/pages/%2Fabout/draft"
+            ),
+            heading: heading?.textContent,
+        }).toStrictEqual({ draftRequested: true, heading: "Draft" });
+
+        await act(async () => {
+            context?.upsertPlaceholder(
+                "hero",
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "Edited",
+                },
+                "imperative"
+            );
+            await flush();
+        });
+        expect(heading?.textContent).toBe("Edited");
+
+        await act(async () => {
+            await context?.requestPublish();
+            await flush();
+        });
+        await settle();
+        await settle();
+
+        const publishedState = {
+            puts,
+            publishRequested: requests.some(
+                (url) => url.endsWith("/publish") && url.includes("%2Fabout")
+            ),
+        };
+        expect(publishedState).toStrictEqual({
+            puts: [
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "Edited",
+                },
+            ],
+            publishRequested: true,
+        });
+
+        await act(async () => {
+            await context?.exitEditMode();
+            await flush();
+        });
+        await settle();
+        await settle();
+
+        expect({
+            heading: heading?.textContent,
+            publishedReloaded: requests.filter(
+                (url) => url === "/_raurus/api/pages/%2Fabout"
+            ).length,
+        }).toMatchObject({
+            heading: "Edited",
+            publishedReloaded: 1,
+        });
+    });
+
+    it("seeds from a snapshot when an explicit pageId matches on a non-root route", async () => {
+        window.history.replaceState(null, "", "/about");
+        const requests: string[] = [];
+        const fetcher = async (input: RequestInfo | URL): Promise<Response> => {
+            await Promise.resolve();
+            let url: string;
+            if (typeof input === "string") {
+                url = input;
+            } else if (input instanceof URL) {
+                url = input.href;
+            } else {
+                const { url: inputUrl } = input;
+                url = inputUrl;
+            }
+            requests.push(url);
+            return jsonResponse({ authenticated: true, canEdit: true });
+        };
+        const snapshot: RaurusPageSnapshot = {
+            pageId: "/about",
+            placeholders: [
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "Snapshot",
+                },
+            ],
+            canEdit: true,
+        };
+        const container = await mount(
+            <RaurusPageProvider
+                fetcher={fetcher}
+                pageId="/about"
+                initialSnapshot={snapshot}
+            >
+                <RaurusEditable id="hero">
+                    <h1>Fallback</h1>
+                </RaurusEditable>
+            </RaurusPageProvider>
+        );
+        expect(requests).toStrictEqual([]);
+        expect(container.querySelector<HTMLElement>("h1")?.textContent).toBe(
+            "Snapshot"
+        );
+    });
+
+    it("discards a mismatched snapshot and falls back to client fetch", async () => {
+        window.history.replaceState(null, "", "/about");
+        const { fetcher, requests } = createFetcher({ loggedOut: false });
+        const snapshot: RaurusPageSnapshot = {
+            pageId: "/home",
+            placeholders: [
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "Snapshot",
+                },
+            ],
+            canEdit: true,
+        };
+        await mount(
+            <RaurusPageProvider
+                fetcher={fetcher}
+                pageId="/about"
+                initialSnapshot={snapshot}
+            >
+                <RaurusEditable id="hero">
+                    <h1>Fallback</h1>
+                </RaurusEditable>
+            </RaurusPageProvider>
+        );
+        expect(requests).toContain("/_raurus/api/pages/%2Fabout");
+        expect(requests).toContain("/_raurus/session");
     });
 });

@@ -1,6 +1,11 @@
 import type { Data } from "../placeholders";
 import { cloneData, parseData } from "../placeholders";
-import type { AssetRecord, ContentRepository, PageSummary } from "./types";
+import type {
+    AssetRecord,
+    ContentRepository,
+    PageSummary,
+    PublishedPageSnapshot,
+} from "./types";
 
 export interface MongoUpdateResultLike {
     acknowledged?: boolean;
@@ -35,6 +40,8 @@ export interface MongoDatabaseLike {
 
 const PLACEHOLDER_COLLECTION = "raurus_placeholders";
 const ASSET_COLLECTION = "raurus_assets";
+const PUBLISHED_COLLECTION = "raurus_published_pages";
+const META_COLLECTION = "raurus_meta";
 
 const parseAssetDoc = (doc: Record<string, unknown>): AssetRecord => ({
     id: String(doc["_id"]),
@@ -60,17 +67,92 @@ const parsePlaceholderDoc = (doc: Record<string, unknown>): Data => {
     return cloneData(data);
 };
 
+const parsePublishedDoc = (
+    doc: Record<string, unknown>
+): PublishedPageSnapshot => {
+    const { snapshot } = doc;
+    if (!Array.isArray(snapshot)) {
+        throw new TypeError("Stored published snapshot is invalid.");
+    }
+    const placeholders: Data[] = [];
+    for (const item of snapshot) {
+        const data = parseData(item);
+        if (data === null) {
+            throw new Error("Stored published snapshot is invalid.");
+        }
+        placeholders.push(cloneData(data));
+    }
+    return {
+        pageId: String(doc["_id"]),
+        placeholders,
+        revision: typeof doc["revision"] === "number" ? doc["revision"] : 1,
+        publishedAt: String(doc["publishedAt"]),
+    };
+};
+
 export const mongoRepository = (db: MongoDatabaseLike): ContentRepository => {
     const placeholders = db.collection(PLACEHOLDER_COLLECTION);
     const assets = db.collection(ASSET_COLLECTION);
+    const published = db.collection(PUBLISHED_COLLECTION);
+    const meta = db.collection(META_COLLECTION);
     let indexesReady: Promise<void> | undefined;
 
+    const bootstrapPublished = async (): Promise<void> => {
+        const marker = await meta.findOne({
+            _id: "published_bootstrap_v1",
+        });
+        if (marker !== null) {
+            return;
+        }
+        const docs = await placeholders.find({}).toArray();
+        const byPage = new Map<string, Record<string, unknown>[]>();
+        for (const doc of docs) {
+            const { pageId } = doc;
+            if (typeof pageId !== "string") {
+                continue;
+            }
+            const existing = byPage.get(pageId);
+            if (existing === undefined) {
+                byPage.set(pageId, [doc]);
+            } else {
+                existing.push(doc);
+            }
+        }
+        const publishedDocs = await published.find({}).toArray();
+        const publishedIds = new Set(
+            publishedDocs.map((doc) => String(doc["_id"]))
+        );
+        const publishedAt = new Date().toISOString();
+        for (const [pageId, pageDocs] of byPage) {
+            if (publishedIds.has(pageId)) {
+                continue;
+            }
+            // oxlint-disable-next-line eslint/no-await-in-loop -- sequential bootstrap writes
+            await published.updateOne(
+                { _id: pageId },
+                {
+                    $set: {
+                        snapshot: pageDocs.map(parsePlaceholderDoc),
+                        revision: 1,
+                        publishedAt,
+                    },
+                },
+                { upsert: true }
+            );
+        }
+        await meta.updateOne(
+            { _id: "published_bootstrap_v1" },
+            { $set: { value: "1" } },
+            { upsert: true }
+        );
+    };
     const initializeIndexes = async (): Promise<void> => {
         try {
             await placeholders.createIndex(
                 { pageId: 1, placeholderId: 1 },
                 { unique: true }
             );
+            await bootstrapPublished();
         } catch (error: unknown) {
             indexesReady = undefined;
             throw error;
@@ -83,12 +165,20 @@ export const mongoRepository = (db: MongoDatabaseLike): ContentRepository => {
 
     return {
         listPages: async (): Promise<PageSummary[]> => {
+            await ensureIndexes();
             const docs = await placeholders.find({}).toArray();
             const counts = new Map<string, number>();
             for (const doc of docs) {
                 const { pageId } = doc;
                 if (typeof pageId === "string") {
                     counts.set(pageId, (counts.get(pageId) ?? 0) + 1);
+                }
+            }
+            const publishedDocs = await published.find({}).toArray();
+            for (const doc of publishedDocs) {
+                const pageId = String(doc["_id"]);
+                if (!counts.has(pageId)) {
+                    counts.set(pageId, 0);
                 }
             }
             return [...counts.entries()]
@@ -102,6 +192,7 @@ export const mongoRepository = (db: MongoDatabaseLike): ContentRepository => {
         },
 
         listPlaceholders: async (pageId) => {
+            await ensureIndexes();
             const docs = await placeholders.find({ pageId }).toArray();
             return docs.map(parsePlaceholderDoc);
         },
@@ -124,6 +215,42 @@ export const mongoRepository = (db: MongoDatabaseLike): ContentRepository => {
 
         deletePlaceholder: async (pageId, placeholderId) => {
             await placeholders.deleteOne({ pageId, placeholderId });
+        },
+
+        getPublishedPage: async (pageId) => {
+            await ensureIndexes();
+            const doc = await published.findOne({ _id: pageId });
+            return doc === null ? null : parsePublishedDoc(doc);
+        },
+
+        publishPage: async (pageId) => {
+            await ensureIndexes();
+            const docs = await placeholders.find({ pageId }).toArray();
+            const placeholdersData = docs.map(parsePlaceholderDoc);
+            const existing = await published.findOne({ _id: pageId });
+            const revision =
+                existing === null || typeof existing["revision"] !== "number"
+                    ? 1
+                    : existing["revision"] + 1;
+            const publishedAt = new Date().toISOString();
+            // oxlint-disable-next-line eslint/no-await-in-loop -- sequential bootstrap writes
+            await published.updateOne(
+                { _id: pageId },
+                {
+                    $set: {
+                        snapshot: placeholdersData,
+                        revision,
+                        publishedAt,
+                    },
+                },
+                { upsert: true }
+            );
+            return {
+                pageId,
+                placeholders: placeholdersData,
+                revision,
+                publishedAt,
+            };
         },
 
         getAsset: async (id) => {

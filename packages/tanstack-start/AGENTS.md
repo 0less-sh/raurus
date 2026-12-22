@@ -1,0 +1,21 @@
+# @raurus/tanstack-start
+
+TanStack Start adapter for Raurus server-side page snapshots. Shared workspace conventions live in [AGENTS.md](../../AGENTS.md); research and decisions live in [server-side data fetch](../../docs/research/server-side-data-fetch.md).
+
+## Layout
+
+- `src/index.tsx` — `RaurusStartProvider`: seeds `RaurusPageProvider` with the root loader snapshot, remounts keyed by the client pathname, discards a stale snapshot after navigation, and installs `useBlocker` flush-before-navigate (blocks navigation when the flush fails).
+- `src/server.ts` — `loadRaurusStartSnapshot(raurus, { request?, pathname? })` runs in server functions/root loaders: reads the active Start request cookies via `getRequest()` and pathname via `getRequestUrl().pathname`, normalizes with `normalizePageId`, calls `raurus.getPageSnapshot`, forwards session `Set-Cookie` values through `appendResponseHeader`, and throws an Error carrying `status` on 401/403.
+- Root route pattern: define `const getPageSnapshot = createServerFn({ method: "GET" }).handler(async () => loadRaurusStartSnapshot(raurus))`, attach `loader: async () => await getPageSnapshot()` to `createRootRoute`, and render `<RaurusStartProvider snapshot={Route.useLoaderData()}>` in `shellComponent`.
+
+## Behavior
+
+- Public pages read published snapshots only; draft content is fetched client-side after entering Edit mode and requires an authenticated session.
+- Snapshot pages carry `canEdit` per session; treat HTML/RSC responses as dynamic (`no-store`) rather than shared-cacheable.
+- Query params are excluded from page identity; custom `basePath`/rewrites/i18n remain deferred.
+- `usePathname()` is the client page id source; snapshot mismatch on hydration discards the snapshot and falls back to client fetch.
+
+## Testing
+
+- `vp test run` covers snapshot loading, cookie propagation, pathname normalization, status errors, and blocker wiring.
+- `pnpm --filter @raurus/tanstack-start typecheck` checks types; build with `pnpm --filter @raurus/tanstack-start build`.

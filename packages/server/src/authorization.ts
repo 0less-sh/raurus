@@ -1,5 +1,7 @@
 export type RaurusOperation =
     | "page:read"
+    | "page:draft:read"
+    | "page:publish"
     | "placeholder:write"
     | "placeholder:delete"
     | "asset:create"
@@ -35,6 +37,7 @@ export interface MatchedOperation {
 
 const isMutation = (operation: RaurusOperation): boolean =>
     operation !== "page:read" &&
+    operation !== "page:draft:read" &&
     operation !== "asset:read" &&
     operation !== "docs:read";
 
@@ -135,6 +138,12 @@ const resolvePagesOperation = (
     }
     if (segments.length === 2 && method === "GET") {
         return { operation: "page:read", pageId };
+    }
+    if (segments.length === 3 && third === "draft" && method === "GET") {
+        return { operation: "page:draft:read", pageId };
+    }
+    if (segments.length === 3 && third === "publish" && method === "POST") {
+        return { operation: "page:publish", pageId };
     }
     if (
         segments.length !== 4 ||

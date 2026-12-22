@@ -1,0 +1,43 @@
+{
+    "name": "@raurus/tanstack-start",
+    "version": "0.0.0",
+    "description": "TanStack Start server-side snapshot loader and provider wiring for Raurus",
+    "license": "MIT",
+    "files": [
+        "dist"
+    ],
+    "type": "module",
+    "exports": {
+        ".": "./dist/index.js",
+        "./server": "./dist/server.js",
+        "./package.json": "./package.json"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "build": "vp pack",
+        "typecheck": "tsc --noEmit",
+        "test": "vp test run"
+    },
+    "dependencies": {
+        "@raurus/react": "workspace:*",
+        "@raurus/server": "workspace:*",
+        "@tanstack/react-router": "1.171.0",
+        "@tanstack/react-start": "1.170.1",
+        "@tanstack/router-core": "1.172.0"
+    },
+    "devDependencies": {
+        "@tsconfig/strictest": "^2.0.9",
+        "@types/react": "^19.3.4",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "typescript": "npm:@typescript/typescript6@^6.0.2",
+        "vite": "catalog:",
+        "vite-plus": "catalog:"
+    },
+    "peerDependencies": {
+        "react": ">=19",
+        "react-dom": ">=19"
+    }
+}

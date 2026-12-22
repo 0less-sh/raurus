@@ -487,6 +487,57 @@ describe("raurus", () => {
         expect(submit?.textContent).toBe("Save changes");
     });
 
+    it("publishes from the drawer when a publish handler exists", async () => {
+        const { hero, provider } = await mountProvider();
+        let publishes = 0;
+        let fail = false;
+        Reflect.set(provider, "onPublish", async () => {
+            await Promise.resolve();
+            publishes += 1;
+            if (fail) {
+                throw new Error("Publish rejected.");
+            }
+        });
+        await flush();
+        const drawer = query("raurus-drawer");
+        const publish = drawer.querySelector<HTMLButtonElement>(
+            "[data-raurus-publish]"
+        );
+        if (!(publish instanceof HTMLButtonElement)) {
+            throw new TypeError("Missing publish button");
+        }
+        expect(
+            drawer
+                .querySelector("[data-raurus-drawer-footer]")
+                ?.hasAttribute("hidden")
+        ).toBeTruthy();
+
+        hero.click();
+        await flush();
+        expect(
+            drawer
+                .querySelector("[data-raurus-drawer-footer]")
+                ?.hasAttribute("hidden")
+        ).toBeFalsy();
+        expect(publish.textContent).toBe("Publish");
+
+        publish.click();
+        await flush();
+        await flush();
+        expect({
+            publishes,
+            status: query("[data-raurus-save-status]").textContent,
+        }).toStrictEqual({ publishes: 1, status: "Published" });
+
+        fail = true;
+        publish.click();
+        await flush();
+        await flush();
+        expect(query("[data-raurus-save-status]").textContent).toBe(
+            "Publish rejected."
+        );
+    });
+
     it("shows the launcher for owners and enters edit mode", async () => {
         const { provider } = await mountProvider("");
         const launcher = query("raurus-launcher");

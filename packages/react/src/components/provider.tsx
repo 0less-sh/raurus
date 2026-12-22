@@ -1,7 +1,12 @@
 "use client";
 
 import { raurus } from "@raurus/core-ui";
-import type { RaurusApi, RaurusOptions, RaurusState } from "@raurus/core-ui";
+import type {
+    Data,
+    RaurusApi,
+    RaurusOptions,
+    RaurusState,
+} from "@raurus/core-ui";
 import { usePart, usePrimitive } from "@ui-sdk/react/primitive";
 import type { PartProps } from "@ui-sdk/react/primitive";
 import {
@@ -9,7 +14,9 @@ import {
     isValidElement,
     useCallback,
     useContext,
+    useEffect,
     useMemo,
+    useRef,
     useSyncExternalStore,
 } from "react";
 import type { CSSProperties, ReactNode } from "react";
@@ -45,6 +52,7 @@ export const RaurusProvider = ({
     dashboardUrl,
     saveStatus,
     onSave,
+    onPublish,
     initialPlaceholders,
     onEditModeChange,
     onEditingChange,
@@ -71,6 +79,9 @@ export const RaurusProvider = ({
     if (onSave !== undefined) {
         options.onSave = onSave;
     }
+    if (onPublish !== undefined) {
+        options.onPublish = onPublish;
+    }
     if (initialPlaceholders !== undefined) {
         options.initialPlaceholders = initialPlaceholders;
     }
@@ -92,6 +103,19 @@ export const RaurusProvider = ({
 
     const handle = usePrimitive(raurus, options);
     const { instance } = handle;
+    const latestPlaceholders = useRef(initialPlaceholders);
+
+    useEffect(() => {
+        if (initialPlaceholders === latestPlaceholders.current) {
+            return;
+        }
+        latestPlaceholders.current = initialPlaceholders;
+        handle.api.replacePlaceholders(
+            initialPlaceholders === undefined
+                ? new Map<string, Data>()
+                : new Map(initialPlaceholders)
+        );
+    }, [handle.api, initialPlaceholders]);
 
     const subscribe = useCallback(
         (onStoreChange: () => void) => instance.subscribe(onStoreChange),

@@ -124,7 +124,7 @@ describe("SQL repository", () => {
             close();
         }
 
-        expect(createStatements).toBe(2);
+        expect(createStatements).toBe(4);
     });
 
     it("wraps a Turso-shaped client", async () => {
@@ -180,7 +180,9 @@ describe("SQL repository", () => {
             content: "x",
         });
 
-        const insert = calls.find((call) => call.sql.includes("INSERT INTO"));
+        const insert = calls.find((call) =>
+            call.sql.includes("INSERT INTO raurus_placeholders")
+        );
         expect(insert?.sql).toContain("VALUES ($1, $2, $3, $4)");
         expect(insert?.sql).toContain(
             "ON CONFLICT (page_id, placeholder_id) DO UPDATE SET"
@@ -210,7 +212,9 @@ describe("SQL repository", () => {
             content: "x",
         });
 
-        const insert = calls.find((sql) => sql.includes("INSERT INTO"));
+        const insert = calls.find((sql) =>
+            sql.includes("INSERT INTO raurus_placeholders")
+        );
         expect(insert).toContain("ON DUPLICATE KEY UPDATE");
     });
 });

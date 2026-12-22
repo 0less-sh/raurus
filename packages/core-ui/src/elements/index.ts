@@ -43,6 +43,8 @@ export const {
             "getSaveStatus",
             "canSave",
             "requestSave",
+            "canPublish",
+            "requestPublish",
             "exitEditMode",
             "getSelectedId",
             "select",

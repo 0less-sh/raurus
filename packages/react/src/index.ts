@@ -15,9 +15,10 @@ export type {
     RaurusContextValue,
     RaurusProviderProps,
 } from "./components/provider";
-export { usePathname } from "./hooks/use-pathname";
+export { normalizePathname, usePathname } from "./hooks/use-pathname";
 export { useRaurusPage } from "./hooks/use-raurus-page";
 export type {
+    RaurusPageSnapshot,
     UseRaurusPageOptions,
     UseRaurusPageResult,
 } from "./hooks/use-raurus-page";

@@ -1,18 +1,28 @@
 import type { Data } from "../placeholders";
 import { cloneData } from "../placeholders";
-import type { AssetRecord, ContentRepository, PageSummary } from "./types";
+import type {
+    AssetRecord,
+    ContentRepository,
+    PageSummary,
+    PublishedPageSnapshot,
+} from "./types";
 
 export const createMemoryRepository = (): ContentRepository => {
     const placeholders = new Map<string, Map<string, Data>>();
     const assets = new Map<string, AssetRecord>();
+    const published = new Map<string, PublishedPageSnapshot>();
 
     return {
         listPages: async (): Promise<PageSummary[]> => {
             await Promise.resolve();
-            return [...placeholders.entries()]
-                .map(([pageId, page]) => ({
+            const pageIds = new Set<string>([
+                ...placeholders.keys(),
+                ...published.keys(),
+            ]);
+            return [...pageIds]
+                .map((pageId) => ({
                     pageId,
-                    placeholderCount: page.size,
+                    placeholderCount: placeholders.get(pageId)?.size ?? 0,
                 }))
                 .toSorted((left, right) =>
                     left.pageId.localeCompare(right.pageId)
@@ -44,6 +54,38 @@ export const createMemoryRepository = (): ContentRepository => {
                     placeholders.delete(pageId);
                 }
             }
+        },
+        getPublishedPage: async (pageId) => {
+            await Promise.resolve();
+            const snapshot = published.get(pageId);
+            return snapshot === undefined
+                ? null
+                : {
+                      pageId: snapshot.pageId,
+                      placeholders: snapshot.placeholders.map((item) =>
+                          cloneData(item)
+                      ),
+                      revision: snapshot.revision,
+                      publishedAt: snapshot.publishedAt,
+                  };
+        },
+        publishPage: async (pageId) => {
+            await Promise.resolve();
+            const page = placeholders.get(pageId);
+            const next: PublishedPageSnapshot = {
+                pageId,
+                placeholders:
+                    page === undefined
+                        ? []
+                        : [...page.values()].map((item) => cloneData(item)),
+                revision: (published.get(pageId)?.revision ?? 0) + 1,
+                publishedAt: new Date().toISOString(),
+            };
+            published.set(pageId, next);
+            return {
+                ...next,
+                placeholders: next.placeholders.map((item) => cloneData(item)),
+            };
         },
         getAsset: async (id) => {
             await Promise.resolve();

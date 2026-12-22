@@ -2,6 +2,9 @@ import { createRaurusAuth, DEFAULT_ADMIN_PATH } from "./auth/admin";
 import type { RaurusAuthOptions } from "./auth/admin";
 import { isWithinBasePath } from "./authorization";
 import type { ContentRepository } from "./database/types";
+import { normalizePageId } from "./page-id";
+import { cloneData } from "./placeholders";
+import type { PlaceholderData } from "./placeholders";
 import { createRaurusServer } from "./server";
 import type { RaurusServerOptions } from "./server";
 
@@ -36,10 +39,51 @@ export interface RaurusOptions
     trustedOrigins?: readonly string[];
 }
 
+export interface RaurusPageSnapshot {
+    pageId: string;
+    placeholders: PlaceholderData[];
+    canEdit: boolean;
+}
+
+export interface RaurusPageSnapshotError {
+    status: 401 | 403;
+    message: string;
+}
+
+export type RaurusPageSnapshotResult =
+    | {
+          ok: true;
+          snapshot: RaurusPageSnapshot;
+          setCookies: string[];
+      }
+    | {
+          ok: false;
+          error: RaurusPageSnapshotError;
+      };
+
 export interface Raurus {
     /** Handles both content API routes (`path`) and built-in admin routes (`adminPath`). */
     readonly fetch: (request: Request) => Promise<Response>;
+    /** Loads a public page snapshot directly from the repository without loopback HTTP. */
+    readonly getPageSnapshot: (
+        request: Request,
+        pageId: string
+    ) => Promise<RaurusPageSnapshotResult>;
 }
+
+const getSetCookies = (headers: Headers | null): string[] => {
+    if (headers === null) {
+        return [];
+    }
+    const withAccessor = headers as Headers & {
+        getSetCookie?: () => string[];
+    };
+    if (typeof withAccessor.getSetCookie === "function") {
+        return withAccessor.getSetCookie();
+    }
+    const combined = headers.get("set-cookie");
+    return combined === null ? [] : [combined];
+};
 
 const createBackend = (options: RaurusOptions, baseURL: string): Raurus => {
     const admin = createRaurusAuth({
@@ -87,6 +131,54 @@ const createBackend = (options: RaurusOptions, baseURL: string): Raurus => {
     const apiPath = server.path;
     const { adminPath } = admin;
 
+    const getPageSnapshot = async (
+        request: Request,
+        rawPageId: string
+    ): Promise<RaurusPageSnapshotResult> => {
+        const pageId = normalizePageId(rawPageId);
+        const authorization = admin.authorize({
+            request,
+            operation: "page:read",
+            pageId,
+        });
+        const resolvedAuthorization = await authorization;
+        if (!resolvedAuthorization.allowed) {
+            return {
+                ok: false,
+                error: {
+                    status: resolvedAuthorization.status ?? 401,
+                    message:
+                        resolvedAuthorization.status === 403
+                            ? "Forbidden."
+                            : "Authentication required.",
+                },
+            };
+        }
+
+        const published = await options.content.getPublishedPage(pageId);
+        const placeholders = (published?.placeholders ?? []).map((item) =>
+            cloneData(item)
+        );
+
+        let canEdit = false;
+        let setCookies: string[] = [];
+        try {
+            const { canEdit: editable, headers } =
+                await admin.getSession(request);
+            canEdit = editable;
+            setCookies = getSetCookies(headers);
+        } catch {
+            canEdit = false;
+            setCookies = [];
+        }
+
+        return {
+            ok: true,
+            snapshot: { pageId, placeholders, canEdit },
+            setCookies,
+        };
+    };
+
     return {
         fetch: async (request: Request): Promise<Response> => {
             const { pathname } = new URL(request.url);
@@ -98,6 +190,7 @@ const createBackend = (options: RaurusOptions, baseURL: string): Raurus => {
             }
             return await server.fetch(request);
         },
+        getPageSnapshot,
     };
 };
 
@@ -113,15 +206,22 @@ export const createRaurus = (options: RaurusOptions): Raurus => {
     }
 
     const backends = new Map<string, Raurus>();
+    const backendFor = (request: Request): Raurus => {
+        const baseURL = resolveBaseURL(request);
+        let backend = backends.get(baseURL);
+        if (backend === undefined) {
+            backend = createBackend(options, baseURL);
+            backends.set(baseURL, backend);
+        }
+        return backend;
+    };
     return {
-        fetch: async (request: Request): Promise<Response> => {
-            const baseURL = resolveBaseURL(request);
-            let backend = backends.get(baseURL);
-            if (backend === undefined) {
-                backend = createBackend(options, baseURL);
-                backends.set(baseURL, backend);
-            }
-            return await backend.fetch(request);
-        },
+        fetch: async (request: Request): Promise<Response> =>
+            await backendFor(request).fetch(request),
+        getPageSnapshot: async (
+            request: Request,
+            pageId: string
+        ): Promise<RaurusPageSnapshotResult> =>
+            await backendFor(request).getPageSnapshot(request, pageId),
     };
 };

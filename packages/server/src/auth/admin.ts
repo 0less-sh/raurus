@@ -94,12 +94,19 @@ export interface RaurusAuthOptions {
     publicDocs?: boolean;
 }
 
+export interface RaurusSession {
+    authenticated: boolean;
+    canEdit: boolean;
+    headers: Headers;
+}
+
 export interface RaurusAuth {
     readonly auth: Auth;
     readonly fetch: (request: Request) => Promise<Response>;
     readonly authorize: RaurusAuthorization;
     readonly ensureSchema: () => Promise<void>;
     readonly adminPath: string;
+    readonly getSession: (request: Request) => Promise<RaurusSession>;
 }
 
 const normalizeAdminPath = (path: string): string => {
@@ -537,6 +544,15 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         return {
             session: result.response,
             headers: result.headers,
+        };
+    };
+
+    const getSession = async (request: Request): Promise<RaurusSession> => {
+        const current = await readSession(request);
+        return {
+            authenticated: current.session !== null,
+            canEdit: current.session !== null,
+            headers: current.headers,
         };
     };
 
@@ -1290,5 +1306,6 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         authorize,
         ensureSchema,
         adminPath,
+        getSession,
     };
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 type PathListener = () => void;
 
@@ -44,7 +44,7 @@ const subscribe = (listener: PathListener): (() => void) => {
     };
 };
 
-const normalizePathname = (pathname: string): string => {
+export const normalizePathname = (pathname: string): string => {
     let decoded = pathname;
     try {
         decoded = decodeURI(pathname);
@@ -62,7 +62,16 @@ const getSnapshot = (): string =>
         typeof window === "undefined" ? "/" : window.location.pathname
     );
 
-const getServerSnapshot = (): string => "/";
+const getRootServerSnapshot = (): string => "/";
 
-export const usePathname = (): string =>
-    useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+/** Returns the normalized browser pathname; an optional server pathname is used during SSR/hydration. */
+export const usePathname = (serverPathname?: string): string => {
+    const getServerSnapshot = useCallback(
+        () =>
+            serverPathname === undefined
+                ? getRootServerSnapshot()
+                : normalizePathname(serverPathname),
+        [serverPathname]
+    );
+    return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+};

@@ -56,19 +56,119 @@ describe(createRaurus, () => {
                 location: adminResponse.headers.get("location"),
             }).toStrictEqual({ status: 302, location: "/admin/setup" });
 
+            const snapshot = await raurus.getPageSnapshot(
+                new Request("http://localhost:3000/api/content/pages/home"),
+                "/home"
+            );
+            expect(snapshot).toStrictEqual({
+                ok: true,
+                snapshot: {
+                    pageId: "/home",
+                    placeholders: [],
+                    canEdit: false,
+                },
+                setCookies: [],
+            });
+
+            await expect(
+                raurus.getPageSnapshot(
+                    new Request("http://localhost:3000/"),
+                    "/about/"
+                )
+            ).resolves.toMatchObject({
+                ok: true,
+                snapshot: { pageId: "/about" },
+            });
+
             const pageResponse = await raurus.fetch(
                 new Request("http://localhost:3000/api/content/pages/home")
             );
-            expect(pageResponse.status).toBe(200);
-            await expect(pageResponse.json()).resolves.toStrictEqual({
-                pageId: "home",
-                placeholders: [],
-            });
-
             const docsResponse = await raurus.fetch(
                 new Request("http://localhost:3000/api/content/spec.json")
             );
-            expect(docsResponse.status).toBe(401);
+            const pageBody: unknown = JSON.parse(await pageResponse.text());
+            expect({
+                pageStatus: pageResponse.status,
+                pageBody,
+                docsStatus: docsResponse.status,
+            }).toStrictEqual({
+                pageStatus: 200,
+                pageBody: { pageId: "home", placeholders: [] },
+                docsStatus: 401,
+            });
+        } finally {
+            database.close();
+        }
+    });
+
+    it("returns canEdit true for an authenticated owner session", async () => {
+        const database = new DatabaseSync(":memory:");
+        try {
+            const content = createMemoryRepository();
+            const raurus = createRaurus({
+                content,
+                authDatabase: database,
+                storage: createStorage(),
+                baseURL: "http://localhost:3000",
+                secret: SECRET,
+                setupToken: "test-setup-token",
+            });
+            await content.savePlaceholder("/home", {
+                placeholder_id: "hero",
+                type: "text",
+                content: "Draft",
+            });
+            await content.publishPage("/home");
+
+            const setupResponse = await raurus.fetch(
+                new Request("http://localhost:3000/_raurus/setup", {
+                    method: "POST",
+                    headers: {
+                        "content-type": "application/x-www-form-urlencoded",
+                        origin: "http://localhost:3000",
+                    },
+                    body: new URLSearchParams({
+                        token: "test-setup-token",
+                        name: "Owner",
+                        email: "owner@example.com",
+                        password: "password123",
+                    }),
+                })
+            );
+            expect(setupResponse.status).toBe(303);
+            const setCookies =
+                setupResponse.headers.getSetCookie?.() ??
+                [setupResponse.headers.get("set-cookie")].filter(
+                    (value): value is string => value !== null
+                );
+            const sessionCookie = setCookies.find((value) =>
+                value.startsWith("raurus.session_token=")
+            );
+            if (sessionCookie === undefined) {
+                throw new Error("Missing session cookie");
+            }
+            const cookie = sessionCookie.split(";")[0] ?? "";
+
+            const snapshot = await raurus.getPageSnapshot(
+                new Request("http://localhost:3000/", {
+                    headers: { cookie },
+                }),
+                "/home"
+            );
+            expect(snapshot).toMatchObject({
+                ok: true,
+                snapshot: {
+                    pageId: "/home",
+                    canEdit: true,
+                    placeholders: [
+                        {
+                            placeholder_id: "hero",
+                            type: "text",
+                            content: "Draft",
+                        },
+                    ],
+                },
+            });
         } finally {
             database.close();
         }

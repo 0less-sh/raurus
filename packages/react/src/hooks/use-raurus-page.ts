@@ -10,12 +10,18 @@ import type {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { isRecord } from "../type-guards";
-import { usePathname } from "./use-pathname";
+import { normalizePathname, usePathname } from "./use-pathname";
 
 type Fetcher = (
     input: RequestInfo | URL,
     init?: RequestInit
 ) => Promise<Response>;
+
+export interface RaurusPageSnapshot {
+    pageId: string;
+    placeholders: Data[];
+    canEdit: boolean;
+}
 
 const DEFAULT_API_PATH = "/_raurus/api";
 const DEFAULT_ADMIN_PATH = "/_raurus";
@@ -91,33 +97,16 @@ const readCanEdit = async (response: Response): Promise<boolean> => {
     return isRecord(body) && body["canEdit"] === true;
 };
 
-const loadPage = async (
-    fetcher: Fetcher,
-    apiPath: string,
-    adminPath: string,
-    pageId: string
-): Promise<{
-    initialPlaceholders: Map<string, Data>;
-    canEdit: boolean;
-}> => {
-    const sessionRequest = fetcher(`${adminPath}/session`, {
-        credentials: "same-origin",
-    }).catch(() => null);
-    const [pageResponse, sessionResponse] = await Promise.all([
-        fetcher(`${apiPath}/pages/${encodeURIComponent(pageId)}`, {
-            credentials: "same-origin",
-        }),
-        sessionRequest,
-    ]);
-    if (!pageResponse.ok) {
+const readPlaceholders = async (response: Response): Promise<Data[]> => {
+    if (!response.ok) {
         throw new Error(
             await readErrorMessage(
-                pageResponse,
-                `Unable to load page (${pageResponse.status}).`
+                response,
+                `Unable to load page (${response.status}).`
             )
         );
     }
-    const pageBody: unknown = await parseJson(pageResponse);
+    const pageBody: unknown = await parseJson(response);
     if (!isRecord(pageBody) || !Array.isArray(pageBody["placeholders"])) {
         throw new Error("The page response is not valid.");
     }
@@ -128,18 +117,81 @@ const loadPage = async (
         }
         placeholders.push(item);
     }
+    return placeholders;
+};
+
+const errorMessage = (error: unknown, fallback: string): string =>
+    error instanceof Error && error.message.length > 0
+        ? error.message
+        : fallback;
+
+const toPlaceholderMap = (placeholders: readonly Data[]): Map<string, Data> =>
+    new Map(
+        placeholders.map((placeholder) => [
+            placeholder.placeholder_id,
+            placeholder,
+        ])
+    );
+
+const loadSession = async (
+    fetcher: Fetcher,
+    adminPath: string
+): Promise<boolean> => {
+    const sessionRequest = fetcher(`${adminPath}/session`, {
+        credentials: "same-origin",
+    }).catch(() => null);
+    const sessionResponse = await sessionRequest;
+    return sessionResponse === null
+        ? false
+        : await readCanEdit(sessionResponse);
+};
+
+const loadPublishedPage = async (
+    fetcher: Fetcher,
+    apiPath: string,
+    adminPath: string,
+    pageId: string
+): Promise<{
+    initialPlaceholders: Map<string, Data>;
+    canEdit: boolean;
+}> => {
+    const sessionPromise = loadSession(fetcher, adminPath);
+    const pageResponse = await fetcher(
+        `${apiPath}/pages/${encodeURIComponent(pageId)}`,
+        { credentials: "same-origin" }
+    );
+    const [placeholders, canEdit] = await Promise.all([
+        readPlaceholders(pageResponse),
+        sessionPromise,
+    ]);
     return {
-        initialPlaceholders: new Map(
-            placeholders.map((placeholder) => [
-                placeholder.placeholder_id,
-                placeholder,
-            ])
-        ),
-        canEdit:
-            sessionResponse === null
-                ? false
-                : await readCanEdit(sessionResponse),
+        initialPlaceholders: toPlaceholderMap(placeholders),
+        canEdit,
     };
+};
+
+const loadPublishedPlaceholders = async (
+    fetcher: Fetcher,
+    apiPath: string,
+    pageId: string
+): Promise<Map<string, Data>> => {
+    const response = await fetcher(
+        `${apiPath}/pages/${encodeURIComponent(pageId)}`,
+        { credentials: "same-origin" }
+    );
+    return toPlaceholderMap(await readPlaceholders(response));
+};
+
+const loadDraftPage = async (
+    fetcher: Fetcher,
+    apiPath: string,
+    pageId: string
+): Promise<Map<string, Data>> => {
+    const response = await fetcher(
+        `${apiPath}/pages/${encodeURIComponent(pageId)}/draft`,
+        { credentials: "same-origin" }
+    );
+    return toPlaceholderMap(await readPlaceholders(response));
 };
 
 interface SaveBatchInput {
@@ -338,18 +390,34 @@ export interface UseRaurusPageOptions {
     adminPath?: string;
     debounceMs?: number;
     fetcher?: Fetcher;
+    /** Explicit normalized page id. Defaults to the current pathname (or snapshot page id on the server). */
+    pageId?: string;
+    /** Serializable server snapshot for the initial render. */
+    initialSnapshot?: RaurusPageSnapshot | null;
+    /** Notifies the caller whether unsaved draft changes are pending. */
+    onDirtyChange?: (dirty: boolean) => void;
+    /** Lets a router block or flush navigation while draft changes are pending. */
+    blocker?: () => Promise<boolean>;
+    /** Exposes the flush function so a router can await draft saves before navigating. */
+    registerFlush?: (flush: (() => Promise<void>) | null) => void;
 }
 
 export interface UseRaurusPageResult {
+    pageId: string;
     loading: boolean;
     error: string | null;
     initialPlaceholders: Map<string, Data> | null;
     canEdit: boolean;
     saveStatus: SaveStatus;
     adminPath: string;
+    isDirty: boolean;
+    flushSave: () => Promise<void>;
+    blockNavigation: () => Promise<boolean>;
+    handleEditModeChange: (editMode: boolean) => void;
     handlePlaceholderChange: NonNullable<RaurusOptions["onPlaceholderChange"]>;
     handleSelectedChange: NonNullable<RaurusOptions["onSelectedChange"]>;
     handleSave: SaveHandler;
+    handlePublish: () => Promise<void>;
     resolveImage: ImageResolver;
 }
 
@@ -359,17 +427,42 @@ interface PageLoadState {
     error: string | null;
     initialPlaceholders: Map<string, Data> | null;
     canEdit: boolean;
+    source: "published" | "draft";
 }
 
+const EMPTY_LOAD = {
+    loading: true,
+    error: null,
+    initialPlaceholders: null,
+    canEdit: false,
+    source: "published" as const,
+};
+
+// oxlint-disable-next-line eslint/complexity -- page load/edit/publish state machine
 export const useRaurusPage = (
     options: UseRaurusPageOptions = {}
 ): UseRaurusPageResult => {
-    const pageId = usePathname();
+    const pathname = usePathname();
     const apiPath = trimTrailingSlash(options.apiPath ?? DEFAULT_API_PATH);
     const adminPath = trimTrailingSlash(
         options.adminPath ?? DEFAULT_ADMIN_PATH
     );
     const debounceMs = options.debounceMs ?? DEFAULT_DEBOUNCE_MS;
+    const snapshot = options.initialSnapshot ?? null;
+    const snapshotPageId =
+        snapshot === null ? null : normalizePathname(snapshot.pageId);
+    const explicitPageId =
+        options.pageId === undefined ? null : normalizePathname(options.pageId);
+    const snapshotMatchesRoute =
+        explicitPageId === null
+            ? typeof window === "undefined" || pathname === snapshotPageId
+            : explicitPageId === snapshotPageId;
+    const snapshotUsable =
+        snapshot !== null && snapshotPageId !== null && snapshotMatchesRoute;
+    let pageId = explicitPageId ?? pathname;
+    if (explicitPageId === null && snapshotUsable && snapshotPageId !== null) {
+        pageId = snapshotPageId;
+    }
     const fetcher = useMemo<Fetcher>(
         () =>
             options.fetcher ??
@@ -377,15 +470,50 @@ export const useRaurusPage = (
         [options.fetcher]
     );
     const loadKey = `${pageId}\u0000${apiPath}\u0000${adminPath}`;
+    const matchingSnapshot = snapshotUsable ? snapshot : null;
+    const snapshotKey = matchingSnapshot === null ? "" : loadKey;
+    const matchingMap = useMemo(
+        () =>
+            matchingSnapshot === null
+                ? null
+                : toPlaceholderMap(matchingSnapshot.placeholders),
+        [matchingSnapshot]
+    );
 
-    const [loadState, setLoadState] = useState<PageLoadState>({
-        key: "",
-        loading: true,
-        error: null,
-        initialPlaceholders: null,
-        canEdit: false,
-    });
+    const [loadState, setLoadState] = useState<PageLoadState>(() =>
+        matchingSnapshot === null || matchingMap === null
+            ? { key: "", ...EMPTY_LOAD }
+            : {
+                  key: loadKey,
+                  loading: false,
+                  error: null,
+                  initialPlaceholders: matchingMap,
+                  canEdit: matchingSnapshot.canEdit,
+                  source: "published",
+              }
+    );
     const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
+    const [dirty, setDirty] = useState(false);
+    const [editMode, setEditMode] = useState(false);
+    const [loadedSnapshotKey, setLoadedSnapshotKey] = useState(snapshotKey);
+
+    if (
+        snapshotKey !== "" &&
+        snapshotKey !== loadedSnapshotKey &&
+        matchingSnapshot !== null &&
+        matchingMap !== null
+    ) {
+        setLoadedSnapshotKey(snapshotKey);
+        setLoadState({
+            key: loadKey,
+            loading: false,
+            error: null,
+            initialPlaceholders: matchingMap,
+            canEdit: matchingSnapshot.canEdit,
+            source: "published",
+        });
+        setSaveStatus("idle");
+    }
 
     const mountedRef = useRef(true);
     const dirtyRef = useRef(new Map<string, Data>());
@@ -396,15 +524,17 @@ export const useRaurusPage = (
     const saveChainRef = useRef<Promise<unknown>>(Promise.resolve());
     const authExpiredRef = useRef(false);
 
-    const current =
-        loadState.key === loadKey
-            ? loadState
+    const snapshotLoad =
+        matchingSnapshot === null || matchingMap === null
+            ? EMPTY_LOAD
             : {
-                  loading: true,
+                  loading: false,
                   error: null,
-                  initialPlaceholders: null,
-                  canEdit: false,
+                  initialPlaceholders: matchingMap,
+                  canEdit: matchingSnapshot.canEdit,
+                  source: "published" as const,
               };
+    const current = loadState.key === loadKey ? loadState : snapshotLoad;
 
     useEffect(() => {
         mountedRef.current = true;
@@ -416,15 +546,19 @@ export const useRaurusPage = (
     }, []);
 
     useEffect(() => {
+        const shouldSkip = snapshotKey !== "";
         let cancelled = false;
-        dirtyRef.current.clear();
-        selectedIdRef.current = null;
-        clearTimeout(timerRef.current);
-        timerRef.current = undefined;
+        if (!shouldSkip) {
+            if (dirtyRef.current.size === 0) {
+                selectedIdRef.current = null;
+            }
+            clearTimeout(timerRef.current);
+            timerRef.current = undefined;
+        }
 
         const load = async (): Promise<void> => {
             try {
-                const loaded = await loadPage(
+                const loaded = await loadPublishedPage(
                     fetcher,
                     apiPath,
                     adminPath,
@@ -439,6 +573,7 @@ export const useRaurusPage = (
                     error: null,
                     initialPlaceholders: loaded.initialPlaceholders,
                     canEdit: loaded.canEdit,
+                    source: "published",
                 });
                 setSaveStatus("idle");
             } catch (error: unknown) {
@@ -448,21 +583,21 @@ export const useRaurusPage = (
                 setLoadState({
                     key: loadKey,
                     loading: false,
-                    error:
-                        error instanceof Error && error.message.length > 0
-                            ? error.message
-                            : "Unable to load page content.",
+                    error: errorMessage(error, "Unable to load page content."),
                     initialPlaceholders: null,
                     canEdit: false,
+                    source: "published",
                 });
             }
         };
-        void load();
+        if (!shouldSkip) {
+            void load();
+        }
 
         return () => {
             cancelled = true;
         };
-    }, [adminPath, apiPath, fetcher, loadKey, pageId]);
+    }, [adminPath, apiPath, fetcher, loadKey, pageId, snapshotKey]);
 
     const updateCanEdit = useCallback(
         (value: boolean) => {
@@ -532,6 +667,7 @@ export const useRaurusPage = (
         const restore = (placeholderId: string, data: Data) => {
             if (!dirtyRef.current.has(placeholderId)) {
                 dirtyRef.current.set(placeholderId, data);
+                setDirty(true);
             }
         };
         const run = async (): Promise<void> => {
@@ -563,6 +699,7 @@ export const useRaurusPage = (
             }
             if (mountedRef.current) {
                 setSaveStatus("saved");
+                setDirty(false);
             }
         };
         const previous = saveChainRef.current.catch(() => false);
@@ -578,6 +715,132 @@ export const useRaurusPage = (
         }
     }, [apiPath, fetcher, pageId, updateCanEdit]);
 
+    const { blocker, onDirtyChange, registerFlush } = options;
+    useEffect(() => {
+        onDirtyChange?.(dirty);
+    }, [dirty, onDirtyChange]);
+
+    useEffect(() => {
+        const dirtyEntries = dirtyRef.current;
+        registerFlush?.(flushSave);
+        return () => {
+            registerFlush?.(null);
+            if (dirtyEntries.size > 0) {
+                void flushSave().catch(() => false);
+            }
+        };
+    }, [flushSave, registerFlush]);
+
+    const blockNavigation = useCallback(async (): Promise<boolean> => {
+        if (dirtyRef.current.size === 0) {
+            return true;
+        }
+        if (blocker !== undefined) {
+            return await blocker();
+        }
+        await flushSave();
+        return true;
+    }, [blocker, flushSave]);
+
+    const activeEditMode = editMode && current.canEdit;
+    useEffect(() => {
+        const ready =
+            loadState.key === loadKey &&
+            !loadState.loading &&
+            loadState.error === null;
+        let cancelled = false;
+        const loadDraft = async (): Promise<void> => {
+            try {
+                const draft = await loadDraftPage(fetcher, apiPath, pageId);
+                if (cancelled) {
+                    return;
+                }
+                setLoadState((previous) =>
+                    previous.key === loadKey
+                        ? {
+                              ...previous,
+                              initialPlaceholders: draft,
+                              source: "draft",
+                          }
+                        : previous
+                );
+                setSaveStatus("idle");
+            } catch (error: unknown) {
+                if (cancelled) {
+                    return;
+                }
+                const message = errorMessage(
+                    error,
+                    "Unable to load draft content."
+                );
+                setSaveStatus("error");
+                setLoadState((previous) =>
+                    previous.key === loadKey
+                        ? { ...previous, error: message }
+                        : previous
+                );
+            }
+        };
+        const reloadPublished = async (): Promise<void> => {
+            try {
+                await flushSave();
+            } catch {
+                // Keep draft visible when the flush fails.
+                return;
+            }
+            try {
+                const placeholders = await loadPublishedPlaceholders(
+                    fetcher,
+                    apiPath,
+                    pageId
+                );
+                if (cancelled) {
+                    return;
+                }
+                setLoadState((previous) =>
+                    previous.key === loadKey
+                        ? {
+                              ...previous,
+                              loading: false,
+                              error: null,
+                              initialPlaceholders: placeholders,
+                              source: "published",
+                          }
+                        : previous
+                );
+                setSaveStatus("idle");
+            } catch {
+                if (!cancelled) {
+                    setSaveStatus("error");
+                }
+            }
+        };
+        if (ready && activeEditMode && loadState.source === "published") {
+            void loadDraft();
+        }
+        if (ready && !activeEditMode && loadState.source === "draft") {
+            void reloadPublished();
+        }
+        return () => {
+            cancelled = true;
+        };
+    }, [
+        activeEditMode,
+        fetcher,
+        flushSave,
+        apiPath,
+        loadKey,
+        loadState.error,
+        loadState.key,
+        loadState.loading,
+        loadState.source,
+        pageId,
+    ]);
+
+    const handleEditModeChange = useCallback((value: boolean) => {
+        setEditMode(value);
+    }, []);
+
     const handlePlaceholderChange = useCallback<
         NonNullable<RaurusOptions["onPlaceholderChange"]>
     >(
@@ -586,6 +849,7 @@ export const useRaurusPage = (
                 return;
             }
             dirtyRef.current.set(data.placeholder_id, data);
+            setDirty(true);
             if (mountedRef.current) {
                 setSaveStatus("saving");
             }
@@ -607,6 +871,36 @@ export const useRaurusPage = (
     const handleSave = useCallback<SaveHandler>(async () => {
         await flushSave();
     }, [flushSave]);
+
+    const handlePublish = useCallback(async (): Promise<void> => {
+        await flushSave();
+        const response = await fetcher(
+            `${apiPath}/pages/${encodeURIComponent(pageId)}/publish`,
+            {
+                method: "POST",
+                credentials: "same-origin",
+            }
+        );
+        if (!response.ok) {
+            if (response.status === 401 || response.status === 403) {
+                authExpiredRef.current = true;
+                updateCanEdit(false);
+                throw new AuthorizationError(
+                    "Session expired. Open the dashboard in a new tab to sign in, then try publishing again."
+                );
+            }
+            throw new Error(
+                await readErrorMessage(
+                    response,
+                    `Publish failed (${response.status}). Try again.`
+                )
+            );
+        }
+        if (mountedRef.current) {
+            setSaveStatus("published");
+            setDirty(false);
+        }
+    }, [apiPath, fetcher, flushSave, pageId, updateCanEdit]);
 
     const resolveImage = useCallback<ImageResolver>(
         async (file) => {
@@ -642,15 +936,21 @@ export const useRaurusPage = (
     }, []);
 
     return {
+        pageId,
         loading: current.loading,
         error: current.error,
         initialPlaceholders: current.initialPlaceholders,
         canEdit: current.canEdit,
         saveStatus,
         adminPath,
+        isDirty: dirty,
+        flushSave,
+        blockNavigation,
+        handleEditModeChange,
         handlePlaceholderChange,
         handleSelectedChange,
         handleSave,
+        handlePublish,
         resolveImage,
     };
 };
