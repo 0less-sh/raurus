@@ -1,5 +1,6 @@
 import type { SlotFactory } from "@ui-sdk/core";
 
+import { createIcon } from "../icons";
 import type { RaurusApi, RaurusState } from "../types";
 
 export const createLauncherSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
@@ -14,7 +15,7 @@ export const createLauncherSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             const button = doc.createElement("button");
             button.type = "button";
             button.dataset["raurusLauncherButton"] = "";
-            button.textContent = "Edit page";
+            button.append(createIcon(doc, "pencil", 14), "Edit page");
             button.setAttribute("aria-label", "Edit page");
             button.title = "Edit page";
             button.addEventListener("click", (event) => {

@@ -16,7 +16,7 @@ export const raurus = createRaurus({
 });
 ```
 
-`src/routes/[_]raurus/api/$.ts`, `[_]raurus/route.ts`, and `[_]raurus/$.ts` all forward requests to `raurus.fetch(request)`. `createRaurus` routes:
+`src/routes/[_]raurus/api/$.ts`, `[_]raurus/route.ts`, and `[_]raurus/$.ts` all forward requests to `raurus.fetch(request)`. `src/routes/__root.tsx` loads a published page snapshot on the server through `@raurus/tanstack-start/server` and seeds `RaurusStartProvider`; client navigation fetches the new page and flushes draft edits before navigating. `createRaurus` routes:
 
 - `/_raurus/api` — content API (Scalar docs at `/_raurus/api/docs`, gated to the owner) with public reads and owner-only Placeholder/asset writes.
 - `/_raurus` — built-in admin surface: setup, login, forgot/reset password, dashboard, session, and logout.
@@ -28,7 +28,7 @@ export const raurus = createRaurus({
 - Open `/_raurus`. Fresh installs redirect to `/_raurus/setup`; enter the token from `RAURUS_SETUP_TOKEN` (or the dev console line when unset) to create the owner.
 - Logged-out visits to `/_raurus` or `/_raurus/dashboard` redirect to `/_raurus/login`.
 - **Forgot password?** sends a one-time reset link through `sendResetPassword`. Development logs the link; production requires a real sender callback.
-- Signed-in owners see **Edit page** on normal pages. Clicking it enters Edit mode and opens the Drawer; `X` flushes saves and exits Edit mode; **Dashboard** opens `/_raurus` in a new tab.
+- Signed-in owners see **Edit page** on normal pages. Clicking it enters Edit mode (loading draft content) and opens the Drawer; `Save changes`/`X` flush drafts, `Publish` publishes the page snapshot, `X` reloads published content, and **Dashboard** opens `/_raurus` in a new tab. Public reads render published snapshots only.
 
 ## Scripts
 

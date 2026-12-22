@@ -1,5 +1,41 @@
 import type { Data } from "./types";
 
+export interface PlaceholderRender {
+    /** Inner HTML for a text Placeholder; undefined leaves authored content. */
+    html?: string;
+    /** Plain text for a link Placeholder; undefined leaves authored content. */
+    text?: string;
+    /** Attributes for the target; null removes the attribute. */
+    attributes?: Readonly<Record<string, string | null>>;
+}
+
+/**
+ * Resolves stored Placeholder data into framework-agnostic render
+ * instructions for a target tag. DOM binding and framework SSR adapters share
+ * this so initial markup never flashes authored defaults.
+ */
+export const resolvePlaceholderRender = (
+    data: Data,
+    tagName: string
+): PlaceholderRender => {
+    const tag = tagName.toLowerCase();
+
+    if (data.type === "text") {
+        return tag === "img" ? {} : { html: data.content };
+    }
+
+    if (data.type === "image") {
+        return tag === "img"
+            ? { attributes: { src: data.url.length === 0 ? null : data.url } }
+            : {};
+    }
+
+    return {
+        ...(tag === "a" ? { attributes: { href: data.link } } : {}),
+        ...(tag === "img" ? {} : { text: data.text }),
+    };
+};
+
 export const readPlaceholderData = (el: HTMLElement, id: string): Data => {
     if (el.tagName === "IMG") {
         return {
@@ -26,32 +62,27 @@ export const readPlaceholderData = (el: HTMLElement, id: string): Data => {
 };
 
 export const applyPlaceholderData = (el: HTMLElement, data: Data): void => {
-    if (data.type === "text") {
-        if (el.innerHTML !== data.content) {
-            el.innerHTML = data.content;
-        }
-        return;
+    const rendered = resolvePlaceholderRender(data, el.tagName);
+
+    if (rendered.html !== undefined && el.innerHTML !== rendered.html) {
+        el.innerHTML = rendered.html;
     }
 
-    if (data.type === "image") {
-        if (el.tagName === "IMG") {
-            if (data.url.length === 0) {
-                if (el.hasAttribute("src")) {
-                    el.removeAttribute("src");
-                }
-            } else if (el.getAttribute("src") !== data.url) {
-                el.setAttribute("src", data.url);
+    if (
+        rendered.text !== undefined &&
+        (el.textContent ?? "") !== rendered.text
+    ) {
+        el.textContent = rendered.text;
+    }
+
+    for (const [name, value] of Object.entries(rendered.attributes ?? {})) {
+        if (value === null) {
+            if (el.hasAttribute(name)) {
+                el.removeAttribute(name);
             }
+        } else if (el.getAttribute(name) !== value) {
+            el.setAttribute(name, value);
         }
-        return;
-    }
-
-    if (el.tagName === "A" && (el.getAttribute("href") ?? "") !== data.link) {
-        el.setAttribute("href", data.link);
-    }
-
-    if ((el.textContent ?? "") !== data.text) {
-        el.textContent = data.text;
     }
 };
 

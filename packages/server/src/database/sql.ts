@@ -1,6 +1,11 @@
 import type { Data } from "../placeholders";
 import { cloneData, parseData } from "../placeholders";
-import type { AssetRecord, ContentRepository, PageSummary } from "./types";
+import type {
+    AssetRecord,
+    ContentRepository,
+    PageSummary,
+    PublishedPageSnapshot,
+} from "./types";
 
 export type SqlDialect = "sqlite" | "postgres" | "mysql";
 
@@ -57,6 +62,16 @@ const schemaStatements = (dialect: SqlDialect): string[] => {
             url ${textType},
             created_at ${idType} NOT NULL,
             updated_at ${idType} NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS raurus_published_pages (
+            page_id ${idType} PRIMARY KEY,
+            snapshot ${textType} NOT NULL,
+            revision INTEGER NOT NULL,
+            published_at ${idType} NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS raurus_meta (
+            meta_key ${idType} PRIMARY KEY,
+            value ${textType} NOT NULL
         )`,
     ];
 };
@@ -140,6 +155,29 @@ const parsePlaceholderRow = (row: Record<string, unknown>): Data => {
     return cloneData(data);
 };
 
+const parsePublishedRow = (
+    row: Record<string, unknown>
+): PublishedPageSnapshot => {
+    const parsed: unknown = JSON.parse(readString(row, "snapshot"));
+    if (!Array.isArray(parsed)) {
+        throw new TypeError("Stored published snapshot is invalid.");
+    }
+    const placeholders: Data[] = [];
+    for (const item of parsed) {
+        const data = parseData(item);
+        if (data === null) {
+            throw new Error("Stored published snapshot is invalid.");
+        }
+        placeholders.push(cloneData(data));
+    }
+    return {
+        pageId: readString(row, "page_id"),
+        placeholders,
+        revision: readCount(row, "revision"),
+        publishedAt: readString(row, "published_at"),
+    };
+};
+
 export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
     const { dialect } = driver;
     const param = (index: number): string =>
@@ -166,6 +204,60 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
     };
 
     let schemaReady: Promise<void> | undefined;
+    const listPlaceholderRows = async (
+        pageId: string
+    ): Promise<readonly Record<string, unknown>[]> =>
+        await driver.all(
+            `SELECT data FROM raurus_placeholders WHERE page_id = ${param(1)}`,
+            [pageId]
+        );
+    const bootstrapPublished = async (): Promise<void> => {
+        const marker = await driver.all(
+            `SELECT value FROM raurus_meta WHERE meta_key = ${param(1)}`,
+            ["published_bootstrap_v1"]
+        );
+        if (marker.length > 0) {
+            return;
+        }
+        const publishedRows = await driver.all(
+            "SELECT page_id FROM raurus_published_pages",
+            []
+        );
+        const publishedIds = new Set(
+            publishedRows.map((row) => readString(row, "page_id"))
+        );
+        const pages = await driver.all(
+            "SELECT DISTINCT page_id FROM raurus_placeholders ORDER BY page_id",
+            []
+        );
+        const now = new Date().toISOString();
+        for (const row of pages) {
+            const pageId = readString(row, "page_id");
+            if (publishedIds.has(pageId)) {
+                continue;
+            }
+            // oxlint-disable-next-line eslint/no-await-in-loop -- sequential bootstrap writes
+            const placeholders = await listPlaceholderRows(pageId);
+            const snapshot = JSON.stringify(
+                placeholders.map(parsePlaceholderRow)
+            );
+            // oxlint-disable-next-line eslint/no-await-in-loop -- sequential bootstrap writes
+            await driver.run(
+                `INSERT INTO raurus_published_pages (page_id, snapshot, revision, published_at) VALUES (${bindings(4)})${upsertClause(
+                    ["page_id"],
+                    ["snapshot", "revision", "published_at"]
+                )}`,
+                [pageId, snapshot, 1, now]
+            );
+        }
+        await driver.run(
+            `INSERT INTO raurus_meta (meta_key, value) VALUES (${bindings(2)})${upsertClause(
+                ["meta_key"],
+                ["value"]
+            )}`,
+            ["published_bootstrap_v1", "1"]
+        );
+    };
     const initializeSchema = async (): Promise<void> => {
         try {
             await Promise.all(
@@ -173,6 +265,7 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
                     await driver.run(statement, []);
                 })
             );
+            await bootstrapPublished();
         } catch (error: unknown) {
             schemaReady = undefined;
             throw error;
@@ -187,21 +280,39 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
         listPages: async (): Promise<PageSummary[]> => {
             await ensureSchema();
             const rows = await driver.all(
-                "SELECT page_id, COUNT(*) AS placeholder_count FROM raurus_placeholders GROUP BY page_id ORDER BY page_id",
+                "SELECT page_id, COUNT(*) AS placeholder_count FROM raurus_placeholders GROUP BY page_id",
                 []
             );
-            return rows.map((row) => ({
-                pageId: readString(row, "page_id"),
-                placeholderCount: readCount(row, "placeholder_count"),
-            }));
+            const publishedRows = await driver.all(
+                "SELECT page_id FROM raurus_published_pages",
+                []
+            );
+            const counts = new Map<string, number>();
+            for (const row of rows) {
+                counts.set(
+                    readString(row, "page_id"),
+                    readCount(row, "placeholder_count")
+                );
+            }
+            for (const row of publishedRows) {
+                const pageId = readString(row, "page_id");
+                if (!counts.has(pageId)) {
+                    counts.set(pageId, 0);
+                }
+            }
+            return [...counts.entries()]
+                .map(([pageId, placeholderCount]) => ({
+                    pageId,
+                    placeholderCount,
+                }))
+                .toSorted((left, right) =>
+                    left.pageId.localeCompare(right.pageId)
+                );
         },
 
         listPlaceholders: async (pageId) => {
             await ensureSchema();
-            const rows = await driver.all(
-                `SELECT data FROM raurus_placeholders WHERE page_id = ${param(1)}`,
-                [pageId]
-            );
+            const rows = await listPlaceholderRows(pageId);
             return rows.map(parsePlaceholderRow);
         },
 
@@ -229,6 +340,49 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
                 `DELETE FROM raurus_placeholders WHERE page_id = ${param(1)} AND placeholder_id = ${param(2)}`,
                 [pageId, placeholderId]
             );
+        },
+
+        getPublishedPage: async (pageId) => {
+            await ensureSchema();
+            const rows = await driver.all(
+                `SELECT page_id, snapshot, revision, published_at FROM raurus_published_pages WHERE page_id = ${param(
+                    1
+                )}`,
+                [pageId]
+            );
+            const [row] = rows;
+            return row === undefined ? null : parsePublishedRow(row);
+        },
+
+        publishPage: async (pageId) => {
+            await ensureSchema();
+            const placeholders = await listPlaceholderRows(pageId);
+            const existing = await driver.all(
+                `SELECT revision FROM raurus_published_pages WHERE page_id = ${param(1)}`,
+                [pageId]
+            );
+            const [existingRow] = existing;
+            const revision =
+                existingRow === undefined
+                    ? 1
+                    : readCount(existingRow, "revision") + 1;
+            const publishedAt = new Date().toISOString();
+            const snapshot = JSON.stringify(
+                placeholders.map(parsePlaceholderRow)
+            );
+            await driver.run(
+                `INSERT INTO raurus_published_pages (page_id, snapshot, revision, published_at) VALUES (${bindings(4)})${upsertClause(
+                    ["page_id"],
+                    ["snapshot", "revision", "published_at"]
+                )}`,
+                [pageId, snapshot, revision, publishedAt]
+            );
+            return {
+                pageId,
+                placeholders: placeholders.map(parsePlaceholderRow),
+                revision,
+                publishedAt,
+            };
         },
 
         getAsset: async (id) => {

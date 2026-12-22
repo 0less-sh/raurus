@@ -1,6 +1,6 @@
 # Server-side placeholder data fetch and framework adapters
 
-Status: research / design notes, not implemented.
+Status: implemented (v1) on 2026-12-22. Decisions recorded 2026-12-21; see "Decisions" below.
 
 ## Question
 
@@ -26,6 +26,51 @@ Therefore:
 2. **Thin framework-specific adapter packages are required** for request pathname extraction, cookie/session forwarding, framework loader/RSC wiring, cache policy, and navigation behavior.
 
 Keep `@raurus/server` Request/Response-only per ADR-0002; do not embed framework loaders in it.
+
+## Decisions (2026-12-21)
+
+Scope: remove the initial client fetch when a framework can fetch on the server; keep client-only fetch as the fallback for SPA/CSR/static sites. Render saved Placeholder values into SSR HTML for `RaurusEditable` through framework-agnostic core helpers (`getInitialPlaceholder` + `resolvePlaceholderRender`) when the initial snapshot contains them (authored JSX renders only as fallback when no stored value exists or the snapshot is seeded after client-side fetch), so visitors and non-edit pages do not flash authored defaults before client `bind` applies stored values.
+
+### Core surface
+
+- `createRaurus` exposes a direct, request-scoped page snapshot loader (no loopback HTTP): `getPageSnapshot(request, pageId)` using the same `authorize({ request, operation: "page:read" })` path as the HTTP API, then the content repository + Better Auth session lookup. Returns a wire-safe snapshot `{ pageId, placeholders, canEdit, setCookies }` or a typed error (`status`, `message`).
+- Normalize `pageId` exactly like client `usePathname()`: `decodeURI`, prepend `/`, strip trailing slashes, ignore query/hash (`%2F` stays encoded). Snapshot carries the normalized `pageId`; server `usePathname()` remains `"/"`.
+- The provider tree is keyed/remounted by normalized `pageId` so Placeholder store state (initialized once from `initialPlaceholders`) cannot persist across route changes. If server and client `pageId` disagree after hydration (rewrite/i18n), discard the snapshot and fall back to client fetch.
+- Client snapshot initializes `canEdit` and placeholders without an initial page/session fetch; focus/visibility session revalidation remains. Static/SPA sites keep the existing fetch behavior.
+- Serialization: plain JSON `{ pageId, placeholders: PlaceholderData[], canEdit }`; client converts to `Map`. Escape HTML-sensitive JSON when inlining into HTML/RSC (`<` → `\u003c`, `</script>`). No functions, class instances, or `File` cross the server/client boundary.
+
+### Authorization, errors, safety
+
+- Snapshot loader must call the same authorizer (`page:read`) before repository reads; never bypass `publicReads: false`.
+- SSR mapping: `401`/`403` fails the route with that status (no redirect to admin login for public content URLs, no placeholders in output); `404`/`500` go to the framework error boundary/response. Client navigation failures use the provider `errorFallback`. Session lookup failure defaults `canEdit: false`.
+- Session refresh `Set-Cookie` headers from Better Auth must be attached to the SSR response.
+- Stored text HTML is owner-controlled/trusted for v1 and applied client-side only. Validate Placeholder URLs at write and apply time: relative, `http(s)`, `mailto:`/`tel:` for links; relative, `http(s)`, `data:image/*` for images; reject `javascript:`, `vbscript:`, `data:text/html`.
+
+### Capability and caching
+
+- v1 SSR snapshot includes `canEdit` (per-session capability). Responses that embed it are dynamic and must not be shared-cached (`Cache-Control: private, no-store`); public/CDN/ISR caching is deferred. The loader shape keeps placeholders and capability separable so cacheable placeholder-only HTML plus client session check can be added later. Sessions are currently auth-only (`canEdit = authenticated`).
+
+### Navigation and save lifecycle
+
+- Provider lives at the root and derives the page id from the resolved dynamic route (server pathname via framework server function/headers/middleware; client `usePathname()`). Since root layouts/routes persist across client navigation, per-route loaders must supply the new snapshot (context/route data) or the client refetches; the root server code does not re-run per navigation.
+- Dirty edits flush before client navigation where the router supports blockers (TanStack Start) and best-effort on unmount/navigation where it does not (Next App Router); `beforeunload` warns on hard unload. A failed flush should block navigation when a blocker exists.
+- Query params are not part of page identity: `/search?q=1` and `/search?q=2` share one page. Custom `basePath`/rewrites/i18n pathname divergence is deferred; document the limitation.
+
+### Draft and publish
+
+Edits must not go public until explicitly published. Chosen flow: draft rows + per-page published snapshot.
+
+- Keep existing Placeholder rows as the draft working copy; autosave and flush-before-navigation write draft only.
+- Add a per-page published snapshot (`page_id` primary key, serialized snapshot of the whole page, revision, `published_at`). Public `GET {path}/pages/{pageId}` and the SSR snapshot loader read published only; deletions are captured by replacing the whole-page snapshot.
+- `POST {path}/pages/{pageId}/publish` builds the snapshot from current drafts atomically; publish is explicit and never triggered by navigation/flush. `saveStatus` surfaces draft-saved vs published separately. Repository seam grows published read/publish methods across adapters.
+- Draft access goes through an authorized draft endpoint used only in owner Edit mode/preview; live URLs always SSR published content (no draft in live HTML). Bootstrap existing rows as published during migration. Draft concurrency remains last-write-wins (revision/If-Match deferred).
+- **Draft assets (accepted for v1, future improvement):** Assets become publicly reachable as soon as upload completes (`GET {path}/assets/{id}`, or direct `publicUrl` CDN/bucket URL without the proxy route). Public snapshots never reference draft asset URLs, so drafts are unlisted-by-UUID, not access-controlled. Publish should validate referenced local image assets are `ready`. Future hardening options: gate the proxy asset route by published-snapshot reference; or promote-on-publish with private draft storage/signed preview URLs and publish-only `publicUrl` (strict "draft asset never fetchable without authorization"). Note `publicUrl` objects bypass proxy-route gating.
+
+### Runtime and packaging
+
+- No module-scope request/header/cookie/session state; loaders take the current `Request` per call; request dedup only via framework/React request-scoped cache.
+- `createRaurus` dynamic `baseURL` caches backends per origin; acceptable for a small fixed origin set; multi-tenant/arbitrary-origin requests need a bounded or per-request strategy (deferred).
+- Ship adapter packages `@raurus/tanstack-start` and `@raurus/vinext`, preserving client-fetch fallback. TanStack Start uses server functions (`createServerFn` + `getRequest*`) with auth inside server functions; Vinext/Next uses async Server Components/`next/headers` with serializable props and route-level snapshot supply because root layouts do not expose pathname. Migrate `examples/vinext`, `examples/tstart`, and `examples/tstart-cf`; acceptance tests cover SSR snapshot with no duplicate initial client fetch, navigation load-once/cancellation, draft/public isolation, focus/session expiry, shared HTML without capability caching, and Workers-compatible builds excluding Node-only adapters.
 
 ## Recommended split
 
@@ -62,7 +107,11 @@ Framework notes:
 - **TanStack Start**: loaders are isomorphic; use server functions (`createServerFn`) with `getRequest`, `getRequestUrl`, `getRequestHeaders`; keep auth inside server functions, not `beforeLoad`.
 - **Vinext/Next App Router**: async Server Components can use `next/headers` (`headers()`, `cookies()`); route params or middleware/proxy may be needed because root layouts do not expose pathname. Server → Client props must be serializable and functions cannot cross the boundary.
 
-## Known edge cases and open questions
+## Known edge cases and remaining open questions
+
+Resolved by the decisions above: scope (#1), data (#2: placeholders + capability; assets/dashboard lists out of scope), pathname parity rules and query identity (#3, #4 partial), caching posture (#6), authorization/errors (#7, #10), serialization/XSS/URLs (#8, #11), save lifecycle/navigation flush (#9), request isolation (#12), compatibility (#13), and testing targets (#14). Still open/deferred: custom `basePath`/rewrites/i18n pathname handling; cacheable HTML modes (ISR/CDN/static with capability resolved client-side); revision conflict checks for drafts; draft-asset access hardening; bounded backend cache for multi-origin dynamic `baseURL`.
+
+Original unresolved list retained below for reference.
 
 1. **Scope**: only remove the client fetch waterfall, or also put saved placeholder content in SSR HTML? The latter requires core renderer changes.
 2. **Which data**: placeholders only vs session/capability vs assets vs dashboard lists; auth/caching differ.
@@ -79,6 +128,8 @@ Framework notes:
 13. **Compatibility**: preserve client-fetch mode for static/non-SSR sites; root-layout provider patterns may need route-level/keyed provider once snapshots exist.
 14. **Testing**: SSR output contains stored placeholders (if in scope); no duplicate initial client fetch; navigation loads new page once; focus/session expiry works; shared HTML lacks capability data; Workers build excludes Node-only adapters.
 
+(2026-12-21 decisions resolve these; see "Decisions" above.)
+
 ## Verification status
 
-Research only; no code changes or tests run.
+Implemented 2026-12-22; see tests in `@raurus/react` (`raurus.test.tsx`, `use-raurus-page.test.tsx`), `@raurus/server`, and the adapter packages. Server-side snapshot values render into SSR HTML for text, image, and link `RaurusEditable` targets.

@@ -16,6 +16,7 @@ Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-brows
 - Asset library with listing, replacement cleanup, pending-upload garbage collection, and deletion controls.
 - Page management beyond the derived page list: creating/deleting/renaming page metadata or namespaces.
 - Draft/published versions, preview tokens, rollback/history, and draft-only private assets.
+- Draft-asset access control: gate the asset proxy route by published-snapshot references, or promote assets on publish with private draft storage, signed preview URLs, and publish-only `publicUrl` (v1 accepts unlisted draft UUIDs; see [server-side fetch research](research/server-side-data-fetch.md#draft-and-publish)).
 - Conflict handling for concurrent/multi-tab edits beyond last-write-wins (for example revision checks or merge prompts).
 - Scheduling, publishing controls, and content validation before going live.
 

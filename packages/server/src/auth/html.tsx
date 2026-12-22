@@ -5,11 +5,13 @@ const Document = ({
     path,
     title,
     refreshOnFocus = false,
+    wide = false,
     children,
 }: {
     path: string;
     title: string;
     refreshOnFocus?: boolean;
+    wide?: boolean;
     children: ReactNode;
 }) => (
     <html lang="en" className="dark">
@@ -24,7 +26,7 @@ const Document = ({
             <link rel="stylesheet" href={`${path}/style.css`} />
         </head>
         <body>
-            <main>{children}</main>
+            <main className={wide ? "wide" : undefined}>{children}</main>
             {refreshOnFocus ? (
                 <script defer src={`${path}/dashboard.js`} />
             ) : null}
@@ -36,10 +38,16 @@ const renderPage = (
     path: string,
     title: string,
     children: ReactNode,
-    refreshOnFocus = false
+    refreshOnFocus = false,
+    wide = false
 ): string =>
     `<!doctype html>${renderToStaticMarkup(
-        <Document path={path} title={title} refreshOnFocus={refreshOnFocus}>
+        <Document
+            path={path}
+            title={title}
+            refreshOnFocus={refreshOnFocus}
+            wide={wide}
+        >
             {children}
         </Document>
     )}`;
@@ -330,6 +338,24 @@ export interface DashboardPageInput {
     }[];
 }
 
+const placeholderTypeLabel = (type: string): string => {
+    if (type === "text") {
+        return "Text";
+    }
+    if (type === "image") {
+        return "Image";
+    }
+    if (type === "link") {
+        return "Link";
+    }
+    return type;
+};
+
+const pageHref = (path: string, pageId: string): string => {
+    const params = new URLSearchParams({ page: pageId });
+    return `${path}/dashboard?${params.toString()}`;
+};
+
 export const renderDashboardPage = ({
     path,
     email,
@@ -337,67 +363,128 @@ export const renderDashboardPage = ({
     selectedPageId,
     placeholders,
 }: DashboardPageInput): string => {
-    const selectedTitle =
+    const selectedPage =
         selectedPageId === null
-            ? "Placeholders"
-            : `Placeholders on ${selectedPageId}`;
+            ? null
+            : (pages.find((page) => page.pageId === selectedPageId) ?? null);
+    const totalPlaceholders = pages.reduce(
+        (total, page) => total + page.placeholderCount,
+        0
+    );
 
     return renderPage(
         path,
         "Raurus dashboard",
-        <>
-            <header>
-                <div>
-                    <h1>Raurus dashboard</h1>
-                    <p className="muted dashboard-subtitle">
-                        Signed in as {email}
-                    </p>
-                </div>
-                <div className="topnav">
-                    <a href="/">View site</a>
+        <div className="admin-shell">
+            <aside className="admin-sidebar">
+                <a className="brand" href={path} aria-label="Raurus dashboard">
+                    <span className="brand-mark" aria-hidden="true">
+                        R
+                    </span>
+                    <span className="brand-name">Raurus</span>
+                </a>
+                <nav className="pages" aria-label="Pages">
+                    <p className="nav-label">Pages</p>
+                    {pages.length === 0 ? (
+                        <p className="empty">No saved Placeholders yet.</p>
+                    ) : (
+                        <ul className="page-list">
+                            {pages.map((page) => (
+                                <li key={page.pageId}>
+                                    <a
+                                        href={pageHref(path, page.pageId)}
+                                        aria-current={
+                                            page.pageId === selectedPageId
+                                                ? "page"
+                                                : undefined
+                                        }
+                                    >
+                                        <span className="page-id">
+                                            {page.pageId}
+                                        </span>
+                                        <span className="count">
+                                            {page.placeholderCount}
+                                        </span>
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </nav>
+                <div className="sidebar-footer">
+                    <span className="account-email" title={email}>
+                        {email}
+                    </span>
                     <form method="post" action={`${path}/logout`}>
                         <SubmitButton variant="secondary">Log out</SubmitButton>
                     </form>
                 </div>
-            </header>
-            <div className="layout">
-                <nav className="pages" aria-label="Pages">
-                    <h2>Pages</h2>
-                    {pages.length === 0 ? (
-                        <p className="empty">No saved Placeholders yet.</p>
-                    ) : (
-                        <ul>
-                            {pages.map((page) => {
-                                const params = new URLSearchParams({
-                                    page: page.pageId,
-                                });
-                                return (
-                                    <li key={page.pageId}>
-                                        <a
-                                            href={`${path}/dashboard?${params.toString()}`}
-                                            aria-current={
-                                                page.pageId === selectedPageId
-                                                    ? "page"
-                                                    : undefined
-                                            }
-                                        >
-                                            <span>{page.pageId}</span>
-                                            <span className="count">
-                                                {page.placeholderCount}
-                                            </span>
-                                        </a>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    )}
-                </nav>
-                <section aria-labelledby="placeholders-heading">
-                    <h2 id="placeholders-heading">{selectedTitle}</h2>
-                    {placeholders.length === 0 ? (
-                        <p className="empty">
-                            This page has no Placeholders saved yet.
+            </aside>
+            <div className="admin-content">
+                <header className="admin-header">
+                    <div>
+                        <p className="eyebrow">Raurus dashboard</p>
+                        <h1>
+                            {selectedPage === null
+                                ? "Placeholders"
+                                : selectedPage.pageId}
+                        </h1>
+                        <p className="muted dashboard-subtitle">
+                            Signed in as {email}
                         </p>
+                    </div>
+                    <div className="topnav">
+                        <a className="button secondary" href="/">
+                            View site
+                        </a>
+                    </div>
+                </header>
+                <section className="dashboard-grid" aria-label="Overview">
+                    <article className="stat">
+                        <p className="stat-label">Pages</p>
+                        <p className="stat-value">{pages.length}</p>
+                    </article>
+                    <article className="stat">
+                        <p className="stat-label">Placeholders</p>
+                        <p className="stat-value">
+                            {selectedPage === null
+                                ? totalPlaceholders
+                                : selectedPage.placeholderCount}
+                        </p>
+                    </article>
+                    <article className="stat">
+                        <p className="stat-label">Selected page</p>
+                        <p className="stat-value stat-value-small">
+                            {selectedPageId ?? "—"}
+                        </p>
+                    </article>
+                </section>
+                <section
+                    className="placeholder-section"
+                    aria-labelledby="placeholders-heading"
+                >
+                    <div className="section-heading">
+                        <h2 id="placeholders-heading">
+                            {selectedPage === null
+                                ? "Placeholders"
+                                : `Placeholders on ${selectedPage.pageId}`}
+                        </h2>
+                        <span className="section-count">
+                            {placeholders.length}
+                        </span>
+                    </div>
+                    {placeholders.length === 0 ? (
+                        <div className="empty-state">
+                            <p className="empty-title">
+                                {selectedPage === null
+                                    ? "No pages yet"
+                                    : "No saved Placeholders on this page"}
+                            </p>
+                            <p className="empty">
+                                Select an editable element in Edit mode; saved
+                                changes appear here.
+                            </p>
+                        </div>
                     ) : (
                         <ul className="placeholder-list">
                             {placeholders.map((placeholder) => (
@@ -409,8 +496,13 @@ export const renderDashboardPage = ({
                                         <span className="placeholder-id">
                                             {placeholder.placeholder_id}
                                         </span>
-                                        <span className="badge">
-                                            {placeholder.type}
+                                        <span
+                                            className="badge"
+                                            data-type={placeholder.type}
+                                        >
+                                            {placeholderTypeLabel(
+                                                placeholder.type
+                                            )}
                                         </span>
                                     </div>
                                     <p className="placeholder-content">
@@ -422,7 +514,8 @@ export const renderDashboardPage = ({
                     )}
                 </section>
             </div>
-        </>,
+        </div>,
+        true,
         true
     );
 };

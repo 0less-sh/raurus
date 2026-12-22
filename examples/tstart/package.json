@@ -11,6 +11,7 @@
     "dependencies": {
         "@raurus/react": "workspace:*",
         "@raurus/server": "workspace:*",
+        "@raurus/tanstack-start": "workspace:*",
         "@t3-oss/env-core": "catalog:",
         "@tailwindcss/vite": "^4.3.5",
         "@tanstack/react-router": "1.171.0",

@@ -2,6 +2,50 @@ import { type } from "arktype";
 
 export const Identifier = type("1 <= string <= 255");
 
+const URL_SCHEME = /^(?<scheme>[a-zA-Z][a-zA-Z0-9+.-]*):/u;
+
+const ALLOWED_LINK_SCHEMES = new Set(["http", "https", "mailto", "tel"]);
+
+const isSafeLinkUrl = (value: string): boolean => {
+    if (value.length === 0) {
+        return true;
+    }
+    const match = URL_SCHEME.exec(value);
+    if (match === null) {
+        return true;
+    }
+    const scheme = (match.groups?.["scheme"] ?? "").toLowerCase();
+    return ALLOWED_LINK_SCHEMES.has(scheme);
+};
+
+const isSafeImageUrl = (value: string): boolean => {
+    if (value.length === 0) {
+        return true;
+    }
+    const match = URL_SCHEME.exec(value);
+    if (match === null) {
+        return true;
+    }
+    const scheme = (match.groups?.["scheme"] ?? "").toLowerCase();
+    if (scheme === "http" || scheme === "https") {
+        return true;
+    }
+    return scheme === "data" && /^data:image\/[a-z0-9.+-]+[,;]/iu.test(value);
+};
+
+export const isSafePlaceholderUrl = (
+    kind: "text" | "image" | "link",
+    value: string
+): boolean => {
+    if (kind === "image") {
+        return isSafeImageUrl(value);
+    }
+    if (kind === "link") {
+        return isSafeLinkUrl(value);
+    }
+    return true;
+};
+
 export const TextContentSchema = type({
     "+": "delete",
     placeholder_id: Identifier,
@@ -36,6 +80,12 @@ export type Data = PlaceholderData;
 export const parseData = (value: unknown): Data | null => {
     const result = PlaceholderDataSchema(value);
     if (result instanceof type.errors) {
+        return null;
+    }
+    if (result.type === "image" && !isSafePlaceholderUrl("image", result.url)) {
+        return null;
+    }
+    if (result.type === "link" && !isSafePlaceholderUrl("link", result.link)) {
         return null;
     }
 

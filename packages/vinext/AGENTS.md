@@ -1,0 +1,23 @@
+# @raurus/vinext
+
+Vinext / Next App Router adapter for Raurus server-side page snapshots. Shared workspace conventions live in [AGENTS.md](../../AGENTS.md); research and decisions live in [server-side data fetch](../../docs/research/server-side-data-fetch.md).
+
+## Layout
+
+- `src/index.tsx` — `RaurusVinextProvider`: client wrapper around `RaurusPageProvider` that accepts an optional serializable snapshot (omit for SPA/client-fetch mode), remounts keyed by the client pathname, and discards a stale snapshot after navigation.
+- `src/server.ts` — `loadRaurusVinextSnapshot(raurus, { headers, cookies?, origin?, pathname? })` returns the serializable snapshot for Server Components; `loadRaurusVinextSnapshotResult` additionally returns `setCookies` for route handlers/actions that can mutate response cookies; `createRaurusPathnameRequestHeaders(pathname, requestHeaders)` builds middleware's `NextResponse.next({ request: { headers } })` headers; exports `RAURUS_PATHNAME_HEADER = "x-raurus-pathname"` and `RaurusVinextSnapshotError` (status on 401/403).
+- Root layout pattern: `const requestHeaders = await headers(); const cookieStore = await cookies(); const snapshot = await loadRaurusVinextSnapshot(raurus, { headers: requestHeaders, cookies: cookieStore.getAll(), origin })` then render `<RaurusVinextProvider snapshot={snapshot}>`. Root layouts do not run again on client navigation; later routes fetch on the client via `usePathname()`.
+- Proxy/middleware (`proxy.ts` in examples) sets `x-raurus-pathname` from `new URL(request.url).pathname` for page routes, excluding `/_raurus` and `/_next`.
+
+## Behavior
+
+- Public pages read published snapshots only; drafts are fetched client-side after entering Edit mode.
+- Set-Cookie from Better Auth session reads during Server Component render is not mutable in Next/vinext render phase (only actions/route handlers); route handlers can use `cookies().set()` or attach headers directly, and the loader returns only the serializable snapshot for RSC props.
+- Snapshot pages carry `canEdit` per session, so root layouts using `headers()`/`cookies()` render dynamically (`no-store`).
+- Client navigation with dirty draft edits flushes best-effort on unmount/route change; `beforeunload` warns on hard unload; App Router has no navigation blocker.
+- Query params are excluded from page identity; custom `basePath`/rewrites/i18n remain deferred.
+
+## Testing
+
+- `vp test run` covers pathname header normalization, cookie forwarding, snapshot loading, and status errors.
+- `pnpm --filter @raurus/vinext typecheck` checks types; build with `pnpm --filter @raurus/vinext build`.

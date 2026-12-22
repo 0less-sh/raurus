@@ -37,9 +37,11 @@ export const RaurusPageProvider = ({
             canEdit={page.canEdit}
             dashboardUrl={page.adminPath}
             saveStatus={page.saveStatus}
+            onEditModeChange={page.handleEditModeChange}
             onPlaceholderChange={page.handlePlaceholderChange}
             onSelectedChange={page.handleSelectedChange}
             onSave={page.handleSave}
+            onPublish={page.handlePublish}
             resolveImage={page.resolveImage}
         >
             {children}

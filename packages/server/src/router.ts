@@ -7,7 +7,8 @@ import type {
     AssetView,
     ContentRepository,
 } from "./database/types";
-import { cloneData } from "./placeholders";
+import type { Data } from "./placeholders";
+import { cloneData, isSafePlaceholderUrl } from "./placeholders";
 import {
     CompleteAssetInput,
     CompleteAssetOutput,
@@ -19,8 +20,11 @@ import {
     DeletePlaceholderOutput,
     GetAssetInput,
     GetAssetOutput,
+    GetDraftPageInput,
     GetPageInput,
     GetPageOutput,
+    PublishPageInput,
+    PublishPageOutput,
     SavePlaceholderInput,
     SavePlaceholderOutput,
 } from "./schemas";
@@ -74,6 +78,57 @@ const toAssetView = (asset: AssetRecord): AssetView => ({
     updatedAt: asset.updatedAt,
 });
 
+const validateDraftForPublish = async ({
+    database,
+    basePath,
+    placeholders,
+}: {
+    database: ContentRepository;
+    basePath: string;
+    placeholders: Data[];
+}): Promise<void> => {
+    const assetPrefix = `${basePath === "/" ? "" : basePath}/assets/`;
+    for (const item of placeholders) {
+        if (item.type === "image") {
+            if (!isSafePlaceholderUrl("image", item.url)) {
+                throw new ORPCError("BAD_REQUEST", {
+                    message: "Draft contains an image URL that is not allowed.",
+                });
+            }
+            if (item.url.startsWith(assetPrefix)) {
+                const encodedId = item.url.slice(assetPrefix.length);
+                if (
+                    encodedId.length > 0 &&
+                    !encodedId.includes("/") &&
+                    !encodedId.includes("?")
+                ) {
+                    let assetId: string;
+                    try {
+                        assetId = decodeURIComponent(encodedId);
+                    } catch {
+                        throw new ORPCError("BAD_REQUEST", {
+                            message: "Draft references an invalid asset URL.",
+                        });
+                    }
+                    // oxlint-disable-next-line eslint/no-await-in-loop -- stop at the first invalid draft item
+                    const asset = await database.getAsset(assetId);
+                    if (asset === null || asset.status !== "ready") {
+                        throw new ORPCError("BAD_REQUEST", {
+                            message:
+                                "Draft references an asset that is not ready.",
+                        });
+                    }
+                }
+            }
+        }
+        if (item.type === "link" && !isSafePlaceholderUrl("link", item.link)) {
+            throw new ORPCError("BAD_REQUEST", {
+                message: "Draft contains a link URL that is not allowed.",
+            });
+        }
+    }
+};
+
 export interface RouterDependencies {
     basePath: string;
     storage: ObjectStorage;
@@ -111,12 +166,77 @@ export const createRaurusRouter = ({
         .output(GetPageOutput)
         .handler(async ({ input }) => {
             const { pageId } = input.params;
+            const published = await database.getPublishedPage(pageId);
+            const placeholders = published?.placeholders ?? [];
+            return {
+                status: 200,
+                body: {
+                    pageId,
+                    placeholders: placeholders.map((item) => cloneData(item)),
+                },
+            };
+        });
+
+    const getDraftPage = routerBase
+        .meta(
+            openapi({
+                method: "GET",
+                path: "/pages/{pageId}/draft",
+                operationId: "getDraftPage",
+                summary: "Get draft placeholders for a page",
+                tags: ["pages"],
+                inputStructure: "detailed",
+                outputStructure: "detailed",
+                successStatus: 200,
+            })
+        )
+        .input(GetDraftPageInput)
+        .output(GetPageOutput)
+        .handler(async ({ input }) => {
+            const { pageId } = input.params;
             const placeholders = await database.listPlaceholders(pageId);
             return {
                 status: 200,
                 body: {
                     pageId,
                     placeholders: placeholders.map((item) => cloneData(item)),
+                },
+            };
+        });
+
+    const publishPage = routerBase
+        .meta(
+            openapi({
+                method: "POST",
+                path: "/pages/{pageId}/publish",
+                operationId: "publishPage",
+                summary: "Publish a page snapshot",
+                tags: ["pages"],
+                inputStructure: "detailed",
+                outputStructure: "detailed",
+                successStatus: 200,
+            })
+        )
+        .input(PublishPageInput)
+        .output(PublishPageOutput)
+        .handler(async ({ input }) => {
+            const { pageId } = input.params;
+            const placeholders = await database.listPlaceholders(pageId);
+            await validateDraftForPublish({
+                database,
+                basePath,
+                placeholders,
+            });
+            const snapshot = await database.publishPage(pageId);
+            return {
+                status: 200,
+                body: {
+                    pageId: snapshot.pageId,
+                    placeholders: snapshot.placeholders.map((item) =>
+                        cloneData(item)
+                    ),
+                    revision: snapshot.revision,
+                    publishedAt: snapshot.publishedAt,
                 },
             };
         });
@@ -142,6 +262,22 @@ export const createRaurusRouter = ({
             if (data.placeholder_id !== placeholderId) {
                 throw new ORPCError("BAD_REQUEST", {
                     message: "placeholder_id must match the URL.",
+                });
+            }
+            if (
+                data.type === "image" &&
+                !isSafePlaceholderUrl("image", data.url)
+            ) {
+                throw new ORPCError("BAD_REQUEST", {
+                    message: "Image URL is not allowed.",
+                });
+            }
+            if (
+                data.type === "link" &&
+                !isSafePlaceholderUrl("link", data.link)
+            ) {
+                throw new ORPCError("BAD_REQUEST", {
+                    message: "Link URL is not allowed.",
                 });
             }
 
@@ -390,6 +526,8 @@ export const createRaurusRouter = ({
 
     return {
         getPage,
+        getDraftPage,
+        publishPage,
         savePlaceholder,
         deletePlaceholder,
         createAsset,

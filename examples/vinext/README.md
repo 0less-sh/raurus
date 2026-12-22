@@ -9,14 +9,14 @@ App Router example using [vinext](https://github.com/cloudflare/vinext) on Vite+
 - `/_raurus/api` — content API (Scalar docs at `/_raurus/api/docs`, gated to the owner) with public reads and owner-only Placeholder/asset writes.
 - `/_raurus` — built-in admin surface: setup, login, forgot/reset password, dashboard, session, and logout. `%5F` escapes the leading underscore required by vinext/Next private folders.
 
-`lib/env.ts` validates configuration with `@t3-oss/env-core` and ArkType. Local state persists to `.data/raurus.sqlite` (content + auth tables) and `.data/uploads`. `vite.config.ts` marks `react-dom` in `serverExternalPackages` so server-rendered admin pages load the Node renderer.
+`lib/env.ts` validates configuration with `@t3-oss/env-core` and ArkType. Local state persists to `.data/raurus.sqlite` (content + auth tables) and `.data/uploads`. `vite.config.ts` marks `react-dom` in `serverExternalPackages` so server-rendered admin pages load the Node renderer. `proxy.ts` injects the browser pathname as `x-raurus-pathname`; `app/layout.tsx` is an async Server Component that loads the published snapshot through `@raurus/vinext/server` and passes it to `RaurusVinextProvider`. Client navigation refetches on the client because root layouts persist.
 
 ## Owner flow
 
 - Open `/_raurus`. Fresh installs redirect to `/_raurus/setup`; enter the token from `RAURUS_SETUP_TOKEN` (or the dev console line when unset) to create the owner.
 - Logged-out visits to `/_raurus` or `/_raurus/dashboard` redirect to `/_raurus/login`.
 - **Forgot password?** sends a one-time reset link through `sendResetPassword`. Development logs the link; production requires a real sender callback.
-- Signed-in owners see **Edit page** on normal pages. Clicking it enters Edit mode and opens the Drawer; `X` flushes saves and exits Edit mode; **Dashboard** opens `/_raurus` in a new tab.
+- Signed-in owners see **Edit page** on normal pages. Clicking it enters Edit mode (loading draft content) and opens the Drawer; `Save changes`/`X` flush drafts, `Publish` makes the draft snapshot public, `X` reloads published content, and **Dashboard** opens `/_raurus` in a new tab. Live URLs render published snapshots only; drafts stay unlisted until published.
 
 ## Scripts
 

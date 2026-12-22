@@ -40,6 +40,14 @@ export const GetPageInput = type({
     params: PageParams,
 });
 
+export const GetDraftPageInput = type({
+    params: PageParams,
+});
+
+export const PublishPageInput = type({
+    params: PageParams,
+});
+
 export const SavePlaceholderInput = type({
     params: PlaceholderParams,
     body: PlaceholderDataSchema,
@@ -95,6 +103,16 @@ export const GetPageOutput = type({
 export const SavePlaceholderOutput = type({
     status: "200",
     body: PlaceholderDataSchema,
+});
+
+export const PublishPageOutput = type({
+    status: "200",
+    body: type({
+        pageId: "string",
+        placeholders: PlaceholderDataSchema.array(),
+        revision: "number",
+        publishedAt: "string",
+    }),
 });
 
 export const DeletePlaceholderOutput = type({

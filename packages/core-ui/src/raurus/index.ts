@@ -27,6 +27,7 @@ const normalizeSaveStatus = (value: string | undefined): SaveStatus => {
     if (
         value === "saving" ||
         value === "saved" ||
+        value === "published" ||
         value === "error" ||
         value === "idle"
     ) {
@@ -43,6 +44,7 @@ export const raurus = definePrimitive({
         dashboardUrl: "string",
         saveStatus: "string",
         onSave: "value",
+        onPublish: "value",
         initialPlaceholders: "value",
         onEditModeChange: "callback",
         onSelectedChange: "callback",

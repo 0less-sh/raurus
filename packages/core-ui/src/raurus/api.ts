@@ -7,7 +7,11 @@ import {
 import type { PrimitiveContext } from "@ui-sdk/core";
 
 import type { Data } from "@/placeholders";
-import { applyPlaceholderData, samePlaceholderData } from "@/placeholders/data";
+import {
+    applyPlaceholderData,
+    readPlaceholderData,
+    samePlaceholderData,
+} from "@/placeholders/data";
 
 import { DEFAULT_DASHBOARD_URL } from "./types";
 import type {
@@ -49,10 +53,14 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
     const { store } = context;
     const change = createChange(context);
     const { initialPlaceholders } = context.options();
-    const placeholders: Map<string, Data> =
+    const initialPlaceholdersMap: ReadonlyMap<string, Data> | undefined =
         initialPlaceholders === undefined
-            ? new Map<string, Data>()
+            ? undefined
             : new Map(initialPlaceholders);
+    const placeholders: Map<string, Data> =
+        initialPlaceholdersMap === undefined
+            ? new Map<string, Data>()
+            : new Map(initialPlaceholdersMap);
     const placeholderListeners = new Set<PlaceholderListener>();
     let lastEnableEdit = context.options().enableEdit;
     let lastCanEdit = context.options().canEdit === true;
@@ -154,6 +162,12 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
             await handler({ reason });
         }
     };
+    const requestPublish = async (): Promise<void> => {
+        const handler = context.options().onPublish;
+        if (handler !== undefined) {
+            await handler();
+        }
+    };
 
     const setEditMode = (value: boolean, event?: Event): boolean => {
         if (context.options().enableEdit !== undefined) {
@@ -206,6 +220,8 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         getSaveStatus: () => store.get().saveStatus,
         canSave: () => context.options().onSave !== undefined,
         requestSave,
+        canPublish: () => context.options().onPublish !== undefined,
+        requestPublish,
         exitEditMode: async (event?: Event) => {
             await requestSave("exit");
             stopEditing(event);
@@ -219,6 +235,11 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         startEditing,
         stopEditing,
         getById: (id: string) => placeholders.get(id),
+        getInitialPlaceholder: (id: string) => initialPlaceholdersMap?.get(id),
+        getPlaceholderIds: () =>
+            elements<EditableProps>(context, "editable").map(
+                ({ key, props }) => props.placeholderId ?? key
+            ),
         upsertPlaceholder: (
             id: string,
             data: Data,
@@ -247,6 +268,33 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
             return () => {
                 placeholderListeners.delete(listener);
             };
+        },
+        replacePlaceholders: (next) => {
+            const changedIds = new Set(placeholders.keys());
+            placeholders.clear();
+            for (const [id, data] of next) {
+                placeholders.set(id, data);
+                changedIds.add(id);
+            }
+            for (const part of elements<EditableProps>(context, "editable")) {
+                const id = part.props.placeholderId ?? part.key;
+                if (part.el === undefined) {
+                    continue;
+                }
+                const data = placeholders.get(id);
+                if (data === undefined) {
+                    placeholders.set(id, readPlaceholderData(part.el, id));
+                    changedIds.add(id);
+                    continue;
+                }
+                applyPlaceholderData(part.el, data);
+            }
+            for (const id of changedIds) {
+                const data = placeholders.get(id);
+                for (const listener of placeholderListeners) {
+                    listener(id, data);
+                }
+            }
         },
         resolveImage: async (file: File) => {
             const resolver = context.options().resolveImage;

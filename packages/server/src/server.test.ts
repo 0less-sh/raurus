@@ -177,9 +177,11 @@ describe("createRaurusServer placeholders", () => {
         );
         expect(saved.status).toBe(200);
 
-        const loaded = await server.fetch(request(pagePath("about/team")));
-        expect(loaded.status).toBe(200);
-        await expect(loaded.json()).resolves.toStrictEqual({
+        const draft = await server.fetch(
+            request(`${pagePath("about/team")}/draft`)
+        );
+        expect(draft.status).toBe(200);
+        await expect(draft.json()).resolves.toStrictEqual({
             pageId: "about/team",
             placeholders: [
                 {
@@ -189,6 +191,91 @@ describe("createRaurusServer placeholders", () => {
                 },
             ],
         });
+
+        const published = await server.fetch(
+            request(`${pagePath("about/team")}/publish`, { method: "POST" })
+        );
+        expect(published.status).toBe(200);
+
+        const loaded = await server.fetch(request(pagePath("about/team")));
+        const loadedBody: unknown = JSON.parse(await loaded.text());
+        expect({
+            status: loaded.status,
+            body: loadedBody,
+        }).toStrictEqual({
+            status: 200,
+            body: {
+                pageId: "about/team",
+                placeholders: [
+                    {
+                        placeholder_id: "hero",
+                        type: "text",
+                        content: "Welcome",
+                    },
+                ],
+            },
+        });
+    });
+
+    it("keeps drafts private until publish", async () => {
+        const { server } = setup();
+        const saved = await server.fetch(
+            saveText("about", "hero", "Draft title")
+        );
+        expect(saved.status).toBe(200);
+
+        const published = await server.fetch(request(pagePath("about")));
+        await expect(published.json()).resolves.toStrictEqual({
+            pageId: "about",
+            placeholders: [],
+        });
+
+        const draft = await server.fetch(request(`${pagePath("about")}/draft`));
+        await expect(draft.json()).resolves.toStrictEqual({
+            pageId: "about",
+            placeholders: [
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "Draft title",
+                },
+            ],
+        });
+
+        const publish = await server.fetch(
+            request(`${pagePath("about")}/publish`, { method: "POST" })
+        );
+        expect(publish.status).toBe(200);
+        const publishedAfter = await server.fetch(request(pagePath("about")));
+        await expect(publishedAfter.json()).resolves.toStrictEqual({
+            pageId: "about",
+            placeholders: [
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "Draft title",
+                },
+            ],
+        });
+    });
+
+    it("rejects unsafe placeholder URLs", async () => {
+        const { server } = setup();
+        const response = await server.fetch(
+            jsonRequest(
+                `https://example.com${pagePath("about")}/placeholders/link`,
+                {
+                    method: "PUT",
+                    body: {
+                        placeholder_id: "link",
+                        type: "link",
+                        text: "bad",
+                        link: ["java", "script:alert(1)"].join(""),
+                    },
+                }
+            )
+        );
+        expect(response.status).toBe(400);
     });
 
     it("rejects mismatched ids and invalid data", async () => {
