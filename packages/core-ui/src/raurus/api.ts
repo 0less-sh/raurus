@@ -7,7 +7,11 @@ import {
 import type { PrimitiveContext } from "@ui-sdk/core";
 
 import type { Data } from "@/placeholders";
-import { applyPlaceholderData, samePlaceholderData } from "@/placeholders/data";
+import {
+    applyPlaceholderData,
+    readPlaceholderData,
+    samePlaceholderData,
+} from "@/placeholders/data";
 
 import { DEFAULT_DASHBOARD_URL } from "./types";
 import type {
@@ -257,15 +261,29 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
             };
         },
         replacePlaceholders: (next) => {
+            const changedIds = new Set(placeholders.keys());
             placeholders.clear();
             for (const [id, data] of next) {
                 placeholders.set(id, data);
+                changedIds.add(id);
             }
             for (const part of elements<EditableProps>(context, "editable")) {
                 const id = part.props.placeholderId ?? part.key;
+                if (part.el === undefined) {
+                    continue;
+                }
                 const data = placeholders.get(id);
-                if (data !== undefined && part.el !== undefined) {
-                    applyPlaceholderData(part.el, data);
+                if (data === undefined) {
+                    placeholders.set(id, readPlaceholderData(part.el, id));
+                    changedIds.add(id);
+                    continue;
+                }
+                applyPlaceholderData(part.el, data);
+            }
+            for (const id of changedIds) {
+                const data = placeholders.get(id);
+                for (const listener of placeholderListeners) {
+                    listener(id, data);
                 }
             }
         },

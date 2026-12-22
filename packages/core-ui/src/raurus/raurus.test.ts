@@ -11,6 +11,7 @@ interface ProviderApi {
     getEditMode: () => boolean;
     getEditingId: () => string | null;
     getSelectedId: () => string | null;
+    replacePlaceholders: (next: Map<string, Data>) => void;
     resolveImage: (file: File) => Promise<string>;
     setEditMode: (value: boolean) => boolean;
     upsertPlaceholder: (id: string, data: Data) => void;
@@ -280,6 +281,27 @@ describe("raurus", () => {
             type: "link",
             link: "https://raurus.dev",
             text: "Read the docs",
+        });
+    });
+
+    it("recaptures missing editable placeholders when replacing placeholder data", async () => {
+        document.body.innerHTML = `
+            <raurus-provider enable-edit>
+                <raurus-editable id="cover">
+                    <img src="https://cdn.example/cover.png" alt="Cover" />
+                </raurus-editable>
+            </raurus-provider>
+        `;
+        await customElements.whenDefined("raurus-drawer");
+        await flush();
+
+        const provider = queryProvider();
+        provider.api.replacePlaceholders(new Map());
+
+        expect(provider.api.getById("cover")).toStrictEqual({
+            placeholder_id: "cover",
+            type: "image",
+            url: "https://cdn.example/cover.png",
         });
     });
 

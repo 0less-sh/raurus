@@ -32,6 +32,31 @@ const jsonResponse = (body: unknown): Response =>
         headers: { "content-type": "application/json" },
     });
 
+const emptyDraftFetcher = async (
+    input: RequestInfo | URL
+): Promise<Response> => {
+    await Promise.resolve();
+    let url: string;
+    if (typeof input === "string") {
+        url = input;
+    } else if (input instanceof URL) {
+        url = input.href;
+    } else {
+        const { url: inputUrl } = input;
+        url = inputUrl;
+    }
+    if (url === "/_raurus/api/pages/%2Fabout") {
+        return jsonResponse({ pageId: "/about", placeholders: [] });
+    }
+    if (url === "/_raurus/api/pages/%2Fabout/draft") {
+        return jsonResponse({ pageId: "/about", placeholders: [] });
+    }
+    if (url === "/_raurus/session") {
+        return jsonResponse({ authenticated: true, canEdit: true });
+    }
+    return new Response(null, { status: 404 });
+};
+
 const createFetcher = (state: { loggedOut: boolean }) => {
     const requests: string[] = [];
     const fetcher = async (input: RequestInfo | URL): Promise<Response> => {
@@ -449,6 +474,57 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         expect(container.querySelector<HTMLElement>("h1")?.textContent).toBe(
             "Snapshot"
         );
+    });
+
+    it("keeps authored image placeholders editable when the draft has no saved entry", async () => {
+        window.history.replaceState(null, "", "/about");
+        let api: RaurusContextValue | undefined;
+        const Capture = () => {
+            api = useRaurus();
+            return null;
+        };
+        const container = await mount(
+            <RaurusPageProvider fetcher={emptyDraftFetcher}>
+                <Capture />
+                <RaurusEditable id="cover">
+                    <img src="https://cdn.example/cover.png" alt="Cover" />
+                </RaurusEditable>
+            </RaurusPageProvider>
+        );
+
+        await act(async () => {
+            api?.setEditMode(true);
+            await flush();
+        });
+        await settle();
+        await settle();
+
+        const image = container.querySelector<HTMLElement>("img");
+        if (!image) {
+            throw new Error("Missing editable image");
+        }
+        await act(async () => {
+            image.click();
+            await flush();
+        });
+
+        const drawer = container.querySelector<HTMLElement>(
+            "[data-raurus-drawer]"
+        );
+        expect({
+            form: drawer?.querySelector('[data-raurus-form="image"]') !== null,
+            header: drawer?.querySelector("[data-raurus-drawer-type]")
+                ?.textContent,
+            placeholder: api?.getById("cover"),
+        }).toStrictEqual({
+            form: true,
+            header: "image",
+            placeholder: {
+                placeholder_id: "cover",
+                type: "image",
+                url: "https://cdn.example/cover.png",
+            },
+        });
     });
 
     it("discards a mismatched snapshot and falls back to client fetch", async () => {
