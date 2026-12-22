@@ -1,11 +1,12 @@
 import { act } from "react";
 import type { ReactNode } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
+import { renderToString } from "react-dom/server.browser";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { RaurusEditable, RaurusProvider, useRaurus } from "../index";
-import type { RaurusContextValue } from "../index";
+import type { Data, RaurusContextValue } from "../index";
 
 const flush = async () => {
     await Promise.resolve();
@@ -248,6 +249,86 @@ describe("raurus react", () => {
             "Read the docs",
             "https://example.com",
         ]);
+    });
+
+    it("renders stored placeholders in server HTML and hydrates without overwriting", async () => {
+        const placeholders = new Map<string, Data>([
+            [
+                "hero",
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "<em>Stored heading</em>",
+                },
+            ],
+            [
+                "cover",
+                {
+                    placeholder_id: "cover",
+                    type: "image",
+                    url: "https://cdn.example/stored.png",
+                },
+            ],
+            [
+                "link",
+                {
+                    placeholder_id: "link",
+                    type: "link",
+                    link: "https://raurus.dev",
+                    text: "Stored link",
+                },
+            ],
+        ]);
+        const tree = (
+            <RaurusProvider initialPlaceholders={placeholders}>
+                <RaurusEditable id="hero">
+                    <h1>Authored heading</h1>
+                </RaurusEditable>
+                <RaurusEditable id="cover">
+                    <img alt="Cover" src="https://cdn.example/authored.png" />
+                </RaurusEditable>
+                <RaurusEditable id="link">
+                    <a href="https://example.com">Authored link</a>
+                </RaurusEditable>
+            </RaurusProvider>
+        );
+        const markup = renderToString(tree);
+        expect({
+            hasStoredHeading: markup.includes("<em>Stored heading</em>"),
+            hasAuthoredHeading: markup.includes("Authored heading"),
+            hasStoredImage: markup.includes("https://cdn.example/stored.png"),
+            hasAuthoredImage: markup.includes(
+                "https://cdn.example/authored.png"
+            ),
+            hasStoredLink: markup.includes("Stored link"),
+            hasStoredHref: markup.includes("https://raurus.dev"),
+        }).toStrictEqual({
+            hasStoredHeading: true,
+            hasAuthoredHeading: false,
+            hasStoredImage: true,
+            hasAuthoredImage: false,
+            hasStoredLink: true,
+            hasStoredHref: true,
+        });
+
+        const container = document.createElement("div");
+        container.innerHTML = markup;
+        document.body.append(container);
+        root = hydrateRoot(container, tree);
+        await act(async () => {
+            await flush();
+        });
+        expect({
+            heading: container.querySelector("h1")?.innerHTML,
+            image: container.querySelector("img")?.getAttribute("src"),
+            link: container.querySelector("a")?.textContent,
+            href: container.querySelector("a")?.getAttribute("href"),
+        }).toStrictEqual({
+            heading: "<em>Stored heading</em>",
+            image: "https://cdn.example/stored.png",
+            link: "Stored link",
+            href: "https://raurus.dev",
+        });
     });
 
     it("forwards placeholder change and image resolver options", async () => {

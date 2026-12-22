@@ -44,6 +44,12 @@ export interface RaurusContextValue extends RaurusApi {
 
 const RaurusContext = createContext<RaurusContextValue | null>(null);
 
+/** Reads the provider's initial placeholder map without requiring the context value. */
+export const RaurusInitialContext = createContext<ReadonlyMap<
+    string,
+    Data
+> | null>(null);
+
 export const RaurusProvider = ({
     children,
     className,
@@ -155,12 +161,16 @@ export const RaurusProvider = ({
             ...(className === undefined ? {} : { className }),
             style: { display: "contents", ...style },
             children: (
-                <RaurusContext.Provider value={contextValue}>
-                    {children}
-                    {hasTooltip ? null : <RaurusIdTooltip />}
-                    {hasLauncher ? null : <RaurusLauncher />}
-                    {hasDrawer ? null : <RaurusDrawer />}
-                </RaurusContext.Provider>
+                <RaurusInitialContext.Provider
+                    value={initialPlaceholders ?? null}
+                >
+                    <RaurusContext.Provider value={contextValue}>
+                        {children}
+                        {hasTooltip ? null : <RaurusIdTooltip />}
+                        {hasLauncher ? null : <RaurusLauncher />}
+                        {hasDrawer ? null : <RaurusDrawer />}
+                    </RaurusContext.Provider>
+                </RaurusInitialContext.Provider>
             ),
         },
         "div"

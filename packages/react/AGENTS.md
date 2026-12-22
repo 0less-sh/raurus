@@ -6,7 +6,7 @@ React 19 components derived from the `raurus` primitive in `@raurus/core-ui`. Sh
 
 - `src/index.ts` — client entry; exports `RaurusProvider`, `RaurusEditable`, `RaurusIdTooltip`, `RaurusLauncher`, `RaurusDrawer`, `RaurusPageProvider`, `useRaurus`, `useRaurusPage`, `normalizePathname`, snapshot/options types, and core-ui types.
 - `src/components/provider.tsx` — `RaurusProvider` creates the primitive with `usePrimitive`, renders the root `usePart`, exposes state/api through `useRaurus`, forwards the core options (including `canEdit`, `dashboardUrl`, `saveStatus`, `onSave`, `onPlaceholderChange`, `resolveImage`), and auto-mounts `RaurusIdTooltip`, `RaurusLauncher`, and `RaurusDrawer` unless provided as children.
-- `src/components/editable.tsx` — `RaurusEditable` binds the `editable` slot to its first native element child (preserving its tag) and falls back to a `div`.
+- `src/components/editable.tsx` — `RaurusEditable` binds the `editable` slot to its first native element child (preserving its tag) and falls back to a `div`. It renders the provider's initial snapshot value (text HTML, image `src`, or link `href`/text) into server HTML and captures that first value once per mount so later draft replacements applied through DOM binding are not overwritten by React.
 - `src/components/id-tooltip.tsx` — `RaurusIdTooltip` binds the `id-tooltip` slot.
 - `src/components/drawer.tsx` — `RaurusDrawer` binds the `drawer` slot.
 - `src/components/launcher.tsx` — `RaurusLauncher` binds the `launcher` slot.
