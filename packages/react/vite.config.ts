@@ -73,6 +73,8 @@ export default defineConfig({
         platform: "neutral",
         dts: true,
         entry: ["./src/index.ts"],
+        // Entry chunks preserve `"use client"`; inner modules are bundled into them.
+        checks: { moduleLevelDirective: false },
         deps: {
             // tsdown <0.23 compatibility: resolve external dependency subpaths.
             // Remove to preserve subpath imports as written (the new default).

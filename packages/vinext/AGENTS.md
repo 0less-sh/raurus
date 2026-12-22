@@ -20,4 +20,4 @@ Vinext / Next App Router adapter for Raurus server-side page snapshots. Shared w
 ## Testing
 
 - `vp test run` covers pathname header normalization, cookie forwarding, snapshot loading, and status errors.
-- `pnpm --filter @raurus/vinext typecheck` checks types; build with `pnpm --filter @raurus/vinext build`.
+- `pnpm --filter @raurus/vinext typecheck` checks types; build with `pnpm --filter @raurus/vinext build`. The pack disables Rolldown's `moduleLevelDirective` check because the bundled entry preserves `"use client"`.

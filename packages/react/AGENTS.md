@@ -24,7 +24,7 @@ React 19 components derived from the `raurus` primitive in `@raurus/core-ui`. Sh
 - Owner entry uses uncontrolled Edit mode (`setEditMode`) with `canEdit` derived from the server session; do not combine the launcher with `enableEdit` for the same provider.
 - Storybook 11 uses `@storybook/react-vite` with `@tailwindcss/vite`; preview wraps stories in `RaurusProvider` and loads `@raurus/core-ui/style.css`; toolbar defaults use `initialGlobals`.
 - TypeScript 7 runs `tsc` via `@typescript/native`; `typescript` aliases `@typescript/typescript6` so Storybook keeps its compiler API.
-- Build config is the `pack` block in `vite.config.ts`: entry `src/index.ts`, declarations, and React/UI SDK/core-ui kept external. TypeScript paths resolve `@raurus/core-ui` to its source for typechecking; test and Storybook scripts build `@raurus/core-ui` first because Vite resolves its `dist/` exports.
+- Build config is the `pack` block in `vite.config.ts`: entry `src/index.ts`, declarations, and React/UI SDK/core-ui kept external. The pack disables Rolldown's `moduleLevelDirective` check because the bundled entry preserves `"use client"`. TypeScript paths resolve `@raurus/core-ui` to its source for typechecking; test and Storybook scripts build `@raurus/core-ui` first because Vite resolves its `dist/` exports.
 
 ## Testing
 
