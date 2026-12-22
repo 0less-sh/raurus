@@ -67,7 +67,8 @@ export default defineConfig({
             "./src/storage/r2.ts",
         ],
         deps: {
-            neverBundle: ["s3mini"],
+            // Node-only local adapters import built-ins; keep them external on the neutral platform.
+            neverBundle: ["s3mini", /^node:/u],
         },
     },
 });

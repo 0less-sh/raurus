@@ -6,6 +6,8 @@ export default defineConfig({
         platform: "neutral",
         dts: true,
         entry: ["./src/index.tsx", "./src/server.ts"],
+        // Entry chunks preserve `"use client"`; inner modules are bundled into them.
+        checks: { moduleLevelDirective: false },
         deps: {
             neverBundle: [
                 "@raurus/react",

@@ -18,4 +18,4 @@ TanStack Start adapter for Raurus server-side page snapshots. Shared workspace c
 ## Testing
 
 - `vp test run` covers snapshot loading, cookie propagation, pathname normalization, status errors, and blocker wiring.
-- `pnpm --filter @raurus/tanstack-start typecheck` checks types; build with `pnpm --filter @raurus/tanstack-start build`.
+- `pnpm --filter @raurus/tanstack-start typecheck` checks types; build with `pnpm --filter @raurus/tanstack-start build`. The pack disables Rolldown's `moduleLevelDirective` check because the bundled entry preserves `"use client"`.
