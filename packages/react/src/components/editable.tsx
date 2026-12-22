@@ -1,14 +1,14 @@
 "use client";
 
-import { raurus } from "@raurus/core-ui";
+import { raurus, resolvePlaceholderRender } from "@raurus/core-ui";
 import type { Data, EditableProps } from "@raurus/core-ui";
 import { mergeProps, usePart } from "@ui-sdk/react/primitive";
 import type { PartProps } from "@ui-sdk/react/primitive";
-import { isValidElement, useContext, useId, useState } from "react";
+import { isValidElement, useId, useState } from "react";
 import type { JSX, ReactElement, ReactNode } from "react";
 
 import { flattenChildren } from "./children";
-import { RaurusInitialContext } from "./provider";
+import { useRaurus } from "./provider";
 
 type IntrinsicTag = keyof JSX.IntrinsicElements;
 
@@ -23,32 +23,27 @@ const applyInitialData = (
     tag: IntrinsicTag,
     base: Record<string, unknown>,
     data: Data
-): void => {
-    if (data.type === "text") {
-        if (tag !== "img") {
-            delete base["children"];
-            base["dangerouslySetInnerHTML"] = { __html: data.content };
+): Record<string, unknown> => {
+    const rendered = resolvePlaceholderRender(data, tag);
+    const attributes = rendered.attributes ?? {};
+    const next: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(base)) {
+        if (attributes[key] !== null && !("html" in rendered)) {
+            next[key] = value;
         }
-        return;
     }
-
-    if (data.type === "image") {
-        if (tag === "img") {
-            if (data.url.length === 0) {
-                delete base["src"];
-            } else {
-                base["src"] = data.url;
-            }
+    if (rendered.html !== undefined) {
+        next["dangerouslySetInnerHTML"] = { __html: rendered.html };
+    }
+    if (rendered.text !== undefined) {
+        next["children"] = rendered.text;
+    }
+    for (const [name, value] of Object.entries(attributes)) {
+        if (value !== null) {
+            next[name] = value;
         }
-        return;
     }
-
-    if (tag === "a") {
-        base["href"] = data.link;
-    }
-    if (tag !== "img") {
-        base["children"] = data.text;
-    }
+    return next;
 };
 
 const composeProps = (
@@ -72,10 +67,11 @@ const composeProps = (
                   ...(elementId === undefined ? {} : { id: elementId }),
                   children: targetProps["children"],
               };
-    if (initialData !== undefined) {
-        applyInitialData(tag, base, initialData);
-    }
-    return mergeProps(base as Partial<PartProps<IntrinsicTag>>, {
+    const resolved =
+        initialData === undefined
+            ? base
+            : applyInitialData(tag, base, initialData);
+    return mergeProps(resolved as Partial<PartProps<IntrinsicTag>>, {
         suppressContentEditableWarning: true,
     });
 };
@@ -108,13 +104,13 @@ export const RaurusEditable = ({
     const targetId =
         typeof targetProps?.["id"] === "string" ? targetProps["id"] : undefined;
     const elementId = id ?? placeholderId ?? targetId;
-    const initialPlaceholders = useContext(RaurusInitialContext);
+    const { getInitialPlaceholder } = useRaurus();
     const placeholderKey = placeholderId ?? elementId ?? generatedId;
-    // Capture the first server/client snapshot once per mount so later draft
+    // Capture the initial server/client snapshot once per mount so later draft
     // replacements applied through DOM binding are not overwritten by React.
     // oxlint-disable-next-line react/hook-use-state -- one-time capture, no setter
     const [initialData] = useState<Data | undefined>(() =>
-        initialPlaceholders?.get(placeholderKey)
+        getInitialPlaceholder(placeholderKey)
     );
 
     const slotProps: EditableSlotProps = {

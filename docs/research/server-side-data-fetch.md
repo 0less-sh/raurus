@@ -29,7 +29,7 @@ Keep `@raurus/server` Request/Response-only per ADR-0002; do not embed framework
 
 ## Decisions (2026-12-21)
 
-Scope: remove the initial client fetch when a framework can fetch on the server; keep client-only fetch as the fallback for SPA/CSR/static sites. Render saved Placeholder values into SSR HTML for `RaurusEditable` when the initial snapshot contains them (authored JSX renders only as fallback when no stored value exists or the snapshot is seeded after client-side fetch), so visitors and non-edit pages do not flash authored defaults before client `bind` applies stored values.
+Scope: remove the initial client fetch when a framework can fetch on the server; keep client-only fetch as the fallback for SPA/CSR/static sites. Render saved Placeholder values into SSR HTML for `RaurusEditable` through framework-agnostic core helpers (`getInitialPlaceholder` + `resolvePlaceholderRender`) when the initial snapshot contains them (authored JSX renders only as fallback when no stored value exists or the snapshot is seeded after client-side fetch), so visitors and non-edit pages do not flash authored defaults before client `bind` applies stored values.
 
 ### Core surface
 

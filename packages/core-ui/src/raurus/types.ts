@@ -96,6 +96,8 @@ export interface RaurusApi {
     startEditing: (id: string, event?: Event) => void;
     stopEditing: (event?: Event) => void;
     getById: (id: string) => Data | undefined;
+    /** Initial Placeholder value from provider options, before draft/page updates. */
+    getInitialPlaceholder: (id: string) => Data | undefined;
     getPlaceholderIds: () => string[];
     replacePlaceholders: (next: Map<string, Data>) => void;
     upsertPlaceholder: (

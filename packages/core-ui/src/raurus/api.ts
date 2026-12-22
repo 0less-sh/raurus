@@ -53,10 +53,14 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
     const { store } = context;
     const change = createChange(context);
     const { initialPlaceholders } = context.options();
-    const placeholders: Map<string, Data> =
+    const initialPlaceholdersMap: ReadonlyMap<string, Data> | undefined =
         initialPlaceholders === undefined
-            ? new Map<string, Data>()
+            ? undefined
             : new Map(initialPlaceholders);
+    const placeholders: Map<string, Data> =
+        initialPlaceholdersMap === undefined
+            ? new Map<string, Data>()
+            : new Map(initialPlaceholdersMap);
     const placeholderListeners = new Set<PlaceholderListener>();
     let lastEnableEdit = context.options().enableEdit;
     let lastCanEdit = context.options().canEdit === true;
@@ -231,6 +235,7 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         startEditing,
         stopEditing,
         getById: (id: string) => placeholders.get(id),
+        getInitialPlaceholder: (id: string) => initialPlaceholdersMap?.get(id),
         getPlaceholderIds: () =>
             elements<EditableProps>(context, "editable").map(
                 ({ key, props }) => props.placeholderId ?? key

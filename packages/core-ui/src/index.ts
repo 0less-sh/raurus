@@ -8,6 +8,8 @@ export {
     RaurusProviderElement,
 } from "./elements";
 export { DEFAULT_DASHBOARD_URL, raurus } from "./raurus";
+export { resolvePlaceholderRender } from "./placeholders";
+export type { PlaceholderRender } from "./placeholders";
 export type {
     EditableProps,
     EditModeChangeReason,
