@@ -4,6 +4,8 @@ import type { Data } from "@/placeholders";
 
 import "../index";
 
+const DRAWER_MODE_STORAGE_KEY = "raurus.drawer.mode";
+
 interface ProviderApi {
     getById: (id: string) => Data | undefined;
     getEditMode: () => boolean;
@@ -85,10 +87,12 @@ describe("raurus", () => {
     beforeEach(() => {
         document.body.innerHTML = "";
         document.head.innerHTML = "";
+        localStorage.removeItem(DRAWER_MODE_STORAGE_KEY);
     });
 
     afterEach(() => {
         document.body.innerHTML = "";
+        localStorage.removeItem(DRAWER_MODE_STORAGE_KEY);
     });
 
     it("registers elements and captures initial placeholder HTML", async () => {
@@ -457,6 +461,45 @@ describe("raurus", () => {
             mode: "bottom",
             side: null,
         });
+    });
+
+    it("persists the stick-to-bottom drawer mode across edit sessions", async () => {
+        await mountProvider();
+        let drawer = query("raurus-drawer");
+        let toggle = drawer.querySelector<HTMLButtonElement>(
+            "[data-raurus-drawer-stick-toggle]"
+        );
+        if (!(toggle instanceof HTMLButtonElement)) {
+            throw new TypeError("Missing stick-to-bottom toggle");
+        }
+
+        toggle.click();
+        await flush();
+        expect({
+            mode: drawer.dataset["raurusMode"],
+            stored: localStorage.getItem(DRAWER_MODE_STORAGE_KEY),
+        }).toStrictEqual({ mode: "current", stored: "current" });
+
+        document.body.innerHTML = "";
+        await mountProvider();
+        drawer = query("raurus-drawer");
+        toggle = drawer.querySelector<HTMLButtonElement>(
+            "[data-raurus-drawer-stick-toggle]"
+        );
+        if (!(toggle instanceof HTMLButtonElement)) {
+            throw new TypeError("Missing stick-to-bottom toggle");
+        }
+        expect({
+            mode: drawer.dataset["raurusMode"],
+            checked: toggle.getAttribute("aria-checked"),
+        }).toStrictEqual({ mode: "current", checked: "false" });
+
+        toggle.click();
+        await flush();
+        expect({
+            mode: drawer.dataset["raurusMode"],
+            stored: localStorage.getItem(DRAWER_MODE_STORAGE_KEY),
+        }).toStrictEqual({ mode: "bottom", stored: "bottom" });
     });
 
     it("renders a submit button when a placeholder is selected and saving exists", async () => {

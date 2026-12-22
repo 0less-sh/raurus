@@ -13,6 +13,30 @@ type LinkData = Extract<Data, { type: "link" }>;
 type ImageData = Extract<Data, { type: "image" }>;
 
 const DRAWER_MARGIN = 12;
+const DRAWER_MODE_STORAGE_KEY = "raurus.drawer.mode";
+
+const readStoredDrawerMode = (view: Window | null): DrawerMode => {
+    if (view === null) {
+        return "bottom";
+    }
+    try {
+        const stored = view.localStorage.getItem(DRAWER_MODE_STORAGE_KEY);
+        return stored === "current" ? "current" : "bottom";
+    } catch {
+        return "bottom";
+    }
+};
+
+const writeStoredDrawerMode = (view: Window | null, mode: DrawerMode) => {
+    if (view === null) {
+        return;
+    }
+    try {
+        view.localStorage.setItem(DRAWER_MODE_STORAGE_KEY, mode);
+    } catch {
+        // Storage can be unavailable in private or restricted contexts.
+    }
+};
 
 const createLogo = (doc: Document): SVGSVGElement => {
     const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -210,10 +234,11 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             el.replaceChildren(header, body, footer);
 
             let cancelDrag: (() => void) | null = null;
-            let mode: DrawerMode = "bottom";
+            let mode: DrawerMode = readStoredDrawerMode(view);
 
             const applyMode = (next: DrawerMode) => {
                 mode = next;
+                writeStoredDrawerMode(view, mode);
                 el.dataset["raurusMode"] = mode;
                 const sticks = mode === "bottom";
                 stickToggle.setAttribute("aria-checked", String(sticks));
