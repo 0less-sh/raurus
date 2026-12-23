@@ -103,13 +103,19 @@
         @apply raurus:hidden;
     }
 
+    [data-raurus-drawer-menu] > form {
+        @apply raurus:contents;
+    }
+
     [data-raurus-drawer-menu] > button,
-    [data-raurus-drawer-menu] > a {
+    [data-raurus-drawer-menu] > a,
+    [data-raurus-drawer-menu] > form > button {
         @apply raurus:flex raurus:w-full raurus:cursor-pointer raurus:items-center raurus:gap-2 raurus:rounded-md raurus:border-0 raurus:bg-transparent raurus:px-2 raurus:py-1.5 raurus:text-left raurus:no-underline raurus:text-[0.6875rem] raurus:font-medium raurus:text-zinc-700 raurus:transition raurus:hover:bg-zinc-100 raurus:hover:text-zinc-900 raurus:focus-visible:outline-2 raurus:focus-visible:outline-offset-[-2px] raurus:focus-visible:outline-blue-600;
     }
 
     [data-raurus-drawer-menu] > a svg,
-    [data-raurus-drawer-menu] > button > svg {
+    [data-raurus-drawer-menu] > button > svg,
+    [data-raurus-drawer-menu] > form > button > svg {
         @apply raurus:h-4 raurus:w-4 raurus:shrink-0 raurus:text-zinc-400;
     }
 
@@ -379,12 +385,14 @@
     }
 
     .dark [data-raurus-drawer-menu] > button,
-    .dark [data-raurus-drawer-menu] > a {
+    .dark [data-raurus-drawer-menu] > a,
+    .dark [data-raurus-drawer-menu] > form > button {
         @apply raurus:text-zinc-300 raurus:hover:bg-zinc-800 raurus:hover:text-zinc-50;
     }
 
     .dark [data-raurus-drawer-menu] > a svg,
-    .dark [data-raurus-drawer-menu] > button > svg {
+    .dark [data-raurus-drawer-menu] > button > svg,
+    .dark [data-raurus-drawer-menu] > form > button > svg {
         @apply raurus:text-zinc-500;
     }
 

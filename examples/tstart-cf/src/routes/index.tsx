@@ -1,4 +1,8 @@
-import { RaurusEditable } from "@raurus/react";
+import {
+    RaurusEditableImage,
+    RaurusEditableLink,
+    RaurusEditableText,
+} from "@raurus/react";
 import { createFileRoute } from "@tanstack/react-router";
 
 const coverImage =
@@ -9,32 +13,34 @@ const content = (
         <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
             TanStack Start + Vite+ example
         </p>
-        <RaurusEditable id="tanstack-hero-title">
-            <h1 className="text-4xl font-semibold tracking-tight">
-                Welcome to Raurus
-            </h1>
-        </RaurusEditable>
-        <RaurusEditable id="tanstack-hero-subtitle">
-            <p className="text-lg text-zinc-600 dark:text-zinc-300">
-                Select this text in edit mode, then click again to edit it
-                directly on the page.
-            </p>
-        </RaurusEditable>
-        <RaurusEditable id="tanstack-hero-image">
-            <img
-                alt="Example cover"
-                className="h-40 w-full rounded-xl object-cover"
-                src={coverImage}
-            />
-        </RaurusEditable>
-        <RaurusEditable id="tanstack-hero-link">
-            <a
-                className="text-sm font-medium text-blue-600 underline dark:text-blue-400"
-                href="https://raurus.dev"
-            >
-                Learn more
-            </a>
-        </RaurusEditable>
+        <RaurusEditableText
+            as="h1"
+            className="text-4xl font-semibold tracking-tight"
+            id="tanstack-hero-title"
+        >
+            Welcome to Raurus
+        </RaurusEditableText>
+        <RaurusEditableText
+            as="p"
+            className="text-lg text-zinc-600 dark:text-zinc-300"
+            id="tanstack-hero-subtitle"
+        >
+            Select this text in edit mode, then click again to edit it directly
+            on the page.
+        </RaurusEditableText>
+        <RaurusEditableImage
+            alt="Example cover"
+            className="h-40 w-full rounded-xl object-cover"
+            id="tanstack-hero-image"
+            src={coverImage}
+        />
+        <RaurusEditableLink
+            className="text-sm font-medium text-blue-600 underline dark:text-blue-400"
+            href="https://raurus.dev"
+            id="tanstack-hero-link"
+        >
+            Learn more
+        </RaurusEditableLink>
     </main>
 );
 

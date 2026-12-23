@@ -967,12 +967,73 @@ describe("raurus", () => {
                         text: "Open dashboard",
                         icon: null,
                     },
+                    {
+                        role: "menuitem",
+                        text: "Log out",
+                        icon: "logout",
+                    },
                 ],
             },
             opened: { expanded: "true", hidden: false },
             closedByOutside: { expanded: "false", hidden: true },
             closedByEscape: { expanded: "false", hidden: true },
         });
+    });
+
+    it("logs out from the drawer menu by posting to the admin logout route", async () => {
+        document.body.innerHTML = `
+            <raurus-provider enable-edit dashboard-url="/custom/admin/">
+                <raurus-editable id="hero">
+                    <h1>Welcome</h1>
+                </raurus-editable>
+            </raurus-provider>
+        `;
+        await customElements.whenDefined("raurus-drawer");
+        await flush();
+        const hero = query('[data-raurus-id="hero"]');
+        hero.click();
+        await flush();
+
+        const drawer = query("raurus-drawer");
+        const form = drawer.querySelector<HTMLFormElement>(
+            "[data-raurus-drawer-logout-form]"
+        );
+        const button = drawer.querySelector<HTMLButtonElement>(
+            "[data-raurus-drawer-logout]"
+        );
+        if (
+            !(form instanceof HTMLFormElement) ||
+            !(button instanceof HTMLButtonElement)
+        ) {
+            throw new TypeError("Missing drawer logout form");
+        }
+        const submitted = { count: 0 };
+        form.addEventListener("submit", (event) => {
+            submitted.count += 1;
+            event.preventDefault();
+        });
+
+        expect({
+            action: form.getAttribute("action"),
+            method: form.method,
+            type: button.type,
+            role: button.getAttribute("role"),
+            label: button.getAttribute("aria-label"),
+            text: button.textContent,
+            icon: button.querySelector("svg")?.dataset["raurusIcon"],
+        }).toStrictEqual({
+            action: "/custom/admin/logout",
+            method: "post",
+            type: "submit",
+            role: "menuitem",
+            label: "Log out",
+            text: "Log out",
+            icon: "logout",
+        });
+
+        button.click();
+        await flush();
+        expect(submitted.count).toBe(1);
     });
 
     it("flushes saves from the drawer and keeps it open on failure", async () => {

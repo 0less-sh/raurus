@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { RaurusEditable, useRaurus } from "../index";
+import { RaurusEditableText, useRaurus } from "../index";
 
 const EditorStatus = () => {
     const { editMode } = useRaurus();
@@ -29,9 +29,9 @@ export const DefaultEditModeOn: Story = {};
 
 export const WithEditableContent: Story = {
     render: () => (
-        <RaurusEditable id="provider-story-h1">
-            <h1>Provider Wrapped Heading</h1>
-        </RaurusEditable>
+        <RaurusEditableText as="h1" id="provider-story-h1">
+            Provider Wrapped Heading
+        </RaurusEditableText>
     ),
     play: async ({ canvas }) => {
         const heading = canvas.getByText("Provider Wrapped Heading");

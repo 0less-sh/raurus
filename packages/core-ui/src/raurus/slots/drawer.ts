@@ -226,7 +226,22 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             dashboardLabel.textContent = "Open dashboard";
             dashboardLink.append(createLogo(doc), dashboardLabel);
 
-            menu.append(stickToggle, dashboardLink);
+            const logoutForm = doc.createElement("form");
+            logoutForm.dataset["raurusDrawerLogoutForm"] = "";
+            logoutForm.method = "post";
+            const logoutButton = doc.createElement("button");
+            logoutButton.type = "submit";
+            logoutButton.dataset["raurusDrawerLogout"] = "";
+            logoutButton.setAttribute("role", "menuitem");
+            logoutButton.title = "Log out";
+            logoutButton.setAttribute("aria-label", "Log out");
+            const logoutLabel = doc.createElement("span");
+            logoutLabel.dataset["raurusDrawerMenuLabel"] = "";
+            logoutLabel.textContent = "Log out";
+            logoutButton.append(createIcon(doc, "logout", 13), logoutLabel);
+            logoutForm.append(logoutButton);
+
+            menu.append(stickToggle, dashboardLink, logoutForm);
             menuWrap.append(menuToggle, menu);
 
             const handle = doc.createElement("button");
@@ -1016,6 +1031,10 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 if (dashboardLink.getAttribute("href") !== href) {
                     dashboardLink.setAttribute("href", href);
                 }
+                const logoutAction = `${href.replace(/\/+$/u, "")}/logout`;
+                if (logoutForm.getAttribute("action") !== logoutAction) {
+                    logoutForm.setAttribute("action", logoutAction);
+                }
                 const id = state.selected[0] ?? null;
                 const ids = part.api.getPlaceholderIds();
                 nav.hidden = ids.length === 0;
@@ -1069,6 +1088,10 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             });
 
             dashboardLink.addEventListener("click", () => {
+                setMenuOpen(false);
+            });
+
+            logoutButton.addEventListener("click", () => {
                 setMenuOpen(false);
             });
 

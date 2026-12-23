@@ -4,6 +4,15 @@ export { RaurusDrawer } from "./components/drawer";
 export type { RaurusDrawerProps } from "./components/drawer";
 export { RaurusEditable } from "./components/editable";
 export type { RaurusEditableProps } from "./components/editable";
+export { RaurusEditableImage } from "./components/editable-image";
+export type { RaurusEditableImageProps } from "./components/editable-image";
+export { RaurusEditableLink } from "./components/editable-link";
+export type { RaurusEditableLinkProps } from "./components/editable-link";
+export { RaurusEditableText } from "./components/editable-text";
+export type {
+    RaurusEditableTextProps,
+    RaurusEditableTextTag,
+} from "./components/editable-text";
 export { RaurusIdTooltip } from "./components/id-tooltip";
 export type { RaurusIdTooltipProps } from "./components/id-tooltip";
 export { RaurusLauncher } from "./components/launcher";
