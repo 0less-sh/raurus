@@ -339,6 +339,10 @@ describe("createRaurusAuth routes", () => {
             about: dashboardHtml.includes("about"),
             heading: dashboardHtml.includes("heading"),
             link: dashboardHtml.includes("https://example.com/about"),
+            savedCopy: dashboardHtml.includes("Saved placeholders"),
+            defaultsCopy: dashboardHtml.includes(
+                "Defaults live in code; edits are saved overrides; Publish promotes saved overrides."
+            ),
             logout: dashboardHtml.includes("Log out"),
             script: dashboardHtml.includes('src="/_raurus/dashboard.js"'),
             scriptCsp: dashboard.headers
@@ -350,6 +354,8 @@ describe("createRaurusAuth routes", () => {
             about: true,
             heading: true,
             link: true,
+            savedCopy: true,
+            defaultsCopy: true,
             logout: true,
             script: true,
             scriptCsp: true,

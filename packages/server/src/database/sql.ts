@@ -1,9 +1,10 @@
 import type { Data } from "../placeholders";
-import { cloneData, parseData } from "../placeholders";
+import { cloneData, parseData, placeholdersEqual } from "../placeholders";
 import type {
     AssetRecord,
     ContentRepository,
     PageSummary,
+    PublishPageResult,
     PublishedPageSnapshot,
 } from "./types";
 
@@ -354,22 +355,47 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
             return row === undefined ? null : parsePublishedRow(row);
         },
 
-        publishPage: async (pageId) => {
+        publishPage: async (pageId): Promise<PublishPageResult> => {
             await ensureSchema();
-            const placeholders = await listPlaceholderRows(pageId);
+            const rows = await listPlaceholderRows(pageId);
+            const draft = rows.map(parsePlaceholderRow);
             const existing = await driver.all(
-                `SELECT revision FROM raurus_published_pages WHERE page_id = ${param(1)}`,
+                `SELECT page_id, snapshot, revision, published_at FROM raurus_published_pages WHERE page_id = ${param(
+                    1
+                )}`,
                 [pageId]
             );
             const [existingRow] = existing;
-            const revision =
+            const published =
                 existingRow === undefined
-                    ? 1
-                    : readCount(existingRow, "revision") + 1;
+                    ? null
+                    : parsePublishedRow(existingRow);
+            if (
+                published !== null &&
+                placeholdersEqual(published.placeholders, draft)
+            ) {
+                return {
+                    pageId: published.pageId,
+                    placeholders: published.placeholders.map((item) =>
+                        cloneData(item)
+                    ),
+                    revision: published.revision,
+                    publishedAt: published.publishedAt,
+                    published: false,
+                };
+            }
+            if (published === null && draft.length === 0) {
+                return {
+                    pageId,
+                    placeholders: [],
+                    revision: 0,
+                    publishedAt: null,
+                    published: false,
+                };
+            }
+            const revision = (published?.revision ?? 0) + 1;
             const publishedAt = new Date().toISOString();
-            const snapshot = JSON.stringify(
-                placeholders.map(parsePlaceholderRow)
-            );
+            const snapshot = JSON.stringify(draft);
             await driver.run(
                 `INSERT INTO raurus_published_pages (page_id, snapshot, revision, published_at) VALUES (${bindings(4)})${upsertClause(
                     ["page_id"],
@@ -379,9 +405,10 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
             );
             return {
                 pageId,
-                placeholders: placeholders.map(parsePlaceholderRow),
+                placeholders: draft.map((item) => cloneData(item)),
                 revision,
                 publishedAt,
+                published: true,
             };
         },
 

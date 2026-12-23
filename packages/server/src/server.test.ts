@@ -217,6 +217,116 @@ describe("createRaurusServer placeholders", () => {
         });
     });
 
+    it("treats publish as a no-op when the draft equals the published page or both are empty", async () => {
+        const { server, database } = setup();
+
+        const empty = await server.fetch(
+            request(`${pagePath("home")}/publish`, { method: "POST" })
+        );
+        const emptyBody: unknown = await empty.json();
+        const storedBefore = await database.getPublishedPage("home");
+
+        await server.fetch(saveText("home", "hero", "Hello"));
+        const first = await server.fetch(
+            request(`${pagePath("home")}/publish`, { method: "POST" })
+        );
+        const firstBody = await readObject(first);
+        const { publishedAt: firstPublishedAt, ...firstRest } = firstBody;
+
+        const repeat = await server.fetch(
+            request(`${pagePath("home")}/publish`, { method: "POST" })
+        );
+        const repeatBody = await readObject(repeat);
+        const { publishedAt: repeatPublishedAt, ...repeatRest } = repeatBody;
+        const storedAfterRepeat = await database.getPublishedPage("home");
+
+        await server.fetch(saveText("home", "hero", "Updated"));
+        const next = await server.fetch(
+            request(`${pagePath("home")}/publish`, { method: "POST" })
+        );
+        const nextBody = await readObject(next);
+        const { publishedAt: nextPublishedAt, ...nextRest } = nextBody;
+        const storedAfterNext = await database.getPublishedPage("home");
+
+        expect({
+            empty: { status: empty.status, body: emptyBody },
+            storedBefore,
+            first: firstRest,
+            firstPublishedAtType: typeof firstPublishedAt,
+            repeat: repeatRest,
+            repeatSamePublishedAt: repeatPublishedAt === firstPublishedAt,
+            storedAfterRepeat: {
+                revision: storedAfterRepeat?.revision,
+                publishedAt: storedAfterRepeat?.publishedAt,
+            },
+            next: nextRest,
+            nextPublishedAtType: typeof nextPublishedAt,
+            storedAfterNext: {
+                revision: storedAfterNext?.revision,
+                publishedAt: storedAfterNext?.publishedAt,
+            },
+        }).toStrictEqual({
+            empty: {
+                status: 200,
+                body: {
+                    pageId: "home",
+                    placeholders: [],
+                    revision: 0,
+                    publishedAt: null,
+                    published: false,
+                },
+            },
+            storedBefore: null,
+            first: {
+                pageId: "home",
+                placeholders: [
+                    {
+                        placeholder_id: "hero",
+                        type: "text",
+                        content: "Hello",
+                    },
+                ],
+                revision: 1,
+                published: true,
+            },
+            firstPublishedAtType: "string",
+            repeat: {
+                pageId: "home",
+                placeholders: [
+                    {
+                        placeholder_id: "hero",
+                        type: "text",
+                        content: "Hello",
+                    },
+                ],
+                revision: 1,
+                published: false,
+            },
+            repeatSamePublishedAt: true,
+            storedAfterRepeat: {
+                revision: 1,
+                publishedAt: firstPublishedAt,
+            },
+            next: {
+                pageId: "home",
+                placeholders: [
+                    {
+                        placeholder_id: "hero",
+                        type: "text",
+                        content: "Updated",
+                    },
+                ],
+                revision: 2,
+                published: true,
+            },
+            nextPublishedAtType: "string",
+            storedAfterNext: {
+                revision: 2,
+                publishedAt: nextPublishedAt,
+            },
+        });
+    });
+
     it("keeps drafts private until publish", async () => {
         const { server } = setup();
         const saved = await server.fetch(

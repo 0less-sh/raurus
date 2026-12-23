@@ -13,7 +13,7 @@ Vinext / Next App Router adapter for Raurus server-side page snapshots. Shared w
 
 - Public pages read published snapshots only; drafts are fetched client-side after entering Edit mode.
 - Set-Cookie from Better Auth session reads during Server Component render is not mutable in Next/vinext render phase (only actions/route handlers); route handlers can use `cookies().set()` or attach headers directly, and the loader returns only the serializable snapshot for RSC props.
-- Snapshot pages carry `canEdit` per session, so root layouts using `headers()`/`cookies()` render dynamically (`no-store`).
+- Snapshot pages carry `canEdit` per session and the owner-only `hasUnpublishedDraft` hint (false for anonymous readers), so root layouts using `headers()`/`cookies()` render dynamically (`no-store`).
 - Client navigation with dirty draft edits flushes best-effort on unmount/route change; `beforeunload` warns on hard unload; App Router has no navigation blocker.
 - Query params are excluded from page identity; custom `basePath`/rewrites/i18n remain deferred.
 

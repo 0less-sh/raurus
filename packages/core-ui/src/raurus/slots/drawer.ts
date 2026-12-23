@@ -9,6 +9,7 @@ import type { RaurusApi, RaurusState, SaveStatus } from "../types";
 type DrawerSide = "top" | "right" | "bottom" | "left";
 type DrawerEdge = "top" | "right" | "bottom" | "left";
 type DrawerMode = "bottom" | "current";
+type DrawerStatus = SaveStatus | "unchanged";
 type FormatTag = "strong" | "em" | "u";
 type TextData = Extract<Data, { type: "text" }>;
 type LinkData = Extract<Data, { type: "link" }>;
@@ -294,7 +295,8 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             const hint = doc.createElement("p");
             hint.dataset["raurusDrawerHint"] = "";
-            hint.textContent = "Edits autosave as drafts; publish when ready.";
+            hint.textContent =
+                "Edits autosave as drafts; publish when ready. Placeholders you haven't edited keep their authored content.";
 
             const footer = doc.createElement("footer");
             footer.dataset["raurusDrawerFooter"] = "";
@@ -459,7 +461,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             handle.addEventListener("pointerdown", onHandlePointerDown);
 
-            let localStatus: SaveStatus = "idle";
+            let localStatus: DrawerStatus = "idle";
             let localMessage: string | null = null;
             let localResetTimer: ReturnType<typeof setTimeout> | undefined;
             let saving = false;
@@ -468,15 +470,20 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 const state = part.store.get();
                 const kind =
                     localStatus === "idle" ? state.saveStatus : localStatus;
+                const { publishable } = state;
                 let text = "";
                 if (kind === "saving") {
                     text = "Saving…";
                 } else if (kind === "saved") {
-                    text = "Saved";
+                    text = "Draft saved";
                 } else if (kind === "published") {
                     text = "Published";
+                } else if (kind === "unchanged") {
+                    text = "Nothing to publish yet";
                 } else if (kind === "error") {
                     text = localMessage ?? "Save failed. Try again.";
+                } else if (!publishable) {
+                    text = "Nothing to publish yet";
                 }
                 status.textContent = text;
                 status.dataset["raurusSaveStatus"] = kind;
@@ -489,14 +496,21 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 submit.hidden = !part.api.canSave();
                 submit.disabled = saving;
                 publish.hidden = !part.api.canPublish();
-                publish.disabled = saving;
+                publish.disabled = saving || !publishable;
+                publish.title = publishable
+                    ? "Publish draft changes to the live page"
+                    : "Nothing to publish yet";
+                publish.setAttribute(
+                    "aria-label",
+                    publishable ? "Publish" : "Publish — nothing to publish yet"
+                );
                 footer.hidden =
                     form === null ||
                     (submit.hidden && publish.hidden && status.hidden);
             };
 
             const setLocalStatus = (
-                kind: SaveStatus,
+                kind: DrawerStatus,
                 message?: string
             ): void => {
                 if (localResetTimer !== undefined) {
@@ -509,7 +523,11 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         ? (message ?? "Save failed. Try again.")
                         : null;
                 applyStatus();
-                if (kind === "saved" || kind === "published") {
+                if (
+                    kind === "saved" ||
+                    kind === "published" ||
+                    kind === "unchanged"
+                ) {
                     localResetTimer = setTimeout(() => {
                         localResetTimer = undefined;
                         localStatus = "idle";
@@ -556,9 +574,9 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 setLocalStatus("saving");
                 void (async () => {
                     try {
-                        await part.api.requestPublish();
+                        const didPublish = await part.api.requestPublish();
                         saving = false;
-                        setLocalStatus("published");
+                        setLocalStatus(didPublish ? "published" : "unchanged");
                     } catch (error: unknown) {
                         saving = false;
                         setLocalStatus(

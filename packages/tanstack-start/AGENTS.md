@@ -11,7 +11,7 @@ TanStack Start adapter for Raurus server-side page snapshots. Shared workspace c
 ## Behavior
 
 - Public pages read published snapshots only; draft content is fetched client-side after entering Edit mode and requires an authenticated session.
-- Snapshot pages carry `canEdit` per session; treat HTML/RSC responses as dynamic (`no-store`) rather than shared-cacheable.
+- Snapshot pages carry `canEdit` per session and the owner-only `hasUnpublishedDraft` hint (false for anonymous readers); treat HTML/RSC responses as dynamic (`no-store`) rather than shared-cacheable.
 - Query params are excluded from page identity; custom `basePath`/rewrites/i18n remain deferred.
 - `usePathname()` is the client page id source; snapshot mismatch on hydration discards the snapshot and falls back to client fetch.
 

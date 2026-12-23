@@ -111,7 +111,8 @@ export const PublishPageOutput = type({
         pageId: "string",
         placeholders: PlaceholderDataSchema.array(),
         revision: "number",
-        publishedAt: "string",
+        publishedAt: "string | null",
+        published: "boolean",
     }),
 });
 

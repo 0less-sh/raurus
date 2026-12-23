@@ -116,3 +116,36 @@ export const cloneData = (data: Data): Data => {
         text: data.text,
     };
 };
+
+export const samePlaceholderData = (left: Data, right: Data): boolean => {
+    if (
+        left.placeholder_id !== right.placeholder_id ||
+        left.type !== right.type
+    ) {
+        return false;
+    }
+    if (left.type === "text" && right.type === "text") {
+        return left.content === right.content;
+    }
+    if (left.type === "image" && right.type === "image") {
+        return left.url === right.url;
+    }
+    if (left.type === "link" && right.type === "link") {
+        return left.link === right.link && left.text === right.text;
+    }
+    return false;
+};
+
+export const placeholdersEqual = (
+    left: readonly Data[],
+    right: readonly Data[]
+): boolean => {
+    if (left.length !== right.length) {
+        return false;
+    }
+    const rightById = new Map(right.map((item) => [item.placeholder_id, item]));
+    return left.every((item) => {
+        const other = rightById.get(item.placeholder_id);
+        return other !== undefined && samePlaceholderData(item, other);
+    });
+};

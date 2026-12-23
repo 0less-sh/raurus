@@ -17,6 +17,7 @@ export type {
     ImageResolver,
     PlaceholderChangeReason,
     PlaceholderListener,
+    PublishHandler,
     RaurusApi,
     RaurusOptions,
     RaurusState,

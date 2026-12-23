@@ -369,4 +369,38 @@ describe("raurus react", () => {
             "https://cdn.example/cover.png"
         );
     });
+
+    it("warns in development for missing and duplicate placeholder ids", async () => {
+        const originalWarn = console.warn;
+        const warnings: string[] = [];
+        console.warn = (...args: unknown[]) => {
+            warnings.push(args.map(String).join(" "));
+        };
+        try {
+            await mount(
+                <RaurusProvider enableEdit>
+                    <RaurusEditable>
+                        <h1>No stable id</h1>
+                    </RaurusEditable>
+                    <RaurusEditable id="duplicate">
+                        <p>First</p>
+                    </RaurusEditable>
+                    <RaurusEditable id="duplicate">
+                        <p>Second</p>
+                    </RaurusEditable>
+                </RaurusProvider>
+            );
+        } finally {
+            console.warn = originalWarn;
+        }
+
+        expect(
+            warnings.some((warning) => warning.includes("missing a stable id"))
+        ).toBeTruthy();
+        expect(
+            warnings.some((warning) =>
+                warning.includes('Duplicate placeholder id "duplicate"')
+            )
+        ).toBeTruthy();
+    });
 });

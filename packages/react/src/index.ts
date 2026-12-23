@@ -33,6 +33,7 @@ export type {
     LinkContent,
     PlaceholderChangeReason,
     PlaceholderListener,
+    PublishHandler,
     RaurusApi,
     RaurusOptions,
     RaurusState,

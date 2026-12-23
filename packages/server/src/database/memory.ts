@@ -1,9 +1,10 @@
 import type { Data } from "../placeholders";
-import { cloneData } from "../placeholders";
+import { cloneData, placeholdersEqual } from "../placeholders";
 import type {
     AssetRecord,
     ContentRepository,
     PageSummary,
+    PublishPageResult,
     PublishedPageSnapshot,
 } from "./types";
 
@@ -69,22 +70,48 @@ export const createMemoryRepository = (): ContentRepository => {
                       publishedAt: snapshot.publishedAt,
                   };
         },
-        publishPage: async (pageId) => {
+        publishPage: async (pageId): Promise<PublishPageResult> => {
             await Promise.resolve();
             const page = placeholders.get(pageId);
+            const draft =
+                page === undefined
+                    ? []
+                    : [...page.values()].map((item) => cloneData(item));
+            const existing = published.get(pageId);
+            if (
+                existing !== undefined &&
+                placeholdersEqual(existing.placeholders, draft)
+            ) {
+                return {
+                    pageId: existing.pageId,
+                    placeholders: existing.placeholders.map((item) =>
+                        cloneData(item)
+                    ),
+                    revision: existing.revision,
+                    publishedAt: existing.publishedAt,
+                    published: false,
+                };
+            }
+            if (existing === undefined && draft.length === 0) {
+                return {
+                    pageId,
+                    placeholders: [],
+                    revision: 0,
+                    publishedAt: null,
+                    published: false,
+                };
+            }
             const next: PublishedPageSnapshot = {
                 pageId,
-                placeholders:
-                    page === undefined
-                        ? []
-                        : [...page.values()].map((item) => cloneData(item)),
-                revision: (published.get(pageId)?.revision ?? 0) + 1,
+                placeholders: draft,
+                revision: (existing?.revision ?? 0) + 1,
                 publishedAt: new Date().toISOString(),
             };
             published.set(pageId, next);
             return {
                 ...next,
                 placeholders: next.placeholders.map((item) => cloneData(item)),
+                published: true,
             };
         },
         getAsset: async (id) => {

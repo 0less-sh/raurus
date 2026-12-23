@@ -74,7 +74,9 @@ export default defineConfig({
     },
     pack: {
         platform: "neutral",
-        dts: true,
+        dts: {
+            generator: "tsrs",
+        },
         exports: true,
         css: {
             transformer: "postcss",

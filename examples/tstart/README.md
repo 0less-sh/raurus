@@ -28,7 +28,7 @@ export const raurus = createRaurus({
 - Open `/_raurus`. Fresh installs redirect to `/_raurus/setup`; enter the token from `RAURUS_SETUP_TOKEN` (or the dev console line when unset) to create the owner.
 - Logged-out visits to `/_raurus` or `/_raurus/dashboard` redirect to `/_raurus/login`.
 - **Forgot password?** sends a one-time reset link through `sendResetPassword`. Development logs the link; production requires a real sender callback.
-- Signed-in owners see **Edit page** on normal pages. Clicking it enters Edit mode (loading draft content) and opens the Drawer; `Save changes`/`X` flush drafts, `Publish` publishes the page snapshot, `X` reloads published content, and **Dashboard** opens `/_raurus` in a new tab. Public reads render published snapshots only.
+- Signed-in owners see **Edit page** on normal pages. Clicking it enters Edit mode (loading draft content) and opens the Drawer; `Save changes`/`X` flush drafts, `Publish` publishes the page snapshot, `X` reloads published content, and **Dashboard** opens `/_raurus` in a new tab. Public reads render published snapshots only. Defaults live in code; edits are stored overrides; Publish promotes saved overrides.
 
 ## Scripts
 

@@ -1,8 +1,8 @@
 # Roadmap
 
-Unscheduled future recommendations for Raurus. Items here are not v1 commitments; move them into an ADR and implementation plan only when scheduled. Last updated: 2026-12-18.
+Unscheduled future recommendations for Raurus. Items here are not v1 commitments; move them into an ADR and implementation plan only when scheduled. Last updated: 2026-12-23.
 
-Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-browser-password-recovery.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md).
+Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-browser-password-recovery.md), [ADR-0005](adr/0005-draft-published-page-snapshots.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md).
 
 ## Admin and identity
 
@@ -15,7 +15,7 @@ Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-brows
 
 - Asset library with listing, replacement cleanup, pending-upload garbage collection, and deletion controls.
 - Page management beyond the derived page list: creating/deleting/renaming page metadata or namespaces.
-- Draft/published versions, preview tokens, rollback/history, and draft-only private assets.
+- Preview tokens, rollback/history, and draft-only private assets.
 - Draft-asset access control: gate the asset proxy route by published-snapshot references, or promote assets on publish with private draft storage, signed preview URLs, and publish-only `publicUrl` (v1 accepts unlisted draft UUIDs; see [server-side fetch research](research/server-side-data-fetch.md#draft-and-publish)).
 - Conflict handling for concurrent/multi-tab edits beyond last-write-wins (for example revision checks or merge prompts).
 - Scheduling, publishing controls, and content validation before going live.

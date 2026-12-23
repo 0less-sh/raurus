@@ -237,6 +237,7 @@ export const createRaurusRouter = ({
                     ),
                     revision: snapshot.revision,
                     publishedAt: snapshot.publishedAt,
+                    published: snapshot.published,
                 },
             };
         });

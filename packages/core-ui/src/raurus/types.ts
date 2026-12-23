@@ -14,6 +14,9 @@ export interface SaveRequestDetails {
     reason: SaveRequestReason;
 }
 export type SaveHandler = (details: SaveRequestDetails) => void | Promise<void>;
+/** Return `false` when the handler published nothing (a no-op). */
+// oxlint-disable-next-line typescript/no-invalid-void-type -- void handlers and boolean no-op results share one callback type
+export type PublishHandler = () => boolean | void | Promise<boolean | void>;
 export type ImageResolver = (file: File) => string | Promise<string>;
 export const DEFAULT_DASHBOARD_URL = "/_raurus";
 export type PlaceholderListener = (id: string, data: Data | undefined) => void;
@@ -37,8 +40,12 @@ export interface RaurusOptions {
     saveStatus?: SaveStatus;
     /** Called when the Drawer saves draft changes or exits Edit mode; throw to keep the Drawer open. */
     onSave?: SaveHandler;
-    /** Called when the Drawer publishes changes; throw to keep the Drawer open. */
-    onPublish?: () => void | Promise<void>;
+    /** Called when the Drawer publishes changes; return `false` for a no-op. Throw to keep the Drawer open. */
+    onPublish?: PublishHandler;
+    /** Whether saved Draft changes exist to publish. Defaults to true. */
+    publishable?: boolean;
+    /** Whether a saved Draft differs from the Published page; shows the launcher cue. Defaults to false. */
+    hasUnpublishedDraft?: boolean;
     initialPlaceholders?: Map<string, Data>;
     onEditModeChange?: (
         editMode: boolean,
@@ -71,6 +78,8 @@ export interface RaurusState {
     hoveredId: string | null;
     canEdit: boolean;
     saveStatus: SaveStatus;
+    publishable: boolean;
+    hasUnpublishedDraft: boolean;
 }
 
 export interface EditableProps {
@@ -87,7 +96,8 @@ export interface RaurusApi {
     canSave: () => boolean;
     requestSave: (reason?: SaveRequestReason) => Promise<void>;
     canPublish: () => boolean;
-    requestPublish: () => Promise<void>;
+    /** Resolves `true` when a new Published page was written, `false` for a no-op. */
+    requestPublish: () => Promise<boolean>;
     exitEditMode: (event?: Event) => Promise<boolean>;
     getSelectedId: () => string | null;
     select: (id: string, event?: Event) => void;

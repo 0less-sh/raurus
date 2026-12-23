@@ -12,6 +12,10 @@ export const createLauncherSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
         }),
         bind: (el, part) => {
             const doc = el.ownerDocument;
+            const status = doc.createElement("span");
+            status.dataset["raurusLauncherStatus"] = "";
+            status.setAttribute("role", "status");
+            status.hidden = true;
             const button = doc.createElement("button");
             button.type = "button";
             button.dataset["raurusLauncherButton"] = "";
@@ -21,6 +25,19 @@ export const createLauncherSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             button.addEventListener("click", (event) => {
                 part.api.setEditMode(true, event);
             });
-            el.replaceChildren(button);
+            el.replaceChildren(status, button);
+
+            const sync = () => {
+                const show = part.store.get().hasUnpublishedDraft;
+                status.textContent = show
+                    ? "Draft saved — publish to go live"
+                    : "";
+                status.hidden = !show;
+            };
+            const unsubscribe = part.store.subscribe(sync);
+            sync();
+            return () => {
+                unsubscribe();
+            };
         },
     });

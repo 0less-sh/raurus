@@ -71,7 +71,9 @@ export default defineConfig({
     },
     pack: {
         platform: "neutral",
-        dts: true,
+        dts: {
+            generator: "tsrs",
+        },
         entry: ["./src/index.ts"],
         // Entry chunks preserve `"use client"`; inner modules are bundled into them.
         checks: { moduleLevelDirective: false },
