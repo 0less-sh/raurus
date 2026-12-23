@@ -18,7 +18,9 @@ export default defineConfig({
     },
     pack: {
         platform: "neutral",
-        dts: true,
+        dts: {
+            generator: "tsrs",
+        },
         css: false,
         exports: {
             packageJson: true,

@@ -11,8 +11,7 @@
         "types": ["react", "react/jsx-runtime"],
         "declaration": true,
         "emitDeclarationOnly": true,
-        "verbatimModuleSyntax": true,
-        "ignoreDeprecations": "6.0"
+        "verbatimModuleSyntax": true
     },
     "include": ["src"]
 }

@@ -4,7 +4,7 @@ export default defineConfig({
     test: { include: ["src/**/*.test.ts"], environment: "node" },
     pack: {
         platform: "neutral",
-        dts: true,
+        dts: { generator: "tsrs" },
         entry: ["./src/index.tsx", "./src/server.ts"],
         // Entry chunks preserve `"use client"`; inner modules are bundled into them.
         checks: { moduleLevelDirective: false },
