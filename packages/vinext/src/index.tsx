@@ -1,11 +1,8 @@
 "use client";
 
-import {
-    normalizePathname,
-    RaurusPageProvider,
-    usePathname,
-} from "@raurus/react";
+import { normalizePathname, RaurusPageProvider } from "@raurus/react";
 import type { RaurusPageSnapshot, UseRaurusPageOptions } from "@raurus/react";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
@@ -32,11 +29,9 @@ export const RaurusVinextProvider = ({
     children,
     ...options
 }: RaurusVinextProviderProps): ReactNode => {
-    const snapshotServerPath = snapshot?.pageId;
-    const pathname = usePathname(snapshotServerPath);
     const snapshotPageId =
         snapshot === null ? null : normalizePathname(snapshot.pageId);
-    const livePageId = pathname;
+    const livePageId = normalizePathname(usePathname());
     const [discardedSnapshot, setDiscardedSnapshot] =
         useState<RaurusPageSnapshot | null>(null);
     if (

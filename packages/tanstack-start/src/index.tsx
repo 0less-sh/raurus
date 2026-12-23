@@ -1,12 +1,8 @@
 "use client";
 
-import {
-    normalizePathname,
-    RaurusPageProvider,
-    usePathname,
-} from "@raurus/react";
+import { normalizePathname, RaurusPageProvider } from "@raurus/react";
 import type { RaurusPageSnapshot, UseRaurusPageOptions } from "@raurus/react";
-import { useBlocker } from "@tanstack/react-router";
+import { useBlocker, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useCallback, useRef, useState } from "react";
 
@@ -57,9 +53,9 @@ export const RaurusStartProvider = ({
     children,
     ...options
 }: RaurusStartProviderProps): ReactNode => {
-    const pathname = usePathname(snapshot.pageId);
+    const location = useLocation();
+    const livePageId = normalizePathname(location.pathname);
     const snapshotPageId = normalizePathname(snapshot.pageId);
-    const livePageId = pathname;
     const [discardedSnapshot, setDiscardedSnapshot] =
         useState<RaurusPageSnapshot | null>(null);
     if (livePageId !== snapshotPageId && discardedSnapshot !== snapshot) {

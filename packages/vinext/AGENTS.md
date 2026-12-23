@@ -4,9 +4,9 @@ Vinext / Next App Router adapter for Raurus server-side page snapshots. Shared w
 
 ## Layout
 
-- `src/index.tsx` — `RaurusVinextProvider`: client wrapper around `RaurusPageProvider` that accepts an optional serializable snapshot (omit for SPA/client-fetch mode), remounts keyed by the client pathname, and discards a stale snapshot after navigation.
+- `src/index.tsx` — `RaurusVinextProvider`: client wrapper around `RaurusPageProvider` that accepts an optional serializable snapshot (omit for SPA/client-fetch mode), remounts keyed by the normalized client pathname from `next/navigation` `usePathname()`, and discards a stale snapshot after navigation.
 - `src/server.ts` — `loadRaurusVinextSnapshot(raurus, { headers, cookies?, origin?, pathname? })` returns the serializable snapshot for Server Components; `loadRaurusVinextSnapshotResult` additionally returns `setCookies` for route handlers/actions that can mutate response cookies; `createRaurusPathnameRequestHeaders(pathname, requestHeaders)` builds middleware's `NextResponse.next({ request: { headers } })` headers; exports `RAURUS_PATHNAME_HEADER = "x-raurus-pathname"` and `RaurusVinextSnapshotError` (status on 401/403).
-- Root layout pattern: `const requestHeaders = await headers(); const cookieStore = await cookies(); const snapshot = await loadRaurusVinextSnapshot(raurus, { headers: requestHeaders, cookies: cookieStore.getAll(), origin })` then render `<RaurusVinextProvider snapshot={snapshot}>`. Root layouts do not run again on client navigation; later routes fetch on the client via `usePathname()`.
+- Root layout pattern: `const requestHeaders = await headers(); const cookieStore = await cookies(); const snapshot = await loadRaurusVinextSnapshot(raurus, { headers: requestHeaders, cookies: cookieStore.getAll(), origin })` then render `<RaurusVinextProvider snapshot={snapshot}>`. Root layouts do not run again on client navigation; later routes fetch on the client via `usePathname()` from `next/navigation` (provided by Vinext/Next).
 - Proxy/middleware (`proxy.ts` in examples) sets `x-raurus-pathname` from `new URL(request.url).pathname` for page routes, excluding `/_raurus` and `/_next`.
 
 ## Behavior
