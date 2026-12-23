@@ -4,11 +4,12 @@ import { raurus, resolvePlaceholderRender } from "@raurus/core-ui";
 import type { Data, EditableProps } from "@raurus/core-ui";
 import { mergeProps, usePart } from "@ui-sdk/react/primitive";
 import type { PartProps } from "@ui-sdk/react/primitive";
-import { isValidElement, useId, useState } from "react";
+import { isValidElement, useContext, useEffect, useId, useState } from "react";
 import type { JSX, ReactElement, ReactNode } from "react";
 
+import { isDev } from "../dev";
 import { flattenChildren } from "./children";
-import { useRaurus } from "./provider";
+import { RaurusPlaceholderRegistryContext, useRaurus } from "./provider";
 
 type IntrinsicTag = keyof JSX.IntrinsicElements;
 
@@ -103,9 +104,15 @@ export const RaurusEditable = ({
     const targetProps = target?.props;
     const targetId =
         typeof targetProps?.["id"] === "string" ? targetProps["id"] : undefined;
-    const elementId = id ?? placeholderId ?? targetId;
+    const providedId = placeholderId ?? id ?? targetId;
+    const explicitId =
+        providedId !== undefined && providedId.length > 0
+            ? providedId
+            : undefined;
+    const elementId = explicitId ?? generatedId;
     const { getInitialPlaceholder } = useRaurus();
-    const placeholderKey = placeholderId ?? elementId ?? generatedId;
+    const registry = useContext(RaurusPlaceholderRegistryContext);
+    const placeholderKey = explicitId ?? generatedId;
     // Capture the initial server/client snapshot once per mount so later draft
     // replacements applied through DOM binding are not overwritten by React.
     // oxlint-disable-next-line react/hook-use-state -- one-time capture, no setter
@@ -113,8 +120,26 @@ export const RaurusEditable = ({
         getInitialPlaceholder(placeholderKey)
     );
 
+    useEffect(() => {
+        if (explicitId === undefined && isDev()) {
+            console.warn(
+                "[Raurus] <RaurusEditable> is missing a stable id. Pass id or placeholderId (or id on its target child) so saved content stays attached to the same Placeholder; the generated id fallback only lasts for this mount."
+            );
+        }
+    }, [explicitId]);
+
+    useEffect(() => {
+        const unregister =
+            registry !== null && explicitId !== undefined
+                ? registry.register(placeholderKey)
+                : undefined;
+        return () => {
+            unregister?.();
+        };
+    }, [explicitId, placeholderKey, registry]);
+
     const slotProps: EditableSlotProps = {
-        id: elementId ?? generatedId,
+        id: elementId,
     };
     if (placeholderId !== undefined) {
         slotProps.placeholderId = placeholderId;

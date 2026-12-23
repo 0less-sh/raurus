@@ -162,11 +162,13 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
             await handler({ reason });
         }
     };
-    const requestPublish = async (): Promise<void> => {
+    const requestPublish = async (): Promise<boolean> => {
         const handler = context.options().onPublish;
-        if (handler !== undefined) {
-            await handler();
+        if (handler === undefined) {
+            return false;
         }
+        const result = await handler();
+        return result !== false;
     };
 
     const setEditMode = (value: boolean, event?: Event): boolean => {

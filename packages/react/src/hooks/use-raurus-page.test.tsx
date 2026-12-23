@@ -5,7 +5,17 @@ import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { RaurusEditable, RaurusPageProvider, useRaurus } from "../index";
-import type { RaurusContextValue, RaurusPageSnapshot } from "../index";
+import type { Data, RaurusContextValue, RaurusPageSnapshot } from "../index";
+
+const requestUrl = (input: RequestInfo | URL): string => {
+    if (typeof input === "string") {
+        return input;
+    }
+    if (input instanceof URL) {
+        return input.href;
+    }
+    return input.url;
+};
 
 const flush = async () => {
     await Promise.resolve();
@@ -554,5 +564,336 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         );
         expect(requests).toContain("/_raurus/api/pages/%2Fabout");
         expect(requests).toContain("/_raurus/session");
+    });
+
+    it("keeps capture and selection out of saves and disables publish when nothing is stored", async () => {
+        window.history.replaceState(null, "", "/about");
+        const writes: string[] = [];
+        const fetcher = async (
+            input: RequestInfo | URL,
+            init?: RequestInit
+        ): Promise<Response> => {
+            await Promise.resolve();
+            const url = requestUrl(input);
+            if (init?.method !== undefined && init.method !== "GET") {
+                writes.push(`${init.method} ${url}`);
+            }
+            if (url === "/_raurus/api/pages/%2Fabout") {
+                return jsonResponse({ pageId: "/about", placeholders: [] });
+            }
+            if (url === "/_raurus/api/pages/%2Fabout/draft") {
+                return jsonResponse({ pageId: "/about", placeholders: [] });
+            }
+            if (url === "/_raurus/session") {
+                return jsonResponse({ authenticated: true, canEdit: true });
+            }
+            return new Response(null, { status: 404 });
+        };
+        const dirtyStates: boolean[] = [];
+        let context: RaurusContextValue | undefined;
+        const Capture = () => {
+            context = useRaurus();
+            return null;
+        };
+        const container = await mount(
+            <RaurusPageProvider
+                fetcher={fetcher}
+                onDirtyChange={(value) => {
+                    dirtyStates.push(value);
+                }}
+            >
+                <Capture />
+                <RaurusEditable id="hero">
+                    <h1>Welcome</h1>
+                </RaurusEditable>
+            </RaurusPageProvider>
+        );
+
+        await act(async () => {
+            container
+                .querySelector<HTMLButtonElement>(
+                    "[data-raurus-launcher] button"
+                )
+                ?.click();
+            await flush();
+        });
+        await settle();
+        await settle();
+
+        const heading = container.querySelector<HTMLElement>("h1");
+        if (!heading) {
+            throw new Error("Missing editable heading");
+        }
+        expect({
+            heading: heading.textContent,
+            captured: context?.getById("hero"),
+            saveStatus: context?.state.saveStatus,
+        }).toStrictEqual({
+            heading: "Welcome",
+            captured: {
+                placeholder_id: "hero",
+                type: "text",
+                content: "Welcome",
+            },
+            saveStatus: "idle",
+        });
+
+        await act(async () => {
+            heading.click();
+            await flush();
+        });
+
+        const publish = container.querySelector<HTMLButtonElement>(
+            "[data-raurus-publish]"
+        );
+        if (!publish) {
+            throw new TypeError("Missing publish button");
+        }
+        expect({
+            dirtyStates,
+            disabled: publish.disabled,
+            title: publish.title,
+            status: container.querySelector("[data-raurus-save-status]")
+                ?.textContent,
+            writes,
+        }).toStrictEqual({
+            dirtyStates: dirtyStates.map(() => false),
+            disabled: true,
+            title: "Nothing to publish yet",
+            status: "Nothing to publish yet",
+            writes: [],
+        });
+    });
+
+    it("shows a saved-draft cue after leaving edit mode and re-enters the saved draft", async () => {
+        window.history.replaceState(null, "", "/about");
+        let draft: Data[] = [
+            {
+                placeholder_id: "hero",
+                type: "text",
+                content: "Published",
+            },
+        ];
+        let published: Data[] = [
+            {
+                placeholder_id: "hero",
+                type: "text",
+                content: "Published",
+            },
+        ];
+        let revision = 1;
+        let publishedAt = "2026-12-21T00:00:00.000Z";
+        const requests: string[] = [];
+        const fetcher = async (
+            input: RequestInfo | URL,
+            init?: RequestInit
+        ): Promise<Response> => {
+            await Promise.resolve();
+            const url = requestUrl(input);
+            requests.push(`${init?.method ?? "GET"} ${url}`);
+            if (url === "/_raurus/api/pages/%2Fabout") {
+                return jsonResponse({
+                    pageId: "/about",
+                    placeholders: published,
+                });
+            }
+            if (url === "/_raurus/api/pages/%2Fabout/draft") {
+                return jsonResponse({
+                    pageId: "/about",
+                    placeholders: draft,
+                });
+            }
+            if (
+                url === "/_raurus/api/pages/%2Fabout/placeholders/hero" &&
+                init?.method === "PUT"
+            ) {
+                const body: unknown = JSON.parse(
+                    typeof init.body === "string" ? init.body : "{}"
+                );
+                if (
+                    typeof body === "object" &&
+                    body !== null &&
+                    "content" in body &&
+                    typeof body.content === "string"
+                ) {
+                    draft = [
+                        {
+                            placeholder_id: "hero",
+                            type: "text",
+                            content: body.content,
+                        },
+                    ];
+                }
+                return jsonResponse(body);
+            }
+            if (
+                url === "/_raurus/api/pages/%2Fabout/publish" &&
+                init?.method === "POST"
+            ) {
+                const unchanged =
+                    JSON.stringify(draft) === JSON.stringify(published);
+                if (!unchanged) {
+                    published = structuredClone(draft);
+                    revision += 1;
+                    publishedAt = "2026-12-22T00:00:00.000Z";
+                }
+                return jsonResponse({
+                    pageId: "/about",
+                    placeholders: published,
+                    revision,
+                    publishedAt,
+                    published: !unchanged,
+                });
+            }
+            if (url === "/_raurus/session") {
+                return jsonResponse({ authenticated: true, canEdit: true });
+            }
+            return new Response(null, { status: 404 });
+        };
+        let context: RaurusContextValue | undefined;
+        const Capture = () => {
+            context = useRaurus();
+            return null;
+        };
+        const container = await mount(
+            <RaurusPageProvider fetcher={fetcher}>
+                <Capture />
+                <RaurusEditable id="hero">
+                    <h1>Published</h1>
+                </RaurusEditable>
+            </RaurusPageProvider>
+        );
+        const heading = container.querySelector<HTMLElement>("h1");
+        if (!heading) {
+            throw new Error("Missing editable heading");
+        }
+        const readLauncherStatus = () => {
+            const status = container.querySelector<HTMLElement>(
+                "[data-raurus-launcher-status]"
+            );
+            if (!status) {
+                throw new TypeError("Missing launcher status");
+            }
+            return { hidden: status.hidden, text: status.textContent };
+        };
+        const clickLauncher = async () => {
+            await act(async () => {
+                container
+                    .querySelector<HTMLButtonElement>(
+                        "[data-raurus-launcher] button"
+                    )
+                    ?.click();
+                await flush();
+            });
+            await settle();
+            await settle();
+        };
+
+        await clickLauncher();
+        await act(async () => {
+            heading.click();
+            await flush();
+        });
+        const publish = container.querySelector<HTMLButtonElement>(
+            "[data-raurus-publish]"
+        );
+        if (!publish) {
+            throw new TypeError("Missing publish button");
+        }
+        expect({
+            heading: heading.textContent,
+            disabled: publish.disabled,
+        }).toStrictEqual({ heading: "Published", disabled: true });
+
+        await act(async () => {
+            context?.upsertPlaceholder(
+                "hero",
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "Edited",
+                },
+                "imperative"
+            );
+            await flush();
+        });
+        await act(async () => {
+            await context?.requestSave("button");
+            await flush();
+        });
+        await settle();
+        expect({
+            heading: heading.textContent,
+            disabled: publish.disabled,
+            status: context?.state.saveStatus,
+        }).toStrictEqual({
+            heading: "Edited",
+            disabled: false,
+            status: "saved",
+        });
+
+        await act(async () => {
+            await context?.exitEditMode();
+            await flush();
+        });
+        await settle();
+        await settle();
+
+        const cue = readLauncherStatus();
+        expect({
+            heading: heading.textContent,
+            cue,
+        }).toStrictEqual({
+            heading: "Published",
+            cue: {
+                hidden: false,
+                text: "Draft saved — publish to go live",
+            },
+        });
+
+        await clickLauncher();
+        const publishAgain = container.querySelector<HTMLButtonElement>(
+            "[data-raurus-publish]"
+        );
+        if (!publishAgain) {
+            throw new TypeError("Missing publish button");
+        }
+        expect({
+            heading: heading.textContent,
+            disabled: publishAgain.disabled,
+        }).toStrictEqual({ heading: "Edited", disabled: false });
+
+        await act(async () => {
+            publishAgain?.click();
+            await flush();
+        });
+        await settle();
+        await settle();
+        const publishedStatus = container.querySelector(
+            "[data-raurus-save-status]"
+        )?.textContent;
+        const publishDisabledAfterPublish = publishAgain.disabled;
+
+        await act(async () => {
+            await context?.exitEditMode();
+            await flush();
+        });
+        await settle();
+        await settle();
+        expect({
+            heading: heading.textContent,
+            cue: readLauncherStatus(),
+            publishedStatus,
+            publishDisabledAfterPublish,
+            writes: requests.filter((entry) => entry.startsWith("PUT ")),
+            publishes: requests.filter((entry) => entry.startsWith("POST ")),
+        }).toStrictEqual({
+            heading: "Edited",
+            cue: { hidden: true, text: "" },
+            publishedStatus: "Published",
+            publishDisabledAfterPublish: true,
+            writes: ["PUT /_raurus/api/pages/%2Fabout/placeholders/hero"],
+            publishes: ["POST /_raurus/api/pages/%2Fabout/publish"],
+        });
     });
 });

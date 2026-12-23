@@ -16,7 +16,7 @@ App Router example using [vinext](https://github.com/cloudflare/vinext) on Vite+
 - Open `/_raurus`. Fresh installs redirect to `/_raurus/setup`; enter the token from `RAURUS_SETUP_TOKEN` (or the dev console line when unset) to create the owner.
 - Logged-out visits to `/_raurus` or `/_raurus/dashboard` redirect to `/_raurus/login`.
 - **Forgot password?** sends a one-time reset link through `sendResetPassword`. Development logs the link; production requires a real sender callback.
-- Signed-in owners see **Edit page** on normal pages. Clicking it enters Edit mode (loading draft content) and opens the Drawer; `Save changes`/`X` flush drafts, `Publish` makes the draft snapshot public, `X` reloads published content, and **Dashboard** opens `/_raurus` in a new tab. Live URLs render published snapshots only; drafts stay unlisted until published.
+- Signed-in owners see **Edit page** on normal pages. Clicking it enters Edit mode (loading draft content) and opens the Drawer; `Save changes`/`X` flush drafts, `Publish` makes the draft snapshot public, `X` reloads published content, and **Dashboard** opens `/_raurus` in a new tab. Public reads render published snapshots only; drafts stay unlisted until published. Defaults live in code; edits are stored overrides; Publish promotes saved overrides (and is disabled with “Nothing to publish yet” when there are none).
 
 ## Scripts
 

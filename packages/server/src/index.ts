@@ -11,6 +11,7 @@ export type {
     AssetView,
     ContentRepository,
     PageSummary,
+    PublishPageResult,
     PublishedPageSnapshot,
 } from "./database/types";
 export { createMemoryRepository } from "./database/memory";

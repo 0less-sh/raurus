@@ -386,7 +386,10 @@ export const renderDashboardPage = ({
                 <nav className="pages" aria-label="Pages">
                     <p className="nav-label">Pages</p>
                     {pages.length === 0 ? (
-                        <p className="empty">No saved Placeholders yet.</p>
+                        <p className="empty">
+                            No saved content yet — edit this page to override
+                            the template.
+                        </p>
                     ) : (
                         <ul className="page-list">
                             {pages.map((page) => (
@@ -402,7 +405,11 @@ export const renderDashboardPage = ({
                                         <span className="page-id">
                                             {page.pageId}
                                         </span>
-                                        <span className="count">
+                                        <span
+                                            className="count"
+                                            aria-label={`${page.placeholderCount} saved placeholders`}
+                                            title="Saved placeholders"
+                                        >
                                             {page.placeholderCount}
                                         </span>
                                     </a>
@@ -426,11 +433,13 @@ export const renderDashboardPage = ({
                         <p className="eyebrow">Raurus dashboard</p>
                         <h1>
                             {selectedPage === null
-                                ? "Placeholders"
+                                ? "Saved placeholders"
                                 : selectedPage.pageId}
                         </h1>
                         <p className="muted dashboard-subtitle">
-                            Signed in as {email}
+                            Signed in as {email}. Defaults live in code; edits
+                            are saved overrides; Publish promotes saved
+                            overrides.
                         </p>
                     </div>
                     <div className="topnav">
@@ -445,7 +454,7 @@ export const renderDashboardPage = ({
                         <p className="stat-value">{pages.length}</p>
                     </article>
                     <article className="stat">
-                        <p className="stat-label">Placeholders</p>
+                        <p className="stat-label">Saved placeholders</p>
                         <p className="stat-value">
                             {selectedPage === null
                                 ? totalPlaceholders
@@ -466,10 +475,13 @@ export const renderDashboardPage = ({
                     <div className="section-heading">
                         <h2 id="placeholders-heading">
                             {selectedPage === null
-                                ? "Placeholders"
-                                : `Placeholders on ${selectedPage.pageId}`}
+                                ? "Saved placeholders"
+                                : `Saved placeholders on ${selectedPage.pageId}`}
                         </h2>
-                        <span className="section-count">
+                        <span
+                            className="section-count"
+                            aria-label={`${placeholders.length} saved placeholders`}
+                        >
                             {placeholders.length}
                         </span>
                     </div>
@@ -477,12 +489,13 @@ export const renderDashboardPage = ({
                         <div className="empty-state">
                             <p className="empty-title">
                                 {selectedPage === null
-                                    ? "No pages yet"
-                                    : "No saved Placeholders on this page"}
+                                    ? "No saved content yet"
+                                    : "No saved content on this page"}
                             </p>
                             <p className="empty">
-                                Select an editable element in Edit mode; saved
-                                changes appear here.
+                                Edit this page in Edit mode to override the
+                                template; saved changes appear here. Untouched
+                                content stays in your templates.
                             </p>
                         </div>
                     ) : (

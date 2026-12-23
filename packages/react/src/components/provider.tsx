@@ -21,6 +21,7 @@ import {
 } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
+import { isDev } from "../dev";
 import { flattenChildren } from "./children";
 import { RaurusDrawer } from "./drawer";
 import { RaurusIdTooltip } from "./id-tooltip";
@@ -44,6 +45,13 @@ export interface RaurusContextValue extends RaurusApi {
 
 const RaurusContext = createContext<RaurusContextValue | null>(null);
 
+export interface RaurusPlaceholderRegistry {
+    register: (id: string) => () => void;
+}
+
+export const RaurusPlaceholderRegistryContext =
+    createContext<RaurusPlaceholderRegistry | null>(null);
+
 export const RaurusProvider = ({
     children,
     className,
@@ -51,6 +59,8 @@ export const RaurusProvider = ({
     canEdit,
     dashboardUrl,
     saveStatus,
+    publishable,
+    hasUnpublishedDraft,
     onSave,
     onPublish,
     initialPlaceholders,
@@ -75,6 +85,12 @@ export const RaurusProvider = ({
     }
     if (saveStatus !== undefined) {
         options.saveStatus = saveStatus;
+    }
+    if (publishable !== undefined) {
+        options.publishable = publishable;
+    }
+    if (hasUnpublishedDraft !== undefined) {
+        options.hasUnpublishedDraft = hasUnpublishedDraft;
     }
     if (onSave !== undefined) {
         options.onSave = onSave;
@@ -104,6 +120,29 @@ export const RaurusProvider = ({
     const handle = usePrimitive(raurus, options);
     const { instance } = handle;
     const latestPlaceholders = useRef(initialPlaceholders);
+    const placeholderIdsRef = useRef<Map<string, number>>(new Map());
+    const registerPlaceholderId = useCallback((id: string): (() => void) => {
+        const counts = placeholderIdsRef.current;
+        const count = (counts.get(id) ?? 0) + 1;
+        counts.set(id, count);
+        if (count === 2 && isDev()) {
+            console.warn(
+                `[Raurus] Duplicate placeholder id "${id}". Each placeholder on a Page needs a unique id; stored content is shared for duplicate ids.`
+            );
+        }
+        return () => {
+            const current = counts.get(id) ?? 0;
+            if (current <= 1) {
+                counts.delete(id);
+            } else {
+                counts.set(id, current - 1);
+            }
+        };
+    }, []);
+    const placeholderRegistry = useMemo<RaurusPlaceholderRegistry>(
+        () => ({ register: registerPlaceholderId }),
+        [registerPlaceholderId]
+    );
 
     useEffect(() => {
         if (initialPlaceholders === latestPlaceholders.current) {
@@ -155,12 +194,16 @@ export const RaurusProvider = ({
             ...(className === undefined ? {} : { className }),
             style: { display: "contents", ...style },
             children: (
-                <RaurusContext.Provider value={contextValue}>
-                    {children}
-                    {hasTooltip ? null : <RaurusIdTooltip />}
-                    {hasLauncher ? null : <RaurusLauncher />}
-                    {hasDrawer ? null : <RaurusDrawer />}
-                </RaurusContext.Provider>
+                <RaurusPlaceholderRegistryContext.Provider
+                    value={placeholderRegistry}
+                >
+                    <RaurusContext.Provider value={contextValue}>
+                        {children}
+                        {hasTooltip ? null : <RaurusIdTooltip />}
+                        {hasLauncher ? null : <RaurusLauncher />}
+                        {hasDrawer ? null : <RaurusDrawer />}
+                    </RaurusContext.Provider>
+                </RaurusPlaceholderRegistryContext.Provider>
             ),
         },
         "div"

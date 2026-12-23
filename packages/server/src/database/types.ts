@@ -32,6 +32,17 @@ export interface PublishedPageSnapshot {
     publishedAt: string;
 }
 
+export interface PublishPageResult {
+    pageId: string;
+    placeholders: Data[];
+    /** Zero when there is no Published page yet. */
+    revision: number;
+    /** Null when there is no Published page yet. */
+    publishedAt: string | null;
+    /** False when Draft equals Published (including both empty) and no revision was written. */
+    published: boolean;
+}
+
 export interface ContentRepository {
     listPages: () => Awaitable<PageSummary[]>;
     listPlaceholders: (pageId: string) => Awaitable<Data[]>;
@@ -43,7 +54,7 @@ export interface ContentRepository {
     getPublishedPage: (
         pageId: string
     ) => Awaitable<PublishedPageSnapshot | null>;
-    publishPage: (pageId: string) => Awaitable<PublishedPageSnapshot>;
+    publishPage: (pageId: string) => Awaitable<PublishPageResult>;
     getAsset: (id: string) => Awaitable<AssetRecord | null>;
     saveAsset: (asset: AssetRecord) => Awaitable<void>;
     deleteAsset: (id: string) => Awaitable<void>;

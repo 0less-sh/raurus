@@ -8,7 +8,7 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 **Page**: A site page identified by its normalized URL pathname, holding a **Draft** and a **Published page** of **Placeholders**. Query strings and trailing slashes do not distinguish Pages. _Avoid_: route, document, screen
 
-**Placeholder**: A piece of page content addressed by a page-local `id`, with text, image, or link content. Each **Page** stores a **Draft** and a **Published page** value for it. _Avoid_: field, slot, editable content
+**Placeholder**: A piece of page content addressed by a stable, page-local `id`, with text, image, or link content. Each **Page** stores a **Draft** and a **Published page** value for it. Changing the `id` or the target element's tag/type creates a different Placeholder whose stored content no longer applies. _Avoid_: field, slot, editable content
 
 **Authored content**: The default content written in an **Editable field**'s markup for a **Placeholder** that has no stored content. It renders in place of stored content until the **Owner** changes the Placeholder. _Avoid_: default content, fallback content
 
@@ -28,7 +28,7 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 **Editing**: The single **Placeholder** currently made editable in **Edit mode**, entered on a click while selected. Its bound element becomes `contentEditable` and receives focus until blur or deselection. _Avoid_: focus, active, open
 
-**Capture**: The first read of an **Editable field**'s **Authored content** into the **Placeholder store** when no stored content exists. A Capture is not a user edit and must not trigger a **Save**. _Avoid_: hydration, sync, initial save
+**Capture**: The first read of an **Editable field**'s **Authored content** into the **Placeholder store** when no stored content exists. A Capture is not a user edit and must not trigger a **Save**, mark the **Draft** dirty, change save status, or reach the network. _Avoid_: hydration, sync, initial save
 
 **IdTooltip**: The overlay showing the `id` of the hovered, selected, or edited **Placeholder** in **Edit mode**. _Avoid_: badge, label, tooltip
 
@@ -46,7 +46,7 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 **Save**: Writing **Placeholder** changes to the **Draft**; saved changes stay invisible to visitors until **Publish**. _Avoid_: commit, apply, sync
 
-**Publish**: The explicit act that replaces a **Page**'s **Published page** with its current **Draft**, recording a new revision. _Avoid_: save, deploy, release, go live
+**Publish**: The explicit act that replaces a **Page**'s **Published page** with its current **Draft** when they differ, recording a new revision. Publishing when **Draft** equals the **Published page** (including both empty) is a no-op that writes no revision and reports nothing published. _Avoid_: save, deploy, release, go live
 
 **Page snapshot**: The server-loaded initial value for a **Page**: its **Published page** **Placeholders** plus the viewer's **Edit capability**, used to start the **Provider** without a client fetch. _Avoid_: initial data, loader data, SSR state
 

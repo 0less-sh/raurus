@@ -158,6 +158,55 @@ describe("SQL repository", () => {
         }
     });
 
+    it("publishes drafts and treats matching snapshots as no-ops", async () => {
+        const { driver, close } = sqliteDriver();
+        try {
+            const repository = createSqlRepository(driver);
+            await expect(repository.publishPage("home")).resolves.toStrictEqual(
+                {
+                    pageId: "home",
+                    placeholders: [],
+                    revision: 0,
+                    publishedAt: null,
+                    published: false,
+                }
+            );
+            await repository.savePlaceholder("home", {
+                placeholder_id: "hero",
+                type: "text",
+                content: "Hello",
+            });
+            const first = await repository.publishPage("home");
+            const { publishedAt, ...firstRest } = first;
+            expect({
+                ...firstRest,
+                publishedAtType: typeof publishedAt,
+            }).toStrictEqual({
+                pageId: "home",
+                placeholders: [
+                    {
+                        placeholder_id: "hero",
+                        type: "text",
+                        content: "Hello",
+                    },
+                ],
+                revision: 1,
+                published: true,
+                publishedAtType: "string",
+            });
+            const repeat = await repository.publishPage("home");
+            expect(repeat).toStrictEqual({ ...first, published: false });
+            await expect(
+                repository.getPublishedPage("home")
+            ).resolves.toMatchObject({
+                revision: 1,
+                publishedAt: first.publishedAt,
+            });
+        } finally {
+            close();
+        }
+    });
+
     it("uses postgres numbered params and conflict updates", async () => {
         const calls: { sql: string; params: readonly SqlValue[] }[] = [];
         const driver: SqlDriver = {

@@ -1,9 +1,10 @@
 import type { Data } from "../placeholders";
-import { cloneData, parseData } from "../placeholders";
+import { cloneData, parseData, placeholdersEqual } from "../placeholders";
 import type {
     AssetRecord,
     ContentRepository,
     PageSummary,
+    PublishPageResult,
     PublishedPageSnapshot,
 } from "./types";
 
@@ -223,22 +224,43 @@ export const mongoRepository = (db: MongoDatabaseLike): ContentRepository => {
             return doc === null ? null : parsePublishedDoc(doc);
         },
 
-        publishPage: async (pageId) => {
+        publishPage: async (pageId): Promise<PublishPageResult> => {
             await ensureIndexes();
             const docs = await placeholders.find({ pageId }).toArray();
-            const placeholdersData = docs.map(parsePlaceholderDoc);
+            const draft = docs.map(parsePlaceholderDoc);
             const existing = await published.findOne({ _id: pageId });
-            const revision =
-                existing === null || typeof existing["revision"] !== "number"
-                    ? 1
-                    : existing["revision"] + 1;
+            const snapshot =
+                existing === null ? null : parsePublishedDoc(existing);
+            if (
+                snapshot !== null &&
+                placeholdersEqual(snapshot.placeholders, draft)
+            ) {
+                return {
+                    pageId: snapshot.pageId,
+                    placeholders: snapshot.placeholders.map((item) =>
+                        cloneData(item)
+                    ),
+                    revision: snapshot.revision,
+                    publishedAt: snapshot.publishedAt,
+                    published: false,
+                };
+            }
+            if (snapshot === null && draft.length === 0) {
+                return {
+                    pageId,
+                    placeholders: [],
+                    revision: 0,
+                    publishedAt: null,
+                    published: false,
+                };
+            }
+            const revision = (snapshot?.revision ?? 0) + 1;
             const publishedAt = new Date().toISOString();
-            // oxlint-disable-next-line eslint/no-await-in-loop -- sequential bootstrap writes
             await published.updateOne(
                 { _id: pageId },
                 {
                     $set: {
-                        snapshot: placeholdersData,
+                        snapshot: draft,
                         revision,
                         publishedAt,
                     },
@@ -247,9 +269,10 @@ export const mongoRepository = (db: MongoDatabaseLike): ContentRepository => {
             );
             return {
                 pageId,
-                placeholders: placeholdersData,
+                placeholders: draft.map((item) => cloneData(item)),
                 revision,
                 publishedAt,
+                published: true,
             };
         },
 

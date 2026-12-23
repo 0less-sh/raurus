@@ -604,6 +604,108 @@ describe("raurus", () => {
         );
     });
 
+    it("disables publish and says nothing to publish when the page has no draft changes", async () => {
+        const { hero, provider } = await mountProvider();
+        let publishes = 0;
+        Reflect.set(provider, "onPublish", async () => {
+            await Promise.resolve();
+            publishes += 1;
+        });
+        provider.setAttribute("publishable", "false");
+        await flush();
+        hero.click();
+        await flush();
+
+        const drawer = query("raurus-drawer");
+        const publish = drawer.querySelector<HTMLButtonElement>(
+            "[data-raurus-publish]"
+        );
+        if (!(publish instanceof HTMLButtonElement)) {
+            throw new TypeError("Missing publish button");
+        }
+        expect({
+            disabled: publish.disabled,
+            title: publish.title,
+            label: publish.getAttribute("aria-label"),
+            status: query("[data-raurus-save-status]").textContent,
+        }).toStrictEqual({
+            disabled: true,
+            title: "Nothing to publish yet",
+            label: "Publish — nothing to publish yet",
+            status: "Nothing to publish yet",
+        });
+
+        publish.click();
+        await flush();
+        expect(publishes).toBe(0);
+
+        provider.removeAttribute("publishable");
+        await flush();
+        expect({
+            disabled: publish.disabled,
+            title: publish.title,
+            label: publish.getAttribute("aria-label"),
+        }).toStrictEqual({
+            disabled: false,
+            title: "Publish draft changes to the live page",
+            label: "Publish",
+        });
+    });
+
+    it("reports a no-op publish result instead of claiming the page was published", async () => {
+        const { hero, provider } = await mountProvider();
+        Reflect.set(provider, "onPublish", async () => {
+            await Promise.resolve();
+            return false;
+        });
+        await flush();
+        hero.click();
+        await flush();
+
+        const publishElement = query("[data-raurus-publish]");
+        if (!(publishElement instanceof HTMLButtonElement)) {
+            throw new TypeError("Missing publish button");
+        }
+        publishElement.click();
+        await flush();
+        await flush();
+
+        expect(query("[data-raurus-save-status]").textContent).toBe(
+            "Nothing to publish yet"
+        );
+    });
+
+    it("shows an unpublished draft cue on the launcher", async () => {
+        const { provider } = await mountProvider("");
+        const launcher = query("raurus-launcher");
+        provider.setAttribute("can-edit", "true");
+        await flush();
+        const status = launcher.querySelector<HTMLElement>(
+            "[data-raurus-launcher-status]"
+        );
+        if (!status) {
+            throw new TypeError("Missing launcher status");
+        }
+        expect({
+            hidden: status.hidden,
+            text: status.textContent,
+        }).toStrictEqual({ hidden: true, text: "" });
+
+        provider.setAttribute("has-unpublished-draft", "");
+        await flush();
+        expect({
+            hidden: status.hidden,
+            text: status.textContent,
+        }).toStrictEqual({
+            hidden: false,
+            text: "Draft saved — publish to go live",
+        });
+
+        provider.removeAttribute("has-unpublished-draft");
+        await flush();
+        expect(status.hidden).toBeTruthy();
+    });
+
     it("shows the launcher for owners and enters edit mode", async () => {
         const { provider } = await mountProvider("");
         const launcher = query("raurus-launcher");
@@ -817,7 +919,9 @@ describe("raurus", () => {
         await flush();
         await flush();
         expect(reasons).toStrictEqual(["button"]);
-        expect(query("[data-raurus-save-status]").textContent).toBe("Saved");
+        expect(query("[data-raurus-save-status]").textContent).toBe(
+            "Draft saved"
+        );
 
         shouldFail = true;
         const close = drawer.querySelector<HTMLButtonElement>(

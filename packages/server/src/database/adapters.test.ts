@@ -172,6 +172,46 @@ describe(postgresRepository, () => {
 });
 
 describe(mongoRepository, () => {
+    it("publishes drafts and treats matching snapshots as no-ops", async () => {
+        const repository = mongoRepository(createFakeMongo());
+
+        await expect(repository.publishPage("home")).resolves.toStrictEqual({
+            pageId: "home",
+            placeholders: [],
+            revision: 0,
+            publishedAt: null,
+            published: false,
+        });
+
+        await repository.savePlaceholder("home", {
+            placeholder_id: "hero",
+            type: "text",
+            content: "Hello",
+        });
+        const first = await repository.publishPage("home");
+        const { publishedAt, ...firstRest } = first;
+        expect({
+            ...firstRest,
+            publishedAtType: typeof publishedAt,
+        }).toStrictEqual({
+            pageId: "home",
+            placeholders: [
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "Hello",
+                },
+            ],
+            revision: 1,
+            published: true,
+            publishedAtType: "string",
+        });
+        await expect(repository.publishPage("home")).resolves.toStrictEqual({
+            ...first,
+            published: false,
+        });
+    });
+
     it("saves, lists, and deletes placeholders", async () => {
         const repository = mongoRepository(createFakeMongo());
 
@@ -232,6 +272,52 @@ describe(mongoRepository, () => {
 });
 
 describe(createMemoryRepository, () => {
+    it("publishes drafts and treats matching snapshots as no-ops", async () => {
+        const repository = createMemoryRepository();
+
+        await expect(repository.publishPage("home")).resolves.toStrictEqual({
+            pageId: "home",
+            placeholders: [],
+            revision: 0,
+            publishedAt: null,
+            published: false,
+        });
+
+        await repository.savePlaceholder("home", {
+            placeholder_id: "hero",
+            type: "text",
+            content: "Hello",
+        });
+        const first = await repository.publishPage("home");
+        const { publishedAt, ...firstRest } = first;
+        expect({
+            ...firstRest,
+            publishedAtType: typeof publishedAt,
+        }).toStrictEqual({
+            pageId: "home",
+            placeholders: [
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "Hello",
+                },
+            ],
+            revision: 1,
+            published: true,
+            publishedAtType: "string",
+        });
+        await expect(repository.publishPage("home")).resolves.toStrictEqual({
+            ...first,
+            published: false,
+        });
+        await expect(
+            repository.getPublishedPage("home")
+        ).resolves.toMatchObject({
+            revision: 1,
+            publishedAt: first.publishedAt,
+        });
+    });
+
     it("keeps pages isolated and clones stored values", async () => {
         const repository = createMemoryRepository();
         const data = {
