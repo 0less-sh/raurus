@@ -57,6 +57,7 @@ describe("vinext adapter", () => {
                 },
             ],
             canEdit: true,
+            hasUnpublishedDraft: false,
         };
         const { raurus, calls } = fakeRaurus({
             ok: true,

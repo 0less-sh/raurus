@@ -3,7 +3,7 @@ import type { RaurusAuthOptions } from "./auth/admin";
 import { isWithinBasePath } from "./authorization";
 import type { ContentRepository } from "./database/types";
 import { normalizePageId } from "./page-id";
-import { cloneData } from "./placeholders";
+import { cloneData, placeholdersEqual } from "./placeholders";
 import type { PlaceholderData } from "./placeholders";
 import { createRaurusServer } from "./server";
 import type { RaurusServerOptions } from "./server";
@@ -43,6 +43,8 @@ export interface RaurusPageSnapshot {
     pageId: string;
     placeholders: PlaceholderData[];
     canEdit: boolean;
+    /** Owner-only hint: whether stored Draft rows differ from the Published page. */
+    hasUnpublishedDraft: boolean;
 }
 
 export interface RaurusPageSnapshotError {
@@ -172,9 +174,22 @@ const createBackend = (options: RaurusOptions, baseURL: string): Raurus => {
             setCookies = [];
         }
 
+        let hasUnpublishedDraft = false;
+        if (canEdit) {
+            try {
+                const draft = await options.content.listPlaceholders(pageId);
+                hasUnpublishedDraft = !placeholdersEqual(
+                    published?.placeholders ?? [],
+                    draft
+                );
+            } catch {
+                hasUnpublishedDraft = false;
+            }
+        }
+
         return {
             ok: true,
-            snapshot: { pageId, placeholders, canEdit },
+            snapshot: { pageId, placeholders, canEdit, hasUnpublishedDraft },
             setCookies,
         };
     };

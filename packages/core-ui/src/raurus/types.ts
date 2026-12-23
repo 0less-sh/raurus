@@ -42,9 +42,9 @@ export interface RaurusOptions {
     onSave?: SaveHandler;
     /** Called when the Drawer publishes changes; return `false` for a no-op. Throw to keep the Drawer open. */
     onPublish?: PublishHandler;
-    /** Whether this page has stored Draft changes to publish. Defaults to true. */
+    /** Whether saved Draft changes exist to publish. Defaults to true. */
     publishable?: boolean;
-    /** Whether to show the launcher cue that a Draft is saved but not yet published. Defaults to false. */
+    /** Whether a saved Draft differs from the Published page; shows the launcher cue. Defaults to false. */
     hasUnpublishedDraft?: boolean;
     initialPlaceholders?: Map<string, Data>;
     onEditModeChange?: (

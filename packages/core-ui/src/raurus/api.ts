@@ -61,6 +61,7 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         initialPlaceholdersMap === undefined
             ? new Map<string, Data>()
             : new Map(initialPlaceholdersMap);
+    const authoredPlaceholders = new Map<string, Data>();
     const placeholderListeners = new Set<PlaceholderListener>();
     let lastEnableEdit = context.options().enableEdit;
     let lastCanEdit = context.options().canEdit === true;
@@ -201,6 +202,9 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
             return;
         }
 
+        if (reason === "capture" && !authoredPlaceholders.has(id)) {
+            authoredPlaceholders.set(id, data);
+        }
         placeholders.set(id, data);
         syncElements(id, data);
 
@@ -285,7 +289,11 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
                 }
                 const data = placeholders.get(id);
                 if (data === undefined) {
-                    placeholders.set(id, readPlaceholderData(part.el, id));
+                    const authored = authoredPlaceholders.get(id);
+                    const fallback =
+                        authored ?? readPlaceholderData(part.el, id);
+                    placeholders.set(id, fallback);
+                    applyPlaceholderData(part.el, fallback);
                     changedIds.add(id);
                     continue;
                 }

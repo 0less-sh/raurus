@@ -41,6 +41,7 @@ describe("tanstack-start adapter", () => {
                 },
             ],
             canEdit: false,
+            hasUnpublishedDraft: false,
         };
         const { raurus, calls } = fakeRaurus({
             ok: true,

@@ -48,7 +48,7 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 **Publish**: The explicit act that replaces a **Page**'s **Published page** with its current **Draft** when they differ, recording a new revision. Publishing when **Draft** equals the **Published page** (including both empty) is a no-op that writes no revision and reports nothing published. _Avoid_: save, deploy, release, go live
 
-**Page snapshot**: The server-loaded initial value for a **Page**: its **Published page** **Placeholders** plus the viewer's **Edit capability**, used to start the **Provider** without a client fetch. _Avoid_: initial data, loader data, SSR state
+**Page snapshot**: The server-loaded initial value for a **Page**: its **Published page** **Placeholders** plus the viewer's **Edit capability** and an owner-only unpublished-Draft hint, used to start the **Provider** without a client fetch. _Avoid_: initial data, loader data, SSR state
 
 ### Owner and admin
 

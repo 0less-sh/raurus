@@ -21,6 +21,8 @@ export interface RaurusPageSnapshot {
     pageId: string;
     placeholders: Data[];
     canEdit: boolean;
+    /** Owner-only hint computed server-side; custom snapshots may omit it. */
+    hasUnpublishedDraft?: boolean;
 }
 
 const DEFAULT_API_PATH = "/_raurus/api";
@@ -137,6 +139,31 @@ const toPlaceholderMap = (placeholders: readonly Data[]): Map<string, Data> =>
         ])
     );
 
+interface PublishResponse {
+    published: boolean;
+    placeholders: Map<string, Data>;
+}
+
+const parsePublishResponse = (body: unknown): PublishResponse => {
+    if (
+        !isRecord(body) ||
+        typeof body["published"] !== "boolean" ||
+        !Array.isArray(body["placeholders"])
+    ) {
+        throw new Error("The publish response is not valid.");
+    }
+    let placeholders: Data[];
+    try {
+        placeholders = parsePlaceholderItems(body["placeholders"]);
+    } catch {
+        throw new Error("The publish response is not valid.");
+    }
+    return {
+        published: body["published"],
+        placeholders: toPlaceholderMap(placeholders),
+    };
+};
+
 const samePlaceholderData = (left: Data, right: Data): boolean => {
     if (
         left.placeholder_id !== right.placeholder_id ||
@@ -239,6 +266,7 @@ interface SaveBatchInput {
     pageId: string;
     entries: readonly (readonly [string, Data])[];
     restore: (placeholderId: string, data: Data) => void;
+    onSaved: (placeholderId: string, data: Data) => void;
 }
 
 const saveBatch = async ({
@@ -247,6 +275,7 @@ const saveBatch = async ({
     pageId,
     entries,
     restore,
+    onSaved,
 }: SaveBatchInput): Promise<void> => {
     const [head, ...rest] = entries;
     if (head === undefined) {
@@ -282,7 +311,15 @@ const saveBatch = async ({
             )
         );
     }
-    await saveBatch({ fetcher, apiPath, pageId, entries: rest, restore });
+    onSaved(placeholderId, data);
+    await saveBatch({
+        fetcher,
+        apiPath,
+        pageId,
+        entries: rest,
+        restore,
+        onSaved,
+    });
 };
 
 interface UploadTarget {
@@ -450,7 +487,7 @@ export interface UseRaurusPageResult {
     saveStatus: SaveStatus;
     adminPath: string;
     isDirty: boolean;
-    /** True when the known Draft differs from the Published page. */
+    /** True when the saved Draft differs from the Published page. */
     hasUnpublishedDraft: boolean;
     flushSave: () => Promise<void>;
     blockNavigation: () => Promise<boolean>;
@@ -533,11 +570,22 @@ export const useRaurusPage = (
                   source: "published",
               }
     );
+    const snapshotHasUnpublishedDraft =
+        matchingSnapshot !== null &&
+        matchingSnapshot.canEdit &&
+        matchingSnapshot.hasUnpublishedDraft === true;
+    const snapshotProvidesDraftStatus =
+        matchingSnapshot !== null &&
+        matchingSnapshot.canEdit &&
+        typeof matchingSnapshot.hasUnpublishedDraft === "boolean";
     const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
     const [dirty, setDirty] = useState(false);
     const [editMode, setEditMode] = useState(false);
     const [loadedSnapshotKey, setLoadedSnapshotKey] = useState(snapshotKey);
-    const [hasUnpublishedDraft, setHasUnpublishedDraft] = useState(false);
+    const [hasUnpublishedDraft, setHasUnpublishedDraft] = useState(
+        snapshotHasUnpublishedDraft
+    );
+    const draftCheckKeyRef = useRef<string | null>(null);
     const publishedRef = useRef<Map<string, Data> | null>(matchingMap ?? null);
     const draftRef = useRef<Map<string, Data>>(
         matchingMap === null
@@ -561,7 +609,7 @@ export const useRaurusPage = (
             source: "published",
         });
         setSaveStatus("idle");
-        setHasUnpublishedDraft(false);
+        setHasUnpublishedDraft(snapshotHasUnpublishedDraft);
     }
 
     useEffect(() => {
@@ -755,6 +803,9 @@ export const useRaurusPage = (
                     pageId,
                     entries,
                     restore,
+                    onSaved: (placeholderId, data) => {
+                        draftRef.current.set(placeholderId, data);
+                    },
                 });
                 await drain();
             };
@@ -766,6 +817,12 @@ export const useRaurusPage = (
             if (mountedRef.current) {
                 setSaveStatus("saved");
                 setDirty(false);
+                setHasUnpublishedDraft(
+                    !placeholderMapsEqual(
+                        draftRef.current,
+                        publishedRef.current ?? new Map()
+                    )
+                );
             }
         };
         const previous = saveChainRef.current.catch(() => false);
@@ -856,11 +913,59 @@ export const useRaurusPage = (
                 );
             }
         };
+        const checkDraftStatus = async (): Promise<void> => {
+            try {
+                const draft = await loadDraftPage(fetcher, apiPath, pageId);
+                if (cancelled) {
+                    return;
+                }
+                if (mountedRef.current) {
+                    setHasUnpublishedDraft(
+                        !placeholderMapsEqual(
+                            draft,
+                            publishedRef.current ?? new Map()
+                        )
+                    );
+                }
+            } catch {
+                // Keep the Published view and leave the cue hidden when status cannot be checked.
+            }
+        };
+        const restorePublished = (): void => {
+            if (cancelled) {
+                return;
+            }
+            draftCheckKeyRef.current = loadKey;
+            dirtyRef.current.clear();
+            setLoadState((previous) =>
+                previous.key === loadKey
+                    ? {
+                          ...previous,
+                          loading: false,
+                          error: null,
+                          initialPlaceholders: new Map(
+                              publishedRef.current ?? new Map()
+                          ),
+                          source: "published",
+                      }
+                    : previous
+            );
+            if (mountedRef.current) {
+                setDirty(false);
+                setSaveStatus("error");
+                setHasUnpublishedDraft(
+                    !placeholderMapsEqual(
+                        draftRef.current,
+                        publishedRef.current ?? new Map()
+                    )
+                );
+            }
+        };
         const reloadPublished = async (): Promise<void> => {
             try {
                 await flushSave();
             } catch {
-                // Keep draft visible when the flush fails.
+                restorePublished();
                 return;
             }
             try {
@@ -873,6 +978,7 @@ export const useRaurusPage = (
                     return;
                 }
                 publishedRef.current = placeholders;
+                draftCheckKeyRef.current = loadKey;
                 setLoadState((previous) =>
                     previous.key === loadKey
                         ? {
@@ -896,17 +1002,32 @@ export const useRaurusPage = (
                 }
             }
         };
+        if (ready && !current.canEdit) {
+            draftCheckKeyRef.current = null;
+        }
         if (ready && activeEditMode && loadState.source === "published") {
             void loadDraft();
         }
         if (ready && !activeEditMode && loadState.source === "draft") {
             void reloadPublished();
         }
+        if (
+            ready &&
+            !activeEditMode &&
+            loadState.source === "published" &&
+            current.canEdit &&
+            !snapshotProvidesDraftStatus &&
+            draftCheckKeyRef.current !== loadKey
+        ) {
+            draftCheckKeyRef.current = loadKey;
+            void checkDraftStatus();
+        }
         return () => {
             cancelled = true;
         };
     }, [
         activeEditMode,
+        current.canEdit,
         fetcher,
         flushSave,
         apiPath,
@@ -916,6 +1037,7 @@ export const useRaurusPage = (
         loadState.loading,
         loadState.source,
         pageId,
+        snapshotProvidesDraftStatus,
     ]);
 
     const handleEditModeChange = useCallback((value: boolean) => {
@@ -930,16 +1052,9 @@ export const useRaurusPage = (
                 return;
             }
             dirtyRef.current.set(data.placeholder_id, data);
-            draftRef.current.set(data.placeholder_id, data);
             setDirty(true);
             if (mountedRef.current) {
                 setSaveStatus("saving");
-                setHasUnpublishedDraft(
-                    !placeholderMapsEqual(
-                        draftRef.current,
-                        publishedRef.current ?? new Map()
-                    )
-                );
             }
             clearTimeout(timerRef.current);
             timerRef.current = setTimeout(() => {
@@ -984,32 +1099,15 @@ export const useRaurusPage = (
                 )
             );
         }
-        const body = await parseJson(response);
-        const changed = !(isRecord(body) && body["published"] === false);
-        if (changed) {
-            let publishedMap: Map<string, Data> | null = null;
-            if (isRecord(body) && Array.isArray(body["placeholders"])) {
-                try {
-                    publishedMap = toPlaceholderMap(
-                        parsePlaceholderItems(body["placeholders"])
-                    );
-                } catch {
-                    publishedMap = null;
-                }
-            }
-            publishedRef.current = publishedMap ?? new Map(draftRef.current);
-            draftRef.current = new Map(publishedRef.current);
-        } else if (isRecord(body) && Array.isArray(body["placeholders"])) {
-            try {
-                publishedRef.current = toPlaceholderMap(
-                    parsePlaceholderItems(body["placeholders"])
-                );
-            } catch {
-                // Keep the last known Published page when the body is malformed.
-            }
+        const result = parsePublishResponse(await parseJson(response));
+        if (result.published) {
+            publishedRef.current = new Map(result.placeholders);
+            draftRef.current = new Map(result.placeholders);
+        } else {
+            publishedRef.current = new Map(result.placeholders);
         }
         if (mountedRef.current) {
-            if (changed) {
+            if (result.published) {
                 setSaveStatus("published");
                 setDirty(false);
             } else {
@@ -1022,7 +1120,7 @@ export const useRaurusPage = (
                 )
             );
         }
-        return changed;
+        return result.published;
     }, [apiPath, fetcher, flushSave, pageId, updateCanEdit]);
 
     const resolveImage = useCallback<ImageResolver>(

@@ -66,6 +66,7 @@ describe(createRaurus, () => {
                     pageId: "/home",
                     placeholders: [],
                     canEdit: false,
+                    hasUnpublishedDraft: false,
                 },
                 setCookies: [],
             });
@@ -160,6 +161,52 @@ describe(createRaurus, () => {
                 snapshot: {
                     pageId: "/home",
                     canEdit: true,
+                    hasUnpublishedDraft: false,
+                    placeholders: [
+                        {
+                            placeholder_id: "hero",
+                            type: "text",
+                            content: "Draft",
+                        },
+                    ],
+                },
+            });
+
+            await content.savePlaceholder("/home", {
+                placeholder_id: "hero",
+                type: "text",
+                content: "Draft change",
+            });
+            const ownerSnapshot = await raurus.getPageSnapshot(
+                new Request("http://localhost:3000/", {
+                    headers: { cookie },
+                }),
+                "/home"
+            );
+            expect(ownerSnapshot).toMatchObject({
+                ok: true,
+                snapshot: {
+                    canEdit: true,
+                    hasUnpublishedDraft: true,
+                    placeholders: [
+                        {
+                            placeholder_id: "hero",
+                            type: "text",
+                            content: "Draft",
+                        },
+                    ],
+                },
+            });
+
+            const publicSnapshot = await raurus.getPageSnapshot(
+                new Request("http://localhost:3000/"),
+                "/home"
+            );
+            expect(publicSnapshot).toMatchObject({
+                ok: true,
+                snapshot: {
+                    canEdit: false,
+                    hasUnpublishedDraft: false,
                     placeholders: [
                         {
                             placeholder_id: "hero",

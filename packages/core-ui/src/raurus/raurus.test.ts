@@ -306,6 +306,94 @@ describe("raurus", () => {
         });
     });
 
+    it("restores captured authored defaults when replacing draft overrides with published data", async () => {
+        document.body.innerHTML = `
+            <raurus-provider enable-edit>
+                <raurus-editable id="hero">
+                    <h1>Welcome</h1>
+                </raurus-editable>
+                <raurus-editable id="cover">
+                    <img src="https://cdn.example/cover.png" alt="Cover" />
+                </raurus-editable>
+                <raurus-editable id="link">
+                    <a href="https://example.com">Example</a>
+                </raurus-editable>
+            </raurus-provider>
+        `;
+        await customElements.whenDefined("raurus-drawer");
+        await flush();
+
+        const provider = queryProvider();
+        const hero = query('[data-raurus-id="hero"]');
+        const cover = query('[data-raurus-id="cover"]');
+        const link = query('[data-raurus-id="link"]');
+        provider.api.upsertPlaceholder("hero", {
+            placeholder_id: "hero",
+            type: "text",
+            content: "Edited",
+        });
+        provider.api.upsertPlaceholder("cover", {
+            placeholder_id: "cover",
+            type: "image",
+            url: "https://cdn.example/edited.png",
+        });
+        provider.api.upsertPlaceholder("link", {
+            placeholder_id: "link",
+            type: "link",
+            link: "https://raurus.dev",
+            text: "Changed",
+        });
+        await flush();
+        expect({
+            heading: hero.textContent,
+            image: cover.getAttribute("src"),
+            linkText: link.textContent,
+            linkHref: link.getAttribute("href"),
+        }).toStrictEqual({
+            heading: "Edited",
+            image: "https://cdn.example/edited.png",
+            linkText: "Changed",
+            linkHref: "https://raurus.dev",
+        });
+
+        provider.api.replacePlaceholders(new Map());
+
+        expect({
+            heading: hero.textContent,
+            image: cover.getAttribute("src"),
+            linkText: link.textContent,
+            linkHref: link.getAttribute("href"),
+            placeholders: [
+                provider.api.getById("hero"),
+                provider.api.getById("cover"),
+                provider.api.getById("link"),
+            ],
+        }).toStrictEqual({
+            heading: "Welcome",
+            image: "https://cdn.example/cover.png",
+            linkText: "Example",
+            linkHref: "https://example.com",
+            placeholders: [
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "Welcome",
+                },
+                {
+                    placeholder_id: "cover",
+                    type: "image",
+                    url: "https://cdn.example/cover.png",
+                },
+                {
+                    placeholder_id: "link",
+                    type: "link",
+                    link: "https://example.com",
+                    text: "Example",
+                },
+            ],
+        });
+    });
+
     it("mirrors image file imports into the editable image and preview", async () => {
         document.body.innerHTML = `
             <raurus-provider enable-edit>
