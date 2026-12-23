@@ -4,7 +4,7 @@ How the engineering skills should consume this repo's domain documentation when 
 
 ## Before exploring, read these
 
-- **`CONTEXT.md`** at the repo root — the domain language (placeholders, provider, editable fields, edit mode, selection, editing, IdTooltip).
+- **`CONTEXT.md`** at the repo root — the domain language (pages, placeholders, draft/publish, editing, owner/admin).
 - **`docs/adr/`** — architecture decisions, starting with ADR-0001 for framework-agnostic UI SDK Web Components. Read the ADRs that touch the area you're about to work in.
 
 If these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
@@ -19,7 +19,7 @@ Single-context repo:
 ├── packages/
 │   └── core-ui/
 └── examples/
-    └── next-example/
+    └── vinext/
 ```
 
 ## Use the glossary's vocabulary

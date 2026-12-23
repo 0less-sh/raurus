@@ -1,25 +1,63 @@
 # Raurus
 
-Framework-agnostic visual editing library built with UI SDK Web Components. Raurus renders editable HTML elements, tracks selection and editing state, and keeps a per-page placeholder store that consumers read and upsert.
+Framework-agnostic visual editing library built with UI SDK Web Components. Raurus renders editable HTML elements, tracks selection and editing state, keeps a per-page placeholder store that consumers read and upsert, and separates owner drafts from published page content.
 
 ## Language
 
-**Placeholder**: A piece of page content addressed by a page-local `id`, with the text, image, or link data currently shown for it. _Avoid_: field, slot, editable content
+### Page content
 
-**Placeholder store**: The client-side map from **Placeholder** id to its `Data`, held by the **Provider** and seeded through `initialPlaceholders`. _Avoid_: cache, registry, state store
+**Page**: A site page identified by its normalized URL pathname, holding a **Draft** and a **Published page** of **Placeholders**. Query strings and trailing slashes do not distinguish Pages. _Avoid_: route, document, screen
+
+**Placeholder**: A piece of page content addressed by a page-local `id`, with text, image, or link content. Each **Page** stores a **Draft** and a **Published page** value for it. _Avoid_: field, slot, editable content
+
+**Authored content**: The default content written in an **Editable field**'s markup for a **Placeholder** that has no stored content. It renders in place of stored content until the **Owner** changes the Placeholder. _Avoid_: default content, fallback content
+
+**Asset**: An uploaded image that an image **Placeholder** references by URL. _Avoid_: upload, file, media
+
+### Editing
 
 **Provider**: The `<raurus-provider>` element that owns **Edit mode**, **Selection**, **Editing**, and the **Placeholder store** for the page content it wraps. _Avoid_: context, root, state holder
 
-**Editable field**: A `<raurus-editable>` element whose first HTML child (`div`, `span`, `h1`–`h6`, `p`, `a`) renders its **Placeholder**. _Avoid_: editable component, editable element, wrapper
+**Placeholder store**: The **Provider**'s map from **Placeholder** id to the content it currently renders, seeded from the **Page snapshot** and swapped to the **Draft** while the **Owner** is in **Edit mode**. _Avoid_: cache, registry, state store
 
-**Edit mode**: Whether **Placeholder**s respond to **Selection** and **Editing** instead of behaving like plain content. Controlled by the **Provider**'s `enable-edit` attribute — removing it turns Edit mode off — or toggled through `setEditMode` when that attribute is absent. _Avoid_: editing state, design mode, authoring
+**Editable field**: A `<raurus-editable>` element whose first HTML child (`div`, `span`, `h1`–`h6`, `p`, `a`, `img`) renders its **Placeholder**; the child's tag decides whether the Placeholder holds text, link, or image content. _Avoid_: editable component, editable element, wrapper
+
+**Edit mode**: Whether **Placeholders** respond to **Selection** and **Editing** and the **Page** shows its **Draft** instead of its **Published page**. Requires **Edit capability**: entered through the **Launcher** or a controlled `enable-edit` embed, and toggled through `setEditMode` only when that attribute is absent. _Avoid_: editing state, design mode, authoring
 
 **Selection**: The single **Placeholder** currently marked in **Edit mode**, if any. Selecting happens on the first click and does not focus or edit the placeholder. _Avoid_: active, focus, hover
 
 **Editing**: The single **Placeholder** currently made editable in **Edit mode**, entered on a click while selected. Its bound element becomes `contentEditable` and receives focus until blur or deselection. _Avoid_: focus, active, open
 
+**Capture**: The first read of an **Editable field**'s **Authored content** into the **Placeholder store** when no stored content exists. A Capture is not a user edit and must not trigger a **Save**. _Avoid_: hydration, sync, initial save
+
 **IdTooltip**: The overlay showing the `id` of the hovered, selected, or edited **Placeholder** in **Edit mode**. _Avoid_: badge, label, tooltip
 
-**Drawer**: The mirror editor overlay shown in **Edit mode** for the selected **Placeholder**, with a form derived from its placeholder data type and positioned opposite the selected **Editable field**. _Avoid_: panel, inspector, modal
+**Drawer**: The mirror editor overlay shown in **Edit mode** for the selected **Placeholder**, with a form derived from its content type, **Save** and **Publish** actions, and a layout that is either stuck to the bottom of the viewport or positioned opposite the selected **Editable field**. _Avoid_: panel, inspector, modal
+
+**Launcher**: The floating on-page control shown to an **Owner** with **Edit capability** while **Edit mode** is off; pressing it enters Edit mode and reveals the **Drawer**. _Avoid_: toolbar, button, FAB
 
 **Mirror editing**: Bidirectional synchronization between an **Editable field** and the **Drawer** form, updating both the **Placeholder store** and the rendered element. _Avoid_: two-way binding, linking
+
+### Draft and publish
+
+**Draft**: The editable copy of a **Page**'s **Placeholders** that the **Owner** changes in **Edit mode**; visitors never see it. _Avoid_: working copy, unpublished version, staging
+
+**Published page**: The visitor-facing copy of a **Page**'s **Placeholders**, replaced as a whole by **Publish** and carrying a revision. _Avoid_: published snapshot, live version, public copy
+
+**Save**: Writing **Placeholder** changes to the **Draft**; saved changes stay invisible to visitors until **Publish**. _Avoid_: commit, apply, sync
+
+**Publish**: The explicit act that replaces a **Page**'s **Published page** with its current **Draft**, recording a new revision. _Avoid_: save, deploy, release, go live
+
+**Page snapshot**: The server-loaded initial value for a **Page**: its **Published page** **Placeholders** plus the viewer's **Edit capability**, used to start the **Provider** without a client fetch. _Avoid_: initial data, loader data, SSR state
+
+### Owner and admin
+
+**Owner**: The single account that can enter **Edit mode** and use the **Admin surface**. Created once by **Setup**; there is no public signup. _Avoid_: admin, user, editor, author
+
+**Edit capability**: Whether the current viewer may enter **Edit mode** and change the **Draft**; granted by an **Owner** session. _Avoid_: permission, auth state, `canEdit`
+
+**Setup**: The one-time creation of the first **Owner**, possible only while no Owner exists and gated by the server's setup token. _Avoid_: signup, registration, onboarding
+
+**Admin surface**: The built-in set of pages under the admin path for **Setup**, login, password recovery, the **Dashboard**, and logout. _Avoid_: admin panel, backoffice, auth pages
+
+**Dashboard**: The **Admin surface** view listing **Pages** and their **Placeholders**. _Avoid_: admin panel, console, CMS
