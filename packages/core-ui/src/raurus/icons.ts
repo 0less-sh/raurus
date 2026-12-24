@@ -13,6 +13,7 @@ export type RaurusIconName =
     | "pencil"
     | "pin"
     | "publish"
+    | "resize"
     | "save"
     | "text"
     | "trash"
@@ -55,6 +56,7 @@ const ICON_PATHS: Record<RaurusIconName, readonly string[]> = {
         "m15 5 4 4",
     ],
     publish: ["m22 2-7 20-4-9-9-4Z", "M22 2 11 13"],
+    resize: ["m21 15-6 6", "m21 9-12 12", "M21 3 3 21"],
     save: [
         "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
         "M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7",
