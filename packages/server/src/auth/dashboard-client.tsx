@@ -244,6 +244,7 @@ const summarizePlaceholder = (data: PlaceholderData): string => {
 interface PlaceholderDraft {
     content: string;
     url: string;
+    alt: string;
     text: string;
     link: string;
 }
@@ -251,6 +252,7 @@ interface PlaceholderDraft {
 const initialDraft = (data: PlaceholderData): PlaceholderDraft => ({
     content: data.type === "text" ? data.content : "",
     url: data.type === "image" ? data.url : "",
+    alt: data.type === "image" ? data.alt : "",
     text: data.type === "link" ? data.text : "",
     link: data.type === "link" ? data.link : "",
 });
@@ -272,6 +274,7 @@ const draftToPlaceholder = (
             placeholder_id: placeholderId,
             type: "image",
             url: draft.url,
+            alt: draft.alt,
         };
     }
     return {
@@ -398,11 +401,24 @@ const PlaceholderCard = ({
                                     }}
                                 />
                             </label>
+                            <label>
+                                Alt text
+                                <input
+                                    type="text"
+                                    value={draft.alt}
+                                    onChange={(event) => {
+                                        setDraft((current) => ({
+                                            ...current,
+                                            alt: event.target.value,
+                                        }));
+                                    }}
+                                />
+                            </label>
                             {draft.url.trim().length === 0 ? null : (
                                 <img
                                     className="placeholder-preview"
                                     src={draft.url}
-                                    alt=""
+                                    alt={draft.alt}
                                 />
                             )}
                         </>

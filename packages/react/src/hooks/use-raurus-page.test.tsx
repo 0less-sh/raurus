@@ -581,6 +581,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 placeholder_id: "cover",
                 type: "image",
                 url: "https://cdn.example/cover.png",
+                alt: "Cover",
             },
         });
     });

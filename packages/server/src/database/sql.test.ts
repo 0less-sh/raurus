@@ -42,6 +42,7 @@ const seedPlaceholders = async (
         placeholder_id: "cover",
         type: "image",
         url: "/_raurus/api/assets/abc",
+        alt: "Cover",
     });
     await repository.savePlaceholder("about", {
         placeholder_id: "heading",

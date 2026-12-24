@@ -425,6 +425,7 @@ describe("createRaurusAuth routes", () => {
             cache: response.headers.get("cache-control"),
             hasDashboardApi: script.includes("/dashboard/api/pages"),
             hasSearchUi: script.includes("Search placeholders by ID"),
+            hasAltField: script.includes("Alt text"),
             noReload: !script.includes("window.location.reload()"),
             bundled: script.length > 10_000,
         }).toStrictEqual({
@@ -432,6 +433,7 @@ describe("createRaurusAuth routes", () => {
             cache: "no-store",
             hasDashboardApi: true,
             hasSearchUi: true,
+            hasAltField: true,
             noReload: true,
             bundled: true,
         });
@@ -610,6 +612,7 @@ describe("createRaurusAuth routes", () => {
                     placeholder_id: "photo",
                     type: "image",
                     url: "data:text/html,<p>x</p>",
+                    alt: "Unsafe",
                 },
                 { cookie }
             )
@@ -647,6 +650,69 @@ describe("createRaurusAuth routes", () => {
                 error: {
                     code: "BAD_REQUEST",
                     message: "placeholder_id must match the URL.",
+                },
+            },
+        });
+    });
+
+    it("saves image alt text through the dashboard API", async () => {
+        const { instance } = await createTestAuth();
+        const { cookie } = await completeSetup(instance);
+        if (cookie === undefined) {
+            throw new Error("Missing setup cookie");
+        }
+
+        const saved = await instance.fetch(
+            jsonRequest(
+                "/_raurus/dashboard/api/pages/home/placeholders/photo",
+                {
+                    placeholder_id: "photo",
+                    type: "image",
+                    url: "https://cdn.example/photo.png",
+                    alt: "Owner photo",
+                },
+                { cookie }
+            )
+        );
+        const listed = await instance.fetch(
+            getRequest("/_raurus/dashboard/api/pages/home/placeholders", cookie)
+        );
+        expect({
+            saved: {
+                status: saved.status,
+                body: await jsonBody(saved),
+            },
+            listed: {
+                status: listed.status,
+                body: await jsonBody(listed),
+            },
+        }).toStrictEqual({
+            saved: {
+                status: 200,
+                body: {
+                    placeholder_id: "photo",
+                    type: "image",
+                    url: "https://cdn.example/photo.png",
+                    alt: "Owner photo",
+                },
+            },
+            listed: {
+                status: 200,
+                body: {
+                    pageId: "home",
+                    placeholders: [
+                        {
+                            placeholder_id: "hero",
+                            type: "text",
+                            content: "<strong>Welcome</strong>",
+                        },
+                        {
+                            placeholder_id: "photo",
+                            type: "image",
+                            url: "https://cdn.example/photo.png",
+                            alt: "Owner photo",
+                        },
+                    ],
                 },
             },
         });

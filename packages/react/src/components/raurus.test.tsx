@@ -199,6 +199,7 @@ describe("raurus react", () => {
                     placeholder_id: "image",
                     type: "image",
                     url: "https://cdn.example/authored.png",
+                    alt: "Cover",
                 },
                 {
                     placeholder_id: "link",
@@ -233,6 +234,7 @@ describe("raurus react", () => {
                     placeholder_id: "cover",
                     type: "image",
                     url: "https://cdn.example/stored.png",
+                    alt: "Stored cover",
                 },
             ],
             [
@@ -271,9 +273,11 @@ describe("raurus react", () => {
             hasStoredHeading: markup.includes("<em>Stored heading</em>"),
             hasAuthoredHeading: markup.includes("Authored heading"),
             hasStoredImage: markup.includes("https://cdn.example/stored.png"),
+            hasStoredImageAlt: markup.includes('alt="Stored cover"'),
             hasAuthoredImage: markup.includes(
                 "https://cdn.example/authored.png"
             ),
+            hasAuthoredImageAlt: markup.includes('alt="Cover"'),
             hasStoredLink: markup.includes("Stored link"),
             hasStoredHref: markup.includes("https://raurus.dev"),
             hasLinkClassName: markup.includes('class="hero-link"'),
@@ -282,7 +286,9 @@ describe("raurus react", () => {
             hasStoredHeading: true,
             hasAuthoredHeading: false,
             hasStoredImage: true,
+            hasStoredImageAlt: true,
             hasAuthoredImage: false,
+            hasAuthoredImageAlt: false,
             hasStoredLink: true,
             hasStoredHref: true,
             hasLinkClassName: true,
@@ -503,6 +509,7 @@ describe("raurus react", () => {
                     placeholder_id: "cover",
                     type: "image",
                     url: "https://cdn.example/stored.png",
+                    alt: "Stored cover",
                 },
             ],
             [
@@ -533,16 +540,20 @@ describe("raurus react", () => {
             hasStoredHeading: markup.includes("<em>Stored heading</em>"),
             hasAuthoredHeading: markup.includes("Authored heading"),
             hasStoredImage: markup.includes("https://cdn.example/stored.png"),
+            hasStoredImageAlt: markup.includes('alt="Stored cover"'),
             hasAuthoredImage: markup.includes(
                 "https://cdn.example/authored.png"
             ),
+            hasAuthoredImageAlt: markup.includes('alt="Cover"'),
             hasStoredLink: markup.includes("Stored link"),
             hasStoredHref: markup.includes("https://raurus.dev"),
         }).toStrictEqual({
             hasStoredHeading: true,
             hasAuthoredHeading: false,
             hasStoredImage: true,
+            hasStoredImageAlt: true,
             hasAuthoredImage: false,
+            hasAuthoredImageAlt: false,
             hasStoredLink: true,
             hasStoredHref: true,
         });
@@ -557,11 +568,13 @@ describe("raurus react", () => {
         expect({
             heading: container.querySelector("h1")?.innerHTML,
             image: container.querySelector("img")?.getAttribute("src"),
+            imageAlt: container.querySelector("img")?.getAttribute("alt"),
             link: container.querySelector("a")?.textContent,
             href: container.querySelector("a")?.getAttribute("href"),
         }).toStrictEqual({
             heading: "<em>Stored heading</em>",
             image: "https://cdn.example/stored.png",
+            imageAlt: "Stored cover",
             link: "Stored link",
             href: "https://raurus.dev",
         });

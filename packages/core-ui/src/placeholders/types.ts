@@ -6,6 +6,7 @@ export interface TextContent {
 export interface ImageContent {
     type: "image";
     url: string;
+    alt: string;
 }
 
 export interface LinkContent {

@@ -10,6 +10,7 @@ const DRAWER_SIZE_STORAGE_KEY = "raurus.drawer.size";
 
 interface ProviderApi {
     getById: (id: string) => Data | undefined;
+    select: (id: string) => void;
     getEditMode: () => boolean;
     getEditingId: () => string | null;
     getPlaceholderIds: () => string[];
@@ -50,6 +51,39 @@ const queryProvider = (): ProviderElement => {
     }
     return element;
 };
+
+const injectDrawerStyles = () => {
+    const style = document.createElement("style");
+    style.textContent =
+        "[data-raurus-drawer]{position:fixed;width:360px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);box-sizing:border-box;} [data-raurus-drawer] *{box-sizing:border-box;}";
+    document.head.append(style);
+};
+
+const adjacentToTarget = (
+    side: string | undefined,
+    drawerRect: DOMRect,
+    targetRect: DOMRect
+): boolean => {
+    if (side === "right") {
+        return Math.abs(drawerRect.left - (targetRect.right + 12)) <= 1;
+    }
+    if (side === "left") {
+        return Math.abs(drawerRect.right - (targetRect.left - 12)) <= 1;
+    }
+    if (side === "bottom") {
+        return Math.abs(drawerRect.top - (targetRect.bottom + 12)) <= 1;
+    }
+    if (side === "top") {
+        return Math.abs(drawerRect.bottom - (targetRect.top - 12)) <= 1;
+    }
+    return false;
+};
+
+const overlapsTarget = (drawerRect: DOMRect, targetRect: DOMRect): boolean =>
+    drawerRect.left < targetRect.right &&
+    drawerRect.right > targetRect.left &&
+    drawerRect.top < targetRect.bottom &&
+    drawerRect.bottom > targetRect.top;
 
 const eventValue = (event: Event): unknown => {
     if (!(event instanceof CustomEvent)) {
@@ -96,6 +130,7 @@ describe("raurus", () => {
     beforeEach(() => {
         document.body.innerHTML = "";
         document.head.innerHTML = "";
+        window.scrollTo(0, 0);
         localStorage.removeItem(DRAWER_MODE_STORAGE_KEY);
         localStorage.removeItem(DRAWER_POSITION_STORAGE_KEY);
         localStorage.removeItem(DRAWER_SIZE_STORAGE_KEY);
@@ -207,12 +242,14 @@ describe("raurus", () => {
             placeholder_id: "hero",
             type: "image",
             url: "https://example.com/image.png",
+            alt: "Example image",
         });
 
         expect(provider.api.getById("hero")).toStrictEqual({
             placeholder_id: "hero",
             type: "image",
             url: "https://example.com/image.png",
+            alt: "Example image",
         });
     });
 
@@ -314,6 +351,7 @@ describe("raurus", () => {
             placeholder_id: "cover",
             type: "image",
             url: "https://cdn.example/cover.png",
+            alt: "Cover",
         });
     });
 
@@ -347,6 +385,7 @@ describe("raurus", () => {
             placeholder_id: "cover",
             type: "image",
             url: "https://cdn.example/edited.png",
+            alt: "Edited cover",
         });
         provider.api.upsertPlaceholder("link", {
             placeholder_id: "link",
@@ -358,11 +397,13 @@ describe("raurus", () => {
         expect({
             heading: hero.textContent,
             image: cover.getAttribute("src"),
+            imageAlt: cover.getAttribute("alt"),
             linkText: link.textContent,
             linkHref: link.getAttribute("href"),
         }).toStrictEqual({
             heading: "Edited",
             image: "https://cdn.example/edited.png",
+            imageAlt: "Edited cover",
             linkText: "Changed",
             linkHref: "https://raurus.dev",
         });
@@ -372,6 +413,7 @@ describe("raurus", () => {
         expect({
             heading: hero.textContent,
             image: cover.getAttribute("src"),
+            imageAlt: cover.getAttribute("alt"),
             linkText: link.textContent,
             linkHref: link.getAttribute("href"),
             placeholders: [
@@ -382,6 +424,7 @@ describe("raurus", () => {
         }).toStrictEqual({
             heading: "Welcome",
             image: "https://cdn.example/cover.png",
+            imageAlt: "Cover",
             linkText: "Example",
             linkHref: "https://example.com",
             placeholders: [
@@ -394,6 +437,7 @@ describe("raurus", () => {
                     placeholder_id: "cover",
                     type: "image",
                     url: "https://cdn.example/cover.png",
+                    alt: "Cover",
                 },
                 {
                     placeholder_id: "link",
@@ -537,6 +581,7 @@ describe("raurus", () => {
                 placeholder_id: "cover",
                 type: "image",
                 url: "",
+                alt: "Cover",
             },
             emptyHidden: false,
             frameState: "empty",
@@ -550,8 +595,112 @@ describe("raurus", () => {
                     placeholder_id: "cover",
                     type: "image",
                     url: "",
+                    alt: "Cover",
                 },
             ],
+        });
+    });
+
+    it("edits image alt text and preserves it when replacing or removing the image", async () => {
+        document.body.innerHTML = `
+            <raurus-provider enable-edit>
+                <raurus-editable id="cover">
+                    <img src="https://cdn.example/cover.png" alt="Cover" />
+                </raurus-editable>
+            </raurus-provider>
+        `;
+        await customElements.whenDefined("raurus-drawer");
+        await flush();
+
+        const provider = queryProvider();
+        provider.resolveImage = (file) => `https://cdn.example/${file.name}`;
+        const cover = query('[data-raurus-id="cover"]');
+        cover.click();
+        await flush();
+
+        const altInput = query("[data-raurus-image-alt]");
+        if (!(altInput instanceof HTMLInputElement)) {
+            throw new TypeError("Missing image alt text input");
+        }
+        const preview = query("[data-raurus-image-preview]");
+        expect({
+            altLabel: altInput
+                .closest("label")
+                ?.querySelector("[data-raurus-field-label]")?.textContent,
+            altValue: altInput.value,
+            previewAlt: preview.getAttribute("alt"),
+            placeholder: provider.api.getById("cover"),
+        }).toStrictEqual({
+            altLabel: "Alt text",
+            altValue: "Cover",
+            previewAlt: "Cover",
+            placeholder: {
+                placeholder_id: "cover",
+                type: "image",
+                url: "https://cdn.example/cover.png",
+                alt: "Cover",
+            },
+        });
+
+        altInput.value = "Updated alt";
+        altInput.dispatchEvent(new Event("input", { bubbles: true }));
+        await flush();
+        expect({
+            alt: cover.getAttribute("alt"),
+            previewAlt: preview.getAttribute("alt"),
+            placeholder: provider.api.getById("cover"),
+        }).toStrictEqual({
+            alt: "Updated alt",
+            previewAlt: "Updated alt",
+            placeholder: {
+                placeholder_id: "cover",
+                type: "image",
+                url: "https://cdn.example/cover.png",
+                alt: "Updated alt",
+            },
+        });
+
+        const fileInput = query('input[type="file"]');
+        if (!(fileInput instanceof HTMLInputElement)) {
+            throw new TypeError("Missing image file input");
+        }
+        const file = new File(["image"], "replacement.png", {
+            type: "image/png",
+        });
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        fileInput.files = transfer.files;
+        fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+        await flush();
+        await flush();
+        expect({
+            alt: cover.getAttribute("alt"),
+            src: cover.getAttribute("src"),
+            placeholder: provider.api.getById("cover"),
+        }).toStrictEqual({
+            alt: "Updated alt",
+            src: "https://cdn.example/replacement.png",
+            placeholder: {
+                placeholder_id: "cover",
+                type: "image",
+                url: "https://cdn.example/replacement.png",
+                alt: "Updated alt",
+            },
+        });
+
+        query("[data-raurus-image-remove]").click();
+        await flush();
+        expect({
+            alt: cover.getAttribute("alt"),
+            placeholder: provider.api.getById("cover"),
+        }).toStrictEqual({
+            alt: "Updated alt",
+            placeholder: {
+                placeholder_id: "cover",
+                type: "image",
+                url: "",
+                alt: "Updated alt",
+            },
         });
     });
 
@@ -564,7 +713,130 @@ describe("raurus", () => {
         expect(url).toMatch(/^data:image\/png;base64,/u);
     });
 
-    it("chooses the drawer side opposite the selected element", async () => {
+    it("positions the drawer automatically near the selected element without clipping", async () => {
+        document.body.innerHTML = `
+            <raurus-provider enable-edit>
+                <raurus-editable id="top">
+                    <h1 style="margin: 0">Top content</h1>
+                </raurus-editable>
+                <raurus-editable id="right">
+                    <p style="margin: 0; position: absolute; right: 0; top: 50%">
+                        Right content
+                    </p>
+                </raurus-editable>
+            </raurus-provider>
+        `;
+        injectDrawerStyles();
+        await customElements.whenDefined("raurus-drawer");
+        await flush();
+
+        const drawer = query("raurus-drawer");
+        const handle = query("[data-raurus-drawer-handle]");
+        expect({
+            mode: drawer.dataset["raurusMode"],
+            handleHidden: handle.hidden,
+            topWithinViewport:
+                drawer.getBoundingClientRect().top >= 12 &&
+                drawer.getBoundingClientRect().bottom <= innerHeight - 12,
+        }).toStrictEqual({
+            mode: "auto",
+            handleHidden: true,
+            topWithinViewport: true,
+        });
+
+        const top = query('[data-raurus-id="top"]');
+        top.click();
+        await flush();
+        const topRect = top.getBoundingClientRect();
+        const drawerRect = drawer.getBoundingClientRect();
+        const topSide = drawer.dataset["raurusSide"];
+        expect({
+            mode: drawer.dataset["raurusMode"],
+            hasSide: ["top", "right", "bottom", "left"].includes(topSide ?? ""),
+            withinViewport:
+                drawerRect.left >= 12 &&
+                drawerRect.top >= 12 &&
+                drawerRect.right <= innerWidth - 12 &&
+                drawerRect.bottom <= innerHeight - 12,
+            adjacentToTarget: adjacentToTarget(topSide, drawerRect, topRect),
+            overlapsTarget: overlapsTarget(drawerRect, topRect),
+        }).toStrictEqual({
+            mode: "auto",
+            hasSide: true,
+            withinViewport: true,
+            adjacentToTarget: true,
+            overlapsTarget: false,
+        });
+
+        const right = query('[data-raurus-id="right"]');
+        right.click();
+        await flush();
+        const rightRect = right.getBoundingClientRect();
+        const rightDrawerRect = drawer.getBoundingClientRect();
+        const rightSide = drawer.dataset["raurusSide"];
+        expect({
+            hasSide: ["top", "right", "bottom", "left"].includes(
+                rightSide ?? ""
+            ),
+            insideViewport:
+                rightDrawerRect.left >= 12 &&
+                rightDrawerRect.right <= innerWidth - 12 &&
+                rightDrawerRect.top >= 12 &&
+                rightDrawerRect.bottom <= innerHeight - 12,
+            adjacentToTarget: adjacentToTarget(
+                rightSide,
+                rightDrawerRect,
+                rightRect
+            ),
+            overlapsTarget: overlapsTarget(rightDrawerRect, rightRect),
+        }).toStrictEqual({
+            hasSide: true,
+            insideViewport: true,
+            adjacentToTarget: true,
+            overlapsTarget: false,
+        });
+    });
+
+    it("scrolls the page to reveal an offscreen target in auto mode", async () => {
+        document.body.innerHTML = `
+            <raurus-provider enable-edit>
+                <div style="height: 1800px"></div>
+                <raurus-editable id="far">
+                    <p style="margin: 0">Far content</p>
+                </raurus-editable>
+            </raurus-provider>
+        `;
+        injectDrawerStyles();
+        await customElements.whenDefined("raurus-drawer");
+        await flush();
+
+        const provider = queryProvider();
+        const drawer = query("raurus-drawer");
+        const far = query('[data-raurus-id="far"]');
+        expect(far.getBoundingClientRect().top).toBeGreaterThan(innerHeight);
+
+        provider.api.select("far");
+        await flush();
+
+        const targetRect = far.getBoundingClientRect();
+        const drawerRect = drawer.getBoundingClientRect();
+        expect({
+            scrolled: window.scrollY > 0,
+            targetVisible:
+                targetRect.top >= 0 && targetRect.bottom <= innerHeight,
+            drawerWithinViewport:
+                drawerRect.left >= 12 &&
+                drawerRect.top >= 12 &&
+                drawerRect.right <= innerWidth - 12 &&
+                drawerRect.bottom <= innerHeight - 12,
+        }).toStrictEqual({
+            scrolled: true,
+            targetVisible: true,
+            drawerWithinViewport: true,
+        });
+    });
+
+    it("toggles between auto and draggable position modes with one menu button", async () => {
         document.body.innerHTML = `
             <raurus-provider enable-edit>
                 <raurus-editable id="top">
@@ -582,93 +854,120 @@ describe("raurus", () => {
 
         const drawer = query("raurus-drawer");
         const toggle = drawer.querySelector<HTMLButtonElement>(
-            "[data-raurus-drawer-stick-toggle]"
+            "[data-raurus-drawer-position-toggle]"
         );
         if (!(toggle instanceof HTMLButtonElement)) {
-            throw new TypeError("Missing stick-to-bottom toggle");
+            throw new TypeError("Missing drawer position toggle");
         }
+        const handle = query("[data-raurus-drawer-handle]");
+        expect({
+            role: toggle.getAttribute("role"),
+            text: toggle.textContent,
+            hasSwitch:
+                drawer.querySelector("[data-raurus-drawer-switch]") !== null,
+            mode: drawer.dataset["raurusMode"],
+            handleHidden: handle.hidden,
+        }).toStrictEqual({
+            role: "menuitem",
+            text: "Position: Auto",
+            hasSwitch: false,
+            mode: "auto",
+            handleHidden: true,
+        });
 
         query('[data-raurus-id="top"]').click();
         await flush();
-        expect({
-            checked: toggle.getAttribute("aria-checked"),
-            mode: drawer.dataset["raurusMode"],
-            role: toggle.getAttribute("role"),
-            side: drawer.dataset["raurusSide"] ?? null,
-        }).toStrictEqual({
-            checked: "true",
-            mode: "bottom",
-            role: "menuitemcheckbox",
-            side: null,
-        });
+        expect(["top", "right", "bottom", "left"]).toContain(
+            drawer.dataset["raurusSide"] ?? ""
+        );
 
         toggle.click();
         await flush();
         expect({
-            checked: toggle.getAttribute("aria-checked"),
             mode: drawer.dataset["raurusMode"],
+            text: toggle.textContent,
+            handleHidden: handle.hidden,
             side: drawer.dataset["raurusSide"],
+            stored: localStorage.getItem(DRAWER_MODE_STORAGE_KEY),
+            menuHidden: query("[data-raurus-drawer-menu]").hasAttribute(
+                "hidden"
+            ),
         }).toStrictEqual({
-            checked: "false",
-            mode: "current",
+            mode: "draggable",
+            text: "Position: Draggable",
+            handleHidden: false,
             side: "bottom",
+            stored: "draggable",
+            menuHidden: true,
         });
 
-        const right = query('[data-raurus-id="right"]');
-        right.click();
+        query('[data-raurus-id="right"]').click();
         await flush();
         expect(drawer.dataset["raurusSide"]).toBe("left");
 
         toggle.click();
         await flush();
         expect({
-            checked: toggle.getAttribute("aria-checked"),
             mode: drawer.dataset["raurusMode"],
-            side: drawer.dataset["raurusSide"] ?? null,
+            text: toggle.textContent,
+            handleHidden: handle.hidden,
+            stored: localStorage.getItem(DRAWER_MODE_STORAGE_KEY),
         }).toStrictEqual({
-            checked: "true",
-            mode: "bottom",
-            side: null,
+            mode: "auto",
+            text: "Position: Auto",
+            handleHidden: true,
+            stored: "auto",
         });
     });
 
-    it("persists the stick-to-bottom drawer mode across edit sessions", async () => {
+    it("persists the drawer position mode across edit sessions", async () => {
+        localStorage.setItem(DRAWER_MODE_STORAGE_KEY, "current");
         await mountProvider();
         let drawer = query("raurus-drawer");
         let toggle = drawer.querySelector<HTMLButtonElement>(
-            "[data-raurus-drawer-stick-toggle]"
+            "[data-raurus-drawer-position-toggle]"
         );
         if (!(toggle instanceof HTMLButtonElement)) {
-            throw new TypeError("Missing stick-to-bottom toggle");
+            throw new TypeError("Missing drawer position toggle");
         }
+        expect({
+            mode: drawer.dataset["raurusMode"],
+            text: toggle.textContent,
+        }).toStrictEqual({
+            mode: "draggable",
+            text: "Position: Draggable",
+        });
 
         toggle.click();
         await flush();
         expect({
             mode: drawer.dataset["raurusMode"],
             stored: localStorage.getItem(DRAWER_MODE_STORAGE_KEY),
-        }).toStrictEqual({ mode: "current", stored: "current" });
+        }).toStrictEqual({ mode: "auto", stored: "auto" });
 
         document.body.innerHTML = "";
         await mountProvider();
         drawer = query("raurus-drawer");
         toggle = drawer.querySelector<HTMLButtonElement>(
-            "[data-raurus-drawer-stick-toggle]"
+            "[data-raurus-drawer-position-toggle]"
         );
         if (!(toggle instanceof HTMLButtonElement)) {
-            throw new TypeError("Missing stick-to-bottom toggle");
+            throw new TypeError("Missing drawer position toggle");
         }
         expect({
             mode: drawer.dataset["raurusMode"],
-            checked: toggle.getAttribute("aria-checked"),
-        }).toStrictEqual({ mode: "current", checked: "false" });
+            text: toggle.textContent,
+        }).toStrictEqual({
+            mode: "auto",
+            text: "Position: Auto",
+        });
 
         toggle.click();
         await flush();
         expect({
             mode: drawer.dataset["raurusMode"],
             stored: localStorage.getItem(DRAWER_MODE_STORAGE_KEY),
-        }).toStrictEqual({ mode: "bottom", stored: "bottom" });
+        }).toStrictEqual({ mode: "draggable", stored: "draggable" });
     });
 
     it("omits the manual save button because edits autosave", async () => {
@@ -957,9 +1256,7 @@ describe("raurus", () => {
             throw new TypeError("Missing drawer menu");
         }
         const menuItems = [
-            ...menu.querySelectorAll<HTMLElement>(
-                '[role="menuitem"], [role="menuitemcheckbox"]'
-            ),
+            ...menu.querySelectorAll<HTMLElement>('[role="menuitem"]'),
         ];
 
         const initial = {
@@ -1004,8 +1301,8 @@ describe("raurus", () => {
                 icon: "more",
                 items: [
                     {
-                        role: "menuitemcheckbox",
-                        text: "Stick to bottom",
+                        role: "menuitem",
+                        text: "Position: Auto",
                         icon: "pin",
                     },
                     {
@@ -1194,7 +1491,7 @@ describe("raurus", () => {
         expect(handle.type).toBe("button");
         expect({
             closeIcon: close.querySelector("svg") !== null,
-            handleHiddenAtBottom: handle.hidden,
+            handleHiddenInAuto: handle.hidden,
             handleIcon: handle.querySelector("svg") !== null,
             hintHidden: drawer
                 .querySelector("[data-raurus-drawer-hint]")
@@ -1212,7 +1509,7 @@ describe("raurus", () => {
                     ?.querySelector("svg") !== null,
         }).toStrictEqual({
             closeIcon: true,
-            handleHiddenAtBottom: true,
+            handleHiddenInAuto: true,
             handleIcon: true,
             hintHidden: false,
             headingIcon: "text",
@@ -1248,10 +1545,10 @@ describe("raurus", () => {
         await flush();
 
         const toggle = drawer.querySelector<HTMLButtonElement>(
-            "[data-raurus-drawer-stick-toggle]"
+            "[data-raurus-drawer-position-toggle]"
         );
         if (!(toggle instanceof HTMLButtonElement)) {
-            throw new TypeError("Missing stick-to-bottom toggle");
+            throw new TypeError("Missing drawer position toggle");
         }
 
         expect({
@@ -1271,7 +1568,7 @@ describe("raurus", () => {
             dragging: false,
             handleHidden: false,
             left: `${expectedLeft}px`,
-            mode: "current",
+            mode: "draggable",
             right: "auto",
             storedPosition: { left: expectedLeft, top: expectedTop },
             top: `${expectedTop}px`,
@@ -1307,18 +1604,16 @@ describe("raurus", () => {
         await flush();
 
         expect({
-            checked: toggle.getAttribute("aria-checked"),
             dragged: Object.hasOwn(drawer.dataset, "raurusDragged"),
             handleHidden: handle.hidden,
             left: drawer.style.left,
             mode: drawer.dataset["raurusMode"],
             top: drawer.style.top,
         }).toStrictEqual({
-            checked: "false",
             dragged: true,
             handleHidden: false,
             left: "12px",
-            mode: "current",
+            mode: "draggable",
             top: "12px",
         });
     });
@@ -1367,7 +1662,7 @@ describe("raurus", () => {
         }).toStrictEqual({
             dragged: true,
             left: `${expectedLeft}px`,
-            mode: "current",
+            mode: "draggable",
             storedPosition: { left: expectedLeft, top: expectedTop },
             top: `${expectedTop}px`,
         });
@@ -1427,7 +1722,7 @@ describe("raurus", () => {
             dragging: false,
             dragged: true,
             height: `${expectedHeight}px`,
-            mode: "current",
+            mode: "draggable",
             storedSize: { height: expectedHeight, width: expectedWidth },
             width: `${expectedWidth}px`,
         });

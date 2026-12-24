@@ -58,6 +58,7 @@ export const ImageContentSchema = type({
     placeholder_id: Identifier,
     type: "'image'",
     url: "string",
+    alt: 'string = ""',
 });
 
 export const LinkContentSchema = type({
@@ -106,6 +107,7 @@ export const cloneData = (data: Data): Data => {
             placeholder_id: data.placeholder_id,
             type: "image",
             url: data.url,
+            alt: data.alt,
         };
     }
 
@@ -128,7 +130,7 @@ export const samePlaceholderData = (left: Data, right: Data): boolean => {
         return left.content === right.content;
     }
     if (left.type === "image" && right.type === "image") {
-        return left.url === right.url;
+        return left.url === right.url && left.alt === right.alt;
     }
     if (left.type === "link" && right.type === "link") {
         return left.link === right.link && left.text === right.text;

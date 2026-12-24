@@ -45,7 +45,9 @@ const isPlaceholderData = (value: unknown): value is Data => {
         return typeof value["content"] === "string";
     }
     if (value["type"] === "image") {
-        return typeof value["url"] === "string";
+        return (
+            typeof value["url"] === "string" && typeof value["alt"] === "string"
+        );
     }
     if (value["type"] === "link") {
         return (
@@ -175,7 +177,7 @@ const samePlaceholderData = (left: Data, right: Data): boolean => {
         return left.content === right.content;
     }
     if (left.type === "image" && right.type === "image") {
-        return left.url === right.url;
+        return left.url === right.url && left.alt === right.alt;
     }
     if (left.type === "link" && right.type === "link") {
         return left.link === right.link && left.text === right.text;
