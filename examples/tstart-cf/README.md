@@ -1,6 +1,6 @@
 # TanStack Start on Cloudflare Example
 
-TanStack Start example built with Vite+ and deployed on Cloudflare Workers with D1 and R2, using `@raurus/tstart-react` (which re-exports the `@raurus/react` client API and stylesheet) and the Cloudflare adapters in `@raurus/server`. Dark mode is the default (`<html className="dark">` with Tailwind's class-based `dark` variant).
+TanStack Start example built with Vite+ and deployed on Cloudflare Workers with D1 and R2, using `@raurus/tstart-react` (which re-exports the `@raurus/react` client API and stylesheet) and the Cloudflare adapters in `@raurus/server`. `@tanstack/react-start` and `@tanstack/react-router` are installed directly here because they are peer dependencies of `@raurus/tstart-react`. Dark mode is the default (`<html className="dark">` with Tailwind's class-based `dark` variant).
 
 ## Setup
 

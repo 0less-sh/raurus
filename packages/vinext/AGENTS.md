@@ -2,6 +2,11 @@
 
 Vinext / Next App Router adapter for Raurus server-side page snapshots and client editing API. Shared workspace conventions live in [AGENTS.md](../../AGENTS.md); research and decisions live in [server-side data fetch](../../docs/research/server-side-data-fetch.md).
 
+## Peer dependencies
+
+- `vinext` is a peer dependency, declared by host Vinext applications in addition to `react`/`react-dom`. It is also listed in `devDependencies` for local typecheck, tests, and builds.
+- `README.md` documents the required peer dependency and package entrypoints.
+
 ## Layout
 
 - `src/index.tsx` — re-exports the `@raurus/react` client API (editable components, providers, hooks, and types) and exports `RaurusVinextProvider`: client wrapper around `RaurusPageProvider` that accepts an optional serializable snapshot (omit for SPA/client-fetch mode), remounts keyed by the normalized client pathname from `next/navigation` `usePathname()`, and discards a stale snapshot after navigation.

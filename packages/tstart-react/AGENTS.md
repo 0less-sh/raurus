@@ -2,6 +2,11 @@
 
 TanStack Start React adapter for Raurus server-side page snapshots and client editing API. Shared workspace conventions live in [AGENTS.md](../../AGENTS.md); research and decisions live in [server-side data fetch](../../docs/research/server-side-data-fetch.md).
 
+## Peer dependencies
+
+- `@tanstack/react-start` and `@tanstack/react-router` are peer dependencies, declared by host TanStack Start applications in addition to `react`/`react-dom`. They are also listed in `devDependencies` for local typecheck, tests, and builds.
+- `README.md` documents the required peer dependencies and package entrypoints.
+
 ## Layout
 
 - `src/index.tsx` — re-exports the `@raurus/react` client API (`RaurusEditableText`, `RaurusEditableLink`, `RaurusEditableImage`, providers, hooks, and types) and exports `RaurusStartProvider`: seeds `RaurusPageProvider` with the root loader snapshot, remounts keyed by the client pathname from `@tanstack/react-router` `useLocation()` (normalized with `normalizePathname`), discards a stale snapshot after navigation, and installs `useBlocker` flush-before-navigate (blocks navigation when the flush fails).
