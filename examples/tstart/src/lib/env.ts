@@ -7,7 +7,7 @@ const DEFAULT_AUTH_SECRET =
 
 export const env = createEnv({
     server: {
-        RAURUS_STORAGE_DIR: type("string > 0").pipe(
+        RAURUS_STORAGE_DIR: type("string > 0 | undefined").pipe(
             (value) => value ?? ".data/uploads"
         ),
         RAURUS_DATABASE_PATH: type("string > 0 | undefined").pipe(
