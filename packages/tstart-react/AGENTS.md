@@ -1,11 +1,13 @@
-# @raurus/tanstack-start
+# @raurus/tstart-react
 
-TanStack Start adapter for Raurus server-side page snapshots. Shared workspace conventions live in [AGENTS.md](../../AGENTS.md); research and decisions live in [server-side data fetch](../../docs/research/server-side-data-fetch.md).
+TanStack Start React adapter for Raurus server-side page snapshots and client editing API. Shared workspace conventions live in [AGENTS.md](../../AGENTS.md); research and decisions live in [server-side data fetch](../../docs/research/server-side-data-fetch.md).
 
 ## Layout
 
-- `src/index.tsx` — `RaurusStartProvider`: seeds `RaurusPageProvider` with the root loader snapshot, remounts keyed by the client pathname from `@tanstack/react-router` `useLocation()` (normalized with `normalizePathname`), discards a stale snapshot after navigation, and installs `useBlocker` flush-before-navigate (blocks navigation when the flush fails).
+- `src/index.tsx` — re-exports the `@raurus/react` client API (`RaurusEditableText`, `RaurusEditableLink`, `RaurusEditableImage`, providers, hooks, and types) and exports `RaurusStartProvider`: seeds `RaurusPageProvider` with the root loader snapshot, remounts keyed by the client pathname from `@tanstack/react-router` `useLocation()` (normalized with `normalizePathname`), discards a stale snapshot after navigation, and installs `useBlocker` flush-before-navigate (blocks navigation when the flush fails).
+- `style.css` — forwards `@raurus/react/style.css` through the `@raurus/tstart-react/style.css` export so users do not need a direct `@raurus/react` dependency.
 - `src/server.ts` — `loadRaurusStartSnapshot(raurus, { request?, pathname? })` runs in server functions/root loaders: reads the active Start request cookies via `getRequest()` and pathname via `getRequestUrl().pathname`, normalizes with `normalizePageId`, calls `raurus.getPageSnapshot`, forwards session `Set-Cookie` values through `appendResponseHeader`, and throws an Error carrying `status` on 401/403.
+- App usage imports `RaurusStartProvider` and editable components from `@raurus/tstart-react`, styles from `@raurus/tstart-react/style.css`, and server helpers from `@raurus/tstart-react/server`.
 - Root route pattern: define `const getPageSnapshot = createServerFn({ method: "GET" }).handler(async () => loadRaurusStartSnapshot(raurus))`, attach `loader: async () => await getPageSnapshot()` to `createRootRoute`, and render `<RaurusStartProvider snapshot={Route.useLoaderData()}>` in `shellComponent`.
 
 ## Behavior
@@ -18,4 +20,4 @@ TanStack Start adapter for Raurus server-side page snapshots. Shared workspace c
 ## Testing
 
 - `vp test run` covers snapshot loading, cookie propagation, pathname normalization, status errors, and blocker wiring.
-- `pnpm --filter @raurus/tanstack-start typecheck` checks types; build with `pnpm --filter @raurus/tanstack-start build`. The pack disables Rolldown's `moduleLevelDirective` check because the bundled entry preserves `"use client"`.
+- `pnpm --filter @raurus/tstart-react typecheck` checks types; build with `pnpm --filter @raurus/tstart-react build`. The pack disables Rolldown's `moduleLevelDirective` check because the bundled entry preserves `"use client"`.

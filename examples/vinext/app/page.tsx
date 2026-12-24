@@ -2,7 +2,7 @@ import {
     RaurusEditableImage,
     RaurusEditableLink,
     RaurusEditableText,
-} from "@raurus/react";
+} from "@raurus/vinext";
 
 const coverImage =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Crect width='1200' height='400' fill='%233b82f6'/%3E%3C/svg%3E";

@@ -2,7 +2,7 @@ import {
     RaurusEditableImage,
     RaurusEditableLink,
     RaurusEditableText,
-} from "@raurus/react";
+} from "@raurus/tstart-react";
 import { createFileRoute } from "@tanstack/react-router";
 
 const coverImage =

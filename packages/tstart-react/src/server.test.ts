@@ -29,7 +29,7 @@ const fakeRaurus = (
     };
 };
 
-describe("tanstack-start adapter", () => {
+describe("tstart-react adapter", () => {
     it("loads a snapshot from the supplied request and normalized pathname", async () => {
         const snapshot = {
             pageId: "/about",

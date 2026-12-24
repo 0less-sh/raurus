@@ -61,4 +61,7 @@ export const RaurusVinextProvider = ({
     );
 };
 
+// oxlint-disable-next-line oxc/no-barrel-file -- adapter intentionally re-exports the full @raurus/react client API
+export * from "@raurus/react";
+
 export type { RaurusPageSnapshot as RaurusVinextPageSnapshot } from "@raurus/react";

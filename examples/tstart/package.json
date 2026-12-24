@@ -9,9 +9,8 @@
         "preview": "vp preview"
     },
     "dependencies": {
-        "@raurus/react": "workspace:*",
         "@raurus/server": "workspace:*",
-        "@raurus/tanstack-start": "workspace:*",
+        "@raurus/tstart-react": "workspace:*",
         "@t3-oss/env-core": "catalog:",
         "@tailwindcss/vite": "^4.3.5",
         "@tanstack/react-router": "1.171.0",
@@ -26,7 +25,7 @@
         "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
         "@vitejs/plugin-react": "^6.3.1",
-        "typescript": "^6.0.2",
+        "typescript": "catalog:",
         "vite": "catalog:",
         "vite-plus": "catalog:"
     }

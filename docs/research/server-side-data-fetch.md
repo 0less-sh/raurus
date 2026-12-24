@@ -70,7 +70,7 @@ Edits must not go public until explicitly published. Chosen flow: draft rows + p
 
 - No module-scope request/header/cookie/session state; loaders take the current `Request` per call; request dedup only via framework/React request-scoped cache.
 - `createRaurus` dynamic `baseURL` caches backends per origin; acceptable for a small fixed origin set; multi-tenant/arbitrary-origin requests need a bounded or per-request strategy (deferred).
-- Ship adapter packages `@raurus/tanstack-start` and `@raurus/vinext`, preserving client-fetch fallback. TanStack Start uses server functions (`createServerFn` + `getRequest*`) with auth inside server functions; Vinext/Next uses async Server Components/`next/headers` with serializable props and route-level snapshot supply because root layouts do not expose pathname. Migrate `examples/vinext`, `examples/tstart`, and `examples/tstart-cf`; acceptance tests cover SSR snapshot with no duplicate initial client fetch, navigation load-once/cancellation, draft/public isolation, focus/session expiry, shared HTML without capability caching, and Workers-compatible builds excluding Node-only adapters.
+- Ship adapter packages `@raurus/tstart-react` and `@raurus/vinext`, preserving client-fetch fallback. TanStack Start uses server functions (`createServerFn` + `getRequest*`) with auth inside server functions; Vinext/Next uses async Server Components/`next/headers` with serializable props and route-level snapshot supply because root layouts do not expose pathname. Migrate `examples/vinext`, `examples/tstart`, and `examples/tstart-cf`; acceptance tests cover SSR snapshot with no duplicate initial client fetch, navigation load-once/cancellation, draft/public isolation, focus/session expiry, shared HTML without capability caching, and Workers-compatible builds excluding Node-only adapters.
 
 ## Recommended split
 
@@ -88,7 +88,7 @@ Edits must not go public until explicitly published. Chosen flow: draft rows + p
 
 ### Framework adapter packages
 
-Separate packages per integration (likely `@raurus/tanstack-start` and `@raurus/vinext`/Next). Each provides:
+Separate packages per integration (likely `@raurus/tstart-react` and `@raurus/vinext`/Next). Each provides:
 
 - Server request pathname extraction, normalized identically to client `usePathname()`.
 - Server-side snapshot loader using incoming cookies/headers and configured `apiPath`/`adminPath`.

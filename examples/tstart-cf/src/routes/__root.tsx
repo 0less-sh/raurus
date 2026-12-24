@@ -1,5 +1,5 @@
-import { RaurusStartProvider } from "@raurus/tanstack-start";
-import { loadRaurusStartSnapshot } from "@raurus/tanstack-start/server";
+import { RaurusStartProvider } from "@raurus/tstart-react";
+import { loadRaurusStartSnapshot } from "@raurus/tstart-react/server";
 import {
     HeadContent,
     Link,
@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import { raurus } from "@/lib/raurus";
 
 import appCss from "../styles.css?url";
-import raurusCss from "@raurus/react/style.css?url";
+import raurusCss from "@raurus/tstart-react/style.css?url";
 
 const getPageSnapshot = createServerFn({ method: "GET" }).handler(async () =>
     loadRaurusStartSnapshot(raurus)

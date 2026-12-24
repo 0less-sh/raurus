@@ -1,4 +1,4 @@
-import "@raurus/react/style.css";
+import "@raurus/vinext/style.css";
 import { RaurusVinextProvider } from "@raurus/vinext";
 import { loadRaurusVinextSnapshot } from "@raurus/vinext/server";
 import { cookies, headers } from "next/headers";

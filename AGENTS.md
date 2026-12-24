@@ -12,7 +12,7 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 
 ## Standards
 
-- Workspaces, catalogs, overrides, and build approvals live in `pnpm-workspace.yaml`; workspace dependencies use `workspace:*`; shared versions use `catalog:`.
+- Workspaces, catalogs, overrides, and build approvals live in `pnpm-workspace.yaml`; workspace dependencies use `workspace:*`; shared versions use `catalog:`. Storybook packages use the named `catalog:typescript6` for the TypeScript 6 compiler API while `@typescript/native` keeps `tsc` on the default-catalog TypeScript 7.
 - Lint and format come from Ultracite via root `vite.config.ts` (`ultracite/oxfmt`, `ultracite/oxlint/{core,react,vitest}`). Keep overrides at root unless a rule cannot express package needs; ignored paths live there (no `oxcignore.json`). `oxlint` and `oxfmt` resolve through `publicHoistPattern`.
 - TypeScript extends `@tsconfig/strictest`; keep compiler options local per package.
 - Package names follow `@raurus/<name>` and packages use ESM (`"type": "module"`).
@@ -26,8 +26,8 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 - `packages/core-ui/` — `@raurus/core-ui`, framework-agnostic UI SDK Web Components; no React imports or dependencies (`packages/core-ui/AGENTS.md`).
 - `packages/react/` — `@raurus/react`, React 19 components derived from the `@raurus/core-ui` primitive with `@ui-sdk/react/primitive` and Storybook (`packages/react/AGENTS.md`).
 - `packages/server/` — `@raurus/server`, fetch-first backend with object storage/content adapters, integrated Better Auth owner setup/admin surface, and the `createRaurus` entry (`packages/server/AGENTS.md`).
-- `packages/tanstack-start/` — `@raurus/tanstack-start`, TanStack Start server snapshot loader and provider wiring (`packages/tanstack-start/AGENTS.md`).
-- `packages/vinext/` — `@raurus/vinext`, Vinext / Next App Router server snapshot loader, pathname middleware helper, and provider wiring (`packages/vinext/AGENTS.md`).
+- `packages/tstart-react/` — `@raurus/tstart-react`, TanStack Start (React) server snapshot loader, provider wiring, and `@raurus/react` client API re-exports (`packages/tstart-react/AGENTS.md`).
+- `packages/vinext/` — `@raurus/vinext`, Vinext / Next App Router server snapshot loader, pathname middleware helper, provider wiring, and `@raurus/react` client API re-exports (`packages/vinext/AGENTS.md`).
 - `examples/vinext/` — vinext App Router integration on Vite+ (`examples/vinext/AGENTS.md`).
 - `examples/tstart/` — TanStack Start + React integration on Vite+ (`examples/tstart/AGENTS.md`).
 - `examples/tstart-cf/` — TanStack Start on Cloudflare Workers with D1/R2 bindings (`examples/tstart-cf/AGENTS.md`).

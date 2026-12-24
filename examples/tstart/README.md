@@ -1,6 +1,6 @@
 # TanStack Start Example
 
-TanStack Start example built with Vite+ using `@raurus/react` and `@raurus/server`. Dark mode is the default (`<html className="dark">` with Tailwind's class-based `dark` variant).
+TanStack Start example built with Vite+ using `@raurus/tstart-react` (which re-exports the `@raurus/react` client API and stylesheet) and `@raurus/server`. Dark mode is the default (`<html className="dark">` with Tailwind's class-based `dark` variant).
 
 ## Backend
 
@@ -16,7 +16,7 @@ export const raurus = createRaurus({
 });
 ```
 
-`src/routes/[_]raurus/api/$.ts`, `[_]raurus/route.ts`, and `[_]raurus/$.ts` all forward requests to `raurus.fetch(request)`. `src/routes/__root.tsx` loads a published page snapshot on the server through `@raurus/tanstack-start/server` and seeds `RaurusStartProvider`; client navigation fetches the new page and flushes draft edits before navigating. `createRaurus` routes:
+`src/routes/[_]raurus/api/$.ts`, `[_]raurus/route.ts`, and `[_]raurus/$.ts` all forward requests to `raurus.fetch(request)`. `src/routes/__root.tsx` loads a published page snapshot on the server through `@raurus/tstart-react/server` and seeds `RaurusStartProvider`; client navigation fetches the new page and flushes draft edits before navigating. `createRaurus` routes:
 
 - `/_raurus/api` — content API (Scalar docs at `/_raurus/api/docs`, gated to the owner) with public reads and owner-only Placeholder/asset writes.
 - `/_raurus` — built-in admin surface: setup, login, forgot/reset password, dashboard, session, and logout.
