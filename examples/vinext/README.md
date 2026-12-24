@@ -2,7 +2,7 @@
 
 App Router example using [vinext](https://github.com/cloudflare/vinext) on Vite+ with `@raurus/vinext` (which re-exports the `@raurus/react` client API and stylesheet) and `@raurus/server`. `vinext` is installed directly here because it is a peer dependency of `@raurus/vinext`. Dark mode is the default (`<html className="dark">` with Tailwind's class-based `dark` variant).
 
-The example ships six linked pages (`/`, `/features`, `/pricing`, `/guide`, `/about`, `/contact`) using a shared client-side `next/link` header. Each page has its own page-local placeholders so multi-page navigation, editing, and dashboard page selection can be tried end to end.
+The example ships six linked pages (`/`, `/features`, `/pricing`, `/guide`, `/about`, `/contact`) using a shared client-side `next/link` header rendered once from `app/layout.tsx`. Each page has its own page-local placeholders so multi-page navigation, editing, and dashboard page selection can be tried end to end.
 
 ## Backend
 

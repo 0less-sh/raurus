@@ -9,6 +9,7 @@ import {
 import { createServerFn } from "@tanstack/react-start";
 import type { ReactNode } from "react";
 
+import { SiteLayout } from "@/components/site-layout";
 import { raurus } from "@/lib/raurus";
 
 import appCss from "../styles.css?url";
@@ -19,7 +20,7 @@ const getPageSnapshot = createServerFn({ method: "GET" }).handler(async () =>
 );
 
 const NotFound = () => (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center gap-4 px-6 py-16">
+    <>
         <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
             404
         </p>
@@ -35,7 +36,7 @@ const NotFound = () => (
         >
             Back to home
         </Link>
-    </main>
+    </>
 );
 
 const RootDocument = ({ children }: Readonly<{ children: ReactNode }>) => {
@@ -46,16 +47,11 @@ const RootDocument = ({ children }: Readonly<{ children: ReactNode }>) => {
                 <HeadContent />
             </head>
             <body className="min-h-screen bg-zinc-50 font-sans text-black antialiased dark:bg-zinc-950 dark:text-zinc-50">
-                <RaurusStartProvider
-                    snapshot={snapshot}
-                    fallback={
-                        <p className="p-6 text-sm text-zinc-500 dark:text-zinc-400">
-                            Loading page…
-                        </p>
-                    }
-                >
-                    {children}
-                </RaurusStartProvider>
+                <SiteLayout>
+                    <RaurusStartProvider snapshot={snapshot}>
+                        {children}
+                    </RaurusStartProvider>
+                </SiteLayout>
                 <Scripts />
             </body>
         </html>

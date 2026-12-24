@@ -4,13 +4,11 @@ import {
     RaurusEditableText,
 } from "@raurus/vinext";
 
-import { SiteLayout } from "@/components/site-layout";
-
 const contactImage =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Crect width='1200' height='400' fill='%23e11d48'/%3E%3C/svg%3E";
 
 const ContactPage = () => (
-    <SiteLayout>
+    <>
         <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
             Contact
         </p>
@@ -90,6 +88,6 @@ const ContactPage = () => (
         >
             Email us
         </RaurusEditableLink>
-    </SiteLayout>
+    </>
 );
 export default ContactPage;

@@ -5,13 +5,11 @@ import {
 } from "@raurus/tstart-react";
 import { createFileRoute } from "@tanstack/react-router";
 
-import { SiteLayout } from "@/components/site-layout";
-
 const aboutImage =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Crect width='1200' height='400' fill='%23d97706'/%3E%3C/svg%3E";
 
 const AboutPage = () => (
-    <SiteLayout>
+    <>
         <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
             About
         </p>
@@ -59,7 +57,7 @@ const AboutPage = () => (
         >
             Visit raurus.dev
         </RaurusEditableLink>
-    </SiteLayout>
+    </>
 );
 
 export const Route = createFileRoute("/about")({

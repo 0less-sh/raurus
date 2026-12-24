@@ -4,10 +4,8 @@ import {
     RaurusEditableText,
 } from "@raurus/vinext";
 
-import { SiteLayout } from "@/components/site-layout";
-
 const PricingPage = () => (
-    <SiteLayout>
+    <>
         <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
             Pricing
         </p>
@@ -84,6 +82,6 @@ const PricingPage = () => (
         >
             Talk to us
         </RaurusEditableLink>
-    </SiteLayout>
+    </>
 );
 export default PricingPage;

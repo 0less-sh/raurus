@@ -4,13 +4,11 @@ import {
     RaurusEditableText,
 } from "@raurus/vinext";
 
-import { SiteLayout } from "@/components/site-layout";
-
 const featureImage =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Crect width='1200' height='400' fill='%230d9488'/%3E%3C/svg%3E";
 
 const FeaturesPage = () => (
-    <SiteLayout>
+    <>
         <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
             Features
         </p>
@@ -93,6 +91,6 @@ const FeaturesPage = () => (
         >
             Read the guide
         </RaurusEditableLink>
-    </SiteLayout>
+    </>
 );
 export default FeaturesPage;
