@@ -2,6 +2,8 @@
 
 TanStack Start example built with Vite+ using `@raurus/tstart-react` (which re-exports the `@raurus/react` client API and stylesheet) and `@raurus/server`. `@tanstack/react-start` and `@tanstack/react-router` are installed directly here because they are peer dependencies of `@raurus/tstart-react`. Dark mode is the default (`<html className="dark">` with Tailwind's class-based `dark` variant).
 
+The example ships six linked pages (`/`, `/features`, `/pricing`, `/guide`, `/about`, `/contact`) using a shared TanStack Router `Link` header. Each page has its own page-local placeholders so multi-page navigation, editing, and dashboard page selection can be tried end to end.
+
 ## Backend
 
 `src/lib/raurus.ts` composes one handler with `createRaurus`:

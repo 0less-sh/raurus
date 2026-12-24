@@ -2,6 +2,8 @@
 
 TanStack Start example built with Vite+ and deployed on Cloudflare Workers with D1 and R2, using `@raurus/tstart-react` (which re-exports the `@raurus/react` client API and stylesheet) and the Cloudflare adapters in `@raurus/server`. `@tanstack/react-start` and `@tanstack/react-router` are installed directly here because they are peer dependencies of `@raurus/tstart-react`. Dark mode is the default (`<html className="dark">` with Tailwind's class-based `dark` variant).
 
+The example ships six linked pages (`/`, `/features`, `/pricing`, `/guide`, `/about`, `/contact`) using a shared TanStack Router `Link` header. Each page has its own page-local placeholders so multi-page navigation, editing, and dashboard page selection can be tried end to end.
+
 ## Setup
 
 - Copy `.env.example` to `.env` and replace the secrets. `.env` feeds local `cf dev` and can seed deployments with `cf deploy --secrets-file .env`.

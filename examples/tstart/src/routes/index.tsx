@@ -5,11 +5,13 @@ import {
 } from "@raurus/tstart-react";
 import { createFileRoute } from "@tanstack/react-router";
 
+import { SiteLayout } from "@/components/site-layout";
+
 const coverImage =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Crect width='1200' height='400' fill='%233b82f6'/%3E%3C/svg%3E";
 
-const content = (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center gap-6 px-6 py-16">
+const HomePage = () => (
+    <SiteLayout>
         <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
             TanStack Start + Vite+ example
         </p>
@@ -41,11 +43,9 @@ const content = (
         >
             Learn more
         </RaurusEditableLink>
-    </main>
+    </SiteLayout>
 );
 
-const Home = () => content;
-
 export const Route = createFileRoute("/")({
-    component: Home,
+    component: HomePage,
 });
