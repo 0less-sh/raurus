@@ -1,0 +1,837 @@
+import {
+    QueryClient,
+    QueryClientProvider,
+    queryOptions,
+    useMutation,
+    useQuery,
+    useQueryClient,
+} from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import type { SyntheticEvent } from "react";
+import { createRoot } from "react-dom/client";
+
+import type { PageSummary } from "../database/types";
+import type { PlaceholderData } from "../placeholders";
+
+interface DashboardPagesResponse {
+    pages: PageSummary[];
+}
+
+interface DashboardPlaceholdersResponse {
+    pageId: string;
+    placeholders: PlaceholderData[];
+}
+
+interface FetchJsonOptions {
+    method?: string;
+    body?: string;
+    signal?: AbortSignal;
+}
+
+class HttpError extends Error {
+    readonly status: number;
+
+    constructor(message: string, status: number) {
+        super(message);
+        this.name = "HttpError";
+        this.status = status;
+    }
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null;
+
+const errorMessageFromBody = (body: unknown, status: number): string => {
+    if (
+        isRecord(body) &&
+        isRecord(body["error"]) &&
+        typeof body["error"]["message"] === "string"
+    ) {
+        return body["error"]["message"];
+    }
+    return `Request failed (${status}).`;
+};
+
+const fetchJson = async <T,>(
+    path: string,
+    url: string,
+    options: FetchJsonOptions = {}
+): Promise<T> => {
+    const requestInit: RequestInit = {
+        credentials: "same-origin",
+        ...(options.method === undefined ? {} : { method: options.method }),
+        ...(options.body === undefined ? {} : { body: options.body }),
+        ...(options.signal === undefined ? {} : { signal: options.signal }),
+        ...(options.body === undefined
+            ? {}
+            : { headers: { "content-type": "application/json" } }),
+    };
+    const response = await fetch(url, requestInit);
+    if (response.status === 401) {
+        const next = `${window.location.pathname}${window.location.search}`;
+        window.location.assign(
+            `${path}/login?next=${encodeURIComponent(next)}`
+        );
+    }
+    if (!response.ok) {
+        let body: unknown = null;
+        try {
+            body = await response.json();
+        } catch {
+            body = null;
+        }
+        throw new HttpError(
+            errorMessageFromBody(body, response.status),
+            response.status
+        );
+    }
+    const data: unknown = await response.json();
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- dashboard API responses are owned by this package and structurally typed by callers
+    return data as T;
+};
+
+const pagesUrl = (path: string): string => `${path}/dashboard/api/pages`;
+
+const placeholdersUrl = (path: string, pageId: string): string =>
+    `${pagesUrl(path)}/${encodeURIComponent(pageId)}/placeholders`;
+
+const placeholderUrl = (
+    path: string,
+    pageId: string,
+    placeholderId: string
+): string =>
+    `${placeholdersUrl(path, pageId)}/${encodeURIComponent(placeholderId)}`;
+
+const dashboardQueryKey = (path: string) => ["raurus-dashboard", path] as const;
+
+const pagesQueryOptions = (path: string) =>
+    queryOptions({
+        queryKey: [...dashboardQueryKey(path), "pages"] as const,
+        queryFn: async ({ signal }) =>
+            await fetchJson<DashboardPagesResponse>(path, pagesUrl(path), {
+                signal,
+            }),
+    });
+
+const placeholdersQueryOptions = (path: string, pageId: string | null) =>
+    queryOptions({
+        queryKey: [...dashboardQueryKey(path), "placeholders", pageId] as const,
+        queryFn: async ({ signal }) => {
+            if (pageId === null) {
+                throw new Error("No page selected.");
+            }
+            return await fetchJson<DashboardPlaceholdersResponse>(
+                path,
+                placeholdersUrl(path, pageId),
+                {
+                    signal,
+                }
+            );
+        },
+        enabled: pageId !== null,
+    });
+
+const savePlaceholder = async (
+    path: string,
+    pageId: string,
+    data: PlaceholderData
+): Promise<PlaceholderData> =>
+    await fetchJson<PlaceholderData>(
+        path,
+        placeholderUrl(path, pageId, data.placeholder_id),
+        {
+            method: "PUT",
+            body: JSON.stringify(data),
+        }
+    );
+
+const readUrlState = (): { page: string | null; q: string } => {
+    if (typeof window === "undefined") {
+        return { page: null, q: "" };
+    }
+    const params = new URLSearchParams(window.location.search);
+    return { page: params.get("page"), q: params.get("q") ?? "" };
+};
+
+const useDashboardUrlState = () => {
+    const [urlState, setUrlState] = useState(readUrlState);
+
+    useEffect(() => {
+        const handlePopState = () => {
+            setUrlState(readUrlState());
+        };
+        window.addEventListener("popstate", handlePopState);
+        return () => {
+            window.removeEventListener("popstate", handlePopState);
+        };
+    }, []);
+
+    const updateUrl = (
+        patch: { page?: string | null; q?: string },
+        mode: "push" | "replace"
+    ) => {
+        const params = new URLSearchParams(window.location.search);
+        if (patch.page !== undefined) {
+            if (patch.page === null) {
+                params.delete("page");
+            } else {
+                params.set("page", patch.page);
+            }
+        }
+        if (patch.q !== undefined) {
+            if (patch.q.length === 0) {
+                params.delete("q");
+            } else {
+                params.set("q", patch.q);
+            }
+        }
+        const query = params.toString();
+        const nextUrl = `${window.location.pathname}${query.length > 0 ? `?${query}` : ""}${window.location.hash}`;
+        if (mode === "push") {
+            window.history.pushState(null, "", nextUrl);
+        } else {
+            window.history.replaceState(null, "", nextUrl);
+        }
+        setUrlState(readUrlState());
+    };
+
+    return { ...urlState, updateUrl };
+};
+
+const dashboardHref = (
+    path: string,
+    pageId: string | null,
+    search: string
+): string => {
+    const params = new URLSearchParams();
+    if (pageId !== null) {
+        params.set("page", pageId);
+    }
+    if (search.length > 0) {
+        params.set("q", search);
+    }
+    const query = params.toString();
+    return `${path}/dashboard${query.length > 0 ? `?${query}` : ""}`;
+};
+
+const placeholderTypeLabel = (type: string): string => {
+    if (type === "text") {
+        return "Text";
+    }
+    if (type === "image") {
+        return "Image";
+    }
+    if (type === "link") {
+        return "Link";
+    }
+    return type;
+};
+
+const summarizePlaceholder = (data: PlaceholderData): string => {
+    if (data.type === "text") {
+        const text = data.content
+            .replaceAll(/<[^>]*>/gu, " ")
+            .replaceAll(/\s+/gu, " ")
+            .trim();
+        return text.length === 0 ? "(empty)" : text;
+    }
+    if (data.type === "image") {
+        return data.url.length === 0 ? "(no image)" : data.url;
+    }
+    return `${data.text} → ${data.link}`;
+};
+
+interface PlaceholderDraft {
+    content: string;
+    url: string;
+    text: string;
+    link: string;
+}
+
+const initialDraft = (data: PlaceholderData): PlaceholderDraft => ({
+    content: data.type === "text" ? data.content : "",
+    url: data.type === "image" ? data.url : "",
+    text: data.type === "link" ? data.text : "",
+    link: data.type === "link" ? data.link : "",
+});
+
+const draftToPlaceholder = (
+    placeholderId: string,
+    type: PlaceholderData["type"],
+    draft: PlaceholderDraft
+): PlaceholderData => {
+    if (type === "text") {
+        return {
+            placeholder_id: placeholderId,
+            type: "text",
+            content: draft.content,
+        };
+    }
+    if (type === "image") {
+        return {
+            placeholder_id: placeholderId,
+            type: "image",
+            url: draft.url,
+        };
+    }
+    return {
+        placeholder_id: placeholderId,
+        type: "link",
+        text: draft.text,
+        link: draft.link,
+    };
+};
+
+const PlaceholderCard = ({
+    path,
+    pageId,
+    placeholder,
+}: {
+    path: string;
+    pageId: string;
+    placeholder: PlaceholderData;
+}) => {
+    const queryClient = useQueryClient();
+    const [editing, setEditing] = useState(false);
+    const [draft, setDraft] = useState(() => initialDraft(placeholder));
+
+    const mutation = useMutation({
+        mutationFn: async (data: PlaceholderData) =>
+            await savePlaceholder(path, pageId, data),
+        onSuccess: (saved) => {
+            queryClient.setQueryData(
+                placeholdersQueryOptions(path, pageId).queryKey,
+                (current) =>
+                    current === undefined
+                        ? current
+                        : {
+                              ...current,
+                              placeholders: current.placeholders.map((item) =>
+                                  item.placeholder_id === saved.placeholder_id
+                                      ? saved
+                                      : item
+                              ),
+                          }
+            );
+            setEditing(false);
+            void queryClient.invalidateQueries({
+                queryKey: pagesQueryOptions(path).queryKey,
+            });
+        },
+    });
+
+    const beginEditing = () => {
+        mutation.reset();
+        setDraft(initialDraft(placeholder));
+        setEditing(true);
+    };
+
+    const cancelEditing = () => {
+        mutation.reset();
+        setDraft(initialDraft(placeholder));
+        setEditing(false);
+    };
+
+    const handleSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        mutation.mutate(
+            draftToPlaceholder(
+                placeholder.placeholder_id,
+                placeholder.type,
+                draft
+            )
+        );
+    };
+
+    return (
+        <li className="placeholder">
+            <div className="placeholder-header">
+                <span className="placeholder-id">
+                    {placeholder.placeholder_id}
+                </span>
+                <span className="badge" data-type={placeholder.type}>
+                    {placeholderTypeLabel(placeholder.type)}
+                </span>
+                {editing ? null : (
+                    <button
+                        className="secondary placeholder-edit-button"
+                        type="button"
+                        onClick={beginEditing}
+                        aria-label={`Edit placeholder ${placeholder.placeholder_id}`}
+                    >
+                        Edit
+                    </button>
+                )}
+            </div>
+            {editing ? (
+                <form
+                    className="stack placeholder-form"
+                    onSubmit={handleSubmit}
+                >
+                    {placeholder.type === "text" ? (
+                        <label>
+                            Content (HTML)
+                            <textarea
+                                value={draft.content}
+                                onChange={(event) => {
+                                    setDraft((current) => ({
+                                        ...current,
+                                        content: event.target.value,
+                                    }));
+                                }}
+                                rows={4}
+                            />
+                        </label>
+                    ) : null}
+                    {placeholder.type === "image" ? (
+                        <>
+                            <label>
+                                Image URL
+                                <input
+                                    type="text"
+                                    value={draft.url}
+                                    onChange={(event) => {
+                                        setDraft((current) => ({
+                                            ...current,
+                                            url: event.target.value,
+                                        }));
+                                    }}
+                                />
+                            </label>
+                            {draft.url.trim().length === 0 ? null : (
+                                <img
+                                    className="placeholder-preview"
+                                    src={draft.url}
+                                    alt=""
+                                />
+                            )}
+                        </>
+                    ) : null}
+                    {placeholder.type === "link" ? (
+                        <>
+                            <label>
+                                Link text
+                                <input
+                                    type="text"
+                                    value={draft.text}
+                                    onChange={(event) => {
+                                        setDraft((current) => ({
+                                            ...current,
+                                            text: event.target.value,
+                                        }));
+                                    }}
+                                />
+                            </label>
+                            <label>
+                                Link URL
+                                <input
+                                    type="text"
+                                    value={draft.link}
+                                    onChange={(event) => {
+                                        setDraft((current) => ({
+                                            ...current,
+                                            link: event.target.value,
+                                        }));
+                                    }}
+                                />
+                            </label>
+                        </>
+                    ) : null}
+                    {mutation.isError ? (
+                        <p className="alert" role="alert">
+                            {mutation.error instanceof Error
+                                ? mutation.error.message
+                                : "Could not save placeholder."}
+                        </p>
+                    ) : null}
+                    <div className="placeholder-form-actions">
+                        <button
+                            className="primary"
+                            type="submit"
+                            disabled={mutation.isPending}
+                        >
+                            {mutation.isPending ? "Saving…" : "Save changes"}
+                        </button>
+                        <button
+                            className="secondary"
+                            type="button"
+                            onClick={cancelEditing}
+                            disabled={mutation.isPending}
+                        >
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            ) : (
+                <p className="placeholder-content">
+                    {summarizePlaceholder(placeholder)}
+                </p>
+            )}
+        </li>
+    );
+};
+
+const PagesNavContent = ({
+    isPending,
+    isError,
+    pages,
+    path,
+    search,
+    selectedPageId,
+    onSelectPage,
+}: {
+    isPending: boolean;
+    isError: boolean;
+    pages: readonly PageSummary[];
+    path: string;
+    search: string;
+    selectedPageId: string | null;
+    onSelectPage: (pageId: string) => void;
+}) => {
+    if (isPending) {
+        return <p className="empty">Loading pages…</p>;
+    }
+    if (isError) {
+        return <p className="empty">Could not load pages.</p>;
+    }
+    if (pages.length === 0) {
+        return (
+            <p className="empty">
+                No saved content yet — edit this page to override the template.
+            </p>
+        );
+    }
+    return (
+        <ul className="page-list">
+            {pages.map((item) => (
+                <li key={item.pageId}>
+                    <a
+                        href={dashboardHref(path, item.pageId, search)}
+                        aria-current={
+                            item.pageId === selectedPageId ? "page" : undefined
+                        }
+                        onClick={(event) => {
+                            if (
+                                event.metaKey ||
+                                event.ctrlKey ||
+                                event.shiftKey ||
+                                event.altKey ||
+                                event.button !== 0
+                            ) {
+                                return;
+                            }
+                            event.preventDefault();
+                            onSelectPage(item.pageId);
+                        }}
+                    >
+                        <span className="page-id">{item.pageId}</span>
+                        <span
+                            className="count"
+                            aria-label={`${item.placeholderCount} saved placeholders`}
+                            title="Saved placeholders"
+                        >
+                            {item.placeholderCount}
+                        </span>
+                    </a>
+                </li>
+            ))}
+        </ul>
+    );
+};
+
+const PlaceholderResults = ({
+    pagesError,
+    refetchPages,
+    placeholdersError,
+    refetchPlaceholders,
+    isPending,
+    placeholders,
+    filteredPlaceholders,
+    selectedPage,
+    selectedPageId,
+    path,
+}: {
+    pagesError: unknown;
+    refetchPages: () => void;
+    placeholdersError: unknown;
+    refetchPlaceholders: () => void;
+    isPending: boolean;
+    placeholders: readonly PlaceholderData[];
+    filteredPlaceholders: readonly PlaceholderData[];
+    selectedPage: PageSummary | null;
+    selectedPageId: string | null;
+    path: string;
+}) => {
+    if (pagesError !== null) {
+        const message =
+            pagesError instanceof Error ? pagesError.message : "Try again.";
+        return (
+            <div className="empty-state">
+                <p className="empty-title">Could not load the dashboard</p>
+                <p className="empty">{message}</p>
+                <button
+                    className="secondary"
+                    type="button"
+                    onClick={refetchPages}
+                >
+                    Retry
+                </button>
+            </div>
+        );
+    }
+    if (placeholdersError !== null) {
+        const message =
+            placeholdersError instanceof Error
+                ? placeholdersError.message
+                : "Try again.";
+        return (
+            <div className="empty-state">
+                <p className="empty-title">Could not load placeholders</p>
+                <p className="empty">{message}</p>
+                <button
+                    className="secondary"
+                    type="button"
+                    onClick={refetchPlaceholders}
+                >
+                    Retry
+                </button>
+            </div>
+        );
+    }
+    if (isPending && selectedPageId !== null) {
+        return <p className="empty">Loading placeholders…</p>;
+    }
+    if (placeholders.length === 0) {
+        return (
+            <div className="empty-state">
+                <p className="empty-title">
+                    {selectedPage === null
+                        ? "No saved content yet"
+                        : "No saved content on this page"}
+                </p>
+                <p className="empty">
+                    Edit this page in Edit mode to override the template; saved
+                    changes appear here. Untouched content stays in your
+                    templates.
+                </p>
+            </div>
+        );
+    }
+    if (filteredPlaceholders.length === 0) {
+        return (
+            <div className="empty-state">
+                <p className="empty-title">No placeholders match this search</p>
+                <p className="empty">
+                    Try another placeholder ID or clear the search.
+                </p>
+            </div>
+        );
+    }
+    if (selectedPageId === null) {
+        return null;
+    }
+    return (
+        <ul className="placeholder-list">
+            {filteredPlaceholders.map((placeholder) => (
+                <PlaceholderCard
+                    key={placeholder.placeholder_id}
+                    path={path}
+                    pageId={selectedPageId}
+                    placeholder={placeholder}
+                />
+            ))}
+        </ul>
+    );
+};
+
+const Dashboard = ({ path, email }: { path: string; email: string }) => {
+    const { page, q, updateUrl } = useDashboardUrlState();
+    const pagesQuery = useQuery(pagesQueryOptions(path));
+    const pages = pagesQuery.data?.pages ?? [];
+    const selectedPageId =
+        page !== null && pages.some((item) => item.pageId === page)
+            ? page
+            : (pages[0]?.pageId ?? null);
+    const selectedPage =
+        selectedPageId === null
+            ? null
+            : (pages.find((item) => item.pageId === selectedPageId) ?? null);
+    const placeholdersQuery = useQuery(
+        placeholdersQueryOptions(path, selectedPageId)
+    );
+    const placeholders = placeholdersQuery.data?.placeholders ?? [];
+    const search = q.trim().toLowerCase();
+    const filteredPlaceholders =
+        search.length === 0
+            ? placeholders
+            : placeholders.filter((item) =>
+                  item.placeholder_id.toLowerCase().includes(search)
+              );
+    const totalPlaceholders = pages.reduce(
+        (total, item) => total + item.placeholderCount,
+        0
+    );
+
+    return (
+        <div className="admin-shell">
+            <aside className="admin-sidebar">
+                <a className="brand" href={path} aria-label="Raurus dashboard">
+                    <span className="brand-mark" aria-hidden="true">
+                        R
+                    </span>
+                    <span className="brand-name">Raurus</span>
+                </a>
+                <nav className="pages" aria-label="Pages">
+                    <p className="nav-label">Pages</p>
+                    <PagesNavContent
+                        isPending={pagesQuery.isPending}
+                        isError={pagesQuery.isError}
+                        pages={pages}
+                        path={path}
+                        search={q}
+                        selectedPageId={selectedPageId}
+                        onSelectPage={(pageId) => {
+                            updateUrl({ page: pageId }, "push");
+                        }}
+                    />
+                </nav>
+                <div className="sidebar-footer">
+                    <span className="account-email" title={email}>
+                        {email}
+                    </span>
+                    <form method="post" action={`${path}/logout`}>
+                        <button className="secondary" type="submit">
+                            Log out
+                        </button>
+                    </form>
+                </div>
+            </aside>
+            <div className="admin-content">
+                <header className="admin-header">
+                    <div>
+                        <p className="eyebrow">Raurus dashboard</p>
+                        <h1>
+                            {selectedPage === null
+                                ? "Saved placeholders"
+                                : selectedPage.pageId}
+                        </h1>
+                        <p className="muted dashboard-subtitle">
+                            Signed in as {email}. Defaults live in code; edits
+                            are saved overrides; Publish promotes saved
+                            overrides.
+                        </p>
+                    </div>
+                    <div className="topnav">
+                        <a className="button secondary" href="/">
+                            View site
+                        </a>
+                    </div>
+                </header>
+                <section className="dashboard-grid" aria-label="Overview">
+                    <article className="stat">
+                        <p className="stat-label">Pages</p>
+                        <p className="stat-value">{pages.length}</p>
+                    </article>
+                    <article className="stat">
+                        <p className="stat-label">Saved placeholders</p>
+                        <p className="stat-value">
+                            {selectedPage === null
+                                ? totalPlaceholders
+                                : selectedPage.placeholderCount}
+                        </p>
+                    </article>
+                    <article className="stat">
+                        <p className="stat-label">Selected page</p>
+                        <p className="stat-value stat-value-small">
+                            {selectedPageId ?? "—"}
+                        </p>
+                    </article>
+                </section>
+                <section
+                    className="placeholder-section"
+                    aria-labelledby="placeholders-heading"
+                >
+                    <div className="section-heading">
+                        <h2 id="placeholders-heading">
+                            {selectedPage === null
+                                ? "Saved placeholders"
+                                : `Saved placeholders on ${selectedPage.pageId}`}
+                        </h2>
+                        <span
+                            className="section-count"
+                            aria-label={`${filteredPlaceholders.length} saved placeholders`}
+                        >
+                            {filteredPlaceholders.length}
+                        </span>
+                    </div>
+                    <form
+                        className="placeholder-search"
+                        aria-label="Search placeholders"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                        }}
+                    >
+                        <label>
+                            Search placeholders by ID
+                            <input
+                                type="search"
+                                value={q}
+                                placeholder="Search placeholder ID…"
+                                onChange={(event) => {
+                                    updateUrl(
+                                        { q: event.target.value },
+                                        "replace"
+                                    );
+                                }}
+                            />
+                        </label>
+                    </form>
+                    <PlaceholderResults
+                        pagesError={
+                            pagesQuery.isError ? pagesQuery.error : null
+                        }
+                        refetchPages={() => {
+                            void pagesQuery.refetch();
+                        }}
+                        placeholdersError={
+                            placeholdersQuery.isError
+                                ? placeholdersQuery.error
+                                : null
+                        }
+                        refetchPlaceholders={() => {
+                            void placeholdersQuery.refetch();
+                        }}
+                        isPending={placeholdersQuery.isPending}
+                        placeholders={placeholders}
+                        filteredPlaceholders={filteredPlaceholders}
+                        selectedPage={selectedPage}
+                        selectedPageId={selectedPageId}
+                        path={path}
+                    />
+                </section>
+            </div>
+        </div>
+    );
+};
+
+const rootElement = document.querySelector("#raurus-dashboard-root");
+if (rootElement instanceof HTMLElement) {
+    const queryClient = new QueryClient({
+        defaultOptions: {
+            queries: {
+                retry: false,
+            },
+            mutations: {
+                retry: false,
+            },
+        },
+    });
+    createRoot(rootElement).render(
+        <QueryClientProvider client={queryClient}>
+            <Dashboard
+                path={rootElement.dataset["adminPath"] ?? "/_raurus"}
+                email={rootElement.dataset["email"] ?? ""}
+            />
+        </QueryClientProvider>
+    );
+}

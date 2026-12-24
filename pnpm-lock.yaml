@@ -189,6 +189,9 @@ catalogs:
     '@t3-oss/env-core':
       specifier: 0.13.11
       version: 0.13.11
+    '@tanstack/react-query':
+      specifier: 5.108.9
+      version: 5.108.9
     '@typescript/native':
       specifier: npm:typescript@^7.1.2
       version: 7.1.2
@@ -398,6 +401,9 @@ importers:
         specifier: ^1.4.9
         version: 1.4.9(@types/node@26.6.12)(@vitejs/plugin-react@6.3.1(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@7.1.2)(yaml@2.9.1)))(@vitejs/plugin-rsc@0.5.41(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@7.1.2)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react-server-dom-webpack@19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(sharp@0.35.6(@types/node@26.6.12))))(react@19.3.1))(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@7.1.2)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react-server-dom-webpack@19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(sharp@0.35.6(@types/node@26.6.12))))(react@19.3.1)
     devDependencies:
+      '@raurus/vite-custom-plugins':
+        specifier: workspace:*
+        version: link:../../packages/vite-custom-plugins
       '@tailwindcss/postcss':
         specifier: ^4.3.5
         version: 4.3.5
@@ -608,6 +614,12 @@ importers:
         specifier: ^1.0.3
         version: 1.0.3
     devDependencies:
+      '@raurus/vite-custom-plugins':
+        specifier: workspace:*
+        version: link:../vite-custom-plugins
+      '@tanstack/react-query':
+        specifier: 'catalog:'
+        version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
       '@tsconfig/strictest':
         specifier: ^2.0.9
         version: 2.0.9
@@ -694,6 +706,24 @@ importers:
       '@types/react':
         specifier: ^19.3.4
         version: 19.3.4
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vite:
+        specifier: 'catalog:'
+        version: '@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@7.1.2)(yaml@2.9.1)'
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.11.1(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@7.1.2)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(playwright@1.66.0)(terser@5.51.4)(typescript@7.1.2)(vitest@5.1.2)(yaml@2.9.1)
+
+  packages/vite-custom-plugins:
+    devDependencies:
+      '@tsconfig/strictest':
+        specifier: ^2.0.9
+        version: 2.0.9
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -2624,6 +2654,18 @@ packages:
   '@tanstack/history@1.162.5':
     resolution: {integrity: sha512-w1+YvwmTkwt5n8yUqEH3IWZ9DsmorCZW/EQ3KYHnqEgIkOZpH54NvW6/Epq3Dzb8H0ifIeYX8PExvrNLIH5FIA==}
     engines: {node: '>=20.19'}
+
+  '@tanstack/query-core@5.108.9':
+    resolution: {integrity: sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw==}
+
+  '@tanstack/react-query@5.108.9':
+    resolution: {integrity: sha512-YXyY8FDAJhBCoHvvHjbNCHsjIOgUMNMMmzrV+SMGzkMrLtxFOgPP7C0bvtEOQhYFmNqWVQa07xf93IbaX8aiww==}
+    peerDependencies:
+      '@types/react': ^18 || ^19
+      react: ^18 || ^19
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
 
   '@tanstack/react-router@1.171.0':
     resolution: {integrity: sha512-CkJnK1pIOis7IPka5CL5YwaLTQTf5Tcgw1yJq0xUBNIOrd2zLY9G/SV8X72yQmuT8MzhensCroGPxDyKTjkc8g==}
@@ -6583,6 +6625,15 @@ snapshots:
       vite: '@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@7.1.2)(yaml@2.9.1)'
 
   '@tanstack/history@1.162.5': {}
+
+  '@tanstack/query-core@5.108.9': {}
+
+  '@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1)':
+    dependencies:
+      '@tanstack/query-core': 5.108.9
+      react: 19.3.1
+    optionalDependencies:
+      '@types/react': 19.3.4
 
   '@tanstack/react-router@1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:

@@ -2,6 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 
 import { describe, expect, it } from "vite-plus/test";
 
+import type { PlaceholderData } from "../placeholders";
 import { createRaurusAuth } from "./admin";
 import type {
     RaurusAuth,
@@ -39,6 +40,36 @@ const formRequest = (
         method: "POST",
         headers,
         body: new URLSearchParams(fields),
+    });
+};
+
+const jsonBody = async (response: Response): Promise<unknown> => {
+    const body: unknown = await response.json();
+    return body;
+};
+
+const jsonRequest = (
+    path: string,
+    body: unknown,
+    options: {
+        method?: string;
+        cookie?: string;
+        origin?: string | null;
+    } = {}
+): Request => {
+    const headers = new Headers({
+        "content-type": "application/json",
+    });
+    if (options.cookie !== undefined) {
+        headers.set("cookie", options.cookie);
+    }
+    if (options.origin !== null) {
+        headers.set("origin", options.origin ?? ORIGIN);
+    }
+    return new Request(`${BASE_URL}${path}`, {
+        method: options.method ?? "PUT",
+        headers,
+        body: JSON.stringify(body),
     });
 };
 
@@ -123,28 +154,50 @@ const createTestAuth = async (
     database: DatabaseSync;
 }> => {
     const database = new DatabaseSync(":memory:");
-    const content = {
-        listPages: () => [
-            { pageId: "home", placeholderCount: 1 },
-            { pageId: "about", placeholderCount: 1 },
+    const pages = new Map<string, PlaceholderData[]>([
+        [
+            "home",
+            [
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "<strong>Welcome</strong>",
+                },
+            ],
         ],
+        [
+            "about",
+            [
+                {
+                    placeholder_id: "heading",
+                    type: "link",
+                    text: "About",
+                    link: "https://example.com/about",
+                },
+            ],
+        ],
+    ]);
+    const content = {
+        listPages: () =>
+            [...pages.entries()]
+                .map(([pageId, placeholders]) => ({
+                    pageId,
+                    placeholderCount: placeholders.length,
+                }))
+                .toSorted((left, right) =>
+                    left.pageId.localeCompare(right.pageId)
+                ),
         listPlaceholders: (pageId: string) =>
-            pageId === "home"
-                ? [
-                      {
-                          placeholder_id: "hero",
-                          type: "text" as const,
-                          content: "<strong>Welcome</strong>",
-                      },
-                  ]
-                : [
-                      {
-                          placeholder_id: "heading",
-                          type: "link" as const,
-                          text: "About",
-                          link: "https://example.com/about",
-                      },
-                  ],
+            (pages.get(pageId) ?? []).map((item) => structuredClone(item)),
+        savePlaceholder: (pageId: string, data: PlaceholderData) => {
+            const current = pages.get(pageId) ?? [];
+            pages.set(pageId, [
+                ...current.filter(
+                    (item) => item.placeholder_id !== data.placeholder_id
+                ),
+                structuredClone(data),
+            ]);
+        },
     };
     const instance = createRaurusAuth({
         database,
@@ -333,32 +386,25 @@ describe("createRaurusAuth routes", () => {
         );
         expectStatus(dashboard, 200);
         const dashboardHtml = await dashboard.text();
+        const csp = dashboard.headers.get("content-security-policy") ?? "";
         expect({
-            signedIn: dashboardHtml.includes("Signed in as owner@example.com"),
-            home: dashboardHtml.includes("home"),
-            about: dashboardHtml.includes("about"),
-            heading: dashboardHtml.includes("heading"),
-            link: dashboardHtml.includes("https://example.com/about"),
-            savedCopy: dashboardHtml.includes("Saved placeholders"),
-            defaultsCopy: dashboardHtml.includes(
-                "Defaults live in code; edits are saved overrides; Publish promotes saved overrides."
-            ),
-            logout: dashboardHtml.includes("Log out"),
+            root: dashboardHtml.includes('id="raurus-dashboard-root"'),
+            adminPath: dashboardHtml.includes('data-admin-path="/_raurus"'),
+            email: dashboardHtml.includes('data-email="owner@example.com"'),
+            loading: dashboardHtml.includes("Loading dashboard…"),
             script: dashboardHtml.includes('src="/_raurus/dashboard.js"'),
-            scriptCsp: dashboard.headers
-                .get("content-security-policy")
-                ?.includes("script-src 'self'"),
+            scriptCsp: csp.includes("script-src 'self'"),
+            connectCsp: csp.includes("connect-src 'self'"),
+            imgCsp: csp.includes("img-src 'self' data: http: https:"),
         }).toStrictEqual({
-            signedIn: true,
-            home: true,
-            about: true,
-            heading: true,
-            link: true,
-            savedCopy: true,
-            defaultsCopy: true,
-            logout: true,
+            root: true,
+            adminPath: true,
+            email: true,
+            loading: true,
             script: true,
             scriptCsp: true,
+            connectCsp: true,
+            imgCsp: true,
         });
 
         await expectSession(
@@ -367,7 +413,7 @@ describe("createRaurusAuth routes", () => {
         );
     });
 
-    it("serves the dashboard focus-refresh script", async () => {
+    it("serves the dashboard client bundle", async () => {
         const { instance } = await createTestAuth();
         const response = await instance.fetch(
             getRequest("/_raurus/dashboard.js")
@@ -377,15 +423,418 @@ describe("createRaurusAuth routes", () => {
         expect({
             contentType: response.headers.get("content-type"),
             cache: response.headers.get("cache-control"),
-            checks: [
-                script.includes('addEventListener("focus"'),
-                script.includes('addEventListener("visibilitychange"'),
-                script.includes("window.location.reload()"),
-            ],
+            hasDashboardApi: script.includes("/dashboard/api/pages"),
+            hasSearchUi: script.includes("Search placeholders by ID"),
+            noReload: !script.includes("window.location.reload()"),
+            bundled: script.length > 10_000,
         }).toStrictEqual({
             contentType: "text/javascript; charset=utf-8",
             cache: "no-store",
-            checks: [true, true, true],
+            hasDashboardApi: true,
+            hasSearchUi: true,
+            noReload: true,
+            bundled: true,
+        });
+    });
+
+    it("serves dashboard page and placeholder data through the dashboard API", async () => {
+        const { instance } = await createTestAuth();
+        const { cookie } = await completeSetup(instance);
+        if (cookie === undefined) {
+            throw new Error("Missing setup cookie");
+        }
+
+        const unauthorized = await instance.fetch(
+            getRequest("/_raurus/dashboard/api/pages")
+        );
+        expect({
+            status: unauthorized.status,
+            body: await jsonBody(unauthorized),
+        }).toStrictEqual({
+            status: 401,
+            body: {
+                error: {
+                    code: "UNAUTHORIZED",
+                    message: "Authentication required.",
+                },
+            },
+        });
+
+        const pages = await instance.fetch(
+            getRequest("/_raurus/dashboard/api/pages", cookie)
+        );
+        expect({
+            status: pages.status,
+            body: await jsonBody(pages),
+        }).toStrictEqual({
+            status: 200,
+            body: {
+                pages: [
+                    { pageId: "about", placeholderCount: 1 },
+                    { pageId: "home", placeholderCount: 1 },
+                ],
+            },
+        });
+
+        const placeholders = await instance.fetch(
+            getRequest("/_raurus/dashboard/api/pages/home/placeholders", cookie)
+        );
+        expect({
+            status: placeholders.status,
+            body: await jsonBody(placeholders),
+        }).toStrictEqual({
+            status: 200,
+            body: {
+                pageId: "home",
+                placeholders: [
+                    {
+                        placeholder_id: "hero",
+                        type: "text",
+                        content: "<strong>Welcome</strong>",
+                    },
+                ],
+            },
+        });
+
+        const wrongMethod = await instance.fetch(
+            new Request(`${BASE_URL}/_raurus/dashboard/api/pages`, {
+                method: "POST",
+                headers: { cookie },
+            })
+        );
+        expect({
+            status: wrongMethod.status,
+            body: await jsonBody(wrongMethod),
+        }).toStrictEqual({
+            status: 405,
+            body: {
+                error: {
+                    code: "METHOD_NOT_ALLOWED",
+                    message: "Use GET for this dashboard API route.",
+                },
+            },
+        });
+
+        const missing = await instance.fetch(
+            getRequest("/_raurus/dashboard/api/unknown", cookie)
+        );
+        expect({
+            status: missing.status,
+            body: await jsonBody(missing),
+        }).toStrictEqual({
+            status: 404,
+            body: {
+                error: { code: "NOT_FOUND", message: "Not found." },
+            },
+        });
+    });
+
+    it("saves edited placeholders through the dashboard API", async () => {
+        const { instance } = await createTestAuth();
+        const { cookie } = await completeSetup(instance);
+        if (cookie === undefined) {
+            throw new Error("Missing setup cookie");
+        }
+
+        const saved = await instance.fetch(
+            jsonRequest(
+                "/_raurus/dashboard/api/pages/home/placeholders/hero",
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "<strong>Updated</strong>",
+                },
+                { cookie }
+            )
+        );
+        expect({
+            status: saved.status,
+            body: await jsonBody(saved),
+        }).toStrictEqual({
+            status: 200,
+            body: {
+                placeholder_id: "hero",
+                type: "text",
+                content: "<strong>Updated</strong>",
+            },
+        });
+
+        const updated = await instance.fetch(
+            getRequest("/_raurus/dashboard/api/pages/home/placeholders", cookie)
+        );
+        expect({
+            status: updated.status,
+            body: await jsonBody(updated),
+        }).toStrictEqual({
+            status: 200,
+            body: {
+                pageId: "home",
+                placeholders: [
+                    {
+                        placeholder_id: "hero",
+                        type: "text",
+                        content: "<strong>Updated</strong>",
+                    },
+                ],
+            },
+        });
+
+        const crossSite = await instance.fetch(
+            jsonRequest(
+                "/_raurus/dashboard/api/pages/home/placeholders/hero",
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "Blocked",
+                },
+                { cookie, origin: "https://evil.example" }
+            )
+        );
+        expect({
+            status: crossSite.status,
+            body: await jsonBody(crossSite),
+        }).toStrictEqual({
+            status: 403,
+            body: {
+                error: {
+                    code: "FORBIDDEN",
+                    message: "Cross-site requests cannot edit placeholders.",
+                },
+            },
+        });
+
+        const unsafeImage = await instance.fetch(
+            jsonRequest(
+                "/_raurus/dashboard/api/pages/home/placeholders/photo",
+                {
+                    placeholder_id: "photo",
+                    type: "image",
+                    url: "data:text/html,<p>x</p>",
+                },
+                { cookie }
+            )
+        );
+        expect({
+            status: unsafeImage.status,
+            body: await jsonBody(unsafeImage),
+        }).toStrictEqual({
+            status: 400,
+            body: {
+                error: {
+                    code: "BAD_REQUEST",
+                    message: "Image URL is not allowed.",
+                },
+            },
+        });
+
+        const mismatch = await instance.fetch(
+            jsonRequest(
+                "/_raurus/dashboard/api/pages/home/placeholders/hero",
+                {
+                    placeholder_id: "other",
+                    type: "text",
+                    content: "Mismatch",
+                },
+                { cookie }
+            )
+        );
+        expect({
+            status: mismatch.status,
+            body: await jsonBody(mismatch),
+        }).toStrictEqual({
+            status: 400,
+            body: {
+                error: {
+                    code: "BAD_REQUEST",
+                    message: "placeholder_id must match the URL.",
+                },
+            },
+        });
+    });
+
+    it("validates dashboard API request bodies and origins", async () => {
+        const { instance } = await createTestAuth();
+        const { cookie } = await completeSetup(instance);
+        if (cookie === undefined) {
+            throw new Error("Missing setup cookie");
+        }
+
+        const missingOrigin = await instance.fetch(
+            jsonRequest(
+                "/_raurus/dashboard/api/pages/home/placeholders/hero",
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "No origin",
+                },
+                { cookie, origin: null }
+            )
+        );
+        expect({
+            status: missingOrigin.status,
+            body: await jsonBody(missingOrigin),
+        }).toStrictEqual({
+            status: 403,
+            body: {
+                error: {
+                    code: "FORBIDDEN",
+                    message: "Cross-site requests cannot edit placeholders.",
+                },
+            },
+        });
+
+        const wrongContentType = await instance.fetch(
+            new Request(
+                `${BASE_URL}/_raurus/dashboard/api/pages/home/placeholders/hero`,
+                {
+                    method: "PUT",
+                    headers: {
+                        cookie,
+                        origin: ORIGIN,
+                        "content-type": "text/plain",
+                    },
+                    body: "{}",
+                }
+            )
+        );
+        expect({
+            status: wrongContentType.status,
+            body: await jsonBody(wrongContentType),
+        }).toStrictEqual({
+            status: 415,
+            body: {
+                error: {
+                    code: "UNSUPPORTED_MEDIA_TYPE",
+                    message: "Send JSON to the Raurus dashboard API.",
+                },
+            },
+        });
+
+        const invalidJson = await instance.fetch(
+            new Request(
+                `${BASE_URL}/_raurus/dashboard/api/pages/home/placeholders/hero`,
+                {
+                    method: "PUT",
+                    headers: {
+                        cookie,
+                        origin: ORIGIN,
+                        "content-type": "application/json",
+                    },
+                    body: "{",
+                }
+            )
+        );
+        expect({
+            status: invalidJson.status,
+            body: await jsonBody(invalidJson),
+        }).toStrictEqual({
+            status: 400,
+            body: {
+                error: {
+                    code: "BAD_REQUEST",
+                    message: "Request body is not valid JSON.",
+                },
+            },
+        });
+
+        const invalidData = await instance.fetch(
+            jsonRequest(
+                "/_raurus/dashboard/api/pages/home/placeholders/hero",
+                {
+                    placeholder_id: "hero",
+                    type: "video",
+                    content: "Invalid type",
+                },
+                { cookie }
+            )
+        );
+        expect({
+            status: invalidData.status,
+            body: await jsonBody(invalidData),
+        }).toStrictEqual({
+            status: 400,
+            body: {
+                error: {
+                    code: "BAD_REQUEST",
+                    message: "Placeholder data is invalid.",
+                },
+            },
+        });
+    });
+
+    it("decodes encoded page and placeholder IDs in the dashboard API", async () => {
+        const pageId = "/docs/getting started";
+        const placeholderId = "hero/banner";
+        let stored: PlaceholderData[] = [
+            {
+                placeholder_id: placeholderId,
+                type: "text",
+                content: "Original",
+            },
+        ];
+        const { instance } = await createTestAuth({
+            content: {
+                listPages: () => [{ pageId, placeholderCount: 1 }],
+                listPlaceholders: (requestedPageId) =>
+                    requestedPageId === pageId ? stored : [],
+                savePlaceholder: (requestedPageId, data) => {
+                    if (requestedPageId === pageId) {
+                        stored = [data];
+                    }
+                },
+            },
+        });
+        const { cookie } = await completeSetup(instance);
+        if (cookie === undefined) {
+            throw new Error("Missing setup cookie");
+        }
+        const encodedPageId = encodeURIComponent(pageId);
+        const encodedPlaceholderId = encodeURIComponent(placeholderId);
+
+        const saved = await instance.fetch(
+            jsonRequest(
+                `/_raurus/dashboard/api/pages/${encodedPageId}/placeholders/${encodedPlaceholderId}`,
+                {
+                    placeholder_id: placeholderId,
+                    type: "text",
+                    content: "Updated",
+                },
+                { cookie }
+            )
+        );
+        expect({
+            status: saved.status,
+            body: await jsonBody(saved),
+        }).toStrictEqual({
+            status: 200,
+            body: {
+                placeholder_id: placeholderId,
+                type: "text",
+                content: "Updated",
+            },
+        });
+
+        const listed = await instance.fetch(
+            getRequest(
+                `/_raurus/dashboard/api/pages/${encodedPageId}/placeholders`,
+                cookie
+            )
+        );
+        expect({
+            status: listed.status,
+            body: await jsonBody(listed),
+        }).toStrictEqual({
+            status: 200,
+            body: {
+                pageId,
+                placeholders: [
+                    {
+                        placeholder_id: placeholderId,
+                        type: "text",
+                        content: "Updated",
+                    },
+                ],
+            },
         });
     });
 

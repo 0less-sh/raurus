@@ -153,11 +153,10 @@ label {
     font-weight: 600;
     color: var(--label);
 }
-input {
-    height: 2.5rem;
+input,
+textarea {
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-sm);
-    padding: 0 0.75rem;
     font: inherit;
     font-weight: 400;
     background: var(--input-bg);
@@ -167,10 +166,25 @@ input {
         box-shadow 120ms ease,
         background-color 120ms ease;
 }
-input:hover {
+input {
+    height: 2.5rem;
+    padding: 0 0.75rem;
+}
+textarea {
+    width: 100%;
+    min-height: 6.5rem;
+    padding: 0.65rem 0.75rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    resize: vertical;
+}
+input:hover,
+textarea:hover {
     border-color: var(--muted);
 }
-input:focus {
+input:focus,
+textarea:focus {
     outline: none;
     border-color: var(--accent);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
@@ -557,6 +571,50 @@ nav.pages a[aria-current="page"] .count {
     font-size: 0.875rem;
     color: var(--muted);
     overflow-wrap: anywhere;
+}
+.placeholder-header .placeholder-edit-button {
+    flex: none;
+    margin-left: auto;
+    height: 2rem;
+    padding: 0 0.75rem;
+    font-size: 0.75rem;
+}
+.placeholder-form {
+    margin-top: 0.65rem;
+}
+.placeholder-form label {
+    font-size: 0.8rem;
+}
+.placeholder-form .alert {
+    margin: 0;
+}
+.placeholder-form-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.placeholder-form-actions button {
+    height: 2.1rem;
+    padding: 0 0.8rem;
+    font-size: 0.78rem;
+}
+.placeholder-preview {
+    display: block;
+    max-width: 100%;
+    max-height: 12rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    object-fit: contain;
+    background: var(--hover-bg);
+}
+.placeholder-search {
+    max-width: 24rem;
+}
+.placeholder-search label {
+    font-size: 0.78rem;
+}
+.placeholder-search input {
+    width: 100%;
 }
 .empty {
     margin: 0;

@@ -35,10 +35,10 @@
         "access": "public"
     },
     "scripts": {
-        "build": "vp pack",
+        "build": "vp run @raurus/vite-custom-plugins#build && vp pack",
         "dev": "vp pack --watch",
-        "test": "vp test run",
-        "typecheck": "tsc --noEmit",
+        "test": "vp run @raurus/vite-custom-plugins#build && vp test run",
+        "typecheck": "vp run @raurus/vite-custom-plugins#build && tsc --noEmit",
         "prepublishOnly": "vp run build"
     },
     "dependencies": {
@@ -51,6 +51,8 @@
         "s3mini": "^1.0.3"
     },
     "devDependencies": {
+        "@raurus/vite-custom-plugins": "workspace:*",
+        "@tanstack/react-query": "catalog:",
         "@tsconfig/strictest": "^2.0.9",
         "@types/node": "^26.6.12",
         "@types/react": "^19.3.4",

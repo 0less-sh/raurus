@@ -1,10 +1,17 @@
+import { type } from "arktype";
 import { betterAuth } from "better-auth";
 import type { Auth, BetterAuthOptions } from "better-auth";
 
 import type { RaurusAuthorization } from "../authorization";
 import type { ContentRepository } from "../database/types";
-import type { PlaceholderData } from "../placeholders";
+import {
+    PlaceholderDataSchema,
+    cloneData,
+    isSafePlaceholderUrl,
+} from "../placeholders";
 import { createRaurusAuthorize, ensureAuthSchema } from "./authorize";
+// oxlint-disable-next-line import/default -- virtual module provided by inlineBundlePlugin
+import dashboardClientScript from "./dashboard-client?inline-bundle";
 import {
     renderDashboardPage,
     renderForgotPasswordPage,
@@ -19,7 +26,7 @@ import adminCss from "./admin.css?raw";
 export const DEFAULT_ADMIN_PATH = "/_raurus";
 
 const SETUP_CLAIM_ID = "raurus:setup-claim";
-const MAX_ADMIN_FORM_BYTES = 64 * 1024;
+const MAX_ADMIN_BODY_BYTES = 64 * 1024;
 const SETUP_CLAIM_TTL_MS = 10 * 60 * 1000;
 const RESET_PASSWORD_TOKEN_EXPIRES_IN_SECONDS = 60 * 60;
 const RECOVERY_ATTEMPT_LIMIT = 5;
@@ -30,25 +37,12 @@ const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 128;
 
 const CONTENT_SECURITY_POLICY =
-    "default-src 'none'; script-src 'self'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
-
-const DASHBOARD_REFRESH_SCRIPT = `(() => {
-  let reloading = false;
-  const refresh = () => {
-    if (reloading || document.visibilityState === "hidden") {
-      return;
-    }
-    reloading = true;
-    window.location.reload();
-  };
-  window.addEventListener("focus", refresh);
-  document.addEventListener("visibilitychange", refresh);
-})();
-`;
+    "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: http: https:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 
 export interface RaurusAdminContent {
     listPages: ContentRepository["listPages"];
     listPlaceholders: ContentRepository["listPlaceholders"];
+    savePlaceholder: ContentRepository["savePlaceholder"];
 }
 
 export interface RaurusPasswordResetEmail {
@@ -160,34 +154,6 @@ const tokensMatch = async (
 const isValidEmail = (value: string): boolean =>
     value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(value);
 
-const summarizePlaceholder = (
-    data: PlaceholderData
-): { placeholder_id: string; type: string; summary: string } => {
-    if (data.type === "text") {
-        const text = data.content
-            .replaceAll(/<[^>]*>/gu, " ")
-            .replaceAll(/\s+/gu, " ")
-            .trim();
-        return {
-            placeholder_id: data.placeholder_id,
-            type: data.type,
-            summary: text.length === 0 ? "(empty)" : text,
-        };
-    }
-    if (data.type === "image") {
-        return {
-            placeholder_id: data.placeholder_id,
-            type: data.type,
-            summary: data.url.length === 0 ? "(no image)" : data.url,
-        };
-    }
-    return {
-        placeholder_id: data.placeholder_id,
-        type: data.type,
-        summary: `${data.text} → ${data.link}`,
-    };
-};
-
 const getSetCookies = (headers: Headers | null | undefined): string[] => {
     if (headers === null || headers === undefined) {
         return [];
@@ -221,6 +187,23 @@ const baseHeaders = (): Headers => {
     return headers;
 };
 
+const jsonResponse = (
+    body: unknown,
+    status = 200,
+    setCookies?: Headers | null
+): Response => {
+    const headers = baseHeaders();
+    headers.set("content-type", "application/json; charset=utf-8");
+    appendSetCookies(headers, setCookies);
+    return Response.json(body, { status, headers });
+};
+
+const apiErrorResponse = (
+    status: number,
+    code: string,
+    message: string
+): Response => jsonResponse({ error: { code, message } }, status);
+
 const htmlResponse = (
     html: string,
     status = 200,
@@ -239,7 +222,7 @@ const htmlResponse = (
 const dashboardScriptResponse = (): Response => {
     const headers = baseHeaders();
     headers.set("content-type", "text/javascript; charset=utf-8");
-    return new Response(DASHBOARD_REFRESH_SCRIPT, { headers });
+    return new Response(dashboardClientScript, { headers });
 };
 
 const redirectResponse = (
@@ -293,7 +276,7 @@ const parseForm = async (
     const contentLength = request.headers.get("content-length");
     if (contentLength !== null) {
         const declared = Number(contentLength);
-        if (!Number.isFinite(declared) || declared > MAX_ADMIN_FORM_BYTES) {
+        if (!Number.isFinite(declared) || declared > MAX_ADMIN_BODY_BYTES) {
             return noticeResponse(
                 path,
                 413,
@@ -304,7 +287,7 @@ const parseForm = async (
     }
 
     const body = await request.arrayBuffer();
-    if (body.byteLength > MAX_ADMIN_FORM_BYTES) {
+    if (body.byteLength > MAX_ADMIN_BODY_BYTES) {
         return noticeResponse(
             path,
             413,
@@ -313,6 +296,130 @@ const parseForm = async (
         );
     }
     return new URLSearchParams(new TextDecoder().decode(body));
+};
+
+const parseJsonBody = async (
+    request: Request
+): Promise<
+    | { readonly ok: true; readonly value: unknown }
+    | { readonly ok: false; readonly response: Response }
+> => {
+    const contentType = (
+        request.headers.get("content-type") ?? ""
+    ).toLowerCase();
+    if (!contentType.startsWith("application/json")) {
+        return {
+            ok: false,
+            response: apiErrorResponse(
+                415,
+                "UNSUPPORTED_MEDIA_TYPE",
+                "Send JSON to the Raurus dashboard API."
+            ),
+        };
+    }
+
+    const contentLength = request.headers.get("content-length");
+    if (contentLength !== null) {
+        const declared = Number(contentLength);
+        if (!Number.isFinite(declared) || declared > MAX_ADMIN_BODY_BYTES) {
+            return {
+                ok: false,
+                response: apiErrorResponse(
+                    413,
+                    "PAYLOAD_TOO_LARGE",
+                    "The request body exceeds the allowed size."
+                ),
+            };
+        }
+    }
+
+    const body = await request.arrayBuffer();
+    if (body.byteLength > MAX_ADMIN_BODY_BYTES) {
+        return {
+            ok: false,
+            response: apiErrorResponse(
+                413,
+                "PAYLOAD_TOO_LARGE",
+                "The request body exceeds the allowed size."
+            ),
+        };
+    }
+
+    try {
+        const parsed: unknown = JSON.parse(new TextDecoder().decode(body));
+        return { ok: true, value: parsed };
+    } catch {
+        return {
+            ok: false,
+            response: apiErrorResponse(
+                400,
+                "BAD_REQUEST",
+                "Request body is not valid JSON."
+            ),
+        };
+    }
+};
+
+const parseDashboardApiRoute = (
+    pathname: string,
+    adminPath: string
+):
+    | { kind: "list-pages" }
+    | { kind: "list-placeholders"; pageId: string }
+    | {
+          kind: "save-placeholder";
+          pageId: string;
+          placeholderId: string;
+      }
+    | { kind: "not-found" }
+    | { kind: "bad-request" }
+    | null => {
+    const base = `${adminPath}/dashboard/api`;
+    if (pathname !== base && !pathname.startsWith(`${base}/`)) {
+        return null;
+    }
+    const remainder = pathname.slice(base.length);
+    if (remainder.length === 0) {
+        return { kind: "not-found" };
+    }
+    if (!remainder.startsWith("/")) {
+        return { kind: "not-found" };
+    }
+    const rawSegments = remainder.slice(1).split("/");
+    if (rawSegments.some((segment) => segment.length === 0)) {
+        return { kind: "not-found" };
+    }
+    const segments: string[] = [];
+    for (const raw of rawSegments) {
+        try {
+            segments.push(decodeURIComponent(raw));
+        } catch {
+            return { kind: "bad-request" };
+        }
+    }
+    const [first, pageId, third, placeholderId] = segments;
+    if (first !== "pages") {
+        return { kind: "not-found" };
+    }
+    if (segments.length === 1) {
+        return { kind: "list-pages" };
+    }
+    if (
+        segments.length === 3 &&
+        pageId !== undefined &&
+        third === "placeholders"
+    ) {
+        return { kind: "list-placeholders", pageId };
+    }
+    if (
+        segments.length === 4 &&
+        pageId !== undefined &&
+        third === "placeholders" &&
+        placeholderId !== undefined
+    ) {
+        return { kind: "save-placeholder", pageId, placeholderId };
+    }
+    return { kind: "not-found" };
 };
 
 const createAttemptLimiter = (max: number, windowMs: number) => {
@@ -511,7 +618,9 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         publicDocs: options.publicDocs ?? false,
     });
 
-    const isAllowedPost = async (request: Request): Promise<boolean> => {
+    const isAllowedAdminMutation = async (
+        request: Request
+    ): Promise<boolean> => {
         const origin = request.headers.get("origin");
         if (origin !== null) {
             if (origin === "null") {
@@ -582,7 +691,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
     };
 
     const handleSetupPost = async (request: Request): Promise<Response> => {
-        if (!(await isAllowedPost(request))) {
+        if (!(await isAllowedAdminMutation(request))) {
             return noticeResponse(
                 adminPath,
                 403,
@@ -788,7 +897,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
     };
 
     const handleLoginPost = async (request: Request): Promise<Response> => {
-        if (!(await isAllowedPost(request))) {
+        if (!(await isAllowedAdminMutation(request))) {
             return noticeResponse(
                 adminPath,
                 403,
@@ -896,7 +1005,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
     const handleForgotPasswordPost = async (
         request: Request
     ): Promise<Response> => {
-        if (!(await isAllowedPost(request))) {
+        if (!(await isAllowedAdminMutation(request))) {
             return noticeResponse(
                 adminPath,
                 403,
@@ -1014,7 +1123,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
     const handleResetPasswordPost = async (
         request: Request
     ): Promise<Response> => {
-        if (!(await isAllowedPost(request))) {
+        if (!(await isAllowedAdminMutation(request))) {
             return noticeResponse(
                 adminPath,
                 403,
@@ -1110,7 +1219,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
     };
 
     const handleLogoutPost = async (request: Request): Promise<Response> => {
-        if (!(await isAllowedPost(request))) {
+        if (!(await isAllowedAdminMutation(request))) {
             return noticeResponse(
                 adminPath,
                 403,
@@ -1155,30 +1264,121 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
             );
         }
 
-        const url = new URL(request.url);
-        const pages = await options.content.listPages();
-        const requestedPage = url.searchParams.get("page");
-        const selectedPageId =
-            requestedPage !== null &&
-            pages.some((page) => page.pageId === requestedPage)
-                ? requestedPage
-                : (pages[0]?.pageId ?? null);
-        const placeholders =
-            selectedPageId === null
-                ? []
-                : await options.content.listPlaceholders(selectedPageId);
-
         return htmlResponse(
             renderDashboardPage({
                 path: adminPath,
                 email: state.session.user.email,
-                pages,
-                selectedPageId,
-                placeholders: placeholders.map(summarizePlaceholder),
             }),
             200,
             { setCookies: state.headers }
         );
+    };
+
+    const handleDashboardApi = async (
+        request: Request,
+        route:
+            | { kind: "list-pages" }
+            | { kind: "list-placeholders"; pageId: string }
+            | {
+                  kind: "save-placeholder";
+                  pageId: string;
+                  placeholderId: string;
+              },
+        method: string
+    ): Promise<Response> => {
+        const expectedMethod =
+            route.kind === "save-placeholder" ? "PUT" : "GET";
+        if (method !== expectedMethod) {
+            return apiErrorResponse(
+                405,
+                "METHOD_NOT_ALLOWED",
+                `Use ${expectedMethod} for this dashboard API route.`
+            );
+        }
+        if (
+            route.kind === "save-placeholder" &&
+            !(await isAllowedAdminMutation(request))
+        ) {
+            return apiErrorResponse(
+                403,
+                "FORBIDDEN",
+                "Cross-site requests cannot edit placeholders."
+            );
+        }
+        if (options.content === undefined) {
+            return apiErrorResponse(
+                500,
+                "INTERNAL_SERVER_ERROR",
+                "The dashboard content repository is not configured."
+            );
+        }
+        const current = await readSession(request);
+        if (current.session === null) {
+            return apiErrorResponse(
+                401,
+                "UNAUTHORIZED",
+                "Authentication required."
+            );
+        }
+        if (route.kind === "list-pages") {
+            const pages = await options.content.listPages();
+            return jsonResponse({ pages }, 200, current.headers);
+        }
+        if (route.kind === "list-placeholders") {
+            const placeholders = await options.content.listPlaceholders(
+                route.pageId
+            );
+            return jsonResponse(
+                {
+                    pageId: route.pageId,
+                    placeholders: placeholders.map((item) => cloneData(item)),
+                },
+                200,
+                current.headers
+            );
+        }
+        const parsedBody = await parseJsonBody(request);
+        if (!parsedBody.ok) {
+            return parsedBody.response;
+        }
+        const result = PlaceholderDataSchema(parsedBody.value);
+        if (result instanceof type.errors) {
+            return apiErrorResponse(
+                400,
+                "BAD_REQUEST",
+                "Placeholder data is invalid."
+            );
+        }
+        if (result.placeholder_id !== route.placeholderId) {
+            return apiErrorResponse(
+                400,
+                "BAD_REQUEST",
+                "placeholder_id must match the URL."
+            );
+        }
+        if (
+            result.type === "image" &&
+            !isSafePlaceholderUrl("image", result.url)
+        ) {
+            return apiErrorResponse(
+                400,
+                "BAD_REQUEST",
+                "Image URL is not allowed."
+            );
+        }
+        if (
+            result.type === "link" &&
+            !isSafePlaceholderUrl("link", result.link)
+        ) {
+            return apiErrorResponse(
+                400,
+                "BAD_REQUEST",
+                "Link URL is not allowed."
+            );
+        }
+        const saved = cloneData(result);
+        await options.content.savePlaceholder(route.pageId, saved);
+        return jsonResponse(saved, 200, current.headers);
     };
 
     const handleSessionGet = async (request: Request): Promise<Response> => {
@@ -1256,6 +1456,29 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                     "This is not a Raurus admin route."
                 );
             }
+            const method = request.method.toUpperCase();
+            const normalizedMethod = method === "HEAD" ? "GET" : method;
+            const dashboardApiRoute = parseDashboardApiRoute(
+                pathname,
+                adminPath
+            );
+            if (dashboardApiRoute !== null) {
+                if (dashboardApiRoute.kind === "not-found") {
+                    return apiErrorResponse(404, "NOT_FOUND", "Not found.");
+                }
+                if (dashboardApiRoute.kind === "bad-request") {
+                    return apiErrorResponse(
+                        400,
+                        "BAD_REQUEST",
+                        "Invalid dashboard API path."
+                    );
+                }
+                return await handleDashboardApi(
+                    request,
+                    dashboardApiRoute,
+                    normalizedMethod
+                );
+            }
             const route = adminRoutes[pathname];
             if (route === undefined) {
                 return noticeResponse(
@@ -1266,8 +1489,6 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                     { href: adminPath, label: "Open Raurus" }
                 );
             }
-            const method = request.method.toUpperCase();
-            const normalizedMethod = method === "HEAD" ? "GET" : method;
             let handler: AdminRouteHandler | undefined;
             if (normalizedMethod === "GET") {
                 handler = route.get;
@@ -1291,6 +1512,18 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
             return await handler(request);
         } catch (error: unknown) {
             console.error("Raurus admin request failed", error);
+            try {
+                const { pathname } = new URL(request.url);
+                if (parseDashboardApiRoute(pathname, adminPath) !== null) {
+                    return apiErrorResponse(
+                        500,
+                        "INTERNAL_SERVER_ERROR",
+                        "The Raurus dashboard request could not be completed."
+                    );
+                }
+            } catch {
+                // Fall through to the HTML notice when the request URL is invalid.
+            }
             return noticeResponse(
                 adminPath,
                 500,

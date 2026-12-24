@@ -29,6 +29,7 @@ export const raurus = createRaurus({
 - Logged-out visits to `/_raurus` or `/_raurus/dashboard` redirect to `/_raurus/login`.
 - **Forgot password?** sends a one-time reset link through `sendResetPassword`. Development logs the link; production requires a real sender callback.
 - Signed-in owners see **Edit page** on normal pages. Clicking it enters Edit mode (loading draft content) and opens the Drawer; `Save changes`/`X` flush drafts, `Publish` publishes the page snapshot, `X` reloads published content, **Dashboard** opens `/_raurus` in a new tab, and **Log out** in the Drawer menu ends the owner session. Public reads render published snapshots only. Defaults live in code; edits are stored overrides; Publish promotes saved overrides.
+- The admin dashboard fetches pages and selected-page placeholders client-side with TanStack Query. Search placeholders by ID (stored in the dashboard URL as `?q=`, with `?page=` selecting the page), and edit text, image, and link placeholders inline; changes save drafts until published.
 
 ## Scripts
 
