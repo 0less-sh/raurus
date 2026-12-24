@@ -4,7 +4,7 @@ App Router example using [vinext](https://github.com/cloudflare/vinext) on Vite+
 
 ## Backend
 
-`lib/raurus.ts` composes one handler with `createRaurus` over a shared local SQLite database and local upload storage. `app/%5Fraurus/api/[[...path]]/route.ts` and `app/%5Fraurus/[[...path]]/route.ts` both export `raurus.fetch` for `GET`/`POST`/`PUT`/`DELETE`. `createRaurus` routes:
+`lib/raurus.ts` composes one handler with `createRaurus` over a shared local SQLite database and local upload storage. `app/%5Fraurus/[[...path]]/route.ts` exports `raurus.fetch` for `GET`/`POST`/`PUT`/`DELETE`, covering `/_raurus` and `/_raurus/api/...`. `createRaurus` routes:
 
 - `/_raurus/api` — content API (Scalar docs at `/_raurus/api/docs`, gated to the owner) with public reads and owner-only Placeholder/asset writes.
 - `/_raurus` — built-in admin surface: setup, login, forgot/reset password, dashboard, session, and logout. `%5F` escapes the leading underscore required by vinext/Next private folders.

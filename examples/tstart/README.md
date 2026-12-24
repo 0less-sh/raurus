@@ -16,7 +16,7 @@ export const raurus = createRaurus({
 });
 ```
 
-`src/routes/[_]raurus/api/$.ts`, `[_]raurus/route.ts`, and `[_]raurus/$.ts` all forward requests to `raurus.fetch(request)`. `src/routes/__root.tsx` loads a published page snapshot on the server through `@raurus/tstart-react/server` and seeds `RaurusStartProvider`; client navigation fetches the new page and flushes draft edits before navigating. `createRaurus` routes:
+`src/routes/[_]raurus/route.ts` (exact `/_raurus`) and `src/routes/[_]raurus/$.ts` (nested paths) forward requests to `raurus.fetch(request)`. `src/routes/__root.tsx` loads a published page snapshot on the server through `@raurus/tstart-react/server` and seeds `RaurusStartProvider`; client navigation fetches the new page and flushes draft edits before navigating. `createRaurus` routes:
 
 - `/_raurus/api` — content API (Scalar docs at `/_raurus/api/docs`, gated to the owner) with public reads and owner-only Placeholder/asset writes.
 - `/_raurus` — built-in admin surface: setup, login, forgot/reset password, dashboard, session, and logout.
