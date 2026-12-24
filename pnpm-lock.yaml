@@ -598,6 +598,12 @@ importers:
       better-auth:
         specifier: 'catalog:'
         version: 1.7.30(0a638922acc311ea2640364ffd06cb60)
+      react:
+        specifier: '>=19'
+        version: 19.3.1
+      react-dom:
+        specifier: '>=19'
+        version: 19.3.1(react@19.3.1)
       s3mini:
         specifier: ^1.0.3
         version: 1.0.3
@@ -614,12 +620,6 @@ importers:
       '@types/react-dom':
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.4)
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.3.1
-        version: 19.3.1(react@19.3.1)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
