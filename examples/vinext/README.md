@@ -11,7 +11,7 @@ The example ships six linked pages (`/`, `/features`, `/pricing`, `/guide`, `/ab
 - `/_raurus/api` — content API (Scalar docs at `/_raurus/api/docs`, gated to the owner) with public reads and owner-only Placeholder/asset writes.
 - `/_raurus` — built-in admin surface: setup, login, forgot/reset password, dashboard, session, and logout. `%5F` escapes the leading underscore required by vinext/Next private folders.
 
-`lib/env.ts` validates configuration with `@t3-oss/env-core` and ArkType. Local state persists to `.data/raurus.sqlite` (content + auth tables) and `.data/uploads`. `vite.config.ts` marks `react-dom` in `serverExternalPackages` so server-rendered admin pages load the Node renderer. `proxy.ts` injects the browser pathname as `x-raurus-pathname`; `app/layout.tsx` is an async Server Component that loads the published snapshot through `@raurus/vinext/server` and passes it to `RaurusVinextProvider`. Client navigation refetches on the client because root layouts persist.
+`lib/appenv.ts` validates configuration with `@t3-oss/env-core` and ArkType. Local state persists to `.data/raurus.sqlite` (content + auth tables) and `.data/uploads`. `vite.config.ts` marks `react-dom` in `serverExternalPackages` so server-rendered admin pages load the Node renderer. `proxy.ts` injects the browser pathname as `x-raurus-pathname`; `app/layout.tsx` is an async Server Component that loads the published snapshot through `@raurus/vinext/server` and passes it to `RaurusVinextProvider`. Client navigation refetches on the client because root layouts persist.
 
 ## Owner flow
 

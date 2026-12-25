@@ -4,7 +4,7 @@ import { d1Repository } from "@raurus/server/database/d1";
 import { r2BucketStorage } from "@raurus/server/storage/r2";
 import { env as cloudflareEnv } from "cloudflare:workers";
 
-import { env } from "./env";
+import { appenv } from "./appenv";
 
 const sendResetPassword = (message: RaurusPasswordResetEmail): void => {
     console.info(`[raurus] Password reset for ${message.to}: ${message.url}`);
@@ -15,12 +15,12 @@ export const raurus = createRaurus({
     authDatabase: cloudflareEnv.DB,
     storage: r2BucketStorage({
         bucket: cloudflareEnv.UPLOADS,
-        signingSecret: env.RAURUS_SIGNING_SECRET,
+        signingSecret: appenv.RAURUS_SIGNING_SECRET,
     }),
     baseURL: (request) => new URL(request.url).origin,
-    secret: env.BETTER_AUTH_SECRET,
-    ...(env.RAURUS_SETUP_TOKEN === undefined
+    secret: appenv.BETTER_AUTH_SECRET,
+    ...(appenv.RAURUS_SETUP_TOKEN === undefined
         ? {}
-        : { setupToken: env.RAURUS_SETUP_TOKEN }),
-    ...(env.NODE_ENV === "production" ? {} : { sendResetPassword }),
+        : { setupToken: appenv.RAURUS_SETUP_TOKEN }),
+    ...(appenv.NODE_ENV === "production" ? {} : { sendResetPassword }),
 });

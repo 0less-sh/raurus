@@ -48,7 +48,7 @@ export interface RaurusAdminContent {
 export interface RaurusPasswordResetEmail {
     /** Owner email address. */
     to: string;
-    /** Owner display name. */
+    /** Owner display name (derived from the owner email local part). */
     name: string;
     /** One-time reset token. */
     token: string;
@@ -153,6 +153,11 @@ const tokensMatch = async (
 
 const isValidEmail = (value: string): boolean =>
     value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(value);
+
+const ownerNameFromEmail = (email: string): string => {
+    const localPart = email.slice(0, email.indexOf("@"));
+    return localPart.length > 0 ? localPart : email;
+};
 
 const getSetCookies = (headers: Headers | null | undefined): string[] => {
     if (headers === null || headers === undefined) {
@@ -717,7 +722,6 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         }
 
         const token = form.get("token") ?? "";
-        const name = (form.get("name") ?? "").trim();
         const email = (form.get("email") ?? "").trim().toLowerCase();
         const password = form.get("password") ?? "";
 
@@ -726,21 +730,8 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 renderSetupPage({
                     path: adminPath,
                     token: "",
-                    name,
                     email,
                     error: "Invalid setup token.",
-                }),
-                400
-            );
-        }
-        if (name.length === 0 || name.length > 100) {
-            return htmlResponse(
-                renderSetupPage({
-                    path: adminPath,
-                    token,
-                    name,
-                    email,
-                    error: "Enter a name between 1 and 100 characters.",
                 }),
                 400
             );
@@ -750,7 +741,6 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 renderSetupPage({
                     path: adminPath,
                     token,
-                    name,
                     email,
                     error: "Enter a valid email address.",
                 }),
@@ -765,7 +755,6 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 renderSetupPage({
                     path: adminPath,
                     token,
-                    name,
                     email,
                     error: `Password must be ${MIN_PASSWORD_LENGTH}–${MAX_PASSWORD_LENGTH} characters.`,
                 }),
@@ -821,7 +810,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
             const user = await context.internalAdapter.createUser(
                 {
                     email,
-                    name,
+                    name: ownerNameFromEmail(email),
                     emailVerified: true,
                 },
                 { method: "email-password" }

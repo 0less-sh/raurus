@@ -224,7 +224,6 @@ const completeSetup = async (
     const response = await instance.fetch(
         formRequest(`${path}/setup`, {
             token: SETUP_TOKEN,
-            name: "Owner",
             email: "owner@example.com",
             password: "password123",
             ...overrides,
@@ -257,7 +256,19 @@ describe("createRaurusAuth routes", () => {
             getRequest("/_raurus/setup?token=test-setup-token")
         );
         expectStatus(setup, 200);
-        await expectTextContains(setup.clone(), "test-setup-token");
+        const setupHtml = await setup.clone().text();
+        expect({
+            token: setupHtml.includes('name="token"'),
+            email: setupHtml.includes('name="email"'),
+            password: setupHtml.includes('name="password"'),
+            name: setupHtml.includes('name="name"'),
+        }).toStrictEqual({
+            token: true,
+            email: true,
+            password: true,
+            name: false,
+        });
+        await expectTextContains(setup, "test-setup-token");
         expect({
             cache: setup.headers.get("cache-control"),
             csp: setup.headers
@@ -272,7 +283,6 @@ describe("createRaurusAuth routes", () => {
         const rejected = await instance.fetch(
             formRequest("/_raurus/setup", {
                 token: "wrong-token",
-                name: "Owner",
                 email: "owner@example.com",
                 password: "password123",
             })
@@ -313,7 +323,6 @@ describe("createRaurusAuth routes", () => {
             instance.fetch(
                 formRequest("/_raurus/setup", {
                     token: SETUP_TOKEN,
-                    name: "Owner",
                     email: "owner@example.com",
                     password: "password123",
                 })
@@ -321,7 +330,6 @@ describe("createRaurusAuth routes", () => {
             instance.fetch(
                 formRequest("/_raurus/setup", {
                     token: SETUP_TOKEN,
-                    name: "Other",
                     email: "other@example.com",
                     password: "password123",
                 })
@@ -911,7 +919,6 @@ describe("createRaurusAuth routes", () => {
                 "/_raurus/setup",
                 {
                     token: SETUP_TOKEN,
-                    name: "Owner",
                     email: "evil@example.com",
                     password: "password123",
                 },
@@ -925,7 +932,6 @@ describe("createRaurusAuth routes", () => {
                 "/_raurus/setup",
                 {
                     token: SETUP_TOKEN,
-                    name: "Owner",
                     email: "owner@example.com",
                     password: "password123",
                 },
@@ -1035,7 +1041,7 @@ describe("createRaurusAuth routes", () => {
             tokenMatches: resetToken === message.token,
         }).toStrictEqual({
             to: "owner@example.com",
-            name: "Owner",
+            name: "owner",
             expiresInSeconds: 3600,
             origin: BASE_URL,
             pathname: "/_raurus/reset-password",

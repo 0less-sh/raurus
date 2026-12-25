@@ -2,7 +2,7 @@ import { createEnv } from "@t3-oss/env-core";
 import { type } from "arktype";
 import { env as cloudflareEnv } from "cloudflare:workers";
 
-export const env = createEnv({
+export const appenv = createEnv({
     server: {
         BETTER_AUTH_SECRET: type("string >= 32"),
         RAURUS_SIGNING_SECRET: type("string > 0"),

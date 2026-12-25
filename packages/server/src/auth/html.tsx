@@ -121,7 +121,6 @@ const HiddenField = ({
 export interface SetupPageInput {
     path: string;
     token: string;
-    name?: string | undefined;
     email?: string | undefined;
     error?: string | undefined;
 }
@@ -129,7 +128,6 @@ export interface SetupPageInput {
 export const renderSetupPage = ({
     path,
     token,
-    name = "",
     email = "",
     error,
 }: SetupPageInput): string =>
@@ -150,13 +148,6 @@ export const renderSetupPage = ({
                         name="token"
                         defaultValue={token}
                         autoComplete="off"
-                    />
-                    <Field
-                        label="Name"
-                        name="name"
-                        defaultValue={name}
-                        autoComplete="name"
-                        maxLength={100}
                     />
                     <Field
                         label="Email"

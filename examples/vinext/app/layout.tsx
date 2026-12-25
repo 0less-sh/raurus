@@ -5,7 +5,7 @@ import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { SiteLayout } from "../components/site-layout";
-import { env } from "../lib/env";
+import { appenv } from "../lib/appenv";
 import { raurus } from "../lib/raurus";
 
 import "./globals.css";
@@ -16,7 +16,7 @@ const RootLayout = async ({ children }: Readonly<{ children: ReactNode }>) => {
     const snapshot = await loadRaurusVinextSnapshot(raurus, {
         headers: requestHeaders,
         cookies: cookieStore.getAll(),
-        origin: env.BETTER_AUTH_URL,
+        origin: appenv.BETTER_AUTH_URL,
     });
     return (
         <html className="dark" lang="en">

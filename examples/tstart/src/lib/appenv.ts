@@ -5,7 +5,7 @@ const DEFAULT_APP_URL = "http://localhost:3000";
 const DEFAULT_AUTH_SECRET =
     "raurus-tanstack-example-development-secret-change-me-000000";
 
-export const env = createEnv({
+export const appenv = createEnv({
     server: {
         RAURUS_STORAGE_DIR: type("string > 0 | undefined").pipe(
             (value) => value ?? ".data/uploads"

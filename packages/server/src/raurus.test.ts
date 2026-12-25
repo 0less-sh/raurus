@@ -130,7 +130,6 @@ describe(createRaurus, () => {
                     },
                     body: new URLSearchParams({
                         token: "test-setup-token",
-                        name: "Owner",
                         email: "owner@example.com",
                         password: "password123",
                     }),
