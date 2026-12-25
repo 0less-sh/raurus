@@ -2,7 +2,6 @@ import { openapi } from "@orpc/openapi";
 import type { AnyORPCError, AnyRouter } from "@orpc/server";
 import { ORPCError, os } from "@orpc/server";
 
-import { ROUTER_ERRORS, UPLOAD_EXTENSIONS } from "./constants";
 import type {
     AssetRecord,
     AssetView,
@@ -29,8 +28,18 @@ import {
     SavePlaceholderInput,
     SavePlaceholderOutput,
 } from "./schemas";
+import { UPLOAD_EXTENSIONS } from "./storage/constants";
 import type { ObjectStorage } from "./storage/types";
 import { isRecord } from "./type-guards";
+
+const ROUTER_ERRORS = {
+    BAD_REQUEST: { message: "Bad Request" },
+    NOT_FOUND: { message: "Not Found" },
+    CONFLICT: { message: "Conflict" },
+    PAYLOAD_TOO_LARGE: { message: "Payload Too Large" },
+    UNSUPPORTED_MEDIA_TYPE: { message: "Unsupported Media Type" },
+    INTERNAL_SERVER_ERROR: { message: "Internal Server Error" },
+} as const;
 
 export interface UploadSettings {
     maxBytes: number;

@@ -3,11 +3,9 @@ import path from "node:path";
 
 import type { Plugin } from "vite";
 
-import {
-    RAW_CSS_SUFFIX,
-    RAW_CSS_TEXT_PLUGIN_NAME,
-    RAW_CSS_VIRTUAL_PREFIX,
-} from "./constants";
+const RAW_CSS_TEXT_PLUGIN_NAME = "raurus-raw-css-text";
+const RAW_CSS_SUFFIX = "?raw";
+const RAW_CSS_VIRTUAL_PREFIX = "\0raw-css:";
 
 /**
  * Imports `.css` files as raw strings during `vp pack`, which does not handle

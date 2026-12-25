@@ -1,10 +1,8 @@
 import type { Plugin } from "vite";
 
-import {
-    VINEXT_CLIENT_REFERENCES_MODULE,
-    VINEXT_RSC_ENTRY_MODULE,
-    VINEXT_WARNING_FILTER_PLUGIN_NAME,
-} from "./constants";
+const VINEXT_WARNING_FILTER_PLUGIN_NAME = "raurus-vinext-warning-filter";
+const VINEXT_RSC_ENTRY_MODULE = "virtual:vinext-rsc-entry";
+const VINEXT_CLIENT_REFERENCES_MODULE = "virtual:vite-rsc/client-references";
 
 /**
  * Filters vinext's generated RSC entry and client code-splitting group

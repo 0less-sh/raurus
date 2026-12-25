@@ -5,11 +5,11 @@ import type { PartProps } from "@ui-sdk/react/primitive";
 import { usePart } from "@ui-sdk/react/primitive";
 import type { ReactNode } from "react";
 
-import { DEFAULT_EDITABLE_TEXT_TAG } from "../constants";
-import type { RaurusEditableTextTag } from "../constants";
+import { DEFAULT_EDITABLE_TEXT_TAG } from "./constants";
+import type { RaurusEditableTextTag } from "./constants";
 import { useRaurusEditable, withEditableProps } from "./editable-shared";
 
-export type { RaurusEditableTextTag } from "../constants";
+export type { RaurusEditableTextTag } from "./constants";
 
 export type RaurusEditableTextProps = Omit<
     PartProps<"div">,

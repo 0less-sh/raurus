@@ -1,3 +1,4 @@
+import { SQL_DIALECT_ENUM } from "./constants";
 import type { SqlDriver, SqlValue } from "./sql";
 import { createSqlRepository } from "./sql";
 import type { ContentRepository } from "./types";
@@ -23,7 +24,7 @@ export const tursoRepository = (client: TursoClientLike): ContentRepository => {
     };
 
     const driver: SqlDriver = {
-        dialect: "sqlite",
+        dialect: SQL_DIALECT_ENUM.SQLITE,
         all: runStatement,
         run: async (sql, params) => {
             await runStatement(sql, params);

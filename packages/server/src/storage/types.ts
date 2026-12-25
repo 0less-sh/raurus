@@ -1,4 +1,4 @@
-import type { UploadMethod } from "../constants";
+import type { UploadMethod } from "./constants";
 
 export interface CreateUploadUrlInput {
     key: string;

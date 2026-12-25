@@ -1,8 +1,8 @@
 import { definePrimitive } from "@ui-sdk/core";
 
-import { SAVE_STATUSES } from "../constants";
-import type { SaveStatus } from "../constants";
 import { createRaurusApi } from "./api";
+import { SAVE_STATUSES } from "./constants";
+import type { SaveStatus } from "./constants";
 import { createSlots } from "./slots";
 import type { RaurusOptions, RaurusState } from "./types";
 

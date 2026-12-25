@@ -1,4 +1,8 @@
-import { CONTENT_TYPES_BY_EXTENSION, DEFAULT_UPLOAD_PATH } from "../constants";
+import {
+    CONTENT_TYPES_BY_EXTENSION,
+    DEFAULT_UPLOAD_PATH,
+    UPLOAD_METHOD,
+} from "./constants";
 import type {
     CreateUploadUrlInput,
     ObjectHead,
@@ -144,7 +148,7 @@ export const r2BucketStorage = (
             const url = `${uploadPath}/${encodeKey(input.key)}?expires=${expiresAt}&signature=${signature}`;
 
             return {
-                method: "PUT",
+                method: UPLOAD_METHOD,
                 url,
                 headers: { "Content-Type": input.contentType },
                 expiresAt: new Date(expiresAt).toISOString(),
@@ -198,10 +202,10 @@ export const r2BucketStorage = (
                 return null;
             }
 
-            if (request.method !== "PUT") {
+            if (request.method !== UPLOAD_METHOD) {
                 return new Response("Method not allowed.", {
                     status: 405,
-                    headers: { allow: "PUT" },
+                    headers: { allow: UPLOAD_METHOD },
                 });
             }
 

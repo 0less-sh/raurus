@@ -3,6 +3,13 @@ import { betterAuth } from "better-auth";
 import type { Auth, BetterAuthOptions } from "better-auth";
 
 import type { RaurusAuthorization } from "../authorization";
+import type { ContentRepository } from "../database/types";
+import {
+    PlaceholderDataSchema,
+    cloneData,
+    isSafePlaceholderUrl,
+} from "../placeholders";
+import { createRaurusAuthorize, ensureAuthSchema } from "./authorize";
 import {
     CONTENT_SECURITY_POLICY,
     DEFAULT_ADMIN_PATH,
@@ -16,15 +23,8 @@ import {
     SESSION_UPDATE_AGE_SECONDS,
     SETUP_CLAIM_ID,
     SETUP_CLAIM_TTL_MS,
-} from "../constants";
-import type { RedirectStatus } from "../constants";
-import type { ContentRepository } from "../database/types";
-import {
-    PlaceholderDataSchema,
-    cloneData,
-    isSafePlaceholderUrl,
-} from "../placeholders";
-import { createRaurusAuthorize, ensureAuthSchema } from "./authorize";
+} from "./constants";
+import type { RedirectStatus } from "./constants";
 // oxlint-disable-next-line import/default -- virtual module provided by inlineBundlePlugin
 import dashboardClientScript from "./dashboard-client?inline-bundle";
 import {

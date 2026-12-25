@@ -1,11 +1,12 @@
+import type { Data } from "../placeholders";
+import { cloneData, parseData, placeholdersEqual } from "../placeholders";
 import {
     ASSET_COLLECTION,
+    ASSET_STATUS_ENUM,
     META_COLLECTION,
     PLACEHOLDER_COLLECTION,
     PUBLISHED_COLLECTION,
-} from "../constants";
-import type { Data } from "../placeholders";
-import { cloneData, parseData, placeholdersEqual } from "../placeholders";
+} from "./constants";
 import type {
     AssetRecord,
     ContentRepository,
@@ -48,7 +49,10 @@ export interface MongoDatabaseLike {
 const parseAssetDoc = (doc: Record<string, unknown>): AssetRecord => ({
     id: String(doc["_id"]),
     objectKey: String(doc["objectKey"]),
-    status: doc["status"] === "ready" ? "ready" : "pending",
+    status:
+        doc["status"] === ASSET_STATUS_ENUM.READY
+            ? ASSET_STATUS_ENUM.READY
+            : ASSET_STATUS_ENUM.PENDING,
     contentType: String(doc["contentType"]),
     size: typeof doc["size"] === "number" ? doc["size"] : null,
     filename: typeof doc["filename"] === "string" ? doc["filename"] : null,

@@ -10,10 +10,10 @@ import { useEffect, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { createRoot } from "react-dom/client";
 
-import { DASHBOARD_QUERY_KEY_PREFIX } from "../constants";
-import type { HistoryMode } from "../constants";
 import type { PageSummary } from "../database/types";
 import type { PlaceholderData } from "../placeholders";
+import { DASHBOARD_QUERY_KEY_PREFIX, HISTORY_MODE_ENUM } from "./constants";
+import type { HistoryMode } from "./constants";
 
 interface DashboardPagesResponse {
     pages: PageSummary[];
@@ -190,7 +190,7 @@ const useDashboardUrlState = () => {
         }
         const query = params.toString();
         const nextUrl = `${window.location.pathname}${query.length > 0 ? `?${query}` : ""}${window.location.hash}`;
-        if (mode === "push") {
+        if (mode === HISTORY_MODE_ENUM.PUSH) {
             window.history.pushState(null, "", nextUrl);
         } else {
             window.history.replaceState(null, "", nextUrl);
@@ -710,7 +710,7 @@ const Dashboard = ({ path, email }: { path: string; email: string }) => {
                         search={q}
                         selectedPageId={selectedPageId}
                         onSelectPage={(pageId) => {
-                            updateUrl({ page: pageId }, "push");
+                            updateUrl({ page: pageId }, HISTORY_MODE_ENUM.PUSH);
                         }}
                     />
                 </nav>
@@ -799,7 +799,7 @@ const Dashboard = ({ path, email }: { path: string; email: string }) => {
                                 onChange={(event) => {
                                     updateUrl(
                                         { q: event.target.value },
-                                        "replace"
+                                        HISTORY_MODE_ENUM.REPLACE
                                     );
                                 }}
                             />

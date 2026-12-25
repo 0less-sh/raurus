@@ -1,8 +1,9 @@
 import type { JsonSchema } from "@orpc/openapi";
 import { type } from "arktype";
 
-import { ASSET_STATUSES, UPLOAD_METHOD } from "./constants";
+import { ASSET_STATUSES } from "./database/constants";
 import { Identifier, PlaceholderDataSchema } from "./placeholders";
+import { UPLOAD_METHOD } from "./storage/constants";
 
 export const AssetViewSchema = type({
     id: "string",

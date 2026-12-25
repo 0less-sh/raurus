@@ -5,6 +5,7 @@ import { OpenAPIReferenceHandlerPlugin } from "@orpc/openapi/plugins";
 import { COMMON_ERROR_STATUSES } from "@orpc/server";
 import { BodyLimitPlugin } from "@orpc/server/fetch";
 
+import { DEFAULT_ADMIN_PATH } from "./auth/constants";
 import {
     authorizationResponse,
     crossOriginResponse,
@@ -15,19 +16,20 @@ import {
     resolveOperation,
 } from "./authorization";
 import type { RaurusAuthorization } from "./authorization";
-import {
-    DEFAULT_ALLOWED_TYPES,
-    DEFAULT_API_PATH,
-    DEFAULT_MAX_BODY_BYTES,
-    DEFAULT_UPLOAD_EXPIRES_IN,
-    DEFAULT_UPLOAD_MAX_BYTES,
-    MAX_UPLOAD_EXPIRES_IN,
-} from "./constants";
 import type { ContentRepository } from "./database/types";
 import { createRaurusRouter, errorResponseBodyEncoder } from "./router";
 import { errorResponseBodyJsonSchema } from "./schemas";
+import {
+    DEFAULT_ALLOWED_TYPES,
+    DEFAULT_UPLOAD_EXPIRES_IN,
+    DEFAULT_UPLOAD_MAX_BYTES,
+    MAX_UPLOAD_EXPIRES_IN,
+} from "./storage/constants";
 import type { ObjectStorage } from "./storage/types";
 import { isUploadHandlingStorage } from "./storage/types";
+
+export const DEFAULT_API_PATH = `${DEFAULT_ADMIN_PATH}/api`;
+export const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
 
 export interface UploadOptions {
     maxBytes?: number;

@@ -1,11 +1,13 @@
+import type { Data } from "../placeholders";
+import { cloneData, parseData, placeholdersEqual } from "../placeholders";
 import {
     ASSET_COLUMNS,
     ASSET_UPDATE_COLUMNS,
+    ASSET_STATUS_ENUM,
     PLACEHOLDER_COLUMNS,
-} from "../constants";
-import type { SqlDialect } from "../constants";
-import type { Data } from "../placeholders";
-import { cloneData, parseData, placeholdersEqual } from "../placeholders";
+    SQL_DIALECT_ENUM,
+} from "./constants";
+import type { SqlDialect } from "./constants";
 import type {
     AssetRecord,
     ContentRepository,
@@ -14,8 +16,8 @@ import type {
     PublishedPageSnapshot,
 } from "./types";
 
-export { SQL_DIALECTS } from "../constants";
-export type { SqlDialect } from "../constants";
+export { SQL_DIALECTS } from "./constants";
+export type { SqlDialect } from "./constants";
 
 export type SqlValue = string | number | null;
 
@@ -29,8 +31,8 @@ export interface SqlDriver {
 }
 
 const schemaStatements = (dialect: SqlDialect): string[] => {
-    const idType = dialect === "mysql" ? "VARCHAR(255)" : "TEXT";
-    const textType = dialect === "mysql" ? "LONGTEXT" : "TEXT";
+    const idType = dialect === SQL_DIALECT_ENUM.MYSQL ? "VARCHAR(255)" : "TEXT";
+    const textType = dialect === SQL_DIALECT_ENUM.MYSQL ? "LONGTEXT" : "TEXT";
 
     return [
         `CREATE TABLE IF NOT EXISTS raurus_placeholders (
@@ -124,7 +126,10 @@ const readNullableNumber = (
 const parseAssetRow = (row: Record<string, unknown>): AssetRecord => ({
     id: readString(row, "id"),
     objectKey: readString(row, "object_key"),
-    status: readString(row, "status") === "ready" ? "ready" : "pending",
+    status:
+        readString(row, "status") === ASSET_STATUS_ENUM.READY
+            ? ASSET_STATUS_ENUM.READY
+            : ASSET_STATUS_ENUM.PENDING,
     contentType: readString(row, "content_type"),
     size: readNullableNumber(row, "size"),
     filename: readNullableString(row, "filename"),
@@ -171,7 +176,7 @@ const parsePublishedRow = (
 export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
     const { dialect } = driver;
     const param = (index: number): string =>
-        dialect === "postgres" ? `$${index}` : "?";
+        dialect === SQL_DIALECT_ENUM.POSTGRES ? `$${index}` : "?";
     const bindings = (count: number, offset = 0): string =>
         Array.from({ length: count }, (_, index) =>
             param(offset + index + 1)
@@ -180,7 +185,7 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
         conflictColumns: string[],
         updateColumns: string[]
     ): string => {
-        if (dialect === "mysql") {
+        if (dialect === SQL_DIALECT_ENUM.MYSQL) {
             const assignments = updateColumns
                 .map((column) => `${column} = VALUES(${column})`)
                 .join(", ");

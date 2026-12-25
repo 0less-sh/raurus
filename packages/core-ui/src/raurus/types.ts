@@ -9,7 +9,7 @@ import type {
     SaveRequestReason,
     SaveStatus,
     SelectedChangeReason,
-} from "../constants";
+} from "./constants";
 
 export type {
     EditingChangeReason,
@@ -18,7 +18,7 @@ export type {
     SaveRequestReason,
     SaveStatus,
     SelectedChangeReason,
-} from "../constants";
+} from "./constants";
 
 export interface SaveRequestDetails {
     reason: SaveRequestReason;

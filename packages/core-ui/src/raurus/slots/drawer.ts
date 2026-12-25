@@ -2,6 +2,9 @@ import type { SlotFactory } from "@ui-sdk/core";
 
 import type { Data } from "@/placeholders";
 
+import { createIcon } from "../icons";
+import type { RaurusIconName } from "../icons";
+import type { RaurusApi, RaurusState } from "../types";
 import {
     DRAWER_DEFAULT_HEIGHT,
     DRAWER_DEFAULT_WIDTH,
@@ -12,16 +15,13 @@ import {
     DRAWER_MODE_STORAGE_KEY,
     DRAWER_POSITION_STORAGE_KEY,
     DRAWER_SIZE_STORAGE_KEY,
-} from "../../constants";
+} from "./constants";
 import type {
     DrawerMode,
     DrawerSide,
     DrawerStatus,
     FormatTag,
-    RaurusIconName,
-} from "../../constants";
-import { createIcon } from "../icons";
-import type { RaurusApi, RaurusState } from "../types";
+} from "./constants";
 
 type TextData = Extract<Data, { type: "text" }>;
 type LinkData = Extract<Data, { type: "link" }>;

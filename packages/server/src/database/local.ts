@@ -2,7 +2,11 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import { DEFAULT_DATABASE_PATH, IN_MEMORY_DATABASE_PATH } from "../constants";
+import {
+    DEFAULT_DATABASE_PATH,
+    IN_MEMORY_DATABASE_PATH,
+    SQL_DIALECT_ENUM,
+} from "./constants";
 import { createSqlRepository } from "./sql";
 import type { SqlDriver } from "./sql";
 import type { ContentRepository } from "./types";
@@ -41,7 +45,7 @@ export const createLocalRepository = (
     }
 
     const driver: SqlDriver = {
-        dialect: "sqlite",
+        dialect: SQL_DIALECT_ENUM.SQLITE,
         all: async (sql, params) => {
             await Promise.resolve();
             const statement = database.prepare(sql);

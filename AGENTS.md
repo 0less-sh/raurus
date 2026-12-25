@@ -17,7 +17,7 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 - TypeScript extends `@tsconfig/strictest`; keep compiler options local per package.
 - Package names follow `@raurus/<name>` and packages use ESM (`"type": "module"`).
 - Package builds use the `pack` block in each package's `vite.config.ts` via `vp pack`; artifacts go to `dist/`.
-- Package-scoped constants live in each package's `src/constants.ts`. Derive literal union types from `as const` constants, and export user-facing constants from the package entry.
+- Keep constants scoped to the folder or module that owns them (for example `src/raurus/constants.ts`, `src/auth/constants.ts`, or directly in the owning module when only that module needs them); do not create a package-global `src/constants.ts`. Define string-literal sets as an `as const` enum object (`FOO_ENUM`), derive the literal union type from the enum values, and build the list from the enum values with `as const satisfies readonly Foo[]`. Export user-facing constants from the package entry.
 - Use Changesets (`pnpm changeset`) for feature or breaking changes. Releases are automated by `.github/workflows/release.yml`: merging a Version Packages PR publishes public `@raurus/*` packages via npm trusted publishing (`id-token: write`, no `NPM_TOKEN`). Configure a trusted publisher for `release.yml` on each package's npmjs.com settings; the package must exist on npm first. Workspace-only tooling packages set `"private": true` and are never published or versioned by Changesets.
 - Agent skills live globally under `~/.agents/skills`; do not vendor them.
 - Tests import Vitest APIs from `vite-plus/test` and browser providers from `vite-plus/test/browser-*`, never `vitest`.

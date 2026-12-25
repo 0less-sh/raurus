@@ -9,14 +9,15 @@ import type {
 } from "@raurus/core-ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { isRecord } from "../type-guards";
 import {
     DEFAULT_ADMIN_PATH,
     DEFAULT_API_PATH,
     DEFAULT_DEBOUNCE_MS,
     EMPTY_LOAD,
-} from "../constants";
-import type { PageLoadSource } from "../constants";
-import { isRecord } from "../type-guards";
+    PAGE_LOAD_SOURCE_ENUM,
+} from "./constants";
+import type { PageLoadSource } from "./constants";
 import { normalizePathname, usePathname } from "./use-pathname";
 
 type Fetcher = (
@@ -564,7 +565,7 @@ export const useRaurusPage = (
                   error: null,
                   initialPlaceholders: matchingMap,
                   canEdit: matchingSnapshot.canEdit,
-                  source: "published",
+                  source: PAGE_LOAD_SOURCE_ENUM.PUBLISHED,
               }
     );
     const snapshotHasUnpublishedDraft =
@@ -603,7 +604,7 @@ export const useRaurusPage = (
             error: null,
             initialPlaceholders: matchingMap,
             canEdit: matchingSnapshot.canEdit,
-            source: "published",
+            source: PAGE_LOAD_SOURCE_ENUM.PUBLISHED,
         });
         setSaveStatus("idle");
         setHasUnpublishedDraft(snapshotHasUnpublishedDraft);
@@ -638,7 +639,7 @@ export const useRaurusPage = (
                   error: null,
                   initialPlaceholders: matchingMap,
                   canEdit: matchingSnapshot.canEdit,
-                  source: "published" as const,
+                  source: PAGE_LOAD_SOURCE_ENUM.PUBLISHED,
               };
     const current = loadState.key === loadKey ? loadState : snapshotLoad;
 
@@ -681,7 +682,7 @@ export const useRaurusPage = (
                     error: null,
                     initialPlaceholders: loaded.initialPlaceholders,
                     canEdit: loaded.canEdit,
-                    source: "published",
+                    source: PAGE_LOAD_SOURCE_ENUM.PUBLISHED,
                 });
                 setSaveStatus("idle");
                 if (mountedRef.current) {
@@ -697,7 +698,7 @@ export const useRaurusPage = (
                     error: errorMessage(error, "Unable to load page content."),
                     initialPlaceholders: null,
                     canEdit: false,
-                    source: "published",
+                    source: PAGE_LOAD_SOURCE_ENUM.PUBLISHED,
                 });
             }
         };
@@ -881,7 +882,7 @@ export const useRaurusPage = (
                         ? {
                               ...previous,
                               initialPlaceholders: draft,
-                              source: "draft",
+                              source: PAGE_LOAD_SOURCE_ENUM.DRAFT,
                           }
                         : previous
                 );
@@ -943,7 +944,7 @@ export const useRaurusPage = (
                           initialPlaceholders: new Map(
                               publishedRef.current ?? new Map()
                           ),
-                          source: "published",
+                          source: PAGE_LOAD_SOURCE_ENUM.PUBLISHED,
                       }
                     : previous
             );
@@ -983,7 +984,7 @@ export const useRaurusPage = (
                               loading: false,
                               error: null,
                               initialPlaceholders: placeholders,
-                              source: "published",
+                              source: PAGE_LOAD_SOURCE_ENUM.PUBLISHED,
                           }
                         : previous
                 );
@@ -1002,16 +1003,24 @@ export const useRaurusPage = (
         if (ready && !current.canEdit) {
             draftCheckKeyRef.current = null;
         }
-        if (ready && activeEditMode && loadState.source === "published") {
+        if (
+            ready &&
+            activeEditMode &&
+            loadState.source === PAGE_LOAD_SOURCE_ENUM.PUBLISHED
+        ) {
             void loadDraft();
         }
-        if (ready && !activeEditMode && loadState.source === "draft") {
+        if (
+            ready &&
+            !activeEditMode &&
+            loadState.source === PAGE_LOAD_SOURCE_ENUM.DRAFT
+        ) {
             void reloadPublished();
         }
         if (
             ready &&
             !activeEditMode &&
-            loadState.source === "published" &&
+            loadState.source === PAGE_LOAD_SOURCE_ENUM.PUBLISHED &&
             current.canEdit &&
             !snapshotProvidesDraftStatus &&
             draftCheckKeyRef.current !== loadKey

@@ -2,13 +2,9 @@ import type { RaurusPageSnapshot } from "@raurus/react";
 import { normalizePageId } from "@raurus/server";
 import type { Raurus } from "@raurus/server";
 
-import {
-    DEFAULT_SNAPSHOT_ORIGIN,
-    RAURUS_PATHNAME_HEADER,
-    VINEXT_INVOKE_PATH_HEADER,
-} from "./constants";
-
-export { RAURUS_PATHNAME_HEADER } from "./constants";
+export const RAURUS_PATHNAME_HEADER = "x-raurus-pathname";
+const VINEXT_INVOKE_PATH_HEADER = "x-invoke-path";
+const DEFAULT_SNAPSHOT_ORIGIN = "http://raurus.local";
 
 export class RaurusVinextSnapshotError extends Error {
     readonly status: number;

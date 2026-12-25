@@ -3,11 +3,9 @@ import path from "node:path";
 import { build } from "vite";
 import type { Plugin } from "vite";
 
-import {
-    INLINE_BUNDLE_PLUGIN_NAME,
-    INLINE_BUNDLE_SUFFIX,
-    INLINE_BUNDLE_VIRTUAL_PREFIX,
-} from "./constants";
+const INLINE_BUNDLE_PLUGIN_NAME = "raurus-inline-bundle";
+const INLINE_BUNDLE_SUFFIX = "?inline-bundle";
+const INLINE_BUNDLE_VIRTUAL_PREFIX = "\0inline-bundle:";
 
 const extractBundleCode = (result: unknown): string => {
     const outputs: unknown[] = Array.isArray(result) ? result : [result];

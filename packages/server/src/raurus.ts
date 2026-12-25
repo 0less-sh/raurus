@@ -1,8 +1,8 @@
 import { createRaurusAuth } from "./auth/admin";
 import type { RaurusAuthOptions } from "./auth/admin";
+import { DEFAULT_ADMIN_PATH } from "./auth/constants";
 import { isWithinBasePath } from "./authorization";
 import type { AuthorizeStatus } from "./authorization";
-import { DEFAULT_ADMIN_PATH } from "./constants";
 import type { ContentRepository } from "./database/types";
 import { normalizePageId } from "./page-id";
 import { cloneData, placeholdersEqual } from "./placeholders";

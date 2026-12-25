@@ -1,3 +1,4 @@
+import { SQL_DIALECT_ENUM } from "./constants";
 import type { SqlDriver, SqlValue } from "./sql";
 import { createSqlRepository } from "./sql";
 import type { ContentRepository } from "./types";
@@ -12,7 +13,7 @@ export interface PgPoolLike {
 
 export const postgresRepository = (pool: PgPoolLike): ContentRepository => {
     const driver: SqlDriver = {
-        dialect: "postgres",
+        dialect: SQL_DIALECT_ENUM.POSTGRES,
         all: async (sql, params) => {
             const result = await pool.query(sql, [...params]);
             return result.rows;

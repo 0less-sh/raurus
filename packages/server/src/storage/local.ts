@@ -2,13 +2,14 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import { env } from "../env";
 import {
     CONTENT_TYPES_BY_EXTENSION,
     DEFAULT_STORAGE_DIRECTORY,
     DEFAULT_UPLOAD_PATH,
     SECRET_FILE,
-} from "../constants";
-import { env } from "../env";
+    UPLOAD_METHOD,
+} from "./constants";
 import type {
     CreateUploadUrlInput,
     ObjectHead,
@@ -156,7 +157,7 @@ export const createLocalStorage = (
             const url = `${uploadPath}/${encodeKey(input.key)}?expires=${expiresAt}&signature=${signature}`;
 
             return {
-                method: "PUT",
+                method: UPLOAD_METHOD,
                 url,
                 headers: { "Content-Type": input.contentType },
                 expiresAt: new Date(expiresAt).toISOString(),
@@ -224,10 +225,10 @@ export const createLocalStorage = (
                 return null;
             }
 
-            if (request.method !== "PUT") {
+            if (request.method !== UPLOAD_METHOD) {
                 return new Response("Method not allowed.", {
                     status: 405,
-                    headers: { allow: "PUT" },
+                    headers: { allow: UPLOAD_METHOD },
                 });
             }
 
