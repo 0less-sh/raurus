@@ -1,6 +1,6 @@
 # Roadmap
 
-Unscheduled future recommendations for Raurus. Items here are not v1 commitments; move them into an ADR and implementation plan only when scheduled. Last updated: 2026-12-23.
+Unscheduled future recommendations for Raurus. Items here are not v1 commitments; move them into an ADR and implementation plan only when scheduled. Last updated: 2026-12-26.
 
 Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-browser-password-recovery.md), [ADR-0005](adr/0005-draft-published-page-snapshots.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md).
 
@@ -30,6 +30,7 @@ Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-brows
 
 ## Platform and integration
 
+- Local editing without `@raurus/server` (IndexedDB persistence and object-URL image assets), scoped as local authoring/preview or static export rather than a replacement for Owner Draft/Published state; revisit export/import vs dev-time persistence, Drawer admin-menu gating, and a shared `PageStore` seam for HTTP and local adapters (see [research](research/local-editing-without-server.md)).
 - Admin route mounting helpers for frameworks where the configured admin prefix collides with file-system routing conventions.
 - Static/ISR deployment guidance and helpers for session-aware launchers without leaking owner chrome into shared caches.
 - Custom-element and non-React parity for the launcher, session binding, and page content client.
