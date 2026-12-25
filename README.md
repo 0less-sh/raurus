@@ -1,0 +1,49 @@
+# Raurus
+
+Framework-agnostic visual editing library for React sites. Let the site owner edit text, links, and images directly on the page, autosave drafts, and publish changes when ready.
+
+Raurus ships web components at its core, a React client, and adapters for TanStack Start and Vinext / Next App Router, plus a fetch-first backend with built-in owner setup and admin dashboard.
+
+## Packages
+
+| Package | Description |
+| --- | --- |
+| `@raurus/core-ui` | Framework-agnostic visual editing elements built with UI SDK Web Components |
+| `@raurus/react` | React components for Raurus visual editing |
+| `@raurus/server` | Fetch-first backend for page content, asset uploads, and the owner admin surface |
+| `@raurus/tstart-react` | TanStack Start server snapshot loader, provider, and client API re-exports |
+| `@raurus/vinext` | Vinext / Next App Router server snapshot loader, provider, and client API re-exports |
+
+## Try it locally
+
+Requires Node.js 24+ and pnpm 12+.
+
+```sh
+pnpm install
+pnpm --filter vinext-example dev
+```
+
+Open `/_raurus` to create the owner account, then use **Edit page** on any page. See the example apps in [`examples/vinext`](examples/vinext), [`examples/tstart`](examples/tstart), and [`examples/tstart-cf`](examples/tstart-cf) for complete integrations.
+
+## Development
+
+```sh
+pnpm check     # lint and format
+pnpm typecheck # TypeScript checks
+pnpm test      # run tests
+pnpm build     # build all packages
+```
+
+Read `CONTEXT.md` for domain language and [`docs/`](docs) for architecture decisions and research.
+
+## Contributing
+
+Issues and pull requests are welcome on [GitHub](https://github.com/0less-sh/raurus).
+
+- Open an issue to discuss bugs or larger changes before starting work.
+- Keep changes consistent with the existing code style; run `pnpm check`, `pnpm typecheck`, and `pnpm test` before opening a PR.
+- Add a changeset (`pnpm changeset`) for user-facing changes to published packages.
+
+## License
+
+[MIT](LICENSE.md) © 2026 Muhammad Rayhan Hamada Budiman
