@@ -1,3 +1,9 @@
+import {
+    ASSET_COLLECTION,
+    META_COLLECTION,
+    PLACEHOLDER_COLLECTION,
+    PUBLISHED_COLLECTION,
+} from "../constants";
 import type { Data } from "../placeholders";
 import { cloneData, parseData, placeholdersEqual } from "../placeholders";
 import type {
@@ -38,11 +44,6 @@ export interface MongoCollectionLike {
 export interface MongoDatabaseLike {
     collection: (name: string) => MongoCollectionLike;
 }
-
-const PLACEHOLDER_COLLECTION = "raurus_placeholders";
-const ASSET_COLLECTION = "raurus_assets";
-const PUBLISHED_COLLECTION = "raurus_published_pages";
-const META_COLLECTION = "raurus_meta";
 
 const parseAssetDoc = (doc: Record<string, unknown>): AssetRecord => ({
     id: String(doc["_id"]),

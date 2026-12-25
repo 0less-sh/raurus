@@ -1,8 +1,9 @@
+import type { AssetStatus } from "../constants";
 import type { Data } from "../placeholders";
 
-export type Awaitable<T> = T | Promise<T>;
+export type { AssetStatus } from "../constants";
 
-export type AssetStatus = "pending" | "ready";
+export type Awaitable<T> = T | Promise<T>;
 
 export interface AssetRecord {
     id: string;

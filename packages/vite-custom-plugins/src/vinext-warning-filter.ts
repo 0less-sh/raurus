@@ -1,11 +1,17 @@
 import type { Plugin } from "vite";
 
+import {
+    VINEXT_CLIENT_REFERENCES_MODULE,
+    VINEXT_RSC_ENTRY_MODULE,
+    VINEXT_WARNING_FILTER_PLUGIN_NAME,
+} from "./constants";
+
 /**
  * Filters vinext's generated RSC entry and client code-splitting group
  * warnings that do not apply to Raurus examples.
  */
 export const vinextWarningFilterPlugin = (): Plugin => ({
-    name: "raurus-vinext-warning-filter",
+    name: VINEXT_WARNING_FILTER_PLUGIN_NAME,
     config() {
         return {
             build: {
@@ -17,10 +23,10 @@ export const vinextWarningFilterPlugin = (): Plugin => ({
                         const generatedVirtualImport =
                             warning.code === "INEFFECTIVE_DYNAMIC_IMPORT" &&
                             (warning.message.includes(
-                                "virtual:vinext-rsc-entry"
+                                VINEXT_RSC_ENTRY_MODULE
                             ) ||
                                 warning.message.includes(
-                                    "virtual:vite-rsc/client-references"
+                                    VINEXT_CLIENT_REFERENCES_MODULE
                                 ));
                         // vinext's client code-splitting groups use name
                         // functions without timing-report labels.

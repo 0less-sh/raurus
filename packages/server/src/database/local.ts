@@ -2,12 +2,10 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
+import { DEFAULT_DATABASE_PATH, IN_MEMORY_DATABASE_PATH } from "../constants";
 import { createSqlRepository } from "./sql";
 import type { SqlDriver } from "./sql";
 import type { ContentRepository } from "./types";
-
-const DEFAULT_DATABASE_PATH = ".data/raurus.sqlite";
-const IN_MEMORY_PATH = ":memory:";
 
 export interface LocalRepositoryOptions {
     /** SQLite database file. Default `.data/raurus.sqlite` from the process cwd; `":memory:"` for ephemeral storage. */
@@ -29,16 +27,16 @@ export const createLocalRepository = (
 ): LocalRepository => {
     const configuredPath = options.path ?? DEFAULT_DATABASE_PATH;
     const databasePath =
-        configuredPath === IN_MEMORY_PATH
+        configuredPath === IN_MEMORY_DATABASE_PATH
             ? configuredPath
             : path.resolve(configuredPath);
 
-    if (databasePath !== IN_MEMORY_PATH) {
+    if (databasePath !== IN_MEMORY_DATABASE_PATH) {
         mkdirSync(path.dirname(databasePath), { recursive: true });
     }
 
     const database = new DatabaseSync(databasePath);
-    if (databasePath !== IN_MEMORY_PATH) {
+    if (databasePath !== IN_MEMORY_DATABASE_PATH) {
         database.exec("PRAGMA journal_mode = WAL");
     }
 

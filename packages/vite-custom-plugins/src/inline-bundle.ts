@@ -3,8 +3,11 @@ import path from "node:path";
 import { build } from "vite";
 import type { Plugin } from "vite";
 
-const INLINE_BUNDLE_SUFFIX = "?inline-bundle";
-const VIRTUAL_PREFIX = "\0inline-bundle:";
+import {
+    INLINE_BUNDLE_PLUGIN_NAME,
+    INLINE_BUNDLE_SUFFIX,
+    INLINE_BUNDLE_VIRTUAL_PREFIX,
+} from "./constants";
 
 const extractBundleCode = (result: unknown): string => {
     const outputs: unknown[] = Array.isArray(result) ? result : [result];
@@ -79,7 +82,7 @@ export const inlineBundlePlugin = (): Plugin => {
         return await pending;
     };
     return {
-        name: "raurus-inline-bundle",
+        name: INLINE_BUNDLE_PLUGIN_NAME,
         enforce: "pre",
         async resolveId(source, importer) {
             if (
@@ -95,13 +98,13 @@ export const inlineBundlePlugin = (): Plugin => {
             if (resolved === null) {
                 return null;
             }
-            return `${VIRTUAL_PREFIX}${resolved.id}`;
+            return `${INLINE_BUNDLE_VIRTUAL_PREFIX}${resolved.id}`;
         },
         async load(id) {
-            if (!id.startsWith(VIRTUAL_PREFIX)) {
+            if (!id.startsWith(INLINE_BUNDLE_VIRTUAL_PREFIX)) {
                 return null;
             }
-            const entry = id.slice(VIRTUAL_PREFIX.length);
+            const entry = id.slice(INLINE_BUNDLE_VIRTUAL_PREFIX.length);
             const code = await loadBundle(entry);
             return `export default ${JSON.stringify(code)};`;
         },

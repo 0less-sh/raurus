@@ -2,6 +2,14 @@ import type { RaurusPageSnapshot } from "@raurus/react";
 import { normalizePageId } from "@raurus/server";
 import type { Raurus } from "@raurus/server";
 
+import {
+    DEFAULT_SNAPSHOT_ORIGIN,
+    RAURUS_PATHNAME_HEADER,
+    VINEXT_INVOKE_PATH_HEADER,
+} from "./constants";
+
+export { RAURUS_PATHNAME_HEADER } from "./constants";
+
 export class RaurusVinextSnapshotError extends Error {
     readonly status: number;
 
@@ -11,9 +19,6 @@ export class RaurusVinextSnapshotError extends Error {
         this.status = status;
     }
 }
-
-/** Request header injected by middleware so root Server Components can read the pathname. */
-export const RAURUS_PATHNAME_HEADER = "x-raurus-pathname";
 
 export interface RaurusVinextReadonlyHeaders {
     get: (name: string) => string | null;
@@ -71,7 +76,7 @@ export const loadRaurusVinextSnapshotResult = async (
     const rawPathname =
         input.pathname ??
         input.headers.get(RAURUS_PATHNAME_HEADER) ??
-        input.headers.get("x-invoke-path") ??
+        input.headers.get(VINEXT_INVOKE_PATH_HEADER) ??
         "/";
     const pageId = normalizePageId(rawPathname);
     const forwardedHeaders = new Headers();
@@ -85,7 +90,7 @@ export const loadRaurusVinextSnapshotResult = async (
         forwardedHeaders.set("cookie", cookieHeader);
     }
     const request = new Request(
-        new URL(pageId, input.origin ?? "http://raurus.local").toString(),
+        new URL(pageId, input.origin ?? DEFAULT_SNAPSHOT_ORIGIN).toString(),
         { headers: forwardedHeaders }
     );
     const result = await raurus.getPageSnapshot(request, pageId);

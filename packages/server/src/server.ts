@@ -15,25 +15,19 @@ import {
     resolveOperation,
 } from "./authorization";
 import type { RaurusAuthorization } from "./authorization";
+import {
+    DEFAULT_ALLOWED_TYPES,
+    DEFAULT_API_PATH,
+    DEFAULT_MAX_BODY_BYTES,
+    DEFAULT_UPLOAD_EXPIRES_IN,
+    DEFAULT_UPLOAD_MAX_BYTES,
+    MAX_UPLOAD_EXPIRES_IN,
+} from "./constants";
 import type { ContentRepository } from "./database/types";
 import { createRaurusRouter, errorResponseBodyEncoder } from "./router";
 import { errorResponseBodyJsonSchema } from "./schemas";
 import type { ObjectStorage } from "./storage/types";
 import { isUploadHandlingStorage } from "./storage/types";
-
-const DEFAULT_PATH = "/_raurus/api";
-const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
-const DEFAULT_UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
-const DEFAULT_UPLOAD_EXPIRES_IN = 300;
-const MAX_UPLOAD_EXPIRES_IN = 604_800;
-
-const DEFAULT_ALLOWED_TYPES = [
-    "image/png",
-    "image/jpeg",
-    "image/webp",
-    "image/gif",
-    "image/avif",
-] as const;
 
 export interface UploadOptions {
     maxBytes?: number;
@@ -168,7 +162,7 @@ const resolveDocsOptions = (
 export const createRaurusServer = (
     options: RaurusServerOptions
 ): RaurusServer => {
-    const basePath = normalizePath(options.path ?? DEFAULT_PATH, "path");
+    const basePath = normalizePath(options.path ?? DEFAULT_API_PATH, "path");
     const upload = resolveUploadOptions(basePath, options.upload);
     const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
     if (!Number.isSafeInteger(maxBodyBytes) || maxBodyBytes <= 0) {

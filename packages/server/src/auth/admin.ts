@@ -3,6 +3,21 @@ import { betterAuth } from "better-auth";
 import type { Auth, BetterAuthOptions } from "better-auth";
 
 import type { RaurusAuthorization } from "../authorization";
+import {
+    CONTENT_SECURITY_POLICY,
+    DEFAULT_ADMIN_PATH,
+    MAX_ADMIN_BODY_BYTES,
+    MAX_PASSWORD_LENGTH,
+    MIN_PASSWORD_LENGTH,
+    RECOVERY_ATTEMPT_LIMIT,
+    RECOVERY_ATTEMPT_WINDOW_MS,
+    RESET_PASSWORD_TOKEN_EXPIRES_IN_SECONDS,
+    SESSION_EXPIRES_IN_SECONDS,
+    SESSION_UPDATE_AGE_SECONDS,
+    SETUP_CLAIM_ID,
+    SETUP_CLAIM_TTL_MS,
+} from "../constants";
+import type { RedirectStatus } from "../constants";
 import type { ContentRepository } from "../database/types";
 import {
     PlaceholderDataSchema,
@@ -22,22 +37,6 @@ import {
 } from "./html";
 
 import adminCss from "./admin.css?raw";
-
-export const DEFAULT_ADMIN_PATH = "/_raurus";
-
-const SETUP_CLAIM_ID = "raurus:setup-claim";
-const MAX_ADMIN_BODY_BYTES = 64 * 1024;
-const SETUP_CLAIM_TTL_MS = 10 * 60 * 1000;
-const RESET_PASSWORD_TOKEN_EXPIRES_IN_SECONDS = 60 * 60;
-const RECOVERY_ATTEMPT_LIMIT = 5;
-const RECOVERY_ATTEMPT_WINDOW_MS = 60 * 1000;
-const SESSION_EXPIRES_IN_SECONDS = 60 * 60 * 24 * 7;
-const SESSION_UPDATE_AGE_SECONDS = 60 * 60 * 24;
-const MIN_PASSWORD_LENGTH = 8;
-const MAX_PASSWORD_LENGTH = 128;
-
-const CONTENT_SECURITY_POLICY =
-    "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: http: https:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 
 export interface RaurusAdminContent {
     listPages: ContentRepository["listPages"];
@@ -232,7 +231,7 @@ const dashboardScriptResponse = (): Response => {
 
 const redirectResponse = (
     location: string,
-    status: 302 | 303,
+    status: RedirectStatus,
     setCookies?: Headers | null
 ): Response => {
     const headers = baseHeaders();

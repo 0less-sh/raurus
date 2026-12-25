@@ -2,26 +2,30 @@ import type { SlotFactory } from "@ui-sdk/core";
 
 import type { Data } from "@/placeholders";
 
+import {
+    DRAWER_DEFAULT_HEIGHT,
+    DRAWER_DEFAULT_WIDTH,
+    DRAWER_GAP,
+    DRAWER_MARGIN,
+    DRAWER_MIN_HEIGHT,
+    DRAWER_MIN_WIDTH,
+    DRAWER_MODE_STORAGE_KEY,
+    DRAWER_POSITION_STORAGE_KEY,
+    DRAWER_SIZE_STORAGE_KEY,
+} from "../../constants";
+import type {
+    DrawerMode,
+    DrawerSide,
+    DrawerStatus,
+    FormatTag,
+    RaurusIconName,
+} from "../../constants";
 import { createIcon } from "../icons";
-import type { RaurusIconName } from "../icons";
-import type { RaurusApi, RaurusState, SaveStatus } from "../types";
+import type { RaurusApi, RaurusState } from "../types";
 
-type DrawerSide = "top" | "right" | "bottom" | "left";
-type DrawerEdge = "top" | "right" | "bottom" | "left";
-type DrawerMode = "auto" | "draggable";
-type DrawerStatus = SaveStatus | "unchanged";
-type FormatTag = "strong" | "em" | "u";
 type TextData = Extract<Data, { type: "text" }>;
 type LinkData = Extract<Data, { type: "link" }>;
 type ImageData = Extract<Data, { type: "image" }>;
-
-const DRAWER_MARGIN = 12;
-const DRAWER_GAP = 12;
-const DRAWER_MIN_WIDTH = 320;
-const DRAWER_MIN_HEIGHT = 220;
-const DRAWER_MODE_STORAGE_KEY = "raurus.drawer.mode";
-const DRAWER_POSITION_STORAGE_KEY = "raurus.drawer.position";
-const DRAWER_SIZE_STORAGE_KEY = "raurus.drawer.size";
 
 interface DrawerPosition {
     left: number;
@@ -193,14 +197,14 @@ const drawerSide = (
     const rect = target.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
-    const candidates: readonly (readonly [DrawerEdge, number])[] = [
+    const candidates: readonly (readonly [DrawerSide, number])[] = [
         ["top", centerY],
         ["right", view.innerWidth - centerX],
         ["bottom", view.innerHeight - centerY],
         ["left", centerX],
     ];
 
-    let nearest: DrawerEdge = "top";
+    let nearest: DrawerSide = "top";
     let distance = Number.POSITIVE_INFINITY;
 
     for (const [edge, currentDistance] of candidates) {
@@ -584,8 +588,14 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 const viewportWidth = view.innerWidth;
                 const viewportHeight = view.innerHeight;
                 const drawerRect = el.getBoundingClientRect();
-                const width = drawerRect.width > 0 ? drawerRect.width : 360;
-                const height = drawerRect.height > 0 ? drawerRect.height : 300;
+                const width =
+                    drawerRect.width > 0
+                        ? drawerRect.width
+                        : DRAWER_DEFAULT_WIDTH;
+                const height =
+                    drawerRect.height > 0
+                        ? drawerRect.height
+                        : DRAWER_DEFAULT_HEIGHT;
                 const maxLeft = Math.max(
                     DRAWER_MARGIN,
                     viewportWidth - width - DRAWER_MARGIN

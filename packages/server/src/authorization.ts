@@ -1,16 +1,6 @@
-export type RaurusOperation =
-    | "page:read"
-    | "page:draft:read"
-    | "page:publish"
-    | "placeholder:write"
-    | "placeholder:delete"
-    | "asset:create"
-    | "asset:complete"
-    | "asset:read"
-    | "asset:delete"
-    | "docs:read";
+import type { AuthorizeStatus, RaurusOperation } from "./constants";
 
-export type AuthorizeStatus = 401 | 403;
+export type { AuthorizeStatus, RaurusOperation } from "./constants";
 
 export interface AuthorizeInput {
     request: Request;

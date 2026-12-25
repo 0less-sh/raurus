@@ -10,6 +10,8 @@ import { useEffect, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { createRoot } from "react-dom/client";
 
+import { DASHBOARD_QUERY_KEY_PREFIX } from "../constants";
+import type { HistoryMode } from "../constants";
 import type { PageSummary } from "../database/types";
 import type { PlaceholderData } from "../placeholders";
 
@@ -102,7 +104,8 @@ const placeholderUrl = (
 ): string =>
     `${placeholdersUrl(path, pageId)}/${encodeURIComponent(placeholderId)}`;
 
-const dashboardQueryKey = (path: string) => ["raurus-dashboard", path] as const;
+const dashboardQueryKey = (path: string) =>
+    [DASHBOARD_QUERY_KEY_PREFIX, path] as const;
 
 const pagesQueryOptions = (path: string) =>
     queryOptions({
@@ -168,7 +171,7 @@ const useDashboardUrlState = () => {
 
     const updateUrl = (
         patch: { page?: string | null; q?: string },
-        mode: "push" | "replace"
+        mode: HistoryMode
     ) => {
         const params = new URLSearchParams(window.location.search);
         if (patch.page !== undefined) {

@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import type { AdminButtonVariant } from "../constants";
+
 const Document = ({
     path,
     title,
@@ -103,7 +105,7 @@ const SubmitButton = ({
     variant = "primary",
 }: {
     children: ReactNode;
-    variant?: "primary" | "secondary";
+    variant?: AdminButtonVariant;
 }) => (
     <button className={variant} type="submit">
         {children}

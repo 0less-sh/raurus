@@ -2,6 +2,7 @@ import { openapi } from "@orpc/openapi";
 import type { AnyORPCError, AnyRouter } from "@orpc/server";
 import { ORPCError, os } from "@orpc/server";
 
+import { ROUTER_ERRORS, UPLOAD_EXTENSIONS } from "./constants";
 import type {
     AssetRecord,
     AssetView,
@@ -31,31 +32,14 @@ import {
 import type { ObjectStorage } from "./storage/types";
 import { isRecord } from "./type-guards";
 
-const EXTENSIONS: Record<string, string> = {
-    "image/png": "png",
-    "image/jpeg": "jpg",
-    "image/webp": "webp",
-    "image/gif": "gif",
-    "image/avif": "avif",
-};
-
 export interface UploadSettings {
     maxBytes: number;
     allowedContentTypes: readonly string[];
     expiresIn: number;
 }
 
-const routerErrors = {
-    BAD_REQUEST: { message: "Bad Request" },
-    NOT_FOUND: { message: "Not Found" },
-    CONFLICT: { message: "Conflict" },
-    PAYLOAD_TOO_LARGE: { message: "Payload Too Large" },
-    UNSUPPORTED_MEDIA_TYPE: { message: "Unsupported Media Type" },
-    INTERNAL_SERVER_ERROR: { message: "Internal Server Error" },
-} as const;
-
 const extensionForType = (contentType: string): string => {
-    const known = EXTENSIONS[contentType];
+    const known = UPLOAD_EXTENSIONS[contentType];
     if (known !== undefined) {
         return known;
     }
@@ -147,7 +131,7 @@ export const createRaurusRouter = ({
     const assetPath = (assetId: string): string =>
         `${basePath === "/" ? "" : basePath}/assets/${encodeURIComponent(assetId)}`;
 
-    const routerBase = os.errors(routerErrors);
+    const routerBase = os.errors(ROUTER_ERRORS);
 
     const getPage = routerBase
         .meta(

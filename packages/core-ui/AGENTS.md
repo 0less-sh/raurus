@@ -4,7 +4,8 @@ Framework-agnostic Web Components package built on UI SDK. Shared workspace conv
 
 ## Layout
 
-- `src/index.ts` — browser entry; imports styles and exports elements, `raurus`, and types.
+- `src/index.ts` — browser entry; imports styles and exports elements, `raurus`, types, and user-facing constants.
+- `src/constants.ts` — package-scoped defaults, Drawer sizing/storage keys, change/status/value lists with literal types derived from `as const` arrays, icon paths, and placeholder type constants.
 - `src/raurus/` — primitive definition, state/API, and slots (`root`, `editable`, `id-tooltip`, `drawer`).
 - `src/elements/` — `createParts` custom elements and colocated Storybook stories.
 - `src/placeholders/` — placeholder content types, DOM read/apply helpers, and `resolvePlaceholderRender(data, tagName)` (shared render instructions for DOM binding and framework SSR: text `html`, link `text`, and attributes such as image `src`/`alt` / link `href` with `null` meaning remove).

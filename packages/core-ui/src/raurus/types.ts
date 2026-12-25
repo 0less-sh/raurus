@@ -2,14 +2,24 @@ import type { ChangeDetails } from "@ui-sdk/core";
 
 import type { Data } from "@/placeholders";
 
-export type EditModeChangeReason = "press" | "imperative";
-export type PlaceholderChangeReason =
-    | "capture"
-    | "editable"
-    | "drawer"
-    | "imperative";
-export type SaveStatus = "idle" | "saving" | "saved" | "published" | "error";
-export type SaveRequestReason = "button" | "exit";
+import type {
+    EditingChangeReason,
+    EditModeChangeReason,
+    PlaceholderChangeReason,
+    SaveRequestReason,
+    SaveStatus,
+    SelectedChangeReason,
+} from "../constants";
+
+export type {
+    EditingChangeReason,
+    EditModeChangeReason,
+    PlaceholderChangeReason,
+    SaveRequestReason,
+    SaveStatus,
+    SelectedChangeReason,
+} from "../constants";
+
 export interface SaveRequestDetails {
     reason: SaveRequestReason;
 }
@@ -18,17 +28,7 @@ export type SaveHandler = (details: SaveRequestDetails) => void | Promise<void>;
 // oxlint-disable-next-line typescript/no-invalid-void-type -- void handlers and boolean no-op results share one callback type
 export type PublishHandler = () => boolean | void | Promise<boolean | void>;
 export type ImageResolver = (file: File) => string | Promise<string>;
-export const DEFAULT_DASHBOARD_URL = "/_raurus";
 export type PlaceholderListener = (id: string, data: Data | undefined) => void;
-export type SelectedChangeReason =
-    | "item-press"
-    | "imperative"
-    | "outside-press";
-export type EditingChangeReason =
-    | "item-press"
-    | "focus-out"
-    | "outside-press"
-    | "imperative";
 
 export interface RaurusOptions {
     enableEdit?: boolean;

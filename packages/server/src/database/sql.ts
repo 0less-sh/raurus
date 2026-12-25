@@ -1,3 +1,9 @@
+import {
+    ASSET_COLUMNS,
+    ASSET_UPDATE_COLUMNS,
+    PLACEHOLDER_COLUMNS,
+} from "../constants";
+import type { SqlDialect } from "../constants";
 import type { Data } from "../placeholders";
 import { cloneData, parseData, placeholdersEqual } from "../placeholders";
 import type {
@@ -8,7 +14,8 @@ import type {
     PublishedPageSnapshot,
 } from "./types";
 
-export type SqlDialect = "sqlite" | "postgres" | "mysql";
+export { SQL_DIALECTS } from "../constants";
+export type { SqlDialect } from "../constants";
 
 export type SqlValue = string | number | null;
 
@@ -20,24 +27,6 @@ export interface SqlDriver {
     ) => Promise<readonly Record<string, unknown>[]>;
     run: (sql: string, params: readonly SqlValue[]) => Promise<void>;
 }
-
-const placeholderColumns = ["page_id", "placeholder_id", "data", "updated_at"];
-
-const assetColumns = [
-    "id",
-    "object_key",
-    "status",
-    "content_type",
-    "size",
-    "filename",
-    "page_id",
-    "placeholder_id",
-    "url",
-    "created_at",
-    "updated_at",
-];
-
-const assetUpdateColumns = assetColumns.filter((column) => column !== "id");
 
 const schemaStatements = (dialect: SqlDialect): string[] => {
     const idType = dialect === "mysql" ? "VARCHAR(255)" : "TEXT";
@@ -327,7 +316,7 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
                 now,
             ];
             await driver.run(
-                `INSERT INTO raurus_placeholders (${placeholderColumns.join(", ")}) VALUES (${bindings(placeholderColumns.length)})${upsertClause(
+                `INSERT INTO raurus_placeholders (${PLACEHOLDER_COLUMNS.join(", ")}) VALUES (${bindings(PLACEHOLDER_COLUMNS.length)})${upsertClause(
                     ["page_id", "placeholder_id"],
                     ["data", "updated_at"]
                 )}`,
@@ -415,7 +404,7 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
         getAsset: async (id) => {
             await ensureSchema();
             const rows = await driver.all(
-                `SELECT ${assetColumns.join(", ")} FROM raurus_assets WHERE id = ${param(1)}`,
+                `SELECT ${ASSET_COLUMNS.join(", ")} FROM raurus_assets WHERE id = ${param(1)}`,
                 [id]
             );
             const [row] = rows;
@@ -438,9 +427,9 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
                 asset.updatedAt,
             ];
             await driver.run(
-                `INSERT INTO raurus_assets (${assetColumns.join(", ")}) VALUES (${bindings(assetColumns.length)})${upsertClause(
+                `INSERT INTO raurus_assets (${ASSET_COLUMNS.join(", ")}) VALUES (${bindings(ASSET_COLUMNS.length)})${upsertClause(
                     ["id"],
-                    assetUpdateColumns
+                    ASSET_UPDATE_COLUMNS
                 )}`,
                 values
             );

@@ -13,7 +13,7 @@ import {
     samePlaceholderData,
 } from "@/placeholders/data";
 
-import { DEFAULT_DASHBOARD_URL } from "./types";
+import { DEFAULT_DASHBOARD_URL } from "../constants";
 import type {
     EditableProps,
     EditingChangeReason,

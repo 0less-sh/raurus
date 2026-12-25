@@ -33,7 +33,8 @@ export const fetch = raurus.fetch;
 
 - `src/raurus.ts` — `createRaurus` composition, `Raurus`/`RaurusOptions`/`RaurusBaseURL`, `RaurusPageSnapshot*` types, and `getPageSnapshot`; dynamic base URLs lazily create one backend per origin.
 - `src/page-id.ts` — `normalizePageId` (`decodeURI`, leading `/`, trailing slash removal), shared by the snapshot loader and framework adapters.
-- `src/index.ts` — public entry; exports `createRaurus`, server/auth/authorizer helpers and types, placeholder types/cloning, repository/storage seams, and memory/SQL repository factories.
+- `src/index.ts` — public entry; exports `createRaurus`, server/auth/authorizer helpers and types, user-facing constants, placeholder types/cloning, repository/storage seams, and memory/SQL repository factories.
+- `src/constants.ts` — package-scoped defaults, upload limits/content types, auth/session limits/CSP, SQL/Mongo schema identifiers, router errors, placeholder URL rules, and `as const` operation/status/dialect/placeholder type lists whose literal types are derived.
 - `src/server.ts` — content server: oRPC `OpenAPIHandler`, body limit, Scalar/OpenAPI reference plugin, ArkType→JSON Schema converter, authorization/origin guards, and `fetch(Request): Promise<Response>`. Returns `{ path, fetch }`.
 - `src/authorization.ts` — operation-aware `authorize` types, path/operation resolver, Origin/Fetch Metadata CSRF check, and default-deny mutation policy.
 - `src/router.ts`, `src/schemas.ts`, `src/placeholders.ts` — oRPC procedures/upload lifecycle, ArkType request/response schemas, and placeholder data schemas.

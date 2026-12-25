@@ -9,6 +9,13 @@ import type {
 } from "@raurus/core-ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import {
+    DEFAULT_ADMIN_PATH,
+    DEFAULT_API_PATH,
+    DEFAULT_DEBOUNCE_MS,
+    EMPTY_LOAD,
+} from "../constants";
+import type { PageLoadSource } from "../constants";
 import { isRecord } from "../type-guards";
 import { normalizePathname, usePathname } from "./use-pathname";
 
@@ -24,10 +31,6 @@ export interface RaurusPageSnapshot {
     /** Owner-only hint computed server-side; custom snapshots may omit it. */
     hasUnpublishedDraft?: boolean;
 }
-
-const DEFAULT_API_PATH = "/_raurus/api";
-const DEFAULT_ADMIN_PATH = "/_raurus";
-const DEFAULT_DEBOUNCE_MS = 700;
 
 const trimTrailingSlash = (value: string): string => {
     const trimmed = value.trim();
@@ -507,16 +510,8 @@ interface PageLoadState {
     error: string | null;
     initialPlaceholders: Map<string, Data> | null;
     canEdit: boolean;
-    source: "published" | "draft";
+    source: PageLoadSource;
 }
-
-const EMPTY_LOAD = {
-    loading: true,
-    error: null,
-    initialPlaceholders: null,
-    canEdit: false,
-    source: "published" as const,
-};
 
 // oxlint-disable-next-line eslint/complexity -- page load/edit/publish state machine
 export const useRaurusPage = (
