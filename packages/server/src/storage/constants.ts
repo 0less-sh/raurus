@@ -42,5 +42,3 @@ export type UploadMethod =
 export const UPLOAD_METHODS = [
     UPLOAD_METHOD_ENUM.PUT,
 ] as const satisfies readonly UploadMethod[];
-
-export const UPLOAD_METHOD = UPLOAD_METHOD_ENUM.PUT;

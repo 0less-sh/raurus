@@ -26,5 +26,3 @@ export const EDITABLE_TEXT_TAGS = [
     EDITABLE_TEXT_TAG_ENUM.P,
     EDITABLE_TEXT_TAG_ENUM.SPAN,
 ] as const satisfies readonly RaurusEditableTextTag[];
-
-export const DEFAULT_EDITABLE_TEXT_TAG = EDITABLE_TEXT_TAG_ENUM.P;

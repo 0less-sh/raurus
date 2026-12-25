@@ -3,7 +3,7 @@ import { type } from "arktype";
 
 import { ASSET_STATUSES } from "./database/constants";
 import { Identifier, PlaceholderDataSchema } from "./placeholders";
-import { UPLOAD_METHOD } from "./storage/constants";
+import { UPLOAD_METHOD_ENUM } from "./storage/constants";
 
 export const AssetViewSchema = type({
     id: "string",
@@ -19,7 +19,7 @@ export const AssetViewSchema = type({
 });
 
 export const UploadTargetSchema = type({
-    method: type.enumerated(UPLOAD_METHOD),
+    method: type.enumerated(UPLOAD_METHOD_ENUM.PUT),
     url: "string",
     headers: "Record<string, string>",
     expiresAt: "string",

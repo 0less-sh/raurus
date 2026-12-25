@@ -11,9 +11,6 @@ export { raurus } from "./raurus";
 export {
     PLACEHOLDER_TYPE_ENUM,
     PLACEHOLDER_TYPES,
-    PLACEHOLDER_TYPE_IMAGE,
-    PLACEHOLDER_TYPE_LINK,
-    PLACEHOLDER_TYPE_TEXT,
 } from "./placeholders/constants";
 export type { PlaceholderType } from "./placeholders/constants";
 export {

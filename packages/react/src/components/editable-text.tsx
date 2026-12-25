@@ -5,7 +5,7 @@ import type { PartProps } from "@ui-sdk/react/primitive";
 import { usePart } from "@ui-sdk/react/primitive";
 import type { ReactNode } from "react";
 
-import { DEFAULT_EDITABLE_TEXT_TAG } from "./constants";
+import { EDITABLE_TEXT_TAG_ENUM } from "./constants";
 import type { RaurusEditableTextTag } from "./constants";
 import { useRaurusEditable, withEditableProps } from "./editable-shared";
 
@@ -25,7 +25,7 @@ export type RaurusEditableTextProps = Omit<
 };
 
 export const RaurusEditableText = ({
-    as = DEFAULT_EDITABLE_TEXT_TAG,
+    as = EDITABLE_TEXT_TAG_ENUM.P,
     children,
     id,
     placeholderId,

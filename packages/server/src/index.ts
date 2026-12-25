@@ -1,9 +1,6 @@
 export {
     PLACEHOLDER_TYPE_ENUM,
     PLACEHOLDER_TYPES,
-    PLACEHOLDER_TYPE_IMAGE,
-    PLACEHOLDER_TYPE_LINK,
-    PLACEHOLDER_TYPE_TEXT,
     cloneData,
 } from "./placeholders";
 export type {
@@ -90,7 +87,6 @@ export {
     DEFAULT_UPLOAD_MAX_BYTES,
     DEFAULT_UPLOAD_PATH,
     MAX_UPLOAD_EXPIRES_IN,
-    UPLOAD_METHOD,
     UPLOAD_METHOD_ENUM,
     UPLOAD_METHODS,
 } from "./storage/constants";

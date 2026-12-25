@@ -8,7 +8,7 @@ import {
     DEFAULT_STORAGE_DIRECTORY,
     DEFAULT_UPLOAD_PATH,
     SECRET_FILE,
-    UPLOAD_METHOD,
+    UPLOAD_METHOD_ENUM,
 } from "./constants";
 import type {
     CreateUploadUrlInput,
@@ -157,7 +157,7 @@ export const createLocalStorage = (
             const url = `${uploadPath}/${encodeKey(input.key)}?expires=${expiresAt}&signature=${signature}`;
 
             return {
-                method: UPLOAD_METHOD,
+                method: UPLOAD_METHOD_ENUM.PUT,
                 url,
                 headers: { "Content-Type": input.contentType },
                 expiresAt: new Date(expiresAt).toISOString(),
@@ -225,10 +225,10 @@ export const createLocalStorage = (
                 return null;
             }
 
-            if (request.method !== UPLOAD_METHOD) {
+            if (request.method !== UPLOAD_METHOD_ENUM.PUT) {
                 return new Response("Method not allowed.", {
                     status: 405,
-                    headers: { allow: UPLOAD_METHOD },
+                    headers: { allow: UPLOAD_METHOD_ENUM.PUT },
                 });
             }
 

@@ -7,7 +7,7 @@ Framework-agnostic Web Components package built on UI SDK. Shared workspace conv
 - `src/index.ts` — browser entry; imports styles and exports elements, `raurus`, types, and user-facing constants.
 - `src/raurus/constants.ts` — default dashboard URL and raurus change/save reason enum objects, derived types, and lists.
 - `src/raurus/slots/constants.ts` — Drawer sizing/storage keys plus mode, side, status, and format-tag enum objects, derived types, and lists.
-- `src/placeholders/constants.ts` — placeholder type enum object, derived type, list, and single-type aliases.
+- `src/placeholders/constants.ts` — placeholder type enum object, derived type, and list.
 - `src/raurus/icons.ts` — icon name enum/list and inline SVG path map.
 - `src/raurus/` — primitive definition, state/API, and slots (`root`, `editable`, `id-tooltip`, `drawer`).
 - `src/elements/` — `createParts` custom elements and colocated Storybook stories.

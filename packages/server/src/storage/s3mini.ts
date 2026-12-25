@@ -1,7 +1,7 @@
 import { S3mini } from "s3mini";
 import type { S3Config } from "s3mini";
 
-import { UPLOAD_METHOD } from "./constants";
+import { UPLOAD_METHOD_ENUM } from "./constants";
 import type {
     CreateUploadUrlInput,
     ObjectHead,
@@ -31,7 +31,7 @@ export const s3miniStorage = (config: S3miniStorageConfig): ObjectStorage => {
             input: CreateUploadUrlInput
         ): Promise<UploadTarget> => {
             const url = await client.getPresignedUrl(
-                UPLOAD_METHOD,
+                UPLOAD_METHOD_ENUM.PUT,
                 input.key,
                 input.expiresIn,
                 {},
@@ -39,7 +39,7 @@ export const s3miniStorage = (config: S3miniStorageConfig): ObjectStorage => {
             );
 
             return {
-                method: UPLOAD_METHOD,
+                method: UPLOAD_METHOD_ENUM.PUT,
                 url,
                 headers: { "Content-Type": input.contentType },
                 expiresAt: new Date(

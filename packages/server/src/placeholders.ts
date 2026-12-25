@@ -15,10 +15,6 @@ export const PLACEHOLDER_TYPES = [
     PLACEHOLDER_TYPE_ENUM.LINK,
 ] as const satisfies readonly PlaceholderType[];
 
-export const PLACEHOLDER_TYPE_TEXT = PLACEHOLDER_TYPE_ENUM.TEXT;
-export const PLACEHOLDER_TYPE_IMAGE = PLACEHOLDER_TYPE_ENUM.IMAGE;
-export const PLACEHOLDER_TYPE_LINK = PLACEHOLDER_TYPE_ENUM.LINK;
-
 export const URL_SCHEME_PATTERN = /^(?<scheme>[a-zA-Z][a-zA-Z0-9+.-]*):/u;
 export const ALLOWED_LINK_SCHEMES = new Set(["http", "https", "mailto", "tel"]);
 
@@ -55,10 +51,10 @@ export const isSafePlaceholderUrl = (
     kind: PlaceholderType,
     value: string
 ): boolean => {
-    if (kind === PLACEHOLDER_TYPE_IMAGE) {
+    if (kind === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return isSafeImageUrl(value);
     }
-    if (kind === PLACEHOLDER_TYPE_LINK) {
+    if (kind === PLACEHOLDER_TYPE_ENUM.LINK) {
         return isSafeLinkUrl(value);
     }
     return true;
@@ -67,14 +63,14 @@ export const isSafePlaceholderUrl = (
 export const TextContentSchema = type({
     "+": "delete",
     placeholder_id: Identifier,
-    type: type.enumerated(PLACEHOLDER_TYPE_TEXT),
+    type: type.enumerated(PLACEHOLDER_TYPE_ENUM.TEXT),
     content: "string",
 });
 
 export const ImageContentSchema = type({
     "+": "delete",
     placeholder_id: Identifier,
-    type: type.enumerated(PLACEHOLDER_TYPE_IMAGE),
+    type: type.enumerated(PLACEHOLDER_TYPE_ENUM.IMAGE),
     url: "string",
     alt: 'string = ""',
 });
@@ -82,7 +78,7 @@ export const ImageContentSchema = type({
 export const LinkContentSchema = type({
     "+": "delete",
     placeholder_id: Identifier,
-    type: type.enumerated(PLACEHOLDER_TYPE_LINK),
+    type: type.enumerated(PLACEHOLDER_TYPE_ENUM.LINK),
     link: "string",
     text: "string",
 });
@@ -102,14 +98,14 @@ export const parseData = (value: unknown): Data | null => {
         return null;
     }
     if (
-        result.type === PLACEHOLDER_TYPE_IMAGE &&
-        !isSafePlaceholderUrl(PLACEHOLDER_TYPE_IMAGE, result.url)
+        result.type === PLACEHOLDER_TYPE_ENUM.IMAGE &&
+        !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.IMAGE, result.url)
     ) {
         return null;
     }
     if (
-        result.type === PLACEHOLDER_TYPE_LINK &&
-        !isSafePlaceholderUrl(PLACEHOLDER_TYPE_LINK, result.link)
+        result.type === PLACEHOLDER_TYPE_ENUM.LINK &&
+        !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.LINK, result.link)
     ) {
         return null;
     }
@@ -118,18 +114,18 @@ export const parseData = (value: unknown): Data | null => {
 };
 
 export const cloneData = (data: Data): Data => {
-    if (data.type === PLACEHOLDER_TYPE_TEXT) {
+    if (data.type === PLACEHOLDER_TYPE_ENUM.TEXT) {
         return {
             placeholder_id: data.placeholder_id,
-            type: PLACEHOLDER_TYPE_TEXT,
+            type: PLACEHOLDER_TYPE_ENUM.TEXT,
             content: data.content,
         };
     }
 
-    if (data.type === PLACEHOLDER_TYPE_IMAGE) {
+    if (data.type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return {
             placeholder_id: data.placeholder_id,
-            type: PLACEHOLDER_TYPE_IMAGE,
+            type: PLACEHOLDER_TYPE_ENUM.IMAGE,
             url: data.url,
             alt: data.alt,
         };
@@ -137,7 +133,7 @@ export const cloneData = (data: Data): Data => {
 
     return {
         placeholder_id: data.placeholder_id,
-        type: PLACEHOLDER_TYPE_LINK,
+        type: PLACEHOLDER_TYPE_ENUM.LINK,
         link: data.link,
         text: data.text,
     };
@@ -151,20 +147,20 @@ export const samePlaceholderData = (left: Data, right: Data): boolean => {
         return false;
     }
     if (
-        left.type === PLACEHOLDER_TYPE_TEXT &&
-        right.type === PLACEHOLDER_TYPE_TEXT
+        left.type === PLACEHOLDER_TYPE_ENUM.TEXT &&
+        right.type === PLACEHOLDER_TYPE_ENUM.TEXT
     ) {
         return left.content === right.content;
     }
     if (
-        left.type === PLACEHOLDER_TYPE_IMAGE &&
-        right.type === PLACEHOLDER_TYPE_IMAGE
+        left.type === PLACEHOLDER_TYPE_ENUM.IMAGE &&
+        right.type === PLACEHOLDER_TYPE_ENUM.IMAGE
     ) {
         return left.url === right.url && left.alt === right.alt;
     }
     if (
-        left.type === PLACEHOLDER_TYPE_LINK &&
-        right.type === PLACEHOLDER_TYPE_LINK
+        left.type === PLACEHOLDER_TYPE_ENUM.LINK &&
+        right.type === PLACEHOLDER_TYPE_ENUM.LINK
     ) {
         return left.link === right.link && left.text === right.text;
     }
