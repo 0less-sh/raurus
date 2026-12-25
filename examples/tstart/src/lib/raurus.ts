@@ -16,14 +16,10 @@ export const raurus = createRaurus({
     authDatabase: repository.database,
     storage: createLocalStorage({
         directory: appenv.RAURUS_STORAGE_DIR,
-        ...(appenv.RAURUS_SIGNING_SECRET === undefined
-            ? {}
-            : { signingSecret: appenv.RAURUS_SIGNING_SECRET }),
+        signingSecret: appenv.RAURUS_SIGNING_SECRET,
     }),
     baseURL: appenv.BETTER_AUTH_URL,
     secret: appenv.BETTER_AUTH_SECRET,
-    ...(appenv.RAURUS_SETUP_TOKEN === undefined
-        ? {}
-        : { setupToken: appenv.RAURUS_SETUP_TOKEN }),
+    setupToken: appenv.RAURUS_SETUP_TOKEN,
     ...(appenv.NODE_ENV === "production" ? {} : { sendResetPassword }),
 });

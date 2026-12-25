@@ -19,8 +19,6 @@ export const raurus = createRaurus({
     }),
     baseURL: (request) => new URL(request.url).origin,
     secret: appenv.BETTER_AUTH_SECRET,
-    ...(appenv.RAURUS_SETUP_TOKEN === undefined
-        ? {}
-        : { setupToken: appenv.RAURUS_SETUP_TOKEN }),
+    setupToken: appenv.RAURUS_SETUP_TOKEN,
     ...(appenv.NODE_ENV === "production" ? {} : { sendResetPassword }),
 });
