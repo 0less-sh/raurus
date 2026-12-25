@@ -1,3 +1,8 @@
+import {
+    CONTENT_TYPES_BY_EXTENSION,
+    DEFAULT_UPLOAD_PATH,
+    UPLOAD_METHOD_ENUM,
+} from "./constants";
 import type {
     CreateUploadUrlInput,
     ObjectHead,
@@ -6,17 +11,6 @@ import type {
     UploadRequestOptions,
     UploadTarget,
 } from "./types";
-
-const DEFAULT_UPLOAD_PATH = "/_raurus/api/uploads";
-
-const CONTENT_TYPES: Record<string, string> = {
-    ".avif": "image/avif",
-    ".gif": "image/gif",
-    ".jpeg": "image/jpeg",
-    ".jpg": "image/jpeg",
-    ".png": "image/png",
-    ".webp": "image/webp",
-};
 
 export interface R2ObjectBodyLike {
     body: ReadableStream<Uint8Array>;
@@ -73,7 +67,7 @@ const isValidKey = (key: string): boolean => {
 const contentTypeForKey = (key: string): string => {
     const dot = key.lastIndexOf(".");
     const extension = dot === -1 ? "" : key.slice(dot).toLowerCase();
-    return CONTENT_TYPES[extension] ?? "application/octet-stream";
+    return CONTENT_TYPES_BY_EXTENSION[extension] ?? "application/octet-stream";
 };
 
 const signaturePayload = (
@@ -154,7 +148,7 @@ export const r2BucketStorage = (
             const url = `${uploadPath}/${encodeKey(input.key)}?expires=${expiresAt}&signature=${signature}`;
 
             return {
-                method: "PUT",
+                method: UPLOAD_METHOD_ENUM.PUT,
                 url,
                 headers: { "Content-Type": input.contentType },
                 expiresAt: new Date(expiresAt).toISOString(),
@@ -208,10 +202,10 @@ export const r2BucketStorage = (
                 return null;
             }
 
-            if (request.method !== "PUT") {
+            if (request.method !== UPLOAD_METHOD_ENUM.PUT) {
                 return new Response("Method not allowed.", {
                     status: 405,
-                    headers: { allow: "PUT" },
+                    headers: { allow: UPLOAD_METHOD_ENUM.PUT },
                 });
             }
 

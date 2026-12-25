@@ -1,11 +1,13 @@
 import type { JsonSchema } from "@orpc/openapi";
 import { type } from "arktype";
 
+import { ASSET_STATUSES } from "./database/constants";
 import { Identifier, PlaceholderDataSchema } from "./placeholders";
+import { UPLOAD_METHOD_ENUM } from "./storage/constants";
 
 export const AssetViewSchema = type({
     id: "string",
-    status: "'pending' | 'ready'",
+    status: type.enumerated(...ASSET_STATUSES),
     contentType: "string",
     size: "number | null",
     filename: "string | null",
@@ -17,7 +19,7 @@ export const AssetViewSchema = type({
 });
 
 export const UploadTargetSchema = type({
-    method: "'PUT'",
+    method: type.enumerated(UPLOAD_METHOD_ENUM.PUT),
     url: "string",
     headers: "Record<string, string>",
     expiresAt: "string",

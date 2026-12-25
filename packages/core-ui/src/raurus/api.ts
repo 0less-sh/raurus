@@ -13,15 +13,17 @@ import {
     samePlaceholderData,
 } from "@/placeholders/data";
 
-import { DEFAULT_DASHBOARD_URL } from "./types";
+import { DEFAULT_DASHBOARD_URL } from "./constants";
 import type {
     EditableProps,
     EditingChangeReason,
     PlaceholderChangeReason,
     PlaceholderListener,
     RaurusApi,
+    PublishHandler,
     RaurusOptions,
     RaurusState,
+    SaveHandler,
     SaveRequestReason,
     SelectedChangeReason,
 } from "./types";
@@ -155,16 +157,28 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         }
     };
 
+    function optionHandler(key: "onSave"): SaveHandler | undefined;
+    function optionHandler(key: "onPublish"): PublishHandler | undefined;
+    function optionHandler(
+        key: "onSave" | "onPublish"
+    ): SaveHandler | PublishHandler | undefined {
+        const options = context.options();
+        if (!Object.hasOwn(options, key)) {
+            return undefined;
+        }
+        const handler = options[key];
+        return typeof handler === "function" ? handler : undefined;
+    }
     const requestSave = async (
         reason: SaveRequestReason = "button"
     ): Promise<void> => {
-        const handler = context.options().onSave;
+        const handler = optionHandler("onSave");
         if (handler !== undefined) {
             await handler({ reason });
         }
     };
     const requestPublish = async (): Promise<boolean> => {
-        const handler = context.options().onPublish;
+        const handler = optionHandler("onPublish");
         if (handler === undefined) {
             return false;
         }
@@ -226,7 +240,7 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         getSaveStatus: () => store.get().saveStatus,
         canSave: () => context.options().onSave !== undefined,
         requestSave,
-        canPublish: () => context.options().onPublish !== undefined,
+        canPublish: () => optionHandler("onPublish") !== undefined,
         requestPublish,
         exitEditMode: async (event?: Event) => {
             await requestSave("exit");

@@ -1,6 +1,6 @@
 # Environment variables
 
-Raurus packages are configured through explicit options and read no environment variables of their own: `@raurus/server`'s `createRaurus`/`createRaurusAuth` take `baseURL`, `secret`, `authDatabase`, `setupToken`, `sendResetPassword`, and adapter options; `@raurus/react` defaults endpoints to `/_raurus/api` and `/_raurus`. The local storage adapter has a `RAURUS_SIGNING_SECRET` fallback. Example apps validate environment variables in their `env.ts` modules (with `@t3-oss/env-core` and ArkType) before passing them as options. Empty strings are treated as undefined; invalid values fail when the env module loads.
+Raurus packages are configured through explicit options and read no environment variables of their own: `@raurus/server`'s `createRaurus`/`createRaurusAuth` take `baseURL`, `secret`, `authDatabase`, `setupToken`, `sendResetPassword`, and adapter options; `@raurus/react` defaults endpoints to `/_raurus/api` and `/_raurus`. The local storage adapter has a `RAURUS_SIGNING_SECRET` fallback. Example apps validate environment variables in their `appenv.ts` modules (with `@t3-oss/env-core` and ArkType) before passing them as options. Empty strings are treated as undefined; invalid values fail when the env module loads.
 
 ## Production configuration
 
@@ -26,7 +26,7 @@ RAURUS_SIGNING_SECRET="$(openssl rand -base64 32)" # only if using local storage
 
 ## Local example variables
 
-The Node example apps in `examples/vinext` and `examples/tstart` read these in their `env.ts` modules and pass them to `createRaurus`. Local defaults cover paths and development auth; none is needed when running the core library directly. Content and auth tables share `.data/raurus.sqlite` through `repository.database`.
+The Node example apps in `examples/vinext` and `examples/tstart` read these in their `appenv.ts` modules and pass them to `createRaurus`. Local defaults cover paths and development auth; none is needed when running the core library directly. Content and auth tables share `.data/raurus.sqlite` through `repository.database`.
 
 The Cloudflare example in `examples/tstart-cf` reads secrets from `cloudflare:workers` bindings declared in `cloudflare.config.ts` (`BETTER_AUTH_SECRET`, `RAURUS_SIGNING_SECRET`, optional `RAURUS_SETUP_TOKEN`, and `NODE_ENV`). It derives `baseURL` from each request; copies of `.env.example` (gitignored `.env`) seed local `cf dev` and `cf deploy --secrets-file`.
 
@@ -45,6 +45,6 @@ The Cloudflare example in `examples/tstart-cf` reads secrets from `cloudflare:wo
 ## Where env is validated
 
 - `packages/server/src/env.ts` — local storage fallback (`RAURUS_SIGNING_SECRET`).
-- `examples/vinext/lib/env.ts`, `examples/tstart/src/lib/env.ts`, `examples/tstart-cf/src/lib/env.ts` — example app configuration passed to `createRaurus`.
+- `examples/vinext/lib/appenv.ts`, `examples/tstart/src/lib/appenv.ts`, `examples/tstart-cf/src/lib/appenv.ts` — example app configuration passed to `createRaurus`.
 
 The example apps include `.env.example` (and a local, gitignored `.env` copy). See the example READMEs: [Vinext](../examples/vinext/README.md), [TanStack Start](../examples/tstart/README.md), and [TanStack Start on Cloudflare](../examples/tstart-cf/README.md).

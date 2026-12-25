@@ -1,5 +1,13 @@
 import type { Data } from "../placeholders";
 import { cloneData, parseData, placeholdersEqual } from "../placeholders";
+import {
+    ASSET_COLUMNS,
+    ASSET_UPDATE_COLUMNS,
+    ASSET_STATUS_ENUM,
+    PLACEHOLDER_COLUMNS,
+    SQL_DIALECT_ENUM,
+} from "./constants";
+import type { SqlDialect } from "./constants";
 import type {
     AssetRecord,
     ContentRepository,
@@ -8,7 +16,8 @@ import type {
     PublishedPageSnapshot,
 } from "./types";
 
-export type SqlDialect = "sqlite" | "postgres" | "mysql";
+export { SQL_DIALECTS } from "./constants";
+export type { SqlDialect } from "./constants";
 
 export type SqlValue = string | number | null;
 
@@ -21,27 +30,9 @@ export interface SqlDriver {
     run: (sql: string, params: readonly SqlValue[]) => Promise<void>;
 }
 
-const placeholderColumns = ["page_id", "placeholder_id", "data", "updated_at"];
-
-const assetColumns = [
-    "id",
-    "object_key",
-    "status",
-    "content_type",
-    "size",
-    "filename",
-    "page_id",
-    "placeholder_id",
-    "url",
-    "created_at",
-    "updated_at",
-];
-
-const assetUpdateColumns = assetColumns.filter((column) => column !== "id");
-
 const schemaStatements = (dialect: SqlDialect): string[] => {
-    const idType = dialect === "mysql" ? "VARCHAR(255)" : "TEXT";
-    const textType = dialect === "mysql" ? "LONGTEXT" : "TEXT";
+    const idType = dialect === SQL_DIALECT_ENUM.MYSQL ? "VARCHAR(255)" : "TEXT";
+    const textType = dialect === SQL_DIALECT_ENUM.MYSQL ? "LONGTEXT" : "TEXT";
 
     return [
         `CREATE TABLE IF NOT EXISTS raurus_placeholders (
@@ -135,7 +126,10 @@ const readNullableNumber = (
 const parseAssetRow = (row: Record<string, unknown>): AssetRecord => ({
     id: readString(row, "id"),
     objectKey: readString(row, "object_key"),
-    status: readString(row, "status") === "ready" ? "ready" : "pending",
+    status:
+        readString(row, "status") === ASSET_STATUS_ENUM.READY
+            ? ASSET_STATUS_ENUM.READY
+            : ASSET_STATUS_ENUM.PENDING,
     contentType: readString(row, "content_type"),
     size: readNullableNumber(row, "size"),
     filename: readNullableString(row, "filename"),
@@ -182,7 +176,7 @@ const parsePublishedRow = (
 export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
     const { dialect } = driver;
     const param = (index: number): string =>
-        dialect === "postgres" ? `$${index}` : "?";
+        dialect === SQL_DIALECT_ENUM.POSTGRES ? `$${index}` : "?";
     const bindings = (count: number, offset = 0): string =>
         Array.from({ length: count }, (_, index) =>
             param(offset + index + 1)
@@ -191,7 +185,7 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
         conflictColumns: string[],
         updateColumns: string[]
     ): string => {
-        if (dialect === "mysql") {
+        if (dialect === SQL_DIALECT_ENUM.MYSQL) {
             const assignments = updateColumns
                 .map((column) => `${column} = VALUES(${column})`)
                 .join(", ");
@@ -327,7 +321,7 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
                 now,
             ];
             await driver.run(
-                `INSERT INTO raurus_placeholders (${placeholderColumns.join(", ")}) VALUES (${bindings(placeholderColumns.length)})${upsertClause(
+                `INSERT INTO raurus_placeholders (${PLACEHOLDER_COLUMNS.join(", ")}) VALUES (${bindings(PLACEHOLDER_COLUMNS.length)})${upsertClause(
                     ["page_id", "placeholder_id"],
                     ["data", "updated_at"]
                 )}`,
@@ -415,7 +409,7 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
         getAsset: async (id) => {
             await ensureSchema();
             const rows = await driver.all(
-                `SELECT ${assetColumns.join(", ")} FROM raurus_assets WHERE id = ${param(1)}`,
+                `SELECT ${ASSET_COLUMNS.join(", ")} FROM raurus_assets WHERE id = ${param(1)}`,
                 [id]
             );
             const [row] = rows;
@@ -438,9 +432,9 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
                 asset.updatedAt,
             ];
             await driver.run(
-                `INSERT INTO raurus_assets (${assetColumns.join(", ")}) VALUES (${bindings(assetColumns.length)})${upsertClause(
+                `INSERT INTO raurus_assets (${ASSET_COLUMNS.join(", ")}) VALUES (${bindings(ASSET_COLUMNS.length)})${upsertClause(
                     ["id"],
-                    assetUpdateColumns
+                    ASSET_UPDATE_COLUMNS
                 )}`,
                 values
             );

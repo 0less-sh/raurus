@@ -10,6 +10,14 @@ import type {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { isRecord } from "../type-guards";
+import {
+    DEFAULT_ADMIN_PATH,
+    DEFAULT_API_PATH,
+    DEFAULT_DEBOUNCE_MS,
+    EMPTY_LOAD,
+    PAGE_LOAD_SOURCE_ENUM,
+} from "./constants";
+import type { PageLoadSource } from "./constants";
 import { normalizePathname, usePathname } from "./use-pathname";
 
 type Fetcher = (
@@ -24,10 +32,6 @@ export interface RaurusPageSnapshot {
     /** Owner-only hint computed server-side; custom snapshots may omit it. */
     hasUnpublishedDraft?: boolean;
 }
-
-const DEFAULT_API_PATH = "/_raurus/api";
-const DEFAULT_ADMIN_PATH = "/_raurus";
-const DEFAULT_DEBOUNCE_MS = 700;
 
 const trimTrailingSlash = (value: string): string => {
     const trimmed = value.trim();
@@ -45,7 +49,9 @@ const isPlaceholderData = (value: unknown): value is Data => {
         return typeof value["content"] === "string";
     }
     if (value["type"] === "image") {
-        return typeof value["url"] === "string";
+        return (
+            typeof value["url"] === "string" && typeof value["alt"] === "string"
+        );
     }
     if (value["type"] === "link") {
         return (
@@ -175,7 +181,7 @@ const samePlaceholderData = (left: Data, right: Data): boolean => {
         return left.content === right.content;
     }
     if (left.type === "image" && right.type === "image") {
-        return left.url === right.url;
+        return left.url === right.url && left.alt === right.alt;
     }
     if (left.type === "link" && right.type === "link") {
         return left.link === right.link && left.text === right.text;
@@ -505,16 +511,8 @@ interface PageLoadState {
     error: string | null;
     initialPlaceholders: Map<string, Data> | null;
     canEdit: boolean;
-    source: "published" | "draft";
+    source: PageLoadSource;
 }
-
-const EMPTY_LOAD = {
-    loading: true,
-    error: null,
-    initialPlaceholders: null,
-    canEdit: false,
-    source: "published" as const,
-};
 
 // oxlint-disable-next-line eslint/complexity -- page load/edit/publish state machine
 export const useRaurusPage = (
@@ -567,7 +565,7 @@ export const useRaurusPage = (
                   error: null,
                   initialPlaceholders: matchingMap,
                   canEdit: matchingSnapshot.canEdit,
-                  source: "published",
+                  source: PAGE_LOAD_SOURCE_ENUM.PUBLISHED,
               }
     );
     const snapshotHasUnpublishedDraft =
@@ -606,7 +604,7 @@ export const useRaurusPage = (
             error: null,
             initialPlaceholders: matchingMap,
             canEdit: matchingSnapshot.canEdit,
-            source: "published",
+            source: PAGE_LOAD_SOURCE_ENUM.PUBLISHED,
         });
         setSaveStatus("idle");
         setHasUnpublishedDraft(snapshotHasUnpublishedDraft);
@@ -641,7 +639,7 @@ export const useRaurusPage = (
                   error: null,
                   initialPlaceholders: matchingMap,
                   canEdit: matchingSnapshot.canEdit,
-                  source: "published" as const,
+                  source: PAGE_LOAD_SOURCE_ENUM.PUBLISHED,
               };
     const current = loadState.key === loadKey ? loadState : snapshotLoad;
 
@@ -684,7 +682,7 @@ export const useRaurusPage = (
                     error: null,
                     initialPlaceholders: loaded.initialPlaceholders,
                     canEdit: loaded.canEdit,
-                    source: "published",
+                    source: PAGE_LOAD_SOURCE_ENUM.PUBLISHED,
                 });
                 setSaveStatus("idle");
                 if (mountedRef.current) {
@@ -700,7 +698,7 @@ export const useRaurusPage = (
                     error: errorMessage(error, "Unable to load page content."),
                     initialPlaceholders: null,
                     canEdit: false,
-                    source: "published",
+                    source: PAGE_LOAD_SOURCE_ENUM.PUBLISHED,
                 });
             }
         };
@@ -884,7 +882,7 @@ export const useRaurusPage = (
                         ? {
                               ...previous,
                               initialPlaceholders: draft,
-                              source: "draft",
+                              source: PAGE_LOAD_SOURCE_ENUM.DRAFT,
                           }
                         : previous
                 );
@@ -946,7 +944,7 @@ export const useRaurusPage = (
                           initialPlaceholders: new Map(
                               publishedRef.current ?? new Map()
                           ),
-                          source: "published",
+                          source: PAGE_LOAD_SOURCE_ENUM.PUBLISHED,
                       }
                     : previous
             );
@@ -986,7 +984,7 @@ export const useRaurusPage = (
                               loading: false,
                               error: null,
                               initialPlaceholders: placeholders,
-                              source: "published",
+                              source: PAGE_LOAD_SOURCE_ENUM.PUBLISHED,
                           }
                         : previous
                 );
@@ -1005,16 +1003,24 @@ export const useRaurusPage = (
         if (ready && !current.canEdit) {
             draftCheckKeyRef.current = null;
         }
-        if (ready && activeEditMode && loadState.source === "published") {
+        if (
+            ready &&
+            activeEditMode &&
+            loadState.source === PAGE_LOAD_SOURCE_ENUM.PUBLISHED
+        ) {
             void loadDraft();
         }
-        if (ready && !activeEditMode && loadState.source === "draft") {
+        if (
+            ready &&
+            !activeEditMode &&
+            loadState.source === PAGE_LOAD_SOURCE_ENUM.DRAFT
+        ) {
             void reloadPublished();
         }
         if (
             ready &&
             !activeEditMode &&
-            loadState.source === "published" &&
+            loadState.source === PAGE_LOAD_SOURCE_ENUM.PUBLISHED &&
             current.canEdit &&
             !snapshotProvidesDraftStatus &&
             draftCheckKeyRef.current !== loadKey

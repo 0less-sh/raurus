@@ -1,8 +1,8 @@
 # Roadmap
 
-Unscheduled future recommendations for Raurus. Items here are not v1 commitments; move them into an ADR and implementation plan only when scheduled. Last updated: 2026-12-23.
+Unscheduled future recommendations for Raurus. Items here are not v1 commitments; move them into an ADR and implementation plan only when scheduled. Last updated: 2026-12-26.
 
-Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-browser-password-recovery.md), [ADR-0005](adr/0005-draft-published-page-snapshots.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md).
+Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-browser-password-recovery.md), [ADR-0005](adr/0005-draft-published-page-snapshots.md), [ADR-0006](adr/0006-drawer-position-modes-and-controls.md), [ADR-0007](adr/0007-client-side-dashboard-editing.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md), [local editing research](research/local-editing-without-server.md).
 
 ## Admin and identity
 
@@ -18,19 +18,20 @@ Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-brows
 - Preview tokens, rollback/history, and draft-only private assets.
 - Draft-asset access control: gate the asset proxy route by published-snapshot references, or promote assets on publish with private draft storage, signed preview URLs, and publish-only `publicUrl` (v1 accepts unlisted draft UUIDs; see [server-side fetch research](research/server-side-data-fetch.md#draft-and-publish)).
 - Conflict handling for concurrent/multi-tab edits beyond last-write-wins (for example revision checks or merge prompts).
-- Scheduling, publishing controls, and content validation before going live.
+- Scheduled publishing and pre-publish content validation.
 
 ## On-page editing UX
 
 - Optional persistent Edit mode per owner session/tab, authenticated deep links, and keyboard shortcuts for entering/exiting.
-- Configurable save behavior (explicit-only vs debounced autosave) and undo/redo or change history.
-- Optional fixed Drawer layouts beyond the shipped bottom-stuck, opposite-selected, and draggable Drawer.
+- Explicit-only Save mode (edits currently autosave) and undo/redo or change history.
+- Additional Drawer layout presets or docking options beyond auto and draggable position modes.
 - Lazy-loading editor overlays and their bundles only for owner sessions to reduce visitor payload.
-- Additional on-page workflows that are not simple Placeholder replacement, once dashboard scope grows.
+- Additional on-page workflows that are not simple Placeholder replacement, once Dashboard scope grows.
 
 ## Platform and integration
 
+- Local editing without `@raurus/server` (IndexedDB persistence and object-URL image assets), scoped as local authoring/preview or static export rather than a replacement for Owner Draft/Published state; revisit export/import vs dev-time persistence, Drawer admin-menu capabilities, and a shared `PageStore` seam for HTTP and local adapters (see [research](research/local-editing-without-server.md)).
 - Admin route mounting helpers for frameworks where the configured admin prefix collides with file-system routing conventions.
 - Static/ISR deployment guidance and helpers for session-aware launchers without leaking owner chrome into shared caches.
-- Custom-element and non-React parity for the launcher, session binding, and page content client.
-- Additional database/storage auth adapter coverage and automated schema migration helpers.
+- Non-React page client and session-binding parity with `useRaurusPage`/`RaurusPageProvider` (core-ui already ships custom-element launcher, editable, and Drawer elements).
+- Additional database/storage adapter coverage and automated schema migration helpers.

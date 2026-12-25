@@ -6,7 +6,11 @@
 >
 > Update 2026-12-20: the auth/admin surface is folded into `@raurus/server` and composed by `createRaurus` (`{ fetch }` handles both the content API and admin routes); `@raurus/auth` is removed as a separate package. References to `@raurus/auth` below describe the original design.
 >
-> Update 2026-12-23: §4's direct-to-live save model and its "Draft/publish is roadmap work" note are superseded by Draft and Published page snapshots; see [ADR-0005](0005-draft-published-page-snapshots.md). The rest of §4 (save/flush contract, Drawer actions, image upload) and the other sections still stand.
+> Update 2026-12-23: §4's direct-to-live save model and its "Draft/publish is roadmap work" note are superseded by Draft and Published page snapshots; see [ADR-0005](0005-draft-published-page-snapshots.md). The rest of §4 (save/flush contract, Drawer actions, image upload) and the other sections still stand, except as updated below.
+>
+> Update 2026-12-26: §3's opposite/draggable-only Drawer positioning and admin-surface-only logout, and §4's manual `Save changes` action, are superseded by Drawer position modes, autosave-only footer, and Drawer-menu logout; see [ADR-0006](0006-drawer-position-modes-and-controls.md).
+>
+> Update 2026-12-26: §5's v1 Dashboard scope (page list and Placeholder overview only) and server-rendered Dashboard presentation are superseded by client-side search and inline Draft editing; see [ADR-0007](0007-client-side-dashboard-editing.md).
 
 Raurus needs an owner-facing path for first-time setup, login, and operations that do not belong in the on-page editor. Today `@raurus/server` has no authentication or authorization boundary, `@raurus/core-ui` owns **Edit mode**, Selection, Editing, the **Drawer**, and the in-memory **Placeholder store**, and both examples enable Edit mode unconditionally. The owner journey also needs a way to connect page content to the server, upload images, and show save state without making every visitor an editor.
 

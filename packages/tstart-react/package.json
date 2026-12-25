@@ -1,0 +1,51 @@
+{
+    "name": "@raurus/tstart-react",
+    "version": "0.0.0",
+    "description": "React integration for TanStack Start: Raurus server snapshot loader, provider wiring, and client API re-exports",
+    "homepage": "https://github.com/0less-sh/raurus#readme",
+    "bugs": {
+        "url": "https://github.com/0less-sh/raurus/issues"
+    },
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/0less-sh/raurus.git",
+        "directory": "packages/tstart-react"
+    },
+    "files": [
+        "dist",
+        "style.css"
+    ],
+    "type": "module",
+    "exports": {
+        ".": "./dist/index.js",
+        "./server": "./dist/server.js",
+        "./style.css": "./style.css",
+        "./package.json": "./package.json"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "build": "vp pack",
+        "typecheck": "tsc --noEmit",
+        "test": "vp test run"
+    },
+    "dependencies": {
+        "@raurus/react": "workspace:*",
+        "@raurus/server": "workspace:*"
+    },
+    "devDependencies": {
+        "@tsconfig/strictest": "^2.0.9",
+        "@types/react": "^19.3.4",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vite-plus": "catalog:"
+    },
+    "peerDependencies": {
+        "@tanstack/react-router": "^1.171.0",
+        "@tanstack/react-start": "^1.170.1",
+        "react": ">=19",
+        "react-dom": ">=19"
+    }
+}

@@ -1,10 +1,10 @@
 import { definePrimitive } from "@ui-sdk/core";
 
 import { createRaurusApi } from "./api";
+import { SAVE_STATUSES } from "./constants";
+import type { SaveStatus } from "./constants";
 import { createSlots } from "./slots";
-import type { RaurusOptions, RaurusState, SaveStatus } from "./types";
-
-export { DEFAULT_DASHBOARD_URL } from "./types";
+import type { RaurusOptions, RaurusState } from "./types";
 
 export type {
     EditableProps,
@@ -24,18 +24,11 @@ export type {
     SelectedChangeReason,
 } from "./types";
 
-const normalizeSaveStatus = (value: string | undefined): SaveStatus => {
-    if (
-        value === "saving" ||
-        value === "saved" ||
-        value === "published" ||
-        value === "error" ||
-        value === "idle"
-    ) {
-        return value;
-    }
-    return "idle";
-};
+const isSaveStatus = (value: string | undefined): value is SaveStatus =>
+    SAVE_STATUSES.some((status) => status === value);
+
+const normalizeSaveStatus = (value: string | undefined): SaveStatus =>
+    isSaveStatus(value) ? value : "idle";
 
 export const raurus = definePrimitive({
     name: "raurus",

@@ -5,7 +5,14 @@ import type { Root } from "react-dom/client";
 import { renderToString } from "react-dom/server.browser";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { RaurusEditable, RaurusProvider, useRaurus } from "../index";
+import {
+    RaurusEditable,
+    RaurusEditableImage,
+    RaurusEditableLink,
+    RaurusEditableText,
+    RaurusProvider,
+    useRaurus,
+} from "../index";
 import type { Data, RaurusContextValue } from "../index";
 
 const flush = async () => {
@@ -76,6 +83,241 @@ describe("raurus react", () => {
             await flush();
         });
         expect(heading.getAttribute("contenteditable")).toBe("true");
+    });
+
+    it("renders categorized editable components with string and inline children", async () => {
+        let api: RaurusContextValue | undefined;
+
+        const Capture = () => {
+            api = useRaurus();
+            return null;
+        };
+
+        const container = await mount(
+            <RaurusProvider enableEdit>
+                <Capture />
+                <RaurusEditableText as="h1" className="hero-title" id="title">
+                    <span>Welcome</span> <b>back</b>
+                </RaurusEditableText>
+                <RaurusEditableText
+                    as="p"
+                    className="hero-subtitle"
+                    id="subtitle"
+                >
+                    Subtitle
+                </RaurusEditableText>
+                <RaurusEditableImage
+                    alt="Cover"
+                    className="hero-image"
+                    id="image"
+                    src="https://cdn.example/authored.png"
+                />
+                <RaurusEditableLink
+                    className="hero-link"
+                    href="https://example.com"
+                    id="link"
+                >
+                    Learn more
+                </RaurusEditableLink>
+            </RaurusProvider>
+        );
+
+        const heading = container.querySelector<HTMLElement>("h1");
+        const paragraph = container.querySelector<HTMLElement>("p");
+        const image = container.querySelector<HTMLImageElement>("img");
+        const link = container.querySelector<HTMLAnchorElement>("a");
+        if (!heading || !paragraph || !image || !link) {
+            throw new Error("Missing categorized editable elements");
+        }
+
+        expect({
+            heading: {
+                className: heading.className,
+                id: heading.dataset["raurusId"],
+                innerHTML: heading.innerHTML,
+                tagName: heading.tagName,
+            },
+            paragraph: {
+                className: paragraph.className,
+                id: paragraph.dataset["raurusId"],
+                text: paragraph.textContent,
+            },
+            image: {
+                alt: image.alt,
+                className: image.className,
+                id: image.dataset["raurusId"],
+                src: image.getAttribute("src"),
+            },
+            link: {
+                className: link.className,
+                href: link.getAttribute("href"),
+                id: link.dataset["raurusId"],
+                text: link.textContent,
+            },
+            placeholders: [
+                api?.getById("title"),
+                api?.getById("subtitle"),
+                api?.getById("image"),
+                api?.getById("link"),
+            ],
+        }).toStrictEqual({
+            heading: {
+                className: "hero-title",
+                id: "title",
+                innerHTML: "<span>Welcome</span> <b>back</b>",
+                tagName: "H1",
+            },
+            paragraph: {
+                className: "hero-subtitle",
+                id: "subtitle",
+                text: "Subtitle",
+            },
+            image: {
+                alt: "Cover",
+                className: "hero-image",
+                id: "image",
+                src: "https://cdn.example/authored.png",
+            },
+            link: {
+                className: "hero-link",
+                href: "https://example.com",
+                id: "link",
+                text: "Learn more",
+            },
+            placeholders: [
+                {
+                    placeholder_id: "title",
+                    type: "text",
+                    content: "<span>Welcome</span> <b>back</b>",
+                },
+                {
+                    placeholder_id: "subtitle",
+                    type: "text",
+                    content: "Subtitle",
+                },
+                {
+                    placeholder_id: "image",
+                    type: "image",
+                    url: "https://cdn.example/authored.png",
+                    alt: "Cover",
+                },
+                {
+                    placeholder_id: "link",
+                    type: "link",
+                    link: "https://example.com",
+                    text: "Learn more",
+                },
+            ],
+        });
+
+        await act(async () => {
+            heading.click();
+            heading.click();
+            await flush();
+        });
+        expect(heading.getAttribute("contenteditable")).toBe("true");
+    });
+
+    it("renders stored categorized placeholders in server HTML with component styling", async () => {
+        const placeholders = new Map<string, Data>([
+            [
+                "hero",
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "<em>Stored heading</em>",
+                },
+            ],
+            [
+                "cover",
+                {
+                    placeholder_id: "cover",
+                    type: "image",
+                    url: "https://cdn.example/stored.png",
+                    alt: "Stored cover",
+                },
+            ],
+            [
+                "link",
+                {
+                    placeholder_id: "link",
+                    type: "link",
+                    link: "https://raurus.dev",
+                    text: "Stored link",
+                },
+            ],
+        ]);
+        const tree = (
+            <RaurusProvider initialPlaceholders={placeholders}>
+                <RaurusEditableText as="h1" className="hero-title" id="hero">
+                    Authored heading
+                </RaurusEditableText>
+                <RaurusEditableImage
+                    alt="Cover"
+                    className="hero-image"
+                    id="cover"
+                    src="https://cdn.example/authored.png"
+                />
+                <RaurusEditableLink
+                    className="hero-link"
+                    href="https://example.com"
+                    id="link"
+                >
+                    Authored link
+                </RaurusEditableLink>
+            </RaurusProvider>
+        );
+        const markup = renderToString(tree);
+        expect({
+            hasClassName: markup.includes('class="hero-title"'),
+            hasStoredHeading: markup.includes("<em>Stored heading</em>"),
+            hasAuthoredHeading: markup.includes("Authored heading"),
+            hasStoredImage: markup.includes("https://cdn.example/stored.png"),
+            hasStoredImageAlt: markup.includes('alt="Stored cover"'),
+            hasAuthoredImage: markup.includes(
+                "https://cdn.example/authored.png"
+            ),
+            hasAuthoredImageAlt: markup.includes('alt="Cover"'),
+            hasStoredLink: markup.includes("Stored link"),
+            hasStoredHref: markup.includes("https://raurus.dev"),
+            hasLinkClassName: markup.includes('class="hero-link"'),
+        }).toStrictEqual({
+            hasClassName: true,
+            hasStoredHeading: true,
+            hasAuthoredHeading: false,
+            hasStoredImage: true,
+            hasStoredImageAlt: true,
+            hasAuthoredImage: false,
+            hasAuthoredImageAlt: false,
+            hasStoredLink: true,
+            hasStoredHref: true,
+            hasLinkClassName: true,
+        });
+
+        const container = document.createElement("div");
+        container.innerHTML = markup;
+        document.body.append(container);
+        root = hydrateRoot(container, tree);
+        await act(async () => {
+            await flush();
+        });
+        expect({
+            heading: container.querySelector("h1")?.innerHTML,
+            headingClass: container.querySelector("h1")?.className,
+            image: container.querySelector("img")?.getAttribute("src"),
+            imageClass: container.querySelector("img")?.className,
+            link: container.querySelector("a")?.textContent,
+            linkClass: container.querySelector("a")?.className,
+            href: container.querySelector("a")?.getAttribute("href"),
+        }).toStrictEqual({
+            heading: "<em>Stored heading</em>",
+            headingClass: "hero-title",
+            image: "https://cdn.example/stored.png",
+            imageClass: "hero-image",
+            link: "Stored link",
+            linkClass: "hero-link",
+            href: "https://raurus.dev",
+        });
     });
 
     it("exposes provider state and api through useRaurus", async () => {
@@ -267,6 +509,7 @@ describe("raurus react", () => {
                     placeholder_id: "cover",
                     type: "image",
                     url: "https://cdn.example/stored.png",
+                    alt: "Stored cover",
                 },
             ],
             [
@@ -297,16 +540,20 @@ describe("raurus react", () => {
             hasStoredHeading: markup.includes("<em>Stored heading</em>"),
             hasAuthoredHeading: markup.includes("Authored heading"),
             hasStoredImage: markup.includes("https://cdn.example/stored.png"),
+            hasStoredImageAlt: markup.includes('alt="Stored cover"'),
             hasAuthoredImage: markup.includes(
                 "https://cdn.example/authored.png"
             ),
+            hasAuthoredImageAlt: markup.includes('alt="Cover"'),
             hasStoredLink: markup.includes("Stored link"),
             hasStoredHref: markup.includes("https://raurus.dev"),
         }).toStrictEqual({
             hasStoredHeading: true,
             hasAuthoredHeading: false,
             hasStoredImage: true,
+            hasStoredImageAlt: true,
             hasAuthoredImage: false,
+            hasAuthoredImageAlt: false,
             hasStoredLink: true,
             hasStoredHref: true,
         });
@@ -321,11 +568,13 @@ describe("raurus react", () => {
         expect({
             heading: container.querySelector("h1")?.innerHTML,
             image: container.querySelector("img")?.getAttribute("src"),
+            imageAlt: container.querySelector("img")?.getAttribute("alt"),
             link: container.querySelector("a")?.textContent,
             href: container.querySelector("a")?.getAttribute("href"),
         }).toStrictEqual({
             heading: "<em>Stored heading</em>",
             image: "https://cdn.example/stored.png",
+            imageAlt: "Stored cover",
             link: "Stored link",
             href: "https://raurus.dev",
         });

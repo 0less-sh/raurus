@@ -11,8 +11,12 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as RaurusRouteRouteImport } from './routes/[_]raurus/route'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as ContactRouteImport } from './routes/contact'
+import { Route as FeaturesRouteImport } from './routes/features'
+import { Route as GuideRouteImport } from './routes/guide'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as RaurusSplatRouteImport } from './routes/[_]raurus/$'
-import { Route as RaurusApiSplatRouteImport } from './routes/[_]raurus/api/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -24,47 +28,109 @@ const RaurusRouteRoute = RaurusRouteRouteImport.update({
   path: '/_raurus',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeaturesRoute = FeaturesRouteImport.update({
+  id: '/features',
+  path: '/features',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuideRoute = GuideRouteImport.update({
+  id: '/guide',
+  path: '/guide',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RaurusSplatRoute = RaurusSplatRouteImport.update({
   id: '/$',
   path: '/$',
-  getParentRoute: () => RaurusRouteRoute,
-} as any)
-const RaurusApiSplatRoute = RaurusApiSplatRouteImport.update({
-  id: '/api/$',
-  path: '/api/$',
   getParentRoute: () => RaurusRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/_raurus': typeof RaurusRouteRouteWithChildren
+  '/about': typeof AboutRoute
+  '/contact': typeof ContactRoute
+  '/features': typeof FeaturesRoute
+  '/guide': typeof GuideRoute
+  '/pricing': typeof PricingRoute
   '/_raurus/$': typeof RaurusSplatRoute
-  '/_raurus/api/$': typeof RaurusApiSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/_raurus': typeof RaurusRouteRouteWithChildren
+  '/about': typeof AboutRoute
+  '/contact': typeof ContactRoute
+  '/features': typeof FeaturesRoute
+  '/guide': typeof GuideRoute
+  '/pricing': typeof PricingRoute
   '/_raurus/$': typeof RaurusSplatRoute
-  '/_raurus/api/$': typeof RaurusApiSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_raurus': typeof RaurusRouteRouteWithChildren
+  '/about': typeof AboutRoute
+  '/contact': typeof ContactRoute
+  '/features': typeof FeaturesRoute
+  '/guide': typeof GuideRoute
+  '/pricing': typeof PricingRoute
   '/_raurus/$': typeof RaurusSplatRoute
-  '/_raurus/api/$': typeof RaurusApiSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/_raurus' | '/_raurus/$' | '/_raurus/api/$'
+  fullPaths:
+    | '/'
+    | '/_raurus'
+    | '/about'
+    | '/contact'
+    | '/features'
+    | '/guide'
+    | '/pricing'
+    | '/_raurus/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/_raurus' | '/_raurus/$' | '/_raurus/api/$'
-  id: '__root__' | '/' | '/_raurus' | '/_raurus/$' | '/_raurus/api/$'
+  to:
+    | '/'
+    | '/_raurus'
+    | '/about'
+    | '/contact'
+    | '/features'
+    | '/guide'
+    | '/pricing'
+    | '/_raurus/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/_raurus'
+    | '/about'
+    | '/contact'
+    | '/features'
+    | '/guide'
+    | '/pricing'
+    | '/_raurus/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   RaurusRouteRoute: typeof RaurusRouteRouteWithChildren
+  AboutRoute: typeof AboutRoute
+  ContactRoute: typeof ContactRoute
+  FeaturesRoute: typeof FeaturesRoute
+  GuideRoute: typeof GuideRoute
+  PricingRoute: typeof PricingRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -83,6 +149,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RaurusRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/features': {
+      id: '/features'
+      path: '/features'
+      fullPath: '/features'
+      preLoaderRoute: typeof FeaturesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guide': {
+      id: '/guide'
+      path: '/guide'
+      fullPath: '/guide'
+      preLoaderRoute: typeof GuideRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_raurus/$': {
       id: '/_raurus/$'
       path: '/$'
@@ -90,24 +191,15 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RaurusSplatRouteImport
       parentRoute: typeof RaurusRouteRoute
     }
-    '/_raurus/api/$': {
-      id: '/_raurus/api/$'
-      path: '/api/$'
-      fullPath: '/_raurus/api/$'
-      preLoaderRoute: typeof RaurusApiSplatRouteImport
-      parentRoute: typeof RaurusRouteRoute
-    }
   }
 }
 
 interface RaurusRouteRouteChildren {
   RaurusSplatRoute: typeof RaurusSplatRoute
-  RaurusApiSplatRoute: typeof RaurusApiSplatRoute
 }
 
 const RaurusRouteRouteChildren: RaurusRouteRouteChildren = {
   RaurusSplatRoute: RaurusSplatRoute,
-  RaurusApiSplatRoute: RaurusApiSplatRoute,
 }
 
 const RaurusRouteRouteWithChildren = RaurusRouteRoute._addFileChildren(
@@ -117,6 +209,11 @@ const RaurusRouteRouteWithChildren = RaurusRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   RaurusRouteRoute: RaurusRouteRouteWithChildren,
+  AboutRoute: AboutRoute,
+  ContactRoute: ContactRoute,
+  FeaturesRoute: FeaturesRoute,
+  GuideRoute: GuideRoute,
+  PricingRoute: PricingRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

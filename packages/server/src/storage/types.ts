@@ -1,3 +1,5 @@
+import type { UploadMethod } from "./constants";
+
 export interface CreateUploadUrlInput {
     key: string;
     contentType: string;
@@ -7,7 +9,7 @@ export interface CreateUploadUrlInput {
 }
 
 export interface UploadTarget {
-    method: "PUT";
+    method: UploadMethod;
     url: string;
     headers: Record<string, string>;
     expiresAt: string;

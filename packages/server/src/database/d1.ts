@@ -1,3 +1,4 @@
+import { SQL_DIALECT_ENUM } from "./constants";
 import type { SqlDriver, SqlValue } from "./sql";
 import { createSqlRepository } from "./sql";
 import type { ContentRepository } from "./types";
@@ -14,7 +15,7 @@ export interface D1DatabaseLike {
 
 export const d1Repository = (db: D1DatabaseLike): ContentRepository => {
     const driver: SqlDriver = {
-        dialect: "sqlite",
+        dialect: SQL_DIALECT_ENUM.SQLITE,
         all: async (sql, params) => {
             const statement = db.prepare(sql);
             const bound =

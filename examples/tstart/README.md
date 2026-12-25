@@ -1,6 +1,8 @@
 # TanStack Start Example
 
-TanStack Start example built with Vite+ using `@raurus/react` and `@raurus/server`. Dark mode is the default (`<html className="dark">` with Tailwind's class-based `dark` variant).
+TanStack Start example built with Vite+ using `@raurus/tstart-react` (which re-exports the `@raurus/react` client API and stylesheet) and `@raurus/server`. `@tanstack/react-start` and `@tanstack/react-router` are installed directly here because they are peer dependencies of `@raurus/tstart-react`. Dark mode is the default (`<html className="dark">` with Tailwind's class-based `dark` variant).
+
+The example ships six linked pages (`/`, `/features`, `/pricing`, `/guide`, `/about`, `/contact`) using a shared TanStack Router `Link` header rendered once from `src/routes/__root.tsx`. Each page has its own page-local placeholders so multi-page navigation, editing, and dashboard page selection can be tried end to end.
 
 ## Backend
 
@@ -16,19 +18,20 @@ export const raurus = createRaurus({
 });
 ```
 
-`src/routes/[_]raurus/api/$.ts`, `[_]raurus/route.ts`, and `[_]raurus/$.ts` all forward requests to `raurus.fetch(request)`. `src/routes/__root.tsx` loads a published page snapshot on the server through `@raurus/tanstack-start/server` and seeds `RaurusStartProvider`; client navigation fetches the new page and flushes draft edits before navigating. `createRaurus` routes:
+`src/routes/[_]raurus/route.ts` (exact `/_raurus`) and `src/routes/[_]raurus/$.ts` (nested paths) forward requests to `raurus.fetch(request)`. `src/routes/__root.tsx` loads a published page snapshot on the server through `@raurus/tstart-react/server` and seeds `RaurusStartProvider`; client navigation fetches the new page and flushes draft edits before navigating. `createRaurus` routes:
 
 - `/_raurus/api` — content API (Scalar docs at `/_raurus/api/docs`, gated to the owner) with public reads and owner-only Placeholder/asset writes.
 - `/_raurus` — built-in admin surface: setup, login, forgot/reset password, dashboard, session, and logout.
 
-`src/lib/env.ts` validates configuration with `@t3-oss/env-core` and ArkType. Local state persists to `.data/raurus.sqlite` (content + auth tables) and `.data/uploads`.
+`src/lib/appenv.ts` validates configuration with `@t3-oss/env-core` and ArkType. Local state persists to `.data/raurus.sqlite` (content + auth tables) and `.data/uploads`.
 
 ## Owner flow
 
 - Open `/_raurus`. Fresh installs redirect to `/_raurus/setup`; enter the token from `RAURUS_SETUP_TOKEN` (or the dev console line when unset) to create the owner.
 - Logged-out visits to `/_raurus` or `/_raurus/dashboard` redirect to `/_raurus/login`.
 - **Forgot password?** sends a one-time reset link through `sendResetPassword`. Development logs the link; production requires a real sender callback.
-- Signed-in owners see **Edit page** on normal pages. Clicking it enters Edit mode (loading draft content) and opens the Drawer; `Save changes`/`X` flush drafts, `Publish` publishes the page snapshot, `X` reloads published content, and **Dashboard** opens `/_raurus` in a new tab. Public reads render published snapshots only. Defaults live in code; edits are stored overrides; Publish promotes saved overrides.
+- Signed-in owners see **Edit page** on normal pages. Clicking it enters Edit mode (loading draft content) and opens the compact, resizable Drawer, which positions automatically near the selected element (switch it to draggable to pin a position) and remembers its resized size across pages. Edits autosave as drafts; `X` flushes pending saves and exits Edit mode, `Publish` publishes the page snapshot, **Dashboard** opens `/_raurus` in a new tab, and **Log out** in the Drawer menu asks for confirmation (`Confirm ?`) before ending the owner session. Public reads render published snapshots only. Defaults live in code; edits are stored overrides; Publish promotes saved overrides.
+- The admin dashboard fetches pages and selected-page placeholders client-side with TanStack Query. Search placeholders by ID (stored in the dashboard URL as `?q=`, with `?page=` selecting the page), and edit text, image (URL and alt text), and link placeholders inline; changes save drafts until published.
 
 ## Scripts
 

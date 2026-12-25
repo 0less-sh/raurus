@@ -4,29 +4,87 @@ import type { Data } from "@/placeholders";
 
 import { createIcon } from "../icons";
 import type { RaurusIconName } from "../icons";
-import type { RaurusApi, RaurusState, SaveStatus } from "../types";
+import type { RaurusApi, RaurusState } from "../types";
+import {
+    DRAWER_DEFAULT_HEIGHT,
+    DRAWER_DEFAULT_WIDTH,
+    DRAWER_GAP,
+    DRAWER_MARGIN,
+    DRAWER_MIN_HEIGHT,
+    DRAWER_MIN_WIDTH,
+    DRAWER_MODE_STORAGE_KEY,
+    DRAWER_POSITION_STORAGE_KEY,
+    DRAWER_SIZE_STORAGE_KEY,
+} from "./constants";
+import type {
+    DrawerMode,
+    DrawerSide,
+    DrawerStatus,
+    FormatTag,
+} from "./constants";
 
-type DrawerSide = "top" | "right" | "bottom" | "left";
-type DrawerEdge = "top" | "right" | "bottom" | "left";
-type DrawerMode = "bottom" | "current";
-type DrawerStatus = SaveStatus | "unchanged";
-type FormatTag = "strong" | "em" | "u";
 type TextData = Extract<Data, { type: "text" }>;
 type LinkData = Extract<Data, { type: "link" }>;
 type ImageData = Extract<Data, { type: "image" }>;
 
-const DRAWER_MARGIN = 12;
-const DRAWER_MODE_STORAGE_KEY = "raurus.drawer.mode";
+interface DrawerPosition {
+    left: number;
+    top: number;
+}
+
+interface DrawerSize {
+    width: number;
+    height: number;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null;
+
+const readStoredValue = (view: Window | null, key: string): unknown => {
+    if (view === null) {
+        return null;
+    }
+    try {
+        const stored = view.localStorage.getItem(key);
+        return stored === null ? null : (JSON.parse(stored) as unknown);
+    } catch {
+        return null;
+    }
+};
+
+const writeStoredValue = (view: Window | null, key: string, value: unknown) => {
+    if (view === null) {
+        return;
+    }
+    try {
+        view.localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+        // Storage can be unavailable in private or restricted contexts.
+    }
+};
+
+const removeStoredValue = (view: Window | null, key: string) => {
+    if (view === null) {
+        return;
+    }
+    try {
+        view.localStorage.removeItem(key);
+    } catch {
+        // Storage can be unavailable in private or restricted contexts.
+    }
+};
 
 const readStoredDrawerMode = (view: Window | null): DrawerMode => {
     if (view === null) {
-        return "bottom";
+        return "auto";
     }
     try {
         const stored = view.localStorage.getItem(DRAWER_MODE_STORAGE_KEY);
-        return stored === "current" ? "current" : "bottom";
+        return stored === "draggable" || stored === "current"
+            ? "draggable"
+            : "auto";
     } catch {
-        return "bottom";
+        return "auto";
     }
 };
 
@@ -39,6 +97,59 @@ const writeStoredDrawerMode = (view: Window | null, mode: DrawerMode) => {
     } catch {
         // Storage can be unavailable in private or restricted contexts.
     }
+};
+
+const readStoredDrawerPosition = (
+    view: Window | null
+): DrawerPosition | null => {
+    const stored = readStoredValue(view, DRAWER_POSITION_STORAGE_KEY);
+    if (!isRecord(stored)) {
+        return null;
+    }
+    const { left, top } = stored;
+    if (
+        typeof left !== "number" ||
+        !Number.isFinite(left) ||
+        typeof top !== "number" ||
+        !Number.isFinite(top)
+    ) {
+        return null;
+    }
+    return { left, top };
+};
+
+const writeStoredDrawerPosition = (
+    view: Window | null,
+    position: DrawerPosition
+) => {
+    writeStoredValue(view, DRAWER_POSITION_STORAGE_KEY, position);
+};
+
+const clearStoredDrawerPosition = (view: Window | null) => {
+    removeStoredValue(view, DRAWER_POSITION_STORAGE_KEY);
+};
+
+const readStoredDrawerSize = (view: Window | null): DrawerSize | null => {
+    const stored = readStoredValue(view, DRAWER_SIZE_STORAGE_KEY);
+    if (!isRecord(stored)) {
+        return null;
+    }
+    const { height, width } = stored;
+    if (
+        typeof width !== "number" ||
+        !Number.isFinite(width) ||
+        width <= 0 ||
+        typeof height !== "number" ||
+        !Number.isFinite(height) ||
+        height <= 0
+    ) {
+        return null;
+    }
+    return { width, height };
+};
+
+const writeStoredDrawerSize = (view: Window | null, size: DrawerSize) => {
+    writeStoredValue(view, DRAWER_SIZE_STORAGE_KEY, size);
 };
 
 const createLogo = (doc: Document): SVGSVGElement => {
@@ -86,14 +197,14 @@ const drawerSide = (
     const rect = target.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
-    const candidates: readonly (readonly [DrawerEdge, number])[] = [
+    const candidates: readonly (readonly [DrawerSide, number])[] = [
         ["top", centerY],
         ["right", view.innerWidth - centerX],
         ["bottom", view.innerHeight - centerY],
         ["left", centerX],
     ];
 
-    let nearest: DrawerEdge = "top";
+    let nearest: DrawerSide = "top";
     let distance = Number.POSITIVE_INFINITY;
 
     for (const [edge, currentDistance] of candidates) {
@@ -193,23 +304,16 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             menu.setAttribute("aria-label", "Drawer options");
             menu.hidden = true;
 
-            const stickToggle = doc.createElement("button");
-            stickToggle.type = "button";
-            stickToggle.dataset["raurusDrawerStickToggle"] = "";
-            stickToggle.setAttribute("role", "menuitemcheckbox");
-            stickToggle.setAttribute("aria-checked", "true");
-            stickToggle.setAttribute("aria-label", "Stick drawer to bottom");
-            const stickLabel = doc.createElement("span");
-            stickLabel.dataset["raurusDrawerMenuLabel"] = "";
-            stickLabel.textContent = "Stick to bottom";
-            const stickTrack = doc.createElement("span");
-            stickTrack.dataset["raurusDrawerSwitch"] = "";
-            stickTrack.setAttribute("aria-hidden", "true");
-            stickToggle.append(
-                createIcon(doc, "pin", 13),
-                stickLabel,
-                stickTrack
-            );
+            const positionToggle = doc.createElement("button");
+            positionToggle.type = "button";
+            positionToggle.dataset["raurusDrawerPositionToggle"] = "";
+            positionToggle.setAttribute("role", "menuitem");
+            positionToggle.setAttribute("aria-label", "Position mode: Auto");
+            positionToggle.title = "Switch to draggable position";
+            const positionLabel = doc.createElement("span");
+            positionLabel.dataset["raurusDrawerMenuLabel"] = "";
+            positionLabel.textContent = "Position: Auto";
+            positionToggle.append(createIcon(doc, "pin", 13), positionLabel);
 
             const dashboardLink = doc.createElement("a");
             dashboardLink.dataset["raurusDrawerDashboard"] = "";
@@ -226,7 +330,22 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             dashboardLabel.textContent = "Open dashboard";
             dashboardLink.append(createLogo(doc), dashboardLabel);
 
-            menu.append(stickToggle, dashboardLink);
+            const logoutForm = doc.createElement("form");
+            logoutForm.dataset["raurusDrawerLogoutForm"] = "";
+            logoutForm.method = "post";
+            const logoutButton = doc.createElement("button");
+            logoutButton.type = "submit";
+            logoutButton.dataset["raurusDrawerLogout"] = "";
+            logoutButton.setAttribute("role", "menuitem");
+            logoutButton.title = "Log out";
+            logoutButton.setAttribute("aria-label", "Log out");
+            const logoutLabel = doc.createElement("span");
+            logoutLabel.dataset["raurusDrawerMenuLabel"] = "";
+            logoutLabel.textContent = "Log out";
+            logoutButton.append(createIcon(doc, "logout", 13), logoutLabel);
+            logoutForm.append(logoutButton);
+
+            menu.append(positionToggle, dashboardLink, logoutForm);
             menuWrap.append(menuToggle, menu);
 
             const handle = doc.createElement("button");
@@ -306,47 +425,36 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             status.setAttribute("role", "status");
             status.setAttribute("aria-live", "polite");
             status.hidden = true;
-            const submit = doc.createElement("button");
-            submit.type = "button";
-            submit.dataset["raurusSubmit"] = "";
-            submit.append(createIcon(doc, "save", 12), "Save changes");
-            submit.title = "Save draft changes";
             const publish = doc.createElement("button");
             publish.type = "button";
             publish.dataset["raurusPublish"] = "";
             publish.append(createIcon(doc, "publish", 12), "Publish");
             publish.title = "Publish this page";
-            footer.append(status, submit, publish);
+            footer.append(status, publish);
 
-            el.replaceChildren(header, nav, hint, body, footer);
+            const resize = doc.createElement("button");
+            resize.type = "button";
+            resize.dataset["raurusDrawerResize"] = "";
+            resize.setAttribute("aria-label", "Resize editor");
+            resize.title = "Drag to resize";
+            resize.append(createIcon(doc, "resize", 11));
+
+            el.replaceChildren(header, nav, hint, body, footer, resize);
+
+            const storedSize = readStoredDrawerSize(view);
+            if (storedSize !== null) {
+                el.style.width = `${Math.max(DRAWER_MIN_WIDTH, storedSize.width)}px`;
+                el.style.height = `${Math.max(DRAWER_MIN_HEIGHT, storedSize.height)}px`;
+            }
 
             let cancelDrag: (() => void) | null = null;
+            let cancelResize: (() => void) | null = null;
             let mode: DrawerMode = readStoredDrawerMode(view);
+            let pinnedLeft: number | null = null;
+            let pinnedTop: number | null = null;
+            let lastPositionedId: string | null | undefined;
 
-            const applyMode = (next: DrawerMode) => {
-                mode = next;
-                writeStoredDrawerMode(view, mode);
-                el.dataset["raurusMode"] = mode;
-                const sticks = mode === "bottom";
-                handle.hidden = sticks;
-                stickToggle.setAttribute("aria-checked", String(sticks));
-                stickToggle.title = sticks
-                    ? "Switch to follow the selected element"
-                    : "Dock at the bottom";
-                stickToggle.setAttribute(
-                    "aria-label",
-                    sticks
-                        ? "Drawer is docked to the bottom; switch to position near the selected element"
-                        : "Drawer follows the selected element; switch to dock at the bottom"
-                );
-                if (!sticks) {
-                    return;
-                }
-
-                cancelDrag?.();
-                delete el.dataset["raurusDragged"];
-                delete el.dataset["raurusDragging"];
-                delete el.dataset["raurusSide"];
+            const clearInlinePosition = () => {
                 el.style.removeProperty("left");
                 el.style.removeProperty("top");
                 el.style.removeProperty("right");
@@ -355,7 +463,64 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 el.style.removeProperty("transform");
             };
 
-            applyMode(mode);
+            const pinDrawer = (left: number, top: number) => {
+                pinnedLeft = left;
+                pinnedTop = top;
+                el.dataset["raurusDragged"] = "";
+                el.style.left = `${left}px`;
+                el.style.top = `${top}px`;
+                el.style.right = "auto";
+                el.style.bottom = "auto";
+                el.style.translate = "none";
+                el.style.transform = "none";
+            };
+
+            const persistPinnedPosition = () => {
+                if (
+                    view === null ||
+                    pinnedLeft === null ||
+                    pinnedTop === null
+                ) {
+                    return;
+                }
+                writeStoredDrawerPosition(view, {
+                    left: pinnedLeft,
+                    top: pinnedTop,
+                });
+            };
+
+            const applyMode = (next: DrawerMode) => {
+                mode = next;
+                writeStoredDrawerMode(view, mode);
+                el.dataset["raurusMode"] = mode;
+                const draggable = mode === "draggable";
+                handle.hidden = !draggable;
+                positionLabel.textContent = draggable
+                    ? "Position: Draggable"
+                    : "Position: Auto";
+                positionToggle.title = draggable
+                    ? "Switch to automatic position"
+                    : "Switch to draggable position";
+                positionToggle.setAttribute(
+                    "aria-label",
+                    draggable
+                        ? "Position mode: Draggable. Switch to automatic position"
+                        : "Position mode: Auto. Switch to draggable position"
+                );
+                cancelDrag?.();
+                cancelResize?.();
+                delete el.dataset["raurusDragged"];
+                delete el.dataset["raurusDragging"];
+                delete el.dataset["raurusResizing"];
+                delete el.dataset["raurusSide"];
+                clearInlinePosition();
+                lastPositionedId = undefined;
+                if (mode === "auto") {
+                    clearStoredDrawerPosition(view);
+                    pinnedLeft = null;
+                    pinnedTop = null;
+                }
+            };
 
             const clampDragged = () => {
                 if (
@@ -365,6 +530,9 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     return;
                 }
 
+                if (pinnedLeft === null || pinnedTop === null) {
+                    return;
+                }
                 const rect = el.getBoundingClientRect();
                 const maxLeft = Math.max(
                     DRAWER_MARGIN,
@@ -374,10 +542,248 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     DRAWER_MARGIN,
                     view.innerHeight - rect.height - DRAWER_MARGIN
                 );
-
-                el.style.left = `${clamp(rect.left, DRAWER_MARGIN, maxLeft)}px`;
-                el.style.top = `${clamp(rect.top, DRAWER_MARGIN, maxTop)}px`;
+                const nextLeft = clamp(pinnedLeft, DRAWER_MARGIN, maxLeft);
+                const nextTop = clamp(pinnedTop, DRAWER_MARGIN, maxTop);
+                const changed =
+                    Math.abs(nextLeft - pinnedLeft) > 0.5 ||
+                    Math.abs(nextTop - pinnedTop) > 0.5;
+                pinnedLeft = nextLeft;
+                pinnedTop = nextTop;
+                el.style.left = `${nextLeft}px`;
+                el.style.top = `${nextTop}px`;
+                if (changed) {
+                    writeStoredDrawerPosition(view, {
+                        left: nextLeft,
+                        top: nextTop,
+                    });
+                }
             };
+
+            interface DrawerPlacement {
+                left: number;
+                top: number;
+                side: DrawerSide;
+                fits: boolean;
+            }
+
+            interface DrawerCandidate {
+                side: DrawerSide;
+                space: number;
+                needed: number;
+                left: number;
+                top: number;
+            }
+
+            const computeAutoPlacement = (
+                targetRect: DOMRect | null
+            ): DrawerPlacement => {
+                if (view === null) {
+                    return {
+                        left: DRAWER_MARGIN,
+                        top: DRAWER_MARGIN,
+                        side: "bottom",
+                        fits: true,
+                    };
+                }
+                const viewportWidth = view.innerWidth;
+                const viewportHeight = view.innerHeight;
+                const drawerRect = el.getBoundingClientRect();
+                const width =
+                    drawerRect.width > 0
+                        ? drawerRect.width
+                        : DRAWER_DEFAULT_WIDTH;
+                const height =
+                    drawerRect.height > 0
+                        ? drawerRect.height
+                        : DRAWER_DEFAULT_HEIGHT;
+                const maxLeft = Math.max(
+                    DRAWER_MARGIN,
+                    viewportWidth - width - DRAWER_MARGIN
+                );
+                const maxTop = Math.max(
+                    DRAWER_MARGIN,
+                    viewportHeight - height - DRAWER_MARGIN
+                );
+                const fallback: DrawerPlacement = {
+                    side: "bottom",
+                    fits: true,
+                    left: clamp(
+                        (viewportWidth - width) / 2,
+                        DRAWER_MARGIN,
+                        maxLeft
+                    ),
+                    top: maxTop,
+                };
+                if (
+                    targetRect === null ||
+                    (targetRect.width === 0 && targetRect.height === 0)
+                ) {
+                    return fallback;
+                }
+                const centeredLeft = clamp(
+                    targetRect.left + targetRect.width / 2 - width / 2,
+                    DRAWER_MARGIN,
+                    maxLeft
+                );
+                const centeredTop = clamp(
+                    targetRect.top + targetRect.height / 2 - height / 2,
+                    DRAWER_MARGIN,
+                    maxTop
+                );
+                const candidates: readonly DrawerCandidate[] = [
+                    {
+                        side: "right",
+                        space:
+                            viewportWidth -
+                            targetRect.right -
+                            DRAWER_GAP -
+                            DRAWER_MARGIN,
+                        needed: width,
+                        left: targetRect.right + DRAWER_GAP,
+                        top: centeredTop,
+                    },
+                    {
+                        side: "bottom",
+                        space:
+                            viewportHeight -
+                            targetRect.bottom -
+                            DRAWER_GAP -
+                            DRAWER_MARGIN,
+                        needed: height,
+                        left: centeredLeft,
+                        top: targetRect.bottom + DRAWER_GAP,
+                    },
+                    {
+                        side: "left",
+                        space: targetRect.left - DRAWER_GAP - DRAWER_MARGIN,
+                        needed: width,
+                        left: targetRect.left - DRAWER_GAP - width,
+                        top: centeredTop,
+                    },
+                    {
+                        side: "top",
+                        space: targetRect.top - DRAWER_GAP - DRAWER_MARGIN,
+                        needed: height,
+                        left: centeredLeft,
+                        top: targetRect.top - DRAWER_GAP - height,
+                    },
+                ];
+                const fitting = candidates.filter(
+                    (candidate) => candidate.space >= candidate.needed
+                );
+                const pool = fitting.length > 0 ? fitting : candidates;
+                const [first, ...rest] = pool;
+                if (first === undefined) {
+                    return fallback;
+                }
+                const scoreOf = (candidate: DrawerCandidate): number =>
+                    fitting.length > 0
+                        ? candidate.space - candidate.needed
+                        : candidate.space;
+                let best = first;
+                let bestScore = scoreOf(first);
+                for (const candidate of rest) {
+                    const score = scoreOf(candidate);
+                    if (score > bestScore + 0.5) {
+                        best = candidate;
+                        bestScore = score;
+                    }
+                }
+                return {
+                    left: clamp(best.left, DRAWER_MARGIN, maxLeft),
+                    top: clamp(best.top, DRAWER_MARGIN, maxTop),
+                    side: best.side,
+                    fits: fitting.length > 0,
+                };
+            };
+
+            const placeAuto = (id: string | null, ensureVisible: boolean) => {
+                if (view === null) {
+                    return;
+                }
+                const target = id === null ? undefined : part.api.elementOf(id);
+                let rect =
+                    target === undefined
+                        ? null
+                        : target.getBoundingClientRect();
+                if (target !== undefined && ensureVisible && rect !== null) {
+                    const visible =
+                        rect.top >= 0 &&
+                        rect.left >= 0 &&
+                        rect.bottom <= view.innerHeight &&
+                        rect.right <= view.innerWidth;
+                    let placement = computeAutoPlacement(rect);
+                    if (!visible || !placement.fits) {
+                        target.scrollIntoView({
+                            block: "center",
+                            inline: "nearest",
+                            behavior: "instant",
+                        });
+                        rect = target.getBoundingClientRect();
+                        placement = computeAutoPlacement(rect);
+                        if (!placement.fits) {
+                            let block: ScrollLogicalPosition = "center";
+                            if (placement.side === "bottom") {
+                                block = "start";
+                            } else if (placement.side === "top") {
+                                block = "end";
+                            }
+                            let inline: ScrollLogicalPosition = "nearest";
+                            if (placement.side === "right") {
+                                inline = "start";
+                            } else if (placement.side === "left") {
+                                inline = "end";
+                            }
+                            target.scrollIntoView({
+                                block,
+                                inline,
+                                behavior: "instant",
+                            });
+                            rect = target.getBoundingClientRect();
+                        }
+                    }
+                }
+                const placement = computeAutoPlacement(rect);
+                el.dataset["raurusSide"] = placement.side;
+                el.style.left = `${placement.left}px`;
+                el.style.top = `${placement.top}px`;
+                el.style.right = "auto";
+                el.style.bottom = "auto";
+                el.style.translate = "none";
+                el.style.transform = "none";
+            };
+
+            const updatePosition = (
+                id: string | null,
+                ensureVisible: boolean
+            ) => {
+                if (view === null) {
+                    return;
+                }
+                if (mode === "auto") {
+                    placeAuto(id, ensureVisible);
+                    return;
+                }
+                if (Object.hasOwn(el.dataset, "raurusDragged")) {
+                    clampDragged();
+                    return;
+                }
+                const target = id === null ? undefined : part.api.elementOf(id);
+                const side = drawerSide(target, view);
+                if (el.dataset["raurusSide"] !== side) {
+                    el.dataset["raurusSide"] = side;
+                }
+            };
+
+            applyMode(mode);
+
+            if (mode === "draggable") {
+                const storedPosition = readStoredDrawerPosition(view);
+                if (storedPosition !== null) {
+                    pinDrawer(storedPosition.left, storedPosition.top);
+                    clampDragged();
+                }
+            }
 
             const onHandlePointerDown = (event: PointerEvent) => {
                 if (view === null || event.button !== 0) {
@@ -386,11 +792,15 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
                 event.preventDefault();
                 cancelDrag?.();
-                if (mode === "bottom") {
-                    applyMode("current");
-                }
+                cancelResize?.();
 
                 const rect = el.getBoundingClientRect();
+                if (mode !== "draggable") {
+                    applyMode("draggable");
+                }
+                pinDrawer(rect.left, rect.top);
+                el.dataset["raurusDragging"] = "";
+
                 const originLeft = rect.left;
                 const originTop = rect.top;
                 const startX = event.clientX;
@@ -404,19 +814,6 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     view.innerHeight - rect.height - DRAWER_MARGIN
                 );
 
-                const moveTo = (left: number, top: number) => {
-                    el.dataset["raurusDragged"] = "";
-                    el.style.left = `${left}px`;
-                    el.style.top = `${top}px`;
-                    el.style.right = "auto";
-                    el.style.bottom = "auto";
-                    el.style.translate = "none";
-                    el.style.transform = "none";
-                };
-
-                moveTo(originLeft, originTop);
-                el.dataset["raurusDragging"] = "";
-
                 try {
                     handle.setPointerCapture(event.pointerId);
                 } catch {
@@ -424,7 +821,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 }
 
                 const onMove = (moveEvent: PointerEvent) => {
-                    moveTo(
+                    pinDrawer(
                         clamp(
                             originLeft + (moveEvent.clientX - startX),
                             DRAWER_MARGIN,
@@ -440,6 +837,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
                 const endDrag = () => {
                     delete el.dataset["raurusDragging"];
+                    persistPinnedPosition();
                     doc.removeEventListener("pointermove", onMove);
                     doc.removeEventListener("pointerup", onEnd);
                     doc.removeEventListener("pointercancel", onEnd);
@@ -460,6 +858,93 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             };
 
             handle.addEventListener("pointerdown", onHandlePointerDown);
+
+            const onResizePointerDown = (event: PointerEvent) => {
+                if (view === null || event.button !== 0) {
+                    return;
+                }
+
+                event.preventDefault();
+                cancelDrag?.();
+                cancelResize?.();
+
+                const rect = el.getBoundingClientRect();
+                if (mode !== "draggable") {
+                    applyMode("draggable");
+                }
+                pinDrawer(rect.left, rect.top);
+
+                const originLeft = rect.left;
+                const originTop = rect.top;
+                const originWidth = rect.width;
+                const originHeight = rect.height;
+                const startX = event.clientX;
+                const startY = event.clientY;
+                const maxWidth = Math.max(
+                    1,
+                    view.innerWidth - originLeft - DRAWER_MARGIN
+                );
+                const maxHeight = Math.max(
+                    1,
+                    view.innerHeight - originTop - DRAWER_MARGIN
+                );
+                const minWidth = Math.min(DRAWER_MIN_WIDTH, maxWidth);
+                const minHeight = Math.min(DRAWER_MIN_HEIGHT, maxHeight);
+                let resizedWidth = originWidth;
+                let resizedHeight = originHeight;
+
+                el.style.width = `${originWidth}px`;
+                el.style.height = `${originHeight}px`;
+                el.dataset["raurusResizing"] = "";
+
+                try {
+                    resize.setPointerCapture(event.pointerId);
+                } catch {
+                    // Synthetic pointer events have no active pointer to capture.
+                }
+
+                const onMove = (moveEvent: PointerEvent) => {
+                    resizedWidth = clamp(
+                        originWidth + (moveEvent.clientX - startX),
+                        minWidth,
+                        maxWidth
+                    );
+                    resizedHeight = clamp(
+                        originHeight + (moveEvent.clientY - startY),
+                        minHeight,
+                        maxHeight
+                    );
+                    el.style.width = `${resizedWidth}px`;
+                    el.style.height = `${resizedHeight}px`;
+                };
+
+                const endResize = () => {
+                    delete el.dataset["raurusResizing"];
+                    writeStoredDrawerSize(view, {
+                        height: resizedHeight,
+                        width: resizedWidth,
+                    });
+                    persistPinnedPosition();
+                    doc.removeEventListener("pointermove", onMove);
+                    doc.removeEventListener("pointerup", onEnd);
+                    doc.removeEventListener("pointercancel", onEnd);
+                    cancelResize = null;
+                };
+
+                const onEnd = (endEvent: PointerEvent) => {
+                    endResize();
+                    if (resize.hasPointerCapture(endEvent.pointerId)) {
+                        resize.releasePointerCapture(endEvent.pointerId);
+                    }
+                };
+
+                cancelResize = endResize;
+                doc.addEventListener("pointermove", onMove);
+                doc.addEventListener("pointerup", onEnd);
+                doc.addEventListener("pointercancel", onEnd);
+            };
+
+            resize.addEventListener("pointerdown", onResizePointerDown);
 
             let localStatus: DrawerStatus = "idle";
             let localMessage: string | null = null;
@@ -493,8 +978,6 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 } else {
                     status.removeAttribute("title");
                 }
-                submit.hidden = !part.api.canSave();
-                submit.disabled = saving;
                 publish.hidden = !part.api.canPublish();
                 publish.disabled = saving || !publishable;
                 publish.title = publishable
@@ -505,8 +988,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     publishable ? "Publish" : "Publish — nothing to publish yet"
                 );
                 footer.hidden =
-                    form === null ||
-                    (submit.hidden && publish.hidden && status.hidden);
+                    form === null || (publish.hidden && status.hidden);
             };
 
             const setLocalStatus = (
@@ -536,35 +1018,6 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     }, 1500);
                 }
             };
-
-            const flushSave = async (
-                reason: "button" | "exit"
-            ): Promise<boolean> => {
-                if (saving) {
-                    return false;
-                }
-                saving = true;
-                setLocalStatus("saving");
-                try {
-                    await part.api.requestSave(reason);
-                    saving = false;
-                    setLocalStatus("saved");
-                    return true;
-                } catch (error: unknown) {
-                    saving = false;
-                    setLocalStatus(
-                        "error",
-                        error instanceof Error && error.message.length > 0
-                            ? error.message
-                            : undefined
-                    );
-                    return false;
-                }
-            };
-
-            submit.addEventListener("click", () => {
-                void flushSave("button");
-            });
 
             publish.addEventListener("click", () => {
                 if (saving) {
@@ -797,6 +1250,9 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 const root = doc.createElement("div");
                 root.dataset["raurusForm"] = "image";
 
+                const frame = doc.createElement("div");
+                frame.dataset["raurusImageFrame"] = "";
+
                 const preview = doc.createElement("img");
                 preview.dataset["raurusImagePreview"] = "";
                 preview.alt = "Image preview";
@@ -806,14 +1262,70 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 empty.dataset["raurusImageEmpty"] = "";
                 empty.textContent = "No image selected.";
 
+                const imageActions = doc.createElement("div");
+                imageActions.dataset["raurusImageActions"] = "";
+
+                const replaceImage = doc.createElement("button");
+                replaceImage.type = "button";
+                replaceImage.dataset["raurusImageReplace"] = "";
+                replaceImage.textContent = "Replace image";
+                replaceImage.title = "Replace image from your device";
+                replaceImage.setAttribute("aria-label", "Replace image");
+
+                const removeImage = doc.createElement("button");
+                removeImage.type = "button";
+                removeImage.dataset["raurusImageRemove"] = "";
+                removeImage.append(createIcon(doc, "trash", 12));
+                removeImage.title = "Remove image";
+                removeImage.setAttribute("aria-label", "Remove image");
+                removeImage.hidden = true;
+
+                imageActions.append(replaceImage, removeImage);
+                frame.append(preview, empty, imageActions);
+
+                const altInput = doc.createElement("input");
+                altInput.type = "text";
+                altInput.dataset["raurusImageAlt"] = "";
+                altInput.value = initial.alt;
+                altInput.placeholder = "Describe the image";
+
                 const fileInput = doc.createElement("input");
                 fileInput.type = "file";
                 fileInput.accept = "image/*";
                 fileInput.dataset["raurusImageInput"] = "";
+                fileInput.hidden = true;
                 fileInput.setAttribute(
                     "aria-label",
                     "Import image from your device"
                 );
+
+                let currentUrl = initial.url;
+
+                const commitImage = (url: string, alt: string) => {
+                    if (part.store.get().selected[0] !== formId) {
+                        return;
+                    }
+
+                    part.api.upsertPlaceholder(
+                        formId,
+                        {
+                            placeholder_id: formId,
+                            type: "image",
+                            url,
+                            alt,
+                        },
+                        "drawer"
+                    );
+                };
+
+                altInput.addEventListener("input", () => {
+                    commitImage(currentUrl, altInput.value);
+                });
+
+                replaceImage.addEventListener("click", () => {
+                    fileInput.click();
+                });
+
                 const importFile = async (file: File) => {
                     setLocalStatus("saving");
                     try {
@@ -825,15 +1337,8 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         if (url.length === 0) {
                             throw new Error("Image upload returned no URL.");
                         }
-                        part.api.upsertPlaceholder(
-                            formId,
-                            {
-                                placeholder_id: formId,
-                                type: "image",
-                                url,
-                            },
-                            "drawer"
-                        );
+                        currentUrl = url;
+                        commitImage(url, altInput.value);
                         setLocalStatus("idle");
                     } catch (error: unknown) {
                         setLocalStatus(
@@ -847,42 +1352,26 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
                 fileInput.addEventListener("change", () => {
                     const file = fileInput.files?.[0];
+                    fileInput.value = "";
                     if (file !== undefined) {
                         void importFile(file);
                     }
                 });
 
-                const removeImage = doc.createElement("button");
-                removeImage.type = "button";
-                removeImage.dataset["raurusImageRemove"] = "";
-                removeImage.append(
-                    createIcon(doc, "trash", 12),
-                    "Remove image"
-                );
-                removeImage.title = "Remove image";
-                removeImage.hidden = true;
                 removeImage.addEventListener("click", () => {
                     if (part.store.get().selected[0] !== formId) {
                         return;
                     }
 
-                    part.api.upsertPlaceholder(
-                        formId,
-                        {
-                            placeholder_id: formId,
-                            type: "image",
-                            url: "",
-                        },
-                        "drawer"
-                    );
+                    currentUrl = "";
+                    commitImage("", altInput.value);
                     fileInput.value = "";
                 });
 
                 root.append(
-                    createField(doc, "Import image", fileInput, "upload"),
-                    preview,
-                    empty,
-                    removeImage
+                    frame,
+                    createField(doc, "Alt text", altInput, "text"),
+                    fileInput
                 );
 
                 const sync = (data: Data) => {
@@ -890,6 +1379,12 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         return;
                     }
 
+                    currentUrl = data.url;
+                    if (altInput.value !== data.alt) {
+                        altInput.value = data.alt;
+                    }
+                    preview.alt =
+                        data.alt.length > 0 ? data.alt : "Image preview";
                     const hasImage = data.url.length > 0;
                     if (hasImage) {
                         if (preview.getAttribute("src") !== data.url) {
@@ -902,6 +1397,15 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     preview.hidden = !hasImage;
                     empty.hidden = hasImage;
                     removeImage.hidden = !hasImage;
+                    frame.dataset["raurusImageState"] = hasImage
+                        ? "filled"
+                        : "empty";
+                    const replaceLabel = hasImage
+                        ? "Replace image"
+                        : "Import image";
+                    replaceImage.textContent = replaceLabel;
+                    replaceImage.title = `${replaceLabel} from your device`;
+                    replaceImage.setAttribute("aria-label", replaceLabel);
                 };
 
                 sync(initial);
@@ -970,33 +1474,12 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 applyStatus();
             };
 
-            const updateSide = (id: string | null) => {
-                if (view === null) {
-                    return;
-                }
-
-                if (mode === "bottom") {
-                    delete el.dataset["raurusSide"];
-                    return;
-                }
-
-                if (Object.hasOwn(el.dataset, "raurusDragged")) {
-                    clampDragged();
-                    return;
-                }
-
-                const target = id === null ? undefined : part.api.elementOf(id);
-                const side = drawerSide(target, view);
-
-                if (el.dataset["raurusSide"] !== side) {
-                    el.dataset["raurusSide"] = side;
-                }
-            };
-
             const sync = () => {
                 const state = part.store.get();
                 hint.hidden = state.selected.length === 0;
                 if (!state.editMode) {
+                    lastPositionedId = undefined;
+                    resetLogoutConfirmation();
                     if (localStatus !== "idle") {
                         if (localResetTimer !== undefined) {
                             clearTimeout(localResetTimer);
@@ -1016,6 +1499,10 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 if (dashboardLink.getAttribute("href") !== href) {
                     dashboardLink.setAttribute("href", href);
                 }
+                const logoutAction = `${href.replace(/\/+$/u, "")}/logout`;
+                if (logoutForm.getAttribute("action") !== logoutAction) {
+                    logoutForm.setAttribute("action", logoutAction);
+                }
                 const id = state.selected[0] ?? null;
                 const ids = part.api.getPlaceholderIds();
                 nav.hidden = ids.length === 0;
@@ -1028,11 +1515,28 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         : `${index + 1} of ${ids.length}`;
                 const data = id === null ? undefined : part.api.getById(id);
                 render(id, data);
-                updateSide(id);
+                const selectedChanged = id !== lastPositionedId;
+                lastPositionedId = id;
+                updatePosition(id, selectedChanged);
                 applyStatus();
             };
 
+            let confirmingLogout = false;
+            const resetLogoutConfirmation = () => {
+                if (!confirmingLogout) {
+                    return;
+                }
+                confirmingLogout = false;
+                logoutLabel.textContent = "Log out";
+                logoutButton.title = "Log out";
+                logoutButton.setAttribute("aria-label", "Log out");
+                delete logoutButton.dataset["raurusLogoutConfirm"];
+            };
+
             const setMenuOpen = (open: boolean, focusToggle = false) => {
+                if (!open) {
+                    resetLogoutConfirmation();
+                }
                 menu.hidden = !open;
                 menuToggle.setAttribute("aria-expanded", String(open));
                 if (!open && focusToggle) {
@@ -1062,13 +1566,26 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 setMenuOpen(menu.hasAttribute("hidden"));
             });
 
-            stickToggle.addEventListener("click", () => {
-                applyMode(mode === "bottom" ? "current" : "bottom");
+            positionToggle.addEventListener("click", () => {
+                applyMode(mode === "auto" ? "draggable" : "auto");
                 setMenuOpen(false, true);
                 sync();
             });
 
             dashboardLink.addEventListener("click", () => {
+                setMenuOpen(false);
+            });
+
+            logoutButton.addEventListener("click", (event) => {
+                if (!confirmingLogout) {
+                    event.preventDefault();
+                    confirmingLogout = true;
+                    logoutLabel.textContent = "Confirm ?";
+                    logoutButton.title = "Click again to log out";
+                    logoutButton.setAttribute("aria-label", "Confirm log out");
+                    logoutButton.dataset["raurusLogoutConfirm"] = "";
+                    return;
+                }
                 setMenuOpen(false);
             });
 
@@ -1106,7 +1623,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     return;
                 }
 
-                updateSide(state.selected[0] ?? null);
+                updatePosition(state.selected[0] ?? null, false);
             };
 
             const unsubscribeStore = part.store.subscribe(sync);
@@ -1125,6 +1642,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             return () => {
                 cancelDrag?.();
+                cancelResize?.();
                 if (localResetTimer !== undefined) {
                     clearTimeout(localResetTimer);
                     localResetTimer = undefined;

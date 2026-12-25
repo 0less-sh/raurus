@@ -1,16 +1,30 @@
 import { type } from "arktype";
 
+export const PLACEHOLDER_TYPE_ENUM = {
+    TEXT: "text",
+    IMAGE: "image",
+    LINK: "link",
+} as const;
+
+export type PlaceholderType =
+    (typeof PLACEHOLDER_TYPE_ENUM)[keyof typeof PLACEHOLDER_TYPE_ENUM];
+
+export const PLACEHOLDER_TYPES = [
+    PLACEHOLDER_TYPE_ENUM.TEXT,
+    PLACEHOLDER_TYPE_ENUM.IMAGE,
+    PLACEHOLDER_TYPE_ENUM.LINK,
+] as const satisfies readonly PlaceholderType[];
+
+export const URL_SCHEME_PATTERN = /^(?<scheme>[a-zA-Z][a-zA-Z0-9+.-]*):/u;
+export const ALLOWED_LINK_SCHEMES = new Set(["http", "https", "mailto", "tel"]);
+
 export const Identifier = type("1 <= string <= 255");
-
-const URL_SCHEME = /^(?<scheme>[a-zA-Z][a-zA-Z0-9+.-]*):/u;
-
-const ALLOWED_LINK_SCHEMES = new Set(["http", "https", "mailto", "tel"]);
 
 const isSafeLinkUrl = (value: string): boolean => {
     if (value.length === 0) {
         return true;
     }
-    const match = URL_SCHEME.exec(value);
+    const match = URL_SCHEME_PATTERN.exec(value);
     if (match === null) {
         return true;
     }
@@ -22,7 +36,7 @@ const isSafeImageUrl = (value: string): boolean => {
     if (value.length === 0) {
         return true;
     }
-    const match = URL_SCHEME.exec(value);
+    const match = URL_SCHEME_PATTERN.exec(value);
     if (match === null) {
         return true;
     }
@@ -34,13 +48,13 @@ const isSafeImageUrl = (value: string): boolean => {
 };
 
 export const isSafePlaceholderUrl = (
-    kind: "text" | "image" | "link",
+    kind: PlaceholderType,
     value: string
 ): boolean => {
-    if (kind === "image") {
+    if (kind === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return isSafeImageUrl(value);
     }
-    if (kind === "link") {
+    if (kind === PLACEHOLDER_TYPE_ENUM.LINK) {
         return isSafeLinkUrl(value);
     }
     return true;
@@ -49,21 +63,22 @@ export const isSafePlaceholderUrl = (
 export const TextContentSchema = type({
     "+": "delete",
     placeholder_id: Identifier,
-    type: "'text'",
+    type: type.enumerated(PLACEHOLDER_TYPE_ENUM.TEXT),
     content: "string",
 });
 
 export const ImageContentSchema = type({
     "+": "delete",
     placeholder_id: Identifier,
-    type: "'image'",
+    type: type.enumerated(PLACEHOLDER_TYPE_ENUM.IMAGE),
     url: "string",
+    alt: 'string = ""',
 });
 
 export const LinkContentSchema = type({
     "+": "delete",
     placeholder_id: Identifier,
-    type: "'link'",
+    type: type.enumerated(PLACEHOLDER_TYPE_ENUM.LINK),
     link: "string",
     text: "string",
 });
@@ -82,10 +97,16 @@ export const parseData = (value: unknown): Data | null => {
     if (result instanceof type.errors) {
         return null;
     }
-    if (result.type === "image" && !isSafePlaceholderUrl("image", result.url)) {
+    if (
+        result.type === PLACEHOLDER_TYPE_ENUM.IMAGE &&
+        !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.IMAGE, result.url)
+    ) {
         return null;
     }
-    if (result.type === "link" && !isSafePlaceholderUrl("link", result.link)) {
+    if (
+        result.type === PLACEHOLDER_TYPE_ENUM.LINK &&
+        !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.LINK, result.link)
+    ) {
         return null;
     }
 
@@ -93,25 +114,26 @@ export const parseData = (value: unknown): Data | null => {
 };
 
 export const cloneData = (data: Data): Data => {
-    if (data.type === "text") {
+    if (data.type === PLACEHOLDER_TYPE_ENUM.TEXT) {
         return {
             placeholder_id: data.placeholder_id,
-            type: "text",
+            type: PLACEHOLDER_TYPE_ENUM.TEXT,
             content: data.content,
         };
     }
 
-    if (data.type === "image") {
+    if (data.type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return {
             placeholder_id: data.placeholder_id,
-            type: "image",
+            type: PLACEHOLDER_TYPE_ENUM.IMAGE,
             url: data.url,
+            alt: data.alt,
         };
     }
 
     return {
         placeholder_id: data.placeholder_id,
-        type: "link",
+        type: PLACEHOLDER_TYPE_ENUM.LINK,
         link: data.link,
         text: data.text,
     };
@@ -124,13 +146,22 @@ export const samePlaceholderData = (left: Data, right: Data): boolean => {
     ) {
         return false;
     }
-    if (left.type === "text" && right.type === "text") {
+    if (
+        left.type === PLACEHOLDER_TYPE_ENUM.TEXT &&
+        right.type === PLACEHOLDER_TYPE_ENUM.TEXT
+    ) {
         return left.content === right.content;
     }
-    if (left.type === "image" && right.type === "image") {
-        return left.url === right.url;
+    if (
+        left.type === PLACEHOLDER_TYPE_ENUM.IMAGE &&
+        right.type === PLACEHOLDER_TYPE_ENUM.IMAGE
+    ) {
+        return left.url === right.url && left.alt === right.alt;
     }
-    if (left.type === "link" && right.type === "link") {
+    if (
+        left.type === PLACEHOLDER_TYPE_ENUM.LINK &&
+        right.type === PLACEHOLDER_TYPE_ENUM.LINK
+    ) {
         return left.link === right.link && left.text === right.text;
     }
     return false;

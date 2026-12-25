@@ -26,7 +26,12 @@ export const resolvePlaceholderRender = (
 
     if (data.type === "image") {
         return tag === "img"
-            ? { attributes: { src: data.url.length === 0 ? null : data.url } }
+            ? {
+                  attributes: {
+                      alt: data.alt,
+                      src: data.url.length === 0 ? null : data.url,
+                  },
+              }
             : {};
     }
 
@@ -42,6 +47,7 @@ export const readPlaceholderData = (el: HTMLElement, id: string): Data => {
             placeholder_id: id,
             type: "image",
             url: el.getAttribute("src") ?? "",
+            alt: el.getAttribute("alt") ?? "",
         };
     }
 
@@ -103,7 +109,7 @@ export const samePlaceholderData = (
     }
 
     if (left.type === "image" && right.type === "image") {
-        return left.url === right.url;
+        return left.url === right.url && left.alt === right.alt;
     }
 
     if (left.type === "link" && right.type === "link") {

@@ -28,24 +28,11 @@ import {
     SavePlaceholderInput,
     SavePlaceholderOutput,
 } from "./schemas";
+import { UPLOAD_EXTENSIONS } from "./storage/constants";
 import type { ObjectStorage } from "./storage/types";
 import { isRecord } from "./type-guards";
 
-const EXTENSIONS: Record<string, string> = {
-    "image/png": "png",
-    "image/jpeg": "jpg",
-    "image/webp": "webp",
-    "image/gif": "gif",
-    "image/avif": "avif",
-};
-
-export interface UploadSettings {
-    maxBytes: number;
-    allowedContentTypes: readonly string[];
-    expiresIn: number;
-}
-
-const routerErrors = {
+const ROUTER_ERRORS = {
     BAD_REQUEST: { message: "Bad Request" },
     NOT_FOUND: { message: "Not Found" },
     CONFLICT: { message: "Conflict" },
@@ -54,8 +41,14 @@ const routerErrors = {
     INTERNAL_SERVER_ERROR: { message: "Internal Server Error" },
 } as const;
 
+export interface UploadSettings {
+    maxBytes: number;
+    allowedContentTypes: readonly string[];
+    expiresIn: number;
+}
+
 const extensionForType = (contentType: string): string => {
-    const known = EXTENSIONS[contentType];
+    const known = UPLOAD_EXTENSIONS[contentType];
     if (known !== undefined) {
         return known;
     }
@@ -147,7 +140,7 @@ export const createRaurusRouter = ({
     const assetPath = (assetId: string): string =>
         `${basePath === "/" ? "" : basePath}/assets/${encodeURIComponent(assetId)}`;
 
-    const routerBase = os.errors(routerErrors);
+    const routerBase = os.errors(ROUTER_ERRORS);
 
     const getPage = routerBase
         .meta(

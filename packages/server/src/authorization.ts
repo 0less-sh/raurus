@@ -1,16 +1,34 @@
-export type RaurusOperation =
-    | "page:read"
-    | "page:draft:read"
-    | "page:publish"
-    | "placeholder:write"
-    | "placeholder:delete"
-    | "asset:create"
-    | "asset:complete"
-    | "asset:read"
-    | "asset:delete"
-    | "docs:read";
+export const RAURUS_OPERATION_ENUM = {
+    PAGE_READ: "page:read",
+    PAGE_DRAFT_READ: "page:draft:read",
+    PAGE_PUBLISH: "page:publish",
+    PLACEHOLDER_WRITE: "placeholder:write",
+    PLACEHOLDER_DELETE: "placeholder:delete",
+    ASSET_CREATE: "asset:create",
+    ASSET_COMPLETE: "asset:complete",
+    ASSET_READ: "asset:read",
+    ASSET_DELETE: "asset:delete",
+    DOCS_READ: "docs:read",
+} as const;
 
-export type AuthorizeStatus = 401 | 403;
+export type RaurusOperation =
+    (typeof RAURUS_OPERATION_ENUM)[keyof typeof RAURUS_OPERATION_ENUM];
+
+export const RAURUS_OPERATIONS = [
+    RAURUS_OPERATION_ENUM.PAGE_READ,
+    RAURUS_OPERATION_ENUM.PAGE_DRAFT_READ,
+    RAURUS_OPERATION_ENUM.PAGE_PUBLISH,
+    RAURUS_OPERATION_ENUM.PLACEHOLDER_WRITE,
+    RAURUS_OPERATION_ENUM.PLACEHOLDER_DELETE,
+    RAURUS_OPERATION_ENUM.ASSET_CREATE,
+    RAURUS_OPERATION_ENUM.ASSET_COMPLETE,
+    RAURUS_OPERATION_ENUM.ASSET_READ,
+    RAURUS_OPERATION_ENUM.ASSET_DELETE,
+    RAURUS_OPERATION_ENUM.DOCS_READ,
+] as const satisfies readonly RaurusOperation[];
+
+export const AUTHORIZE_STATUSES = [401, 403] as const;
+export type AuthorizeStatus = (typeof AUTHORIZE_STATUSES)[number];
 
 export interface AuthorizeInput {
     request: Request;

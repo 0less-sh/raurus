@@ -3,6 +3,13 @@ import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { env } from "../env";
+import {
+    CONTENT_TYPES_BY_EXTENSION,
+    DEFAULT_STORAGE_DIRECTORY,
+    DEFAULT_UPLOAD_PATH,
+    SECRET_FILE,
+    UPLOAD_METHOD_ENUM,
+} from "./constants";
 import type {
     CreateUploadUrlInput,
     ObjectHead,
@@ -11,19 +18,6 @@ import type {
     UploadRequestOptions,
     UploadTarget,
 } from "./types";
-
-const DEFAULT_DIRECTORY = ".data/uploads";
-const DEFAULT_UPLOAD_PATH = "/_raurus/api/uploads";
-const SECRET_FILE = ".signing-secret";
-
-const CONTENT_TYPES: Record<string, string> = {
-    ".avif": "image/avif",
-    ".gif": "image/gif",
-    ".jpeg": "image/jpeg",
-    ".jpg": "image/jpeg",
-    ".png": "image/png",
-    ".webp": "image/webp",
-};
 
 export interface LocalStorageOptions {
     /** Directory where uploaded objects are stored. Default `.data/uploads` from the process cwd. */
@@ -70,7 +64,7 @@ const resolveObjectPath = (root: string, key: string): string | null => {
 };
 
 const contentTypeForKey = (key: string): string =>
-    CONTENT_TYPES[path.extname(key).toLowerCase()] ??
+    CONTENT_TYPES_BY_EXTENSION[path.extname(key).toLowerCase()] ??
     "application/octet-stream";
 
 const errorCode = (error: unknown): unknown =>
@@ -126,7 +120,7 @@ const readOrCreateSecret = async (root: string): Promise<string> => {
 export const createLocalStorage = (
     options: LocalStorageOptions = {}
 ): UploadHandlingStorage => {
-    const root = path.resolve(options.directory ?? DEFAULT_DIRECTORY);
+    const root = path.resolve(options.directory ?? DEFAULT_STORAGE_DIRECTORY);
     const configuredSecret = options.signingSecret ?? env.RAURUS_SIGNING_SECRET;
 
     let secretPromise: Promise<string> | undefined;
@@ -163,7 +157,7 @@ export const createLocalStorage = (
             const url = `${uploadPath}/${encodeKey(input.key)}?expires=${expiresAt}&signature=${signature}`;
 
             return {
-                method: "PUT",
+                method: UPLOAD_METHOD_ENUM.PUT,
                 url,
                 headers: { "Content-Type": input.contentType },
                 expiresAt: new Date(expiresAt).toISOString(),
@@ -231,10 +225,10 @@ export const createLocalStorage = (
                 return null;
             }
 
-            if (request.method !== "PUT") {
+            if (request.method !== UPLOAD_METHOD_ENUM.PUT) {
                 return new Response("Method not allowed.", {
                     status: 405,
-                    headers: { allow: "PUT" },
+                    headers: { allow: UPLOAD_METHOD_ENUM.PUT },
                 });
             }
 

@@ -8,7 +8,7 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 **Page**: A site page identified by its normalized URL pathname, holding a **Draft** and a **Published page** of **Placeholders**. Query strings and trailing slashes do not distinguish Pages. _Avoid_: route, document, screen
 
-**Placeholder**: A piece of page content addressed by a stable, page-local `id`, with text, image, or link content. Each **Page** stores a **Draft** and a **Published page** value for it. Changing the `id` or the target element's tag/type creates a different Placeholder whose stored content no longer applies. _Avoid_: field, slot, editable content
+**Placeholder**: A piece of page content addressed by a stable, page-local `id`, with text, image (including alt text), or link content. Each **Page** stores a **Draft** and a **Published page** value for it, keyed by `id`. Changing the `id` addresses a different Placeholder. Changing an **Editable field**'s target tag/type keeps the stored value under the same `id`; only content compatible with the target renders (for example, link `href` only on `a` and image content only on `img`). _Avoid_: field, slot, editable content
 
 **Authored content**: The default content written in an **Editable field**'s markup for a **Placeholder** that has no stored content. It renders in place of stored content until the **Owner** changes the Placeholder. _Avoid_: default content, fallback content
 
@@ -32,9 +32,11 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 **IdTooltip**: The overlay showing the `id` of the hovered, selected, or edited **Placeholder** in **Edit mode**. _Avoid_: badge, label, tooltip
 
-**Drawer**: The mirror editor overlay shown in **Edit mode** for the selected **Placeholder**, with a form derived from its content type, **Save** and **Publish** actions, and a layout that is either stuck to the bottom of the viewport or positioned opposite the selected **Editable field**. _Avoid_: panel, inspector, modal
+**Drawer**: The mirror editor overlay shown in **Edit mode** for the selected **Placeholder**, with an autosaving form derived from its content type plus **Publish**, dashboard, logout, and **Drawer position mode** controls. _Avoid_: panel, inspector, modal
 
-**Launcher**: The floating on-page control shown to an **Owner** with **Edit capability** while **Edit mode** is off; pressing it enters Edit mode and reveals the **Drawer**. _Avoid_: toolbar, button, FAB
+**Drawer position mode**: Whether the **Drawer** positions itself automatically near the selected **Editable field** (**auto**, the default) or is docked, dragged, and resized by the **Owner** (**draggable**), with mode, pinned position, and size remembered across edit sessions and **Pages**. _Avoid_: drawer layout, stick mode, panel mode
+
+**Launcher**: The floating on-page control shown to an **Owner** with **Edit capability** while **Edit mode** is off; it cues when a saved **Draft** differs from the **Published page**, and pressing it enters Edit mode and reveals the **Drawer**. _Avoid_: toolbar, button, FAB
 
 **Mirror editing**: Bidirectional synchronization between an **Editable field** and the **Drawer** form, updating both the **Placeholder store** and the rendered element. _Avoid_: two-way binding, linking
 
@@ -44,7 +46,7 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 **Published page**: The visitor-facing copy of a **Page**'s **Placeholders**, replaced as a whole by **Publish** and carrying a revision. _Avoid_: published snapshot, live version, public copy
 
-**Save**: Writing **Placeholder** changes to the **Draft**; saved changes stay invisible to visitors until **Publish**. _Avoid_: commit, apply, sync
+**Save**: Writing **Placeholder** changes to the **Draft**; edits autosave and saved changes stay invisible to visitors until **Publish**. _Avoid_: commit, apply, sync
 
 **Publish**: The explicit act that replaces a **Page**'s **Published page** with its current **Draft** when they differ, recording a new revision. Publishing when **Draft** equals the **Published page** (including both empty) is a no-op that writes no revision and reports nothing published. _Avoid_: save, deploy, release, go live
 
@@ -56,8 +58,8 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 **Edit capability**: Whether the current viewer may enter **Edit mode** and change the **Draft**; granted by an **Owner** session. _Avoid_: permission, auth state, `canEdit`
 
-**Setup**: The one-time creation of the first **Owner**, possible only while no Owner exists and gated by the server's setup token. _Avoid_: signup, registration, onboarding
+**Setup**: The one-time creation of the first **Owner** with the server's setup token, email, and password, possible only while no Owner exists; the Owner's display name comes from the email local part. _Avoid_: signup, registration, onboarding
 
 **Admin surface**: The built-in set of pages under the admin path for **Setup**, login, password recovery, the **Dashboard**, and logout. _Avoid_: admin panel, backoffice, auth pages
 
-**Dashboard**: The **Admin surface** view listing **Pages** and their **Placeholders**. _Avoid_: admin panel, console, CMS
+**Dashboard**: The **Admin surface** view listing **Pages** and their stored **Placeholders**, searching Placeholders by id, and editing **Draft** content inline. _Avoid_: admin panel, console, CMS

@@ -1,5 +1,5 @@
 const NotFound = () => (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center gap-4 px-6 py-16">
+    <>
         <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
             404
         </p>
@@ -15,7 +15,7 @@ const NotFound = () => (
         >
             Back to home
         </a>
-    </main>
+    </>
 );
 
 export default NotFound;
