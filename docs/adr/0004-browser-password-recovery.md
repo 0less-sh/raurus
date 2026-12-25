@@ -1,5 +1,7 @@
 # Browser password recovery
 
+> Update 2026-12-20: `@raurus/auth` was folded into `@raurus/server`; `createRaurusAuth` now lives in `@raurus/server`/`packages/server/src/auth`. The decisions below stand.
+
 Raurus needs owner password recovery that works entirely in a browser, without shell access to the auth database. The `raurus-auth` CLI's `reset-password` and `reset-setup` recovery paths blocked removing the CLI, so browser recovery replaces them.
 
 ## Decision
