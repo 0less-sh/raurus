@@ -4,9 +4,10 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "vp dev --port 3001",
-        "build": "vp build",
-        "start": "vinext start"
+        "dev": "cf dev --port 3001",
+        "build": "cf build",
+        "preview": "vp preview",
+        "deploy": "cf deploy"
     },
     "dependencies": {
         "@raurus/server": "workspace:*",
@@ -19,6 +20,7 @@
         "vinext": "^1.4.9"
     },
     "devDependencies": {
+        "@cloudflare/vite-plugin": "catalog:",
         "@raurus/vite-custom-plugins": "workspace:*",
         "@tailwindcss/postcss": "^4.3.5",
         "@types/node": "^26.6.12",
@@ -26,6 +28,7 @@
         "@types/react-dom": "^19.3.0",
         "@vitejs/plugin-react": "^6.3.1",
         "@vitejs/plugin-rsc": "^0.5.41",
+        "cf": "^1.4.0",
         "tailwindcss": "^4.3.5",
         "typescript": "catalog:",
         "vite": "catalog:",

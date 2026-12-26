@@ -1,28 +1,19 @@
 import { createEnv } from "@t3-oss/env-core";
 import { type } from "arktype";
-
-const DEFAULT_APP_URL = "http://localhost:3001";
-const DEFAULT_AUTH_SECRET =
-    "raurus-vinext-example-development-secret-change-me-000000";
+import { env as cloudflareEnv } from "cloudflare:workers";
 
 export const appenv = createEnv({
     server: {
-        RAURUS_STORAGE_DIR: type("string > 0 | undefined").pipe(
-            (value) => value ?? ".data/uploads"
-        ),
-        RAURUS_DATABASE_PATH: type("string > 0 | undefined").pipe(
-            (value) => value ?? ".data/raurus.sqlite"
-        ),
-        RAURUS_SIGNING_SECRET: type("string > 0 | undefined"),
-        BETTER_AUTH_URL: type("string.url | undefined").pipe(
-            (value) => value ?? DEFAULT_APP_URL
-        ),
-        BETTER_AUTH_SECRET: type("string >= 32 | undefined").pipe(
-            (value) => value ?? DEFAULT_AUTH_SECRET
-        ),
+        BETTER_AUTH_SECRET: type("string >= 32"),
+        RAURUS_SIGNING_SECRET: type("string > 0"),
         RAURUS_SETUP_TOKEN: type("string > 0 | undefined"),
         NODE_ENV: type("string | undefined"),
     },
-    runtimeEnv: { ...process.env },
+    runtimeEnv: {
+        BETTER_AUTH_SECRET: cloudflareEnv.BETTER_AUTH_SECRET,
+        RAURUS_SIGNING_SECRET: cloudflareEnv.RAURUS_SIGNING_SECRET,
+        RAURUS_SETUP_TOKEN: cloudflareEnv.RAURUS_SETUP_TOKEN,
+        NODE_ENV: cloudflareEnv.NODE_ENV,
+    },
     emptyStringAsUndefined: true,
 });

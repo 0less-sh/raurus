@@ -1,6 +1,6 @@
 # Raurus Monorepo
 
-Raurus is a TypeScript monorepo for a framework-agnostic visual editing library on UI SDK Web Components. `@raurus/core-ui` renders editable HTML elements backed by page-local placeholder metadata; `examples/vinext`, `examples/tstart`, and `examples/tstart-cf` demonstrate framework integrations. Shared conventions live here; package and example `AGENTS.md` files hold local context only and reference this file.
+Raurus is a TypeScript monorepo for a framework-agnostic visual editing library on UI SDK Web Components. `@raurus/core-ui` renders editable HTML elements backed by page-local placeholder metadata; `examples/plain-html-no-server` and `examples/plain-html-with-server` show plain HTML usage without a framework, while `examples/vinext`, `examples/tstart`, and `examples/tstart-cf` demonstrate framework integrations. Shared conventions live here; package and example `AGENTS.md` files hold local context only and reference this file.
 
 ## Commands
 
@@ -30,9 +30,11 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 - `packages/tstart-react/` — `@raurus/tstart-react`, TanStack Start (React) server snapshot loader, provider wiring, and `@raurus/react` client API re-exports (`packages/tstart-react/AGENTS.md`).
 - `packages/vinext/` — `@raurus/vinext`, Vinext / Next App Router server snapshot loader, pathname middleware helper, provider wiring, and `@raurus/react` client API re-exports (`packages/vinext/AGENTS.md`).
 - `packages/vite-custom-plugins/` — `@raurus/vite-custom-plugins`, private internal Vite build plugins for raw CSS pack imports, inline client bundles, and vinext warning filtering (`packages/vite-custom-plugins/AGENTS.md`).
-- `examples/vinext/` — vinext App Router integration on Vite+ (`examples/vinext/AGENTS.md`).
+- `examples/vinext/` — vinext App Router integration on Vite+ deployed on Cloudflare Workers with `@cloudflare/vite-plugin`, D1, and R2 (`examples/vinext/AGENTS.md`).
 - `examples/tstart/` — TanStack Start + React integration on Vite+ (`examples/tstart/AGENTS.md`).
 - `examples/tstart-cf/` — TanStack Start on Cloudflare Workers with D1/R2 bindings (`examples/tstart-cf/AGENTS.md`).
+- `examples/plain-html-no-server/` — plain HTML + `@raurus/core-ui` with browser-local Draft/Published `localStorage` persistence and no server (`examples/plain-html-no-server/AGENTS.md`).
+- `examples/plain-html-with-server/` — plain HTML + `@raurus/core-ui` with a small Node server mounting `@raurus/server` and local SQLite/storage adapters (`examples/plain-html-with-server/AGENTS.md`).
 - `docs/agents/` — issue tracker, triage, and domain workflow docs; `CONTEXT.md` — domain language.
 
 ## Agent Docs

@@ -1,21 +1,26 @@
 # Vinext Example
 
-App Router example using [vinext](https://github.com/cloudflare/vinext) on Vite+ with `@raurus/vinext` (which re-exports the `@raurus/react` client API and stylesheet) and `@raurus/server`. `vinext` is installed directly here because it is a peer dependency of `@raurus/vinext`. Dark mode is the default (`<html className="dark">` with Tailwind's class-based `dark` variant).
+App Router example using [vinext](https://github.com/cloudflare/vinext) on Vite+ with `@raurus/vinext` (which re-exports the `@raurus/react` client API and stylesheet) and `@raurus/server`, deployed on Cloudflare Workers with D1 and R2 through `@cloudflare/vite-plugin` and `cf`. `vinext` is installed directly here because it is a peer dependency of `@raurus/vinext`. Dark mode is the default (`<html className="dark">` with Tailwind's class-based `dark` variant).
 
 The example ships six linked pages (`/`, `/features`, `/pricing`, `/guide`, `/about`, `/contact`) using a shared client-side `next/link` header rendered once from `app/layout.tsx`. Each page has its own page-local placeholders so multi-page navigation, editing, and dashboard page selection can be tried end to end.
 
+## Setup
+
+- Copy `.env.example` to `.env` and replace the secrets. `.env` feeds local `cf dev` and can seed deployments with `cf deploy --secrets-file .env`.
+- `cloudflare.config.ts` defines Worker `vinext-example` with the `vinext/server/fetch-handler` entrypoint, static assets routing (`ASSETS`), D1 `DB` (content and auth metadata), R2 `UPLOADS` (uploaded images), secrets `BETTER_AUTH_SECRET`, `RAURUS_SIGNING_SECRET`, and `RAURUS_SETUP_TOKEN`, plus `NODE_ENV` from the config mode. `@cloudflare/vite-plugin` runs the RSC and SSR environments in `workerd` for `cf dev`/`cf build`.
+
 ## Backend
 
-`lib/raurus.ts` composes one handler with `createRaurus` over a shared local SQLite database and local upload storage. `app/%5Fraurus/[[...path]]/route.ts` exports `raurus.fetch` for `GET`/`POST`/`PUT`/`DELETE`, covering `/_raurus` and `/_raurus/api/...`. `createRaurus` routes:
+`lib/raurus.ts` composes one handler with `createRaurus({ content: d1Repository(cloudflareEnv.DB), authDatabase: cloudflareEnv.DB, storage: r2BucketStorage({ bucket: cloudflareEnv.UPLOADS, signingSecret }), baseURL: (request) => new URL(request.url).origin, ... })`. The request-derived origin supports local dev, previews, `workers.dev`, and custom domains. `app/%5Fraurus/[[...path]]/route.ts` exports `raurus.fetch` for `GET`/`POST`/`PUT`/`DELETE`, covering `/_raurus` and `/_raurus/api/...`. `createRaurus` routes:
 
 - `/_raurus/api` — content API (Scalar docs at `/_raurus/api/docs`, gated to the owner) with public reads and owner-only Placeholder/asset writes.
 - `/_raurus` — built-in admin surface: setup, login, forgot/reset password, dashboard, session, and logout. `%5F` escapes the leading underscore required by vinext/Next private folders.
 
-`lib/appenv.ts` validates configuration with `@t3-oss/env-core` and ArkType. Local state persists to `.data/raurus.sqlite` (content + auth tables) and `.data/uploads`. `vite.config.ts` marks `react-dom` in `serverExternalPackages` so server-rendered admin pages load the Node renderer. `proxy.ts` injects the browser pathname as `x-raurus-pathname`; `app/layout.tsx` is an async Server Component that loads the published snapshot through `@raurus/vinext/server` and passes it to `RaurusVinextProvider`. Client navigation refetches on the client because root layouts persist.
+`lib/appenv.ts` validates the Cloudflare bindings with `@t3-oss/env-core` and ArkType. `vite.config.ts` registers `vinext()`, `cloudflare({ viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] } })`, and `vinextWarningFilterPlugin()`, and maps server-rendered admin pages to React's edge renderer in the RSC/workerd environment so `@raurus/server` can render setup, login, and dashboard HTML. `proxy.ts` injects the browser pathname as `x-raurus-pathname`; `app/layout.tsx` is an async Server Component that loads the published snapshot through `@raurus/vinext/server` using the request origin from the incoming headers and passes it to `RaurusVinextProvider`. Client navigation refetches on the client because root layouts persist.
 
 ## Owner flow
 
-- Open `/_raurus`. Fresh installs redirect to `/_raurus/setup`; enter the token from `RAURUS_SETUP_TOKEN` (or the dev console line when unset) to create the owner.
+- Open `/_raurus`. Fresh installs redirect to `/_raurus/setup`; enter the token from `RAURUS_SETUP_TOKEN` to create the owner.
 - Logged-out visits to `/_raurus` or `/_raurus/dashboard` redirect to `/_raurus/login`.
 - **Forgot password?** sends a one-time reset link through `sendResetPassword`. Development logs the link; production requires a real sender callback.
 - Signed-in owners see **Edit page** on normal pages. Clicking it enters Edit mode (loading draft content) and opens the compact, resizable Drawer, which positions automatically near the selected element (switch it to draggable to pin a position) and remembers its resized size across pages. Edits autosave as drafts; `X` flushes pending saves and exits Edit mode, `Publish` makes the draft snapshot public, **Dashboard** opens `/_raurus` in a new tab, and **Log out** in the Drawer menu asks for confirmation (`Confirm ?`) before ending the owner session. Public reads render published snapshots only; drafts stay unlisted until published. Defaults live in code; edits are stored overrides; Publish promotes saved overrides (and is disabled with “Nothing to publish yet” when no saved Draft changes differ from the Published page).
@@ -23,6 +28,7 @@ The example ships six linked pages (`/`, `/features`, `/pricing`, `/guide`, `/ab
 
 ## Scripts
 
-- `pnpm dev` — Vite+ dev server on port 3001
-- `pnpm build` — production build
-- `pnpm start` — vinext production server
+- `pnpm dev` — Cloudflare Vite dev server on port 3001 with local D1/R2 bindings
+- `pnpm build` — production Build Output with `cf build`
+- `pnpm preview` — preview the production build
+- `pnpm deploy` — build and deploy with `cf deploy`

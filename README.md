@@ -20,10 +20,11 @@ Requires Node.js 24+ and pnpm 12+.
 
 ```sh
 pnpm install
+cp examples/vinext/.env.example examples/vinext/.env
 pnpm --filter vinext-example dev
 ```
 
-Open `/_raurus` to create the owner account, then use **Edit page** on any page. See the example apps in [`examples/vinext`](examples/vinext), [`examples/tstart`](examples/tstart), and [`examples/tstart-cf`](examples/tstart-cf) for complete integrations.
+Open `/_raurus` to create the owner account, then use **Edit page** on any page. See the example apps in [`examples/vinext`](examples/vinext), [`examples/tstart`](examples/tstart), [`examples/tstart-cf`](examples/tstart-cf), [`examples/plain-html-no-server`](examples/plain-html-no-server), and [`examples/plain-html-with-server`](examples/plain-html-with-server) for complete integrations.
 
 ## Development
 
