@@ -1,6 +1,6 @@
 {
     "name": "@raurus/server",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Fetch-first backend server for Raurus placeholder content and asset uploads",
     "homepage": "https://github.com/0less-sh/raurus#readme",
     "bugs": {

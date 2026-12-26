@@ -1,6 +1,6 @@
 {
     "name": "@raurus/react",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "React components and Local editing hooks for Raurus visual editing built on @raurus/core-ui",
     "homepage": "https://github.com/0less-sh/raurus#readme",
     "bugs": {

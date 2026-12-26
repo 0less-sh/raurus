@@ -1,6 +1,6 @@
 {
     "name": "@raurus/local",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Local editing Draft and Published page persistence plus Local assets for Raurus using IndexedDB and object URLs",
     "homepage": "https://github.com/0less-sh/raurus#readme",
     "bugs": {

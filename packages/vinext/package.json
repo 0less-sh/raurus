@@ -1,6 +1,6 @@
 {
     "name": "@raurus/vinext",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Vinext / Next App Router integration for Raurus: server snapshot loader, pathname middleware helper, provider wiring, and client API re-exports",
     "homepage": "https://github.com/0less-sh/raurus#readme",
     "bugs": {
