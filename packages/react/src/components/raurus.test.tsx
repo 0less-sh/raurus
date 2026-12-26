@@ -428,6 +428,51 @@ describe("raurus react", () => {
         expect(heading.innerHTML).toBe("<strong>Drawer edit</strong>");
     });
 
+    it("forwards Admin surface capability and Drawer copy options", async () => {
+        const container = await mount(
+            <RaurusProvider
+                drawerHint="Local browser draft"
+                enableEdit
+                hasAdminSurface={false}
+            >
+                <RaurusEditable id="hero">
+                    <h1>Welcome</h1>
+                </RaurusEditable>
+            </RaurusProvider>
+        );
+        const heading = container.querySelector<HTMLElement>("h1");
+        if (!heading) {
+            throw new Error("Missing editable heading");
+        }
+
+        await act(async () => {
+            heading.click();
+            await flush();
+        });
+
+        const drawer = container.querySelector<HTMLElement>(
+            "[data-raurus-drawer]"
+        );
+        const dashboard = drawer?.querySelector<HTMLElement>(
+            "[data-raurus-drawer-dashboard]"
+        );
+        const logout = drawer?.querySelector<HTMLElement>(
+            "[data-raurus-drawer-logout-form]"
+        );
+        const hint = drawer?.querySelector<HTMLElement>(
+            "[data-raurus-drawer-hint]"
+        );
+        expect({
+            dashboardHidden: dashboard?.hidden,
+            logoutHidden: logout?.hidden,
+            hint: hint?.textContent,
+        }).toStrictEqual({
+            dashboardHidden: true,
+            logoutHidden: true,
+            hint: "Local browser draft",
+        });
+    });
+
     it("mirrors editable edits into the drawer", async () => {
         const container = await mount(
             <RaurusProvider enableEdit>

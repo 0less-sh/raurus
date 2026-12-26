@@ -1235,6 +1235,34 @@ describe("raurus", () => {
         });
     });
 
+    it("hides admin controls and uses custom Drawer copy without an Admin surface", async () => {
+        document.body.innerHTML = `
+            <raurus-provider enable-edit has-admin-surface="false" drawer-hint="Local browser draft">
+                <raurus-editable id="hero">
+                    <h1>Welcome</h1>
+                </raurus-editable>
+            </raurus-provider>
+        `;
+        await customElements.whenDefined("raurus-drawer");
+        await flush();
+        const hero = query('[data-raurus-id="hero"]');
+        hero.click();
+        await flush();
+        const link = query("[data-raurus-drawer-dashboard]");
+        const form = query("[data-raurus-drawer-logout-form]");
+        const hint = query("[data-raurus-drawer-hint]");
+
+        expect({
+            dashboardHidden: link.hidden,
+            logoutHidden: form.hidden,
+            hint: hint.textContent,
+        }).toStrictEqual({
+            dashboardHidden: true,
+            logoutHidden: true,
+            hint: "Local browser draft",
+        });
+    });
+
     it("groups drawer options in a three-dots menu", async () => {
         document.body.innerHTML = `
             <raurus-provider enable-edit dashboard-url="/custom/admin">

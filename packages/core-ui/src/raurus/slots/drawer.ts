@@ -2,6 +2,7 @@ import type { SlotFactory } from "@ui-sdk/core";
 
 import type { Data } from "@/placeholders";
 
+import { DEFAULT_DRAWER_HINT } from "../constants";
 import { createIcon } from "../icons";
 import type { RaurusIconName } from "../icons";
 import type { RaurusApi, RaurusState } from "../types";
@@ -414,8 +415,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             const hint = doc.createElement("p");
             hint.dataset["raurusDrawerHint"] = "";
-            hint.textContent =
-                "Edits autosave as drafts; publish when ready. Placeholders you haven't edited keep their authored content.";
+            hint.textContent = DEFAULT_DRAWER_HINT;
 
             const footer = doc.createElement("footer");
             footer.dataset["raurusDrawerFooter"] = "";
@@ -1476,10 +1476,23 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             const sync = () => {
                 const state = part.store.get();
+                const { hasAdminSurface } = state;
+                if (dashboardLink.hidden === hasAdminSurface) {
+                    dashboardLink.hidden = !hasAdminSurface;
+                }
+                if (logoutForm.hidden === hasAdminSurface) {
+                    logoutForm.hidden = !hasAdminSurface;
+                }
+                if (hint.textContent !== state.drawerHint) {
+                    hint.textContent = state.drawerHint;
+                }
                 hint.hidden = state.selected.length === 0;
                 if (!state.editMode) {
                     lastPositionedId = undefined;
                     resetLogoutConfirmation();
+                    if (!hasAdminSurface) {
+                        setMenuOpen(false);
+                    }
                     if (localStatus !== "idle") {
                         if (localResetTimer !== undefined) {
                             clearTimeout(localResetTimer);

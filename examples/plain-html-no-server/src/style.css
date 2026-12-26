@@ -253,9 +253,3 @@ html.dark .status {
     background: #450a0a;
     color: #fecaca;
 }
-
-/* This example has no admin surface, so hide the server-only Drawer menu items. */
-raurus-provider [data-raurus-drawer-dashboard],
-raurus-provider [data-raurus-drawer-logout-form] {
-    display: none;
-}

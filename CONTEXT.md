@@ -52,6 +52,14 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 **Page snapshot**: The server-loaded initial value for a **Page**: its **Published page** **Placeholders** plus the viewer's **Edit capability** and an owner-only unpublished-Draft hint, used to start the **Provider** without a client fetch. _Avoid_: initial data, loader data, SSR state
 
+### Local editing
+
+**Local editing**: Editing **Placeholders** in a browser with no `@raurus/server` runtime, persisting **Local content** in browser storage (IndexedDB) and resolving **Local assets** to object URLs. A local adapter may model both **Draft** and **Published page** values for a **Page**; there is no **Owner** or **Admin surface**. _Avoid_: serverless, offline mode, local mode
+
+**Local content**: The **Draft** and **Published page** **Placeholder** values stored for a **Page** in browser storage by **Local editing**, scoped per browser and origin. _Avoid_: local data, browser cache
+
+**Local asset**: An image Blob stored in browser storage under a stable local asset id; its object URL is a runtime handle, not persisted identity. _Avoid_: local upload, blob asset
+
 ### Owner and admin
 
 **Owner**: The single account that can enter **Edit mode** and use the **Admin surface**. Created once by **Setup**; there is no public signup. _Avoid_: admin, user, editor, author

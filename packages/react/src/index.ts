@@ -14,6 +14,7 @@ export {
 export type { PageLoadSource } from "./hooks/constants";
 export {
     DEFAULT_DASHBOARD_URL,
+    DEFAULT_DRAWER_HINT,
     DRAWER_DEFAULT_HEIGHT,
     DRAWER_DEFAULT_WIDTH,
     DRAWER_GAP,

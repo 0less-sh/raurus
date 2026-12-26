@@ -25,11 +25,11 @@
                         </raurus-editable>
                         <raurus-editable id="hero-subtitle">
                             <p class="lead">
-                                This example uses only the
-                                <code>@raurus/core-ui</code> web components and
-                                keeps its draft and published content in
-                                <code>localStorage</code>. No server, auth, or
-                                database is required.
+                                This example uses the
+                                <code>@raurus/core-ui</code> web components with
+                                <code>@raurus/local</code> to keep its draft,
+                                published content, and images in IndexedDB. No
+                                server, auth, or database is required.
                             </p>
                         </raurus-editable>
                         <raurus-editable id="hero-cover">
@@ -70,10 +70,10 @@
                             </raurus-editable>
                             <raurus-editable id="card-two-body">
                                 <p>
-                                    Content is visible only in this browser.
-                                    Clearing site data or using another browser
-                                    starts from the authored HTML again. Image
-                                    uploads are stored as data URLs.
+                                    Draft, Published content, and uploaded
+                                    images live in this browser's IndexedDB.
+                                    Another browser or cleared site data starts
+                                    from the authored HTML again.
                                 </p>
                             </raurus-editable>
                         </article>
@@ -83,9 +83,11 @@
                             </raurus-editable>
                             <raurus-editable id="card-three-body">
                                 <p>
-                                    The page is static HTML plus one TypeScript
-                                    module. No React, framework runtime, or
-                                    Raurus server is loaded.
+                                    The page is static HTML plus one small
+                                    TypeScript module wiring
+                                    <code>@raurus/local</code> to the Provider.
+                                    No React, framework runtime, or Raurus
+                                    server is loaded.
                                 </p>
                             </raurus-editable>
                         </article>
@@ -96,8 +98,8 @@
             <footer class="footer">
                 <p class="footer-note">
                     Demo shortcut: edit controls are always enabled because
-                    there is no owner session. Local content is per origin and
-                    browser.
+                    there is no owner session. Local content is stored in this
+                    browser and origin.
                 </p>
                 <button class="reset" id="reset-local-content" type="button">
                     Clear local content

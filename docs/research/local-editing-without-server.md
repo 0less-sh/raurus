@@ -1,8 +1,8 @@
 # Local editing without a server
 
-> **Status (2026-12-26): exploration only — not scheduled.** Revisit on a later branch before committing to implementation. Raurus domain vocabulary follows `CONTEXT.md`.
+> **Status (2026-12-26): implemented.** Local editing ships as `@raurus/local` (IndexedDB Draft/Published persistence, Local asset blobs + object URLs, `connectLocalRaurus`), with `@raurus/core-ui` Admin-surface capability + Drawer hint copy and `examples/plain-html-no-server` using the package. The decision and shipped behavior are in [ADR-0008](../adr/0008-local-editing-without-server.md); this note remains the research record. Export/import, dev-time file persistence, multi-tab sync, and extracting a shared HTTP/local `PageStore` seam remain follow-ups.
 >
-> Related: [ADR-0001](../adr/0001-framework-agnostic-ui-sdk-web-components.md), [ADR-0002](../adr/0002-fetch-first-backend-server.md), [ADR-0003](../adr/0003-raurus-admin-surface.md), [ADR-0005](../adr/0005-draft-published-page-snapshots.md), [roadmap](../roadmap.md).
+> Related: [ADR-0001](../adr/0001-framework-agnostic-ui-sdk-web-components.md), [ADR-0002](../adr/0002-fetch-first-backend-server.md), [ADR-0003](../adr/0003-raurus-admin-surface.md), [ADR-0005](../adr/0005-draft-published-page-snapshots.md), [ADR-0008](../adr/0008-local-editing-without-server.md), [roadmap](../roadmap.md).
 
 Question: should `@raurus/core-ui` be separated from the API client so Raurus can edit **Editable fields** without `@raurus/server`, persisting locally with IndexedDB and resolving imported images with `URL.createObjectURL`? Does that feature make sense, and for what use cases?
 

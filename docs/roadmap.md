@@ -2,7 +2,7 @@
 
 Unscheduled future recommendations for Raurus. Items here are not v1 commitments; move them into an ADR and implementation plan only when scheduled. Last updated: 2026-12-26.
 
-Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-browser-password-recovery.md), [ADR-0005](adr/0005-draft-published-page-snapshots.md), [ADR-0006](adr/0006-drawer-position-modes-and-controls.md), [ADR-0007](adr/0007-client-side-dashboard-editing.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md), [local editing research](research/local-editing-without-server.md).
+Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-browser-password-recovery.md), [ADR-0005](adr/0005-draft-published-page-snapshots.md), [ADR-0006](adr/0006-drawer-position-modes-and-controls.md), [ADR-0007](adr/0007-client-side-dashboard-editing.md), [ADR-0008](adr/0008-local-editing-without-server.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md), [local editing research](research/local-editing-without-server.md).
 
 ## Admin and identity
 
@@ -30,7 +30,7 @@ Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-brows
 
 ## Platform and integration
 
-- Local editing without `@raurus/server` (IndexedDB persistence and object-URL image assets), scoped as local authoring/preview or static export rather than a replacement for Owner Draft/Published state; revisit export/import vs dev-time persistence, local content hydration/SSR behavior, Drawer/Launcher admin-control and copy capabilities, and a shared `PageStore` seam for HTTP and local adapters (see [research](research/local-editing-without-server.md)).
+- Local editing follow-ups beyond `@raurus/local` (IndexedDB Draft/Published persistence and object-URL Local assets): export/import Local content and assets, dev-time persistence into project files, multi-tab conflict/sync handling, server sync/asset upload migration, and extracting the shared `PageStore` seam for HTTP and local adapters (see [ADR-0008](adr/0008-local-editing-without-server.md) and [research](research/local-editing-without-server.md)).
 - Admin route mounting helpers for frameworks where the configured admin prefix collides with file-system routing conventions.
 - Static/ISR deployment guidance and helpers for session-aware launchers without leaking owner chrome into shared caches.
 - Non-React page client and session-binding parity with `useRaurusPage`/`RaurusPageProvider` (core-ui already ships custom-element launcher, editable, and Drawer elements).

@@ -10,7 +10,8 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "@raurus/core-ui": "workspace:*"
+        "@raurus/core-ui": "workspace:*",
+        "@raurus/local": "workspace:*"
     },
     "devDependencies": {
         "@types/node": "^26.6.12",

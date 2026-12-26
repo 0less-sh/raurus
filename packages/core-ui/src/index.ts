@@ -15,6 +15,7 @@ export {
 export type { PlaceholderType } from "./placeholders/constants";
 export {
     DEFAULT_DASHBOARD_URL,
+    DEFAULT_DRAWER_HINT,
     EDITING_CHANGE_REASON_ENUM,
     EDITING_CHANGE_REASONS,
     EDIT_MODE_CHANGE_REASON_ENUM,

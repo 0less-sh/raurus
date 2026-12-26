@@ -1,4 +1,6 @@
 export const DEFAULT_DASHBOARD_URL = "/_raurus";
+export const DEFAULT_DRAWER_HINT =
+    "Edits autosave as drafts; publish when ready. Placeholders you haven't edited keep their authored content.";
 
 export const EDIT_MODE_CHANGE_REASON_ENUM = {
     PRESS: "press",

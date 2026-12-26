@@ -52,12 +52,15 @@ export interface RaurusPlaceholderRegistry {
 export const RaurusPlaceholderRegistryContext =
     createContext<RaurusPlaceholderRegistry | null>(null);
 
+// oxlint-disable-next-line eslint/complexity -- forwards the full Provider option surface to the core-ui primitive.
 export const RaurusProvider = ({
     children,
     className,
     enableEdit,
     canEdit,
     dashboardUrl,
+    hasAdminSurface,
+    drawerHint,
     saveStatus,
     publishable,
     hasUnpublishedDraft,
@@ -82,6 +85,12 @@ export const RaurusProvider = ({
     }
     if (dashboardUrl !== undefined) {
         options.dashboardUrl = dashboardUrl;
+    }
+    if (hasAdminSurface !== undefined) {
+        options.hasAdminSurface = hasAdminSurface;
+    }
+    if (drawerHint !== undefined) {
+        options.drawerHint = drawerHint;
     }
     if (saveStatus !== undefined) {
         options.saveStatus = saveStatus;
