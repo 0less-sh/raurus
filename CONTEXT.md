@@ -6,11 +6,11 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 ### Page content
 
-**Page**: A site page identified by its normalized URL pathname, holding a **Draft** and a **Published page** of **Placeholders**. Query strings and trailing slashes do not distinguish Pages. _Avoid_: route, document, screen
+**Page**: A site page identified by its normalized URL pathname, holding a **Draft** and a **Published page** of **Placeholders**. Query strings, hashes, and trailing slashes do not distinguish Pages. _Avoid_: route, document, screen
 
 **Placeholder**: A piece of page content addressed by a stable, page-local `id`, with text, image (including alt text), or link content. Each **Page** stores a **Draft** and a **Published page** value for it, keyed by `id`. Changing the `id` addresses a different Placeholder. Changing an **Editable field**'s target tag/type keeps the stored value under the same `id`; only content compatible with the target renders (for example, link `href` only on `a` and image content only on `img`). _Avoid_: field, slot, editable content
 
-**Authored content**: The default content written in an **Editable field**'s markup for a **Placeholder** that has no stored content. It renders in place of stored content until the **Placeholder** is changed in **Edit mode**. _Avoid_: default content, fallback content
+**Authored content**: The default content written in an **Editable field**'s markup for a **Placeholder** that has no stored value in the copy being rendered — the **Published page** outside **Edit mode** or the **Draft** inside it. _Avoid_: default content, fallback content
 
 **Asset**: A server-stored uploaded image that an image **Placeholder** references by URL; browser-stored images are **Local assets**. _Avoid_: upload, file, media
 
@@ -20,7 +20,7 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 **Placeholder store**: The **Provider**'s map from **Placeholder** id to the content it currently renders, seeded from the page's **Published page** values or **Authored content** and swapped to the **Draft** while in **Edit mode**. _Avoid_: cache, registry, state store
 
-**Editable field**: A `<raurus-editable>` element whose first HTML child (`div`, `span`, `h1`–`h6`, `p`, `a`, `img`) renders its **Placeholder**; the child's tag decides whether the Placeholder holds text, link, or image content. _Avoid_: editable component, editable element, wrapper
+**Editable field**: A `<raurus-editable>` element whose first HTML child (`div`, `span`, `blockquote`, `h1`–`h6`, `p`, `a`, `img`) renders its **Placeholder**; the child's tag decides whether the Placeholder holds text, link, or image content. _Avoid_: editable component, editable element, wrapper
 
 **Edit mode**: Whether **Placeholders** respond to **Selection** and **Editing** and the **Page** shows its **Draft** instead of its **Published page**. Requires **Edit capability**: entered through the **Launcher** or a controlled `enable-edit` embed, and toggled through `setEditMode` only when that attribute is absent. _Avoid_: editing state, design mode, authoring
 
@@ -42,11 +42,11 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 ### Draft and publish
 
-**Draft**: The editable copy of a **Page**'s **Placeholders**, changed in **Edit mode** and never rendered outside it. _Avoid_: working copy, unpublished version, staging
+**Draft**: The editable copy of a **Page**'s **Placeholders**, changed in **Edit mode** or the **Dashboard** and never rendered as the page outside **Edit mode**. _Avoid_: working copy, unpublished version, staging
 
 **Published page**: The copy of a **Page**'s **Placeholders** shown outside **Edit mode** and replaced as a whole by **Publish**; server-backed Published pages also carry a revision. _Avoid_: published snapshot, live version, public copy
 
-**Save**: Writing **Placeholder** changes to the **Draft**; edits autosave and saved changes stay out of the **Published page** until **Publish**. _Avoid_: commit, apply, sync
+**Save**: Writing **Placeholder** changes to the **Draft**; edits in **Edit mode** autosave and saved changes stay out of the **Published page** until **Publish**. _Avoid_: commit, apply, sync
 
 **Publish**: The explicit act that replaces a **Page**'s **Published page** with its current **Draft** when they differ; server-backed publishing records a new revision. Publishing when **Draft** equals the **Published page** (including both empty) is a no-op that writes nothing and reports nothing published. _Avoid_: save, deploy, release, go live
 

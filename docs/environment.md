@@ -8,12 +8,12 @@ Pass `baseURL` and `secret` (both required for auth) plus `authDatabase` and opt
 
 | Environment variable | `createRaurus` / `createRaurusAuth` option | Required | Validation | Purpose |
 | --- | --- | --- | --- | --- |
-| `BETTER_AUTH_URL` | `baseURL` | Yes for Node examples | URL | Public site origin for Better Auth, setup/reset links, cookies, and trusted-origin checks. Cloudflare examples resolve it from each request origin. |
+| `BETTER_AUTH_URL` | `baseURL` | Yes for the Node example | URL | Public site origin for Better Auth, setup/reset links, cookies, and trusted-origin checks. Cloudflare examples resolve it from each request origin. |
 | `BETTER_AUTH_SECRET` | `secret` | Yes | String, at least 32 characters | Signs Better Auth sessions/tokens. Generate with `openssl rand -base64 32`. Development defaults are not for production. |
 | `RAURUS_SETUP_TOKEN` | `setupToken` | Optional (recommended); declared secret binding in Cloudflare examples | Non-empty string | One-time token for claiming the first owner at `/_raurus/setup`. If omitted, one is generated and its setup URL is printed once to the console. |
 | `RAURUS_SIGNING_SECRET` | `signingSecret` for server local storage / Cloudflare R2 bucket storage | Optional for server local storage; required as a binding in Cloudflare examples | Non-empty string | HMAC secret for server local upload URLs (`storage/local` also reads `RAURUS_SIGNING_SECRET` as a fallback). If omitted, the server local adapter persists `<storage directory>/.signing-secret`. |
-| `RAURUS_STORAGE_DIR` | `directory` for server local storage | Optional | Non-empty string | Server upload directory used by Node examples (default `.data/uploads`). |
-| `RAURUS_DATABASE_PATH` | `path` for server local repository | Optional | Non-empty string | Server-local SQLite file used by Node examples for content and shared auth tables (default `.data/raurus.sqlite`). |
+| `RAURUS_STORAGE_DIR` | `directory` for server local storage | Optional | Non-empty string | Server upload directory used by the Node example (default `.data/uploads`). |
+| `RAURUS_DATABASE_PATH` | `path` for server local repository | Optional | Non-empty string | Server-local SQLite file used by the Node example for content and shared auth tables (default `.data/raurus.sqlite`). |
 
 Browser password recovery is configured in code with `sendResetPassword` (`to`, `name`, `token`, `url`, `expiresInSeconds`); no environment variable is read for the sender. Without it, `/_raurus/forgot-password` returns a "not configured" notice and the login page hides the recovery link. See [ADR-0004](adr/0004-browser-password-recovery.md).
 

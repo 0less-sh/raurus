@@ -2,6 +2,8 @@
 
 Status: implemented (v1) on 2026-12-22. Decisions recorded 2026-12-21; see "Decisions" below.
 
+> Update 2026-12-26: later decisions changed parts of the v1 record below. Page snapshots now include the owner-only `hasUnpublishedDraft` hint and Draft/Published page semantics follow [ADR-0005](../adr/0005-draft-published-page-snapshots.md); Drawer controls follow [ADR-0006](../adr/0006-drawer-position-modes-and-controls.md); the Dashboard is client-side per [ADR-0007](../adr/0007-client-side-dashboard-editing.md); and Local editing adds a no-server path per [ADR-0008](../adr/0008-local-editing-without-server.md). Current behavior lives in the ADRs and package `AGENTS.md` files; the text below remains the original 2026-12-21 research record.
+
 ## Question
 
 Is `@raurus/server` sufficient for server-side data fetching? If not, what should framework/meta-framework adapter packages provide?

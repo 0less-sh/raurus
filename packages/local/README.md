@@ -29,7 +29,7 @@ await session.disconnect(); // flush, remove listeners, revoke object URLs, clos
 Without options, `connectLocalRaurus`:
 
 - loads the stored **Published page** and renders it through `replacePlaceholders`; entering **Edit mode** swaps to the stored **Draft** and exiting swaps back;
-- ignores **Capture** changes, debounces Draft saves (400 ms default), flushes on Drawer save/exit, `pagehide`, tab hide, and warns on `beforeunload` while dirty;
+- ignores **Capture** changes, debounces Draft saves (400 ms default), flushes on Drawer exit, `pagehide`, and tab hide, and warns on `beforeunload` while dirty;
 - validates stored shapes and safe URL schemes (relative/http(s)/data images; relative/http(s)/mailto/tel links), and rejects unsafe URLs on save with a message the Drawer can display;
 - imports images through IndexedDB as blobs, displays them with session-cached `blob:` object URLs, persists only stable `local-asset:<id>` references, and removes replaced or cleared assets; object URLs are revoked when no longer referenced;
 - implements local **Publish** by copying the saved Draft to the Published page (returns `false` for a no-op), shows the Launcher “Draft saved — publish to go live” cue only for saved Draft changes, and reports save/publish/load failures through `saveStatus` and `onError` without dropping dirty edits;
@@ -62,7 +62,7 @@ Use `useRaurusLocal` or `RaurusLocalProvider` from `@raurus/react` for React app
 
 ## Low-level store and controller
 
-`createLocalRaurusController({ pageId?, store?, databaseName?, debounceMs?, maxAssetBytes?, allowedImageTypes?, onError?, onPlaceholdersChange?, onStateChange? })` returns the headless controller (`initialize`, `getState`, `handlePlaceholderChange`, `handleEditModeChange`, `flush`, `publish`, `resolveImage`, `clear`, `dispose`); use it for other framework adapters without duplicating local editing state. It owns an IndexedDB store unless `store` is provided and closes it on `dispose`.
+`createLocalRaurusController({ pageId?, store?, databaseName?, indexedDB?, debounceMs?, maxAssetBytes?, allowedImageTypes?, onError?, onPlaceholdersChange?, onStateChange? })` returns the headless controller (`initialize`, `getState`, `handlePlaceholderChange`, `handleEditModeChange`, `flush`, `publish`, `resolveImage`, `clear`, `dispose`); use it for other framework adapters without duplicating local editing state. It owns an IndexedDB store unless `store` is provided and closes it on `dispose`.
 
 `createIndexedDbLocalStore({ databaseName?, indexedDB? })` returns a `LocalPageStore` with `loadPage`, `saveDraft`, `publishPage`, `clearPage`, `createAsset`, `getAsset`, `deleteAsset`, and `close`. Stored Page content uses `local-asset:<assetId>` image URLs (exported as `LOCAL_ASSET_URL_PREFIX`); the controller translates them to object URLs for the Provider and back at the save boundary. Inject a custom store through `store` when you need another browser storage backend. Storage failures throw `LocalStorageError`.
 

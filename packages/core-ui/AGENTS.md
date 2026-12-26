@@ -9,7 +9,7 @@ Framework-agnostic Web Components package built on UI SDK. Shared workspace conv
 - `src/raurus/slots/constants.ts` — Drawer sizing/storage keys plus mode, side, status, and format-tag enum objects, derived types, and lists.
 - `src/placeholders/constants.ts` — placeholder type enum object, derived type, and list.
 - `src/raurus/icons.ts` — icon name enum/list and inline SVG path map.
-- `src/raurus/` — primitive definition, state/API, and slots (`root`, `editable`, `id-tooltip`, `drawer`).
+- `src/raurus/` — primitive definition, state/API, and slots (`root`, `editable`, `id-tooltip`, `launcher`, `drawer`).
 - `src/elements/` — `createParts` custom elements and colocated Storybook stories.
 - `src/placeholders/` — placeholder content types, DOM read/apply helpers, and `resolvePlaceholderRender(data, tagName)` (shared render instructions for DOM binding and framework SSR: text `html`, link `text`, and attributes such as image `src`/`alt` / link `href` with `null` meaning remove).
 - `src/styles/index.css` — Tailwind v4 entry and built-in `data-raurus-*` styles.

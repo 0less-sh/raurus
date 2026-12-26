@@ -1,5 +1,11 @@
 # Fetch-first backend server
 
+> Update 2026-12-20: [ADR-0003](0003-raurus-admin-surface.md) adds the optional operation-aware `authorize` seam, default-deny mutations, Origin/Fetch Metadata guards, and docs gating to `createRaurusServer`, plus the admin composition in `createRaurus`. The core handler remains auth-free.
+>
+> Update 2026-12-23: the repository seam and HTTP API gained Draft/Published page methods and routes (`getPublishedPage`, `publishPage`, `GET {path}/pages/{pageId}/draft`, `POST {path}/pages/{pageId}/publish`), and SQL/Mongo storage gained published-page snapshots plus the bootstrap marker; see [ADR-0005](0005-draft-published-page-snapshots.md). The `ContentRepository` and HTTP API tables below describe the original v1 surface.
+>
+> Update 2026-12-26: the repository seam gained `listPages` for the session-protected client-side Dashboard endpoints in [ADR-0007](0007-client-side-dashboard-editing.md), and [ADR-0008](0008-local-editing-without-server.md) adds Local editing without a server. The seam design below still stands.
+
 Raurus needs a backend for editing content: placeholders stored per page and image uploads stored in object storage. The server ships as a fetch-API module that a framework mounts under a configurable path, and depends on two seams: object storage and a content repository. Framework-specific route files and provider adapters are thin glue around one core module. Local development ships as Node-only storage/repository adapters behind subpath exports rather than files duplicated in each example.
 
 ## Considered Options
