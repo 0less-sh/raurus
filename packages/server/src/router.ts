@@ -8,7 +8,11 @@ import type {
     ContentRepository,
 } from "./database/types";
 import type { Data } from "./placeholders";
-import { cloneData, isSafePlaceholderUrl } from "./placeholders";
+import {
+    cloneData,
+    isSafePlaceholderUrl,
+    placeholdersEqual,
+} from "./placeholders";
 import {
     CompleteAssetInput,
     CompleteAssetOutput,
@@ -215,11 +219,18 @@ export const createRaurusRouter = ({
         .handler(async ({ input }) => {
             const { pageId } = input.params;
             const placeholders = await database.listPlaceholders(pageId);
-            await validateDraftForPublish({
-                database,
-                basePath,
-                placeholders,
-            });
+            const published = await database.getPublishedPage(pageId);
+            const unchanged =
+                published === null
+                    ? placeholders.length === 0
+                    : placeholdersEqual(published.placeholders, placeholders);
+            if (!unchanged) {
+                await validateDraftForPublish({
+                    database,
+                    basePath,
+                    placeholders,
+                });
+            }
             const snapshot = await database.publishPage(pageId);
             return {
                 status: 200,

@@ -4,7 +4,7 @@ import { raurus } from "@raurus/core-ui";
 import type { Data } from "@raurus/core-ui";
 import type { PartProps } from "@ui-sdk/react/primitive";
 import { usePart } from "@ui-sdk/react/primitive";
-import { isValidElement } from "react";
+import { Fragment, isValidElement } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { flattenChildren } from "./children";
@@ -66,13 +66,14 @@ export const RaurusEditable = ({
     const targetProps = target?.props;
     const targetId =
         typeof targetProps?.["id"] === "string" ? targetProps["id"] : undefined;
-    const { elementId, initialData, slotProps } = useRaurusEditable({
-        id,
-        placeholderId,
-        targetId,
-        plainText,
-        displayName: "RaurusEditable",
-    });
+    const { elementId, initialData, placeholderKey, slotProps } =
+        useRaurusEditable({
+            id,
+            placeholderId,
+            targetId,
+            plainText,
+            displayName: "RaurusEditable",
+        });
 
     const tag: IntrinsicTag = target && targetProps ? target.type : "div";
     const others =
@@ -87,14 +88,15 @@ export const RaurusEditable = ({
     );
 
     const editable = usePart(raurus, "editable", slotProps, editableProps, tag);
+    const keyedEditable = <Fragment key={placeholderKey}>{editable}</Fragment>;
 
     if (others.length === 0) {
-        return editable;
+        return keyedEditable;
     }
 
     return (
         <>
-            {editable}
+            {keyedEditable}
             {others}
         </>
     );

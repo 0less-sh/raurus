@@ -3,6 +3,7 @@
 import { raurus } from "@raurus/core-ui";
 import type { PartProps } from "@ui-sdk/react/primitive";
 import { usePart } from "@ui-sdk/react/primitive";
+import { Fragment } from "react";
 
 import { useRaurusEditable, withEditableProps } from "./editable-shared";
 
@@ -25,11 +26,12 @@ export const RaurusEditableImage = ({
     src,
     ...props
 }: RaurusEditableImageProps) => {
-    const { elementId, initialData, slotProps } = useRaurusEditable({
-        id,
-        placeholderId,
-        displayName: "RaurusEditableImage",
-    });
+    const { elementId, initialData, placeholderKey, slotProps } =
+        useRaurusEditable({
+            id,
+            placeholderId,
+            displayName: "RaurusEditableImage",
+        });
     const editableProps = withEditableProps(
         "img",
         {
@@ -41,5 +43,13 @@ export const RaurusEditableImage = ({
         initialData
     );
 
-    return usePart(raurus, "editable", slotProps, editableProps, "img");
+    const editable = usePart(
+        raurus,
+        "editable",
+        slotProps,
+        editableProps,
+        "img"
+    );
+
+    return <Fragment key={placeholderKey}>{editable}</Fragment>;
 };

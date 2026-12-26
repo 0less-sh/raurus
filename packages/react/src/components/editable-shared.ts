@@ -29,6 +29,9 @@ export interface EditableBinding {
     slotProps: EditableSlotProps;
 }
 
+const normalizeId = (value: string | undefined): string | undefined =>
+    value !== undefined && value.length > 0 ? value : undefined;
+
 export const useRaurusEditable = ({
     id,
     placeholderId,
@@ -37,21 +40,27 @@ export const useRaurusEditable = ({
     displayName,
 }: UseEditableBindingOptions): EditableBinding => {
     const generatedId = useId();
-    const providedId = placeholderId ?? id ?? targetId;
     const explicitId =
-        providedId !== undefined && providedId.length > 0
-            ? providedId
-            : undefined;
+        normalizeId(placeholderId) ?? normalizeId(id) ?? normalizeId(targetId);
     const elementId = explicitId ?? generatedId;
     const { getInitialPlaceholder } = useRaurus();
     const registry = useContext(RaurusPlaceholderRegistryContext);
     const placeholderKey = explicitId ?? generatedId;
-    // Capture the initial server/client snapshot once per mount so later draft
-    // replacements applied through DOM binding are not overwritten by React.
-    // oxlint-disable-next-line react/hook-use-state -- one-time capture, no setter
-    const [initialData] = useState<Data | undefined>(() =>
-        getInitialPlaceholder(placeholderKey)
-    );
+    // Capture the initial server/client snapshot once per placeholder key so
+    // later draft replacements applied through DOM binding are not overwritten
+    // by React, and in-place id changes recapture under the new key.
+    const [initialState, setInitialState] = useState<{
+        key: string;
+        data: Data | undefined;
+    }>(() => ({
+        key: placeholderKey,
+        data: getInitialPlaceholder(placeholderKey),
+    }));
+    let initialData = initialState.data;
+    if (initialState.key !== placeholderKey) {
+        initialData = getInitialPlaceholder(placeholderKey);
+        setInitialState({ key: placeholderKey, data: initialData });
+    }
 
     useEffect(() => {
         if (explicitId === undefined && isDev()) {
@@ -74,8 +83,8 @@ export const useRaurusEditable = ({
     const slotProps: EditableSlotProps = {
         id: elementId,
     };
-    if (placeholderId !== undefined) {
-        slotProps.placeholderId = placeholderId;
+    if (explicitId !== undefined) {
+        slotProps.placeholderId = explicitId;
     }
     if (plainText !== undefined) {
         slotProps.plainText = plainText;

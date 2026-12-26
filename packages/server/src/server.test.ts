@@ -327,6 +327,72 @@ describe("createRaurusServer placeholders", () => {
         });
     });
 
+    it("treats a no-op publish as unchanged before rejecting stale asset references", async () => {
+        const { server, database } = setup();
+        const now = new Date().toISOString();
+        await database.saveAsset({
+            id: "asset-1",
+            objectKey: "assets/asset-1.png",
+            status: "ready",
+            contentType: "image/png",
+            size: 4,
+            filename: "cover.png",
+            pageId: "home",
+            placeholderId: "cover",
+            url: "/_raurus/api/assets/asset-1",
+            createdAt: now,
+            updatedAt: now,
+        });
+        const image = await server.fetch(
+            jsonRequest(
+                `https://example.com${pagePath("home")}/placeholders/cover`,
+                {
+                    method: "PUT",
+                    body: {
+                        placeholder_id: "cover",
+                        type: "image",
+                        url: "/_raurus/api/assets/asset-1",
+                        alt: "Cover",
+                    },
+                }
+            )
+        );
+        expect(image.status).toBe(200);
+        const first = await server.fetch(
+            request(`${pagePath("home")}/publish`, { method: "POST" })
+        );
+        expect(first.status).toBe(200);
+
+        await database.deleteAsset("asset-1");
+        const repeat = await server.fetch(
+            request(`${pagePath("home")}/publish`, { method: "POST" })
+        );
+        const repeatBody = await readObject(repeat);
+
+        await server.fetch(saveText("home", "hero", "Changed"));
+        const changed = await server.fetch(
+            request(`${pagePath("home")}/publish`, { method: "POST" })
+        );
+        const changedBody = await readObject(changed);
+
+        expect({
+            repeatStatus: repeat.status,
+            repeatPublished: repeatBody["published"],
+            repeatRevision: repeatBody["revision"],
+            changedStatus: changed.status,
+            changedError: changedBody["error"],
+        }).toStrictEqual({
+            repeatStatus: 200,
+            repeatPublished: false,
+            repeatRevision: 1,
+            changedStatus: 400,
+            changedError: {
+                code: "BAD_REQUEST",
+                message: "Draft references an asset that is not ready.",
+            },
+        });
+    });
+
     it("keeps drafts private until publish", async () => {
         const { server } = setup();
         const saved = await server.fetch(
