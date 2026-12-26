@@ -193,15 +193,6 @@ html.dark .card p {
     color: #a1a1aa;
 }
 
-.card a {
-    color: #2563eb;
-    text-decoration: underline;
-}
-
-html.dark .card a {
-    color: #60a5fa;
-}
-
 .footer {
     display: flex;
     flex-wrap: wrap;
@@ -223,29 +214,39 @@ html.dark .footer {
     line-height: 1.6;
 }
 
-.admin-link {
+.reset {
+    cursor: pointer;
     border: 1px solid #d4d4d8;
     border-radius: 8px;
+    background: transparent;
     padding: 8px 12px;
     color: inherit;
+    font: inherit;
     font-size: 13px;
     font-weight: 600;
-    text-decoration: none;
 }
 
-.admin-link:hover {
+.reset:hover {
     background: #e4e4e7;
 }
 
-html.dark .admin-link {
+html.dark .reset {
     border-color: #3f3f46;
 }
 
-html.dark .admin-link:hover {
+html.dark .reset:hover {
     background: #27272a;
 }
 
+.loading {
+    display: block;
+    margin: 40px 0;
+    color: #71717a;
+    font-size: 14px;
+}
+
 .status {
+    display: block;
     margin: 0;
     border: 1px solid #fecaca;
     border-radius: 10px;

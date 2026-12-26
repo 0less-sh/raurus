@@ -280,20 +280,11 @@ importers:
         specifier: 'catalog:'
         version: 1.11.1(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@7.1.2)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(playwright@1.66.0)(terser@5.51.4)(typescript@7.1.2)(vitest@5.1.2)(yaml@2.9.1)
 
-  examples/plain-html-with-server:
+  examples/react-no-server:
     dependencies:
-      '@raurus/core-ui':
+      '@raurus/react':
         specifier: workspace:*
-        version: link:../../packages/core-ui
-      '@raurus/server':
-        specifier: workspace:*
-        version: link:../../packages/server
-      '@t3-oss/env-core':
-        specifier: 'catalog:'
-        version: 0.13.11(arktype@3.0.10)(typescript@7.1.2)(valibot@1.6.0(typescript@7.1.2))(zod@4.6.7)
-      arktype:
-        specifier: 'catalog:'
-        version: 3.0.10
+        version: link:../../packages/react
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -304,6 +295,15 @@ importers:
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.4)
+      '@vitejs/plugin-react':
+        specifier: ^6.3.1
+        version: 6.3.1(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@7.1.2)(yaml@2.9.1))
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -603,6 +603,9 @@ importers:
       '@raurus/core-ui':
         specifier: workspace:*
         version: link:../core-ui
+      '@raurus/local':
+        specifier: workspace:*
+        version: link:../local
       '@ui-sdk/react':
         specifier: 0.1.0-beta.25
         version: 0.1.0-beta.25(@types/react@19.3.4)(@ui-sdk/core@0.1.0-beta.25)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

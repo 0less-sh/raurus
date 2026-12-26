@@ -61,6 +61,8 @@ export { RaurusIdTooltip } from "./components/id-tooltip";
 export type { RaurusIdTooltipProps } from "./components/id-tooltip";
 export { RaurusLauncher } from "./components/launcher";
 export type { RaurusLauncherProps } from "./components/launcher";
+export { RaurusLocalProvider } from "./components/raurus-local-provider";
+export type { RaurusLocalProviderProps } from "./components/raurus-local-provider";
 export { RaurusPageProvider } from "./components/raurus-page-provider";
 export type { RaurusPageProviderProps } from "./components/raurus-page-provider";
 export { RaurusProvider, useRaurus } from "./components/provider";
@@ -68,6 +70,12 @@ export type {
     RaurusContextValue,
     RaurusProviderProps,
 } from "./components/provider";
+export { useRaurusLocal } from "./hooks/use-raurus-local";
+export type {
+    LocalRaurusProviderProps,
+    UseRaurusLocalOptions,
+    UseRaurusLocalResult,
+} from "./hooks/use-raurus-local";
 export { normalizePathname, usePathname } from "./hooks/use-pathname";
 export { useRaurusPage } from "./hooks/use-raurus-page";
 export type {

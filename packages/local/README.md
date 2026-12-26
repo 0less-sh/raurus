@@ -56,9 +56,15 @@ Local content is per browser and origin. IndexedDB can be cleared or evicted, `b
 
 Defaults are exported as `DEFAULT_LOCAL_DEBOUNCE_MS`, `DEFAULT_LOCAL_MAX_ASSET_BYTES`, `DEFAULT_LOCAL_ALLOWED_IMAGE_TYPES`, `DEFAULT_LOCAL_DATABASE_NAME`, and `DEFAULT_LOCAL_DRAWER_HINT`. `normalizeLocalPageId(pathname)` exposes Page id normalization.
 
-## Low-level store
+## React
 
-`createIndexedDbLocalStore({ databaseName?, indexedDB? })` returns a `LocalPageStore` with `loadPage`, `saveDraft`, `publishPage`, `clearPage`, `createAsset`, `getAsset`, `deleteAsset`, and `close`. Stored Page content uses `local-asset:<assetId>` image URLs (exported as `LOCAL_ASSET_URL_PREFIX`); `connectLocalRaurus` translates them to object URLs for the Provider and back at the save boundary. Inject a custom store through `store` when you need another browser storage backend. Storage failures throw `LocalStorageError`.
+Use `useRaurusLocal` or `RaurusLocalProvider` from `@raurus/react` for React apps; both wrap `createLocalRaurusController` and pass `LocalRaurusProviderProps` (`initialPlaceholders`, flags, callbacks, `resolveImage`) to `RaurusProvider` without manipulating custom-element DOM attributes. `useRaurusLocal` also exposes `ready`, `providerKey`, `flush`, and `clear`; pass `key={local.providerKey}` on `RaurusProvider` so `clear()` remounts authored React JSX (`RaurusLocalProvider` does this internally).
+
+## Low-level store and controller
+
+`createLocalRaurusController({ pageId?, store?, databaseName?, debounceMs?, maxAssetBytes?, allowedImageTypes?, onError?, onPlaceholdersChange?, onStateChange? })` returns the headless controller (`initialize`, `getState`, `handlePlaceholderChange`, `handleEditModeChange`, `flush`, `publish`, `resolveImage`, `clear`, `dispose`); use it for other framework adapters without duplicating local editing state. It owns an IndexedDB store unless `store` is provided and closes it on `dispose`.
+
+`createIndexedDbLocalStore({ databaseName?, indexedDB? })` returns a `LocalPageStore` with `loadPage`, `saveDraft`, `publishPage`, `clearPage`, `createAsset`, `getAsset`, `deleteAsset`, and `close`. Stored Page content uses `local-asset:<assetId>` image URLs (exported as `LOCAL_ASSET_URL_PREFIX`); the controller translates them to object URLs for the Provider and back at the save boundary. Inject a custom store through `store` when you need another browser storage backend. Storage failures throw `LocalStorageError`.
 
 ## Scripts
 

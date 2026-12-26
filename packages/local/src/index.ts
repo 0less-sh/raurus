@@ -9,10 +9,14 @@ export {
 } from "./session/constants";
 export type { LocalImageType } from "./session/constants";
 export { connectLocalRaurus } from "./session/connect-local-raurus";
+export { createLocalRaurusController } from "./session/local-raurus-controller";
 export type {
     ConnectLocalRaurusOptions,
+    LocalRaurusController,
+    LocalRaurusControllerOptions,
     LocalRaurusProviderElement,
     LocalRaurusSession,
+    LocalRaurusState,
 } from "./session/types";
 export { DEFAULT_LOCAL_DATABASE_NAME } from "./store/constants";
 export { LocalStorageError } from "./store/errors";

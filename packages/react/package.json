@@ -30,14 +30,15 @@
         "build": "vp pack",
         "dev": "vp pack --watch",
         "play": "vp dev",
-        "test": "vp run @raurus/core-ui#build && vp test run",
-        "typecheck": "vp run @raurus/core-ui#build && tsc --noEmit",
+        "test": "vp run @raurus/core-ui#build && vp run @raurus/local#build && vp test run",
+        "typecheck": "vp run @raurus/core-ui#build && vp run @raurus/local#build && tsc --noEmit",
         "release": "bumpp",
-        "storybook": "vp run @raurus/core-ui#build && storybook dev -p 6007",
-        "build-storybook": "vp run @raurus/core-ui#build && storybook build"
+        "storybook": "vp run @raurus/core-ui#build && vp run @raurus/local#build && storybook dev -p 6007",
+        "build-storybook": "vp run @raurus/core-ui#build && vp run @raurus/local#build && storybook build"
     },
     "dependencies": {
         "@raurus/core-ui": "workspace:*",
+        "@raurus/local": "workspace:*",
         "@ui-sdk/react": "0.1.0-beta.25"
     },
     "devDependencies": {

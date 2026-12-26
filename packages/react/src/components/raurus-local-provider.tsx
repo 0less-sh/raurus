@@ -1,0 +1,35 @@
+"use client";
+
+import type { ReactNode } from "react";
+
+import { useRaurusLocal } from "../hooks/use-raurus-local";
+import type { UseRaurusLocalOptions } from "../hooks/use-raurus-local";
+import { RaurusProvider } from "./provider";
+
+export interface RaurusLocalProviderProps extends UseRaurusLocalOptions {
+    children?: ReactNode;
+    fallback?: ReactNode;
+}
+
+/**
+ * Wraps `RaurusProvider` with browser-local IndexedDB Draft/Published
+ * persistence. Use `useRaurusLocal` directly when you need `clear()` or
+ * session state outside the Provider.
+ */
+export const RaurusLocalProvider = ({
+    children,
+    fallback = null,
+    ...options
+}: RaurusLocalProviderProps): ReactNode => {
+    const local = useRaurusLocal(options);
+
+    if (!local.ready) {
+        return fallback;
+    }
+
+    return (
+        <RaurusProvider key={local.providerKey} {...local.providerProps}>
+            {children}
+        </RaurusProvider>
+    );
+};

@@ -1,24 +1,24 @@
 {
-    "name": "plain-html-with-server-example",
+    "name": "react-no-server-example",
     "version": "0.1.0",
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "node --env-file-if-exists=.env server.mjs",
+        "dev": "vp dev --port 3004",
         "build": "vp build",
-        "start": "node --env-file-if-exists=.env server.mjs --production",
+        "preview": "vp preview",
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "@raurus/core-ui": "workspace:*",
-        "@raurus/server": "workspace:*",
-        "@t3-oss/env-core": "catalog:",
-        "arktype": "catalog:",
+        "@raurus/react": "workspace:*",
         "react": "^19.3.1",
         "react-dom": "^19.3.1"
     },
     "devDependencies": {
         "@types/node": "^26.6.12",
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.3.1",
         "typescript": "catalog:",
         "vite": "catalog:",
         "vite-plus": "catalog:"
