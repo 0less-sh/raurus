@@ -1,5 +1,7 @@
 # Raurus
 
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/) [![Tests](https://img.shields.io/github/actions/workflow/status/0less-sh/raurus/ci.yml?label=test)](https://github.com/0less-sh/raurus/actions/workflows/ci.yml)
+
 Framework-agnostic visual editing library for React and plain HTML sites. Let the site owner edit text, links, and images directly on the page, autosave drafts, and publish changes when ready. Local editing can also run entirely in the browser with IndexedDB and no server.
 
 Raurus ships web components at its core, a React client, a Local editing persistence adapter for no-server use, and adapters for TanStack Start and Vinext / Next App Router, plus a fetch-first backend with built-in owner setup and admin dashboard.
