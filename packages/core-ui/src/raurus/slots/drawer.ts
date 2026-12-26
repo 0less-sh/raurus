@@ -950,6 +950,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             let localMessage: string | null = null;
             let localResetTimer: ReturnType<typeof setTimeout> | undefined;
             let saving = false;
+            let committing = false;
 
             const applyStatus = () => {
                 const state = part.store.get();
@@ -1079,6 +1080,29 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 }
             };
 
+            const syncForm = (id: string, data: Data): void => {
+                if (
+                    renderedId === id &&
+                    renderedType === data.type &&
+                    form !== null
+                ) {
+                    form.sync(data);
+                }
+            };
+
+            const commitPlaceholder = (id: string, data: Data): void => {
+                committing = true;
+                try {
+                    part.api.upsertPlaceholder(id, data, "drawer");
+                } finally {
+                    committing = false;
+                }
+                const committed = part.api.getById(id);
+                if (committed !== undefined) {
+                    syncForm(id, committed);
+                }
+            };
+
             const buildTextForm = (
                 formId: string,
                 initial: TextData
@@ -1104,15 +1128,11 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     }
 
                     committedContent = editor.innerHTML;
-                    part.api.upsertPlaceholder(
-                        formId,
-                        {
-                            placeholder_id: formId,
-                            type: "text",
-                            content: committedContent,
-                        },
-                        "drawer"
-                    );
+                    commitPlaceholder(formId, {
+                        placeholder_id: formId,
+                        type: "text",
+                        content: committedContent,
+                    });
                 };
 
                 editor.addEventListener("input", commit);
@@ -1219,16 +1239,12 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         return;
                     }
 
-                    part.api.upsertPlaceholder(
-                        formId,
-                        {
-                            placeholder_id: formId,
-                            type: "link",
-                            text: textInput.value,
-                            link: linkInput.value,
-                        },
-                        "drawer"
-                    );
+                    commitPlaceholder(formId, {
+                        placeholder_id: formId,
+                        type: "link",
+                        text: textInput.value,
+                        link: linkInput.value,
+                    });
                 };
 
                 textInput.addEventListener("input", commit);
@@ -1319,16 +1335,12 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         return;
                     }
 
-                    part.api.upsertPlaceholder(
-                        formId,
-                        {
-                            placeholder_id: formId,
-                            type: "image",
-                            url,
-                            alt,
-                        },
-                        "drawer"
-                    );
+                    commitPlaceholder(formId, {
+                        placeholder_id: formId,
+                        type: "image",
+                        url,
+                        alt,
+                    });
                 };
 
                 altInput.addEventListener("input", () => {
@@ -1433,7 +1445,12 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 const nextType = data?.type ?? null;
 
                 if (id === renderedId && nextType === renderedType) {
-                    if (id !== null && data !== undefined && form !== null) {
+                    if (
+                        !committing &&
+                        id !== null &&
+                        data !== undefined &&
+                        form !== null
+                    ) {
                         form.sync(data);
                     }
                     return;

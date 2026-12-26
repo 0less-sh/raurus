@@ -359,6 +359,30 @@ describe("raurus", () => {
         expect(editor.innerHTML).toBe("<span>Welcome</span>");
     });
 
+    it("ignores stale drawer sync while committing editor input", async () => {
+        const { hero, provider } = await mountProvider();
+        hero.click();
+        await flush();
+
+        const editor = query("[data-raurus-rich-text]");
+        editor.focus();
+        provider.addEventListener("placeholderchange", () => {
+            Reflect.set(provider, "saveStatus", "saving");
+        });
+
+        editor.innerHTML = "i&nbsp;";
+        editor.dispatchEvent(new Event("input", { bubbles: true }));
+        await flush();
+
+        expect({
+            drawer: editor.innerHTML,
+            page: hero.innerHTML,
+        }).toStrictEqual({
+            drawer: "i&nbsp;",
+            page: "i&nbsp;",
+        });
+    });
+
     it("mirrors text edits between the editable element and drawer", async () => {
         const { hero, provider } = await mountProvider();
 
