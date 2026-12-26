@@ -35,6 +35,10 @@ html.dark body {
     padding: 40px 24px;
 }
 
+#page-provider[data-local-loading] {
+    visibility: hidden;
+}
+
 .masthead {
     display: flex;
     align-items: center;

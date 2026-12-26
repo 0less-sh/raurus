@@ -8,6 +8,10 @@
             content="Plain HTML Raurus example with Local editing draft and published content."
         />
         <title>Raurus — Plain HTML without a server</title>
+        <style>
+            @import "@raurus/core-ui/style.css";
+            @import "src/style.css";
+        </style>
     </head>
     <body>
         <div class="page">
@@ -16,7 +20,7 @@
                 <span class="badge">Plain HTML · no server</span>
             </header>
 
-            <raurus-provider id="page-provider">
+            <raurus-provider id="page-provider" data-local-loading>
                 <main class="content">
                     <section class="hero">
                         <p class="eyebrow">Browser-local editing</p>
@@ -107,6 +111,6 @@
             </footer>
             <p class="status" id="local-status" role="status" hidden></p>
         </div>
-        <script type="module" src="/src/main.ts"></script>
+        <script type="module" src="src/main.ts" defer></script>
     </body>
 </html>

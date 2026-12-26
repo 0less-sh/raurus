@@ -15,6 +15,7 @@ import {
     useCallback,
     useContext,
     useEffect,
+    useLayoutEffect,
     useMemo,
     useRef,
     useSyncExternalStore,
@@ -44,6 +45,9 @@ export interface RaurusContextValue extends RaurusApi {
 }
 
 const RaurusContext = createContext<RaurusContextValue | null>(null);
+
+const useIsomorphicLayoutEffect =
+    typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export interface RaurusPlaceholderRegistry {
     register: (id: string) => () => void;
@@ -153,11 +157,13 @@ export const RaurusProvider = ({
         [registerPlaceholderId]
     );
 
-    useEffect(() => {
+    useIsomorphicLayoutEffect(() => {
         if (initialPlaceholders === latestPlaceholders.current) {
             return;
         }
         latestPlaceholders.current = initialPlaceholders;
+        // Apply Page/Draft swaps before paint so entering Edit mode never
+        // flashes authored defaults before stored content appears.
         handle.api.replacePlaceholders(
             initialPlaceholders === undefined
                 ? new Map<string, Data>()

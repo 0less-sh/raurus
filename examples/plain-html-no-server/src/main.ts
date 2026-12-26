@@ -1,8 +1,5 @@
 import "@raurus/core-ui";
-import "@raurus/core-ui/style.css";
 import { connectLocalRaurus } from "@raurus/local";
-
-import "./style.css";
 
 const main = async (): Promise<void> => {
     const statusElement = document.querySelector<HTMLElement>("#local-status");
@@ -15,11 +12,14 @@ const main = async (): Promise<void> => {
         statusElement.hidden = message.length === 0;
     };
 
+    const provider = document.querySelector<HTMLElement>("#page-provider");
     const session = await connectLocalRaurus({
         provider: "#page-provider",
         onError: (error) => {
             showStatus(error.message);
         },
+    }).finally(() => {
+        provider?.removeAttribute("data-local-loading");
     });
 
     const resetButton = document.querySelector<HTMLButtonElement>(
@@ -44,6 +44,9 @@ const main = async (): Promise<void> => {
 
 void main().catch((error: unknown) => {
     console.error(error);
+    document
+        .querySelector("#page-provider")
+        ?.removeAttribute("data-local-loading");
     const statusElement = document.querySelector<HTMLElement>("#local-status");
     if (statusElement !== null) {
         statusElement.textContent =

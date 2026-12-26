@@ -1097,17 +1097,19 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 editor.setAttribute("aria-label", "Text content");
                 editor.innerHTML = initial.content;
 
+                let committedContent = initial.content;
                 const commit = () => {
                     if (part.store.get().selected[0] !== formId) {
                         return;
                     }
 
+                    committedContent = editor.innerHTML;
                     part.api.upsertPlaceholder(
                         formId,
                         {
                             placeholder_id: formId,
                             type: "text",
-                            content: editor.innerHTML,
+                            content: committedContent,
                         },
                         "drawer"
                     );
@@ -1178,9 +1180,20 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                             return;
                         }
 
-                        if (editor.innerHTML !== data.content) {
-                            editor.innerHTML = data.content;
+                        if (editor.innerHTML === data.content) {
+                            committedContent = data.content;
+                            return;
                         }
+                        // Do not reset a focused editor for a self-echo of its
+                        // last commit; replacing innerHTML would move the caret.
+                        if (
+                            doc.activeElement === editor &&
+                            data.content === committedContent
+                        ) {
+                            return;
+                        }
+                        committedContent = data.content;
+                        editor.innerHTML = data.content;
                     },
                 };
             };

@@ -6,7 +6,7 @@ No authentication is configured, so `can-edit` is enabled for every visitor as a
 
 ## What it shows
 
-- Static `index.html` markup with `<raurus-provider>` and `<raurus-editable>` fields for text, images, and links.
+- Static `index.html` markup with `<raurus-provider>` and `<raurus-editable>` fields for text, images, and links. The Provider is hidden with `data-local-loading` until local content loads so authored defaults do not flash before stored values.
 - `src/main.ts` imports `@raurus/core-ui` and its stylesheet, then calls `connectLocalRaurus({ provider: "#page-provider", onError })`. No Draft, Publish, storage, or image handling code lives in the example.
 - `connectLocalRaurus` loads the stored Published page, resolves Local assets to cached object URLs, defaults to `canEdit: true`, wires debounced Draft autosave and Publish, validates Placeholder shapes/safe URLs, ignores `"capture"` changes, and cleans up object URLs and unused assets.
 - **Clear local content** calls `session.clear()`, restoring authored HTML.
