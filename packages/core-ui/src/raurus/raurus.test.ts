@@ -31,6 +31,14 @@ const flush = async () => {
     await Promise.resolve();
 };
 
+const waitForFrame = async () => {
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    requestAnimationFrame(() => {
+        resolve(undefined);
+    });
+    await promise;
+};
+
 const readStoredJson = (key: string): unknown => {
     const stored = localStorage.getItem(key);
     return stored === null ? null : (JSON.parse(stored) as unknown);
@@ -262,6 +270,117 @@ describe("raurus", () => {
         expect(provider.api.getEditingId()).toBeNull();
         expect(Object.hasOwn(hero.dataset, "raurusSelected")).toBeTruthy();
         expect(Object.hasOwn(hero.dataset, "raurusEditing")).toBeFalsy();
+    });
+
+    it("focuses an editable at the clicked caret position", async () => {
+        const { hero } = await mountProvider();
+        hero.click();
+        await flush();
+
+        const text = hero.firstChild;
+        if (!(text instanceof Text)) {
+            throw new TypeError("Missing editable text node");
+        }
+        const range = document.createRange();
+        range.setStart(text, 3);
+        range.setEnd(text, 4);
+        const rect = range.getBoundingClientRect();
+        hero.dispatchEvent(
+            new MouseEvent("click", {
+                bubbles: true,
+                clientX: rect.left + 1,
+                clientY: rect.top + rect.height / 2,
+            })
+        );
+        await waitForFrame();
+        await waitForFrame();
+
+        const selection = window.getSelection();
+        expect({
+            active: document.activeElement === hero,
+            contenteditable: hero.getAttribute("contenteditable"),
+            offset: selection?.anchorOffset,
+            textLength: hero.textContent?.length,
+        }).toStrictEqual({
+            active: true,
+            contenteditable: "true",
+            offset: 3,
+            textLength: 7,
+        });
+    });
+
+    it("keeps the drawer rich text caret when typing in the middle", async () => {
+        const { hero } = await mountProvider();
+        hero.click();
+        await flush();
+
+        const editor = query("[data-raurus-rich-text]");
+        editor.focus();
+        const initialText = editor.firstChild;
+        if (!(initialText instanceof Text)) {
+            throw new TypeError("Missing rich text node");
+        }
+        initialText.data = "WelXcome";
+        const text = editor.firstChild;
+        if (!(text instanceof Text)) {
+            throw new TypeError("Missing updated rich text node");
+        }
+        const range = document.createRange();
+        range.setStart(text, 4);
+        range.collapse(true);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+
+        editor.dispatchEvent(new Event("input", { bubbles: true }));
+        await flush();
+
+        expect({
+            content: editor.textContent,
+            offset: window.getSelection()?.anchorOffset,
+        }).toStrictEqual({
+            content: "WelXcome",
+            offset: 4,
+        });
+    });
+
+    it("keeps focused drawer content when a self-echo sync matches the committed content", async () => {
+        const { hero } = await mountProvider();
+        hero.click();
+        await flush();
+
+        const editor = query("[data-raurus-rich-text]");
+        editor.focus();
+        editor.innerHTML = "<span>Welcome</span>";
+
+        hero.click();
+        await flush();
+
+        expect(editor.innerHTML).toBe("<span>Welcome</span>");
+    });
+
+    it("ignores stale drawer sync while committing editor input", async () => {
+        const { hero, provider } = await mountProvider();
+        hero.click();
+        await flush();
+
+        const editor = query("[data-raurus-rich-text]");
+        editor.focus();
+        provider.addEventListener("placeholderchange", () => {
+            Reflect.set(provider, "saveStatus", "saving");
+        });
+
+        editor.innerHTML = "i&nbsp;";
+        editor.dispatchEvent(new Event("input", { bubbles: true }));
+        await flush();
+
+        expect({
+            drawer: editor.innerHTML,
+            page: hero.innerHTML,
+        }).toStrictEqual({
+            drawer: "i&nbsp;",
+            page: "i&nbsp;",
+        });
     });
 
     it("mirrors text edits between the editable element and drawer", async () => {
@@ -1232,6 +1351,34 @@ describe("raurus", () => {
             text: "Open dashboard",
             logo: true,
             label: "Go to dashboard (opens in a new tab)",
+        });
+    });
+
+    it("hides admin controls and uses custom Drawer copy without an Admin surface", async () => {
+        document.body.innerHTML = `
+            <raurus-provider enable-edit has-admin-surface="false" drawer-hint="Local browser draft">
+                <raurus-editable id="hero">
+                    <h1>Welcome</h1>
+                </raurus-editable>
+            </raurus-provider>
+        `;
+        await customElements.whenDefined("raurus-drawer");
+        await flush();
+        const hero = query('[data-raurus-id="hero"]');
+        hero.click();
+        await flush();
+        const link = query("[data-raurus-drawer-dashboard]");
+        const form = query("[data-raurus-drawer-logout-form]");
+        const hint = query("[data-raurus-drawer-hint]");
+
+        expect({
+            dashboardHidden: link.hidden,
+            logoutHidden: form.hidden,
+            hint: hint.textContent,
+        }).toStrictEqual({
+            dashboardHidden: true,
+            logoutHidden: true,
+            hint: "Local browser draft",
         });
     });
 

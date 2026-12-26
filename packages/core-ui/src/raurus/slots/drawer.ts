@@ -2,6 +2,7 @@ import type { SlotFactory } from "@ui-sdk/core";
 
 import type { Data } from "@/placeholders";
 
+import { DEFAULT_DRAWER_HINT } from "../constants";
 import { createIcon } from "../icons";
 import type { RaurusIconName } from "../icons";
 import type { RaurusApi, RaurusState } from "../types";
@@ -414,8 +415,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             const hint = doc.createElement("p");
             hint.dataset["raurusDrawerHint"] = "";
-            hint.textContent =
-                "Edits autosave as drafts; publish when ready. Placeholders you haven't edited keep their authored content.";
+            hint.textContent = DEFAULT_DRAWER_HINT;
 
             const footer = doc.createElement("footer");
             footer.dataset["raurusDrawerFooter"] = "";
@@ -950,6 +950,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             let localMessage: string | null = null;
             let localResetTimer: ReturnType<typeof setTimeout> | undefined;
             let saving = false;
+            let committing = false;
 
             const applyStatus = () => {
                 const state = part.store.get();
@@ -1079,6 +1080,29 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 }
             };
 
+            const syncForm = (id: string, data: Data): void => {
+                if (
+                    renderedId === id &&
+                    renderedType === data.type &&
+                    form !== null
+                ) {
+                    form.sync(data);
+                }
+            };
+
+            const commitPlaceholder = (id: string, data: Data): void => {
+                committing = true;
+                try {
+                    part.api.upsertPlaceholder(id, data, "drawer");
+                } finally {
+                    committing = false;
+                }
+                const committed = part.api.getById(id);
+                if (committed !== undefined) {
+                    syncForm(id, committed);
+                }
+            };
+
             const buildTextForm = (
                 formId: string,
                 initial: TextData
@@ -1097,20 +1121,18 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 editor.setAttribute("aria-label", "Text content");
                 editor.innerHTML = initial.content;
 
+                let committedContent = initial.content;
                 const commit = () => {
                     if (part.store.get().selected[0] !== formId) {
                         return;
                     }
 
-                    part.api.upsertPlaceholder(
-                        formId,
-                        {
-                            placeholder_id: formId,
-                            type: "text",
-                            content: editor.innerHTML,
-                        },
-                        "drawer"
-                    );
+                    committedContent = editor.innerHTML;
+                    commitPlaceholder(formId, {
+                        placeholder_id: formId,
+                        type: "text",
+                        content: committedContent,
+                    });
                 };
 
                 editor.addEventListener("input", commit);
@@ -1178,9 +1200,20 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                             return;
                         }
 
-                        if (editor.innerHTML !== data.content) {
-                            editor.innerHTML = data.content;
+                        if (editor.innerHTML === data.content) {
+                            committedContent = data.content;
+                            return;
                         }
+                        // Do not reset a focused editor for a self-echo of its
+                        // last commit; replacing innerHTML would move the caret.
+                        if (
+                            doc.activeElement === editor &&
+                            data.content === committedContent
+                        ) {
+                            return;
+                        }
+                        committedContent = data.content;
+                        editor.innerHTML = data.content;
                     },
                 };
             };
@@ -1206,16 +1239,12 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         return;
                     }
 
-                    part.api.upsertPlaceholder(
-                        formId,
-                        {
-                            placeholder_id: formId,
-                            type: "link",
-                            text: textInput.value,
-                            link: linkInput.value,
-                        },
-                        "drawer"
-                    );
+                    commitPlaceholder(formId, {
+                        placeholder_id: formId,
+                        type: "link",
+                        text: textInput.value,
+                        link: linkInput.value,
+                    });
                 };
 
                 textInput.addEventListener("input", commit);
@@ -1306,16 +1335,12 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         return;
                     }
 
-                    part.api.upsertPlaceholder(
-                        formId,
-                        {
-                            placeholder_id: formId,
-                            type: "image",
-                            url,
-                            alt,
-                        },
-                        "drawer"
-                    );
+                    commitPlaceholder(formId, {
+                        placeholder_id: formId,
+                        type: "image",
+                        url,
+                        alt,
+                    });
                 };
 
                 altInput.addEventListener("input", () => {
@@ -1420,7 +1445,12 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 const nextType = data?.type ?? null;
 
                 if (id === renderedId && nextType === renderedType) {
-                    if (id !== null && data !== undefined && form !== null) {
+                    if (
+                        !committing &&
+                        id !== null &&
+                        data !== undefined &&
+                        form !== null
+                    ) {
                         form.sync(data);
                     }
                     return;
@@ -1476,10 +1506,23 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             const sync = () => {
                 const state = part.store.get();
+                const { hasAdminSurface } = state;
+                if (dashboardLink.hidden === hasAdminSurface) {
+                    dashboardLink.hidden = !hasAdminSurface;
+                }
+                if (logoutForm.hidden === hasAdminSurface) {
+                    logoutForm.hidden = !hasAdminSurface;
+                }
+                if (hint.textContent !== state.drawerHint) {
+                    hint.textContent = state.drawerHint;
+                }
                 hint.hidden = state.selected.length === 0;
                 if (!state.editMode) {
                     lastPositionedId = undefined;
                     resetLogoutConfirmation();
+                    if (!hasAdminSurface) {
+                        setMenuOpen(false);
+                    }
                     if (localStatus !== "idle") {
                         if (localResetTimer !== undefined) {
                             clearTimeout(localResetTimer);

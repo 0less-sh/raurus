@@ -590,6 +590,12 @@ export const useRaurusPage = (
             ? new Map<string, Data>()
             : new Map<string, Data>(matchingMap)
     );
+    const appliedSnapshotRef = useRef<{
+        key: string;
+        map: Map<string, Data>;
+    } | null>(
+        matchingMap === null ? null : { key: snapshotKey, map: matchingMap }
+    );
 
     if (
         snapshotKey !== "" &&
@@ -611,15 +617,24 @@ export const useRaurusPage = (
     }
 
     useEffect(() => {
+        if (snapshotKey === "") {
+            appliedSnapshotRef.current = null;
+            return;
+        }
+        if (matchingMap === null || loadedSnapshotKey !== snapshotKey) {
+            return;
+        }
+        const applied = appliedSnapshotRef.current;
         if (
-            snapshotKey === "" ||
-            matchingMap === null ||
-            loadedSnapshotKey !== snapshotKey
+            applied !== null &&
+            applied.key === snapshotKey &&
+            placeholderMapsEqual(applied.map, matchingMap)
         ) {
             return;
         }
         publishedRef.current = matchingMap;
         draftRef.current = new Map<string, Data>(matchingMap);
+        appliedSnapshotRef.current = { key: snapshotKey, map: matchingMap };
     }, [loadedSnapshotKey, matchingMap, snapshotKey]);
 
     const mountedRef = useRef(true);

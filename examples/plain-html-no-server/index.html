@@ -1,0 +1,116 @@
+<!doctype html>
+<html class="dark" lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta
+            name="description"
+            content="Plain HTML Raurus example with Local editing draft and published content."
+        />
+        <title>Raurus — Plain HTML without a server</title>
+        <style>
+            @import "@raurus/core-ui/style.css";
+            @import "src/style.css";
+        </style>
+    </head>
+    <body>
+        <div class="page">
+            <header class="masthead">
+                <span class="brand">Raurus</span>
+                <span class="badge">Plain HTML · no server</span>
+            </header>
+
+            <raurus-provider id="page-provider" data-local-loading>
+                <main class="content">
+                    <section class="hero">
+                        <p class="eyebrow">Browser-local editing</p>
+                        <raurus-editable id="hero-title">
+                            <h1>Edit this page without a backend</h1>
+                        </raurus-editable>
+                        <raurus-editable id="hero-subtitle">
+                            <p class="lead">
+                                This example uses the
+                                <code>@raurus/core-ui</code> web components with
+                                <code>@raurus/local</code> to keep its draft,
+                                published content, and images in IndexedDB. No
+                                server, auth, or database is required.
+                            </p>
+                        </raurus-editable>
+                        <raurus-editable id="hero-cover">
+                            <img
+                                alt="Example cover"
+                                class="cover"
+                                src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232563eb'/%3E%3Cstop offset='1' stop-color='%230f172a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='420' fill='url(%23g)'/%3E%3Ccircle cx='930' cy='150' r='170' fill='%2360a5fa' fill-opacity='.35'/%3E%3Ccircle cx='760' cy='330' r='220' fill='%231e3a8a' fill-opacity='.55'/%3E%3C/svg%3E"
+                            />
+                        </raurus-editable>
+                        <div class="actions">
+                            <raurus-editable id="hero-link">
+                                <a
+                                    class="button"
+                                    href="https://github.com/0less-sh/raurus"
+                                    >Read the Raurus docs</a
+                                >
+                            </raurus-editable>
+                        </div>
+                    </section>
+
+                    <section class="cards" aria-label="What this example shows">
+                        <article class="card">
+                            <raurus-editable id="card-one-title">
+                                <h2>Draft and Publish</h2>
+                            </raurus-editable>
+                            <raurus-editable id="card-one-body">
+                                <p>
+                                    Edits autosave to a local draft. Publish
+                                    copies that draft to the locally stored
+                                    published page, matching the server-backed
+                                    workflow without any network requests.
+                                </p>
+                            </raurus-editable>
+                        </article>
+                        <article class="card">
+                            <raurus-editable id="card-two-title">
+                                <h2>Browser storage only</h2>
+                            </raurus-editable>
+                            <raurus-editable id="card-two-body">
+                                <p>
+                                    Draft, Published content, and uploaded
+                                    images live in this browser's IndexedDB.
+                                    Another browser or cleared site data starts
+                                    from the authored HTML again.
+                                </p>
+                            </raurus-editable>
+                        </article>
+                        <article class="card">
+                            <raurus-editable id="card-three-title">
+                                <h2>Web Components first</h2>
+                            </raurus-editable>
+                            <raurus-editable id="card-three-body">
+                                <p>
+                                    The page is static HTML plus one small
+                                    TypeScript module wiring
+                                    <code>@raurus/local</code> to the Provider.
+                                    No React, framework runtime, or Raurus
+                                    server is loaded.
+                                </p>
+                            </raurus-editable>
+                        </article>
+                    </section>
+                </main>
+            </raurus-provider>
+
+            <footer class="footer">
+                <p class="footer-note">
+                    Demo shortcut: edit controls are always enabled because
+                    there is no owner session. Local content is stored in this
+                    browser and origin.
+                </p>
+                <button class="reset" id="reset-local-content" type="button">
+                    Clear local content
+                </button>
+            </footer>
+            <p class="status" id="local-status" role="status" hidden></p>
+        </div>
+        <script type="module" src="src/main.ts" defer></script>
+    </body>
+</html>

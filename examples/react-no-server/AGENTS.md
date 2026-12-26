@@ -1,0 +1,15 @@
+# React without Server Example
+
+`react-no-server` is a Vite+ React 19 example using `@raurus/react` components with `@raurus/local` for Local editing Draft/Published page persistence in IndexedDB. Shared workspace conventions live in [AGENTS.md](../../AGENTS.md).
+
+## Local Patterns
+
+- `src/main.tsx` imports `@raurus/react/style.css`, the example stylesheet, and mounts `<App />` with React `StrictMode`; keep StrictMode working so local controller setup/cleanup stays idempotent.
+- `src/App.tsx` calls `useRaurusLocal({ onError })` from `@raurus/react`, spreads `local.providerProps` onto `<RaurusProvider key={local.providerKey}>`, and renders categorized `RaurusEditableText`/`RaurusEditableImage`/`RaurusEditableLink` components. Keep the `providerKey` so **Clear local content** remounts authored React JSX. Keep persistence, Local asset blobs/object URLs, validation, Drawer admin-control hiding, and local Drawer copy in `@raurus/local` and the React local hook, not in the example.
+- `useRaurusLocal` supplies `ready`, `providerProps`, `flush`, `clear`, and state; `RaurusLocalProvider` wraps the same setup for apps that only need a Provider wrapper. The example uses the hook directly so **Clear local content** can call `local.clear()`. Local editing defaults to `canEdit: true` because there is no auth boundary here; that all-visitors demo shortcut must not be copied to a production site without deciding who may edit. Local content is per browser/origin and IndexedDB can be cleared or evicted.
+- Scripts: `pnpm dev` (`vp dev --port 3004`), `pnpm build`, `pnpm preview`, `pnpm typecheck`.
+
+## Verification
+
+- Build with `pnpm --filter react-no-server-example build` and typecheck with `pnpm --filter react-no-server-example typecheck`.
+- Browser smoke test: edit a text placeholder and upload an image, reload to confirm Draft persistence and the launcher cue, Publish to confirm the published view and image, then clear local content.

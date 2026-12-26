@@ -1,0 +1,26 @@
+{
+    "name": "react-no-server-example",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vp dev --port 3004",
+        "build": "vp build",
+        "preview": "vp preview",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@raurus/react": "workspace:*",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1"
+    },
+    "devDependencies": {
+        "@types/node": "^26.6.12",
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.3.1",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vite-plus": "catalog:"
+    }
+}

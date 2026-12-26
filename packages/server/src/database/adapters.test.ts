@@ -212,6 +212,38 @@ describe(mongoRepository, () => {
         });
     });
 
+    it("lists published-only pages with zero draft placeholders", async () => {
+        const repository = mongoRepository(createFakeMongo());
+
+        await repository.savePlaceholder("home", {
+            placeholder_id: "hero",
+            type: "text",
+            content: "Hello",
+        });
+        await repository.publishPage("home");
+        await repository.deletePlaceholder("home", "hero");
+
+        await expect(
+            repository.listPlaceholders("home")
+        ).resolves.toStrictEqual([]);
+        await expect(repository.listPages()).resolves.toStrictEqual([
+            { pageId: "home", placeholderCount: 0 },
+        ]);
+        await expect(
+            repository.getPublishedPage("home")
+        ).resolves.toMatchObject({
+            pageId: "home",
+            revision: 1,
+            placeholders: [
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "Hello",
+                },
+            ],
+        });
+    });
+
     it("saves, lists, and deletes placeholders", async () => {
         const repository = mongoRepository(createFakeMongo());
 
@@ -272,6 +304,38 @@ describe(mongoRepository, () => {
 });
 
 describe(createMemoryRepository, () => {
+    it("lists published-only pages with zero draft placeholders", async () => {
+        const repository = createMemoryRepository();
+
+        await repository.savePlaceholder("home", {
+            placeholder_id: "hero",
+            type: "text",
+            content: "Hello",
+        });
+        await repository.publishPage("home");
+        await repository.deletePlaceholder("home", "hero");
+
+        await expect(
+            repository.listPlaceholders("home")
+        ).resolves.toStrictEqual([]);
+        await expect(repository.listPages()).resolves.toStrictEqual([
+            { pageId: "home", placeholderCount: 0 },
+        ]);
+        await expect(
+            repository.getPublishedPage("home")
+        ).resolves.toMatchObject({
+            pageId: "home",
+            revision: 1,
+            placeholders: [
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "Hello",
+                },
+            ],
+        });
+    });
+
     it("publishes drafts and treats matching snapshots as no-ops", async () => {
         const repository = createMemoryRepository();
 

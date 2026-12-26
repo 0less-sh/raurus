@@ -1,7 +1,7 @@
 import { definePrimitive } from "@ui-sdk/core";
 
 import { createRaurusApi } from "./api";
-import { SAVE_STATUSES } from "./constants";
+import { DEFAULT_DRAWER_HINT, SAVE_STATUSES } from "./constants";
 import type { SaveStatus } from "./constants";
 import { createSlots } from "./slots";
 import type { RaurusOptions, RaurusState } from "./types";
@@ -36,6 +36,8 @@ export const raurus = definePrimitive({
         enableEdit: "boolean",
         canEdit: "boolean",
         dashboardUrl: "string",
+        hasAdminSurface: "boolean",
+        drawerHint: "string",
         saveStatus: "string",
         onSave: "value",
         onPublish: "value",
@@ -54,6 +56,8 @@ export const raurus = definePrimitive({
         editing: null,
         hoveredId: null,
         canEdit: options.canEdit ?? false,
+        hasAdminSurface: options.hasAdminSurface ?? true,
+        drawerHint: options.drawerHint ?? DEFAULT_DRAWER_HINT,
         saveStatus: normalizeSaveStatus(options.saveStatus),
         publishable: options.publishable ?? true,
         hasUnpublishedDraft: options.hasUnpublishedDraft ?? false,
@@ -63,6 +67,8 @@ export const raurus = definePrimitive({
             ? {}
             : { editMode: options.enableEdit }),
         canEdit: options.canEdit ?? false,
+        hasAdminSurface: options.hasAdminSurface ?? true,
+        drawerHint: options.drawerHint ?? DEFAULT_DRAWER_HINT,
         saveStatus: normalizeSaveStatus(options.saveStatus),
         publishable: options.publishable ?? true,
         hasUnpublishedDraft: options.hasUnpublishedDraft ?? false,

@@ -36,6 +36,10 @@ export interface RaurusOptions {
     canEdit?: boolean;
     /** URL opened by the Drawer's dashboard link. Defaults to `/_raurus`. */
     dashboardUrl?: string;
+    /** Whether an Admin surface exists for the Drawer Dashboard link and logout form. Defaults to true. */
+    hasAdminSurface?: boolean;
+    /** Hint copy shown in the Drawer when a Placeholder is selected. */
+    drawerHint?: string;
     /** Visible save status shown in the Drawer. Defaults to `idle`. */
     saveStatus?: SaveStatus;
     /** Called when the Drawer saves draft changes or exits Edit mode; throw to keep the Drawer open. */
@@ -77,6 +81,8 @@ export interface RaurusState {
     editing: string | null;
     hoveredId: string | null;
     canEdit: boolean;
+    hasAdminSurface: boolean;
+    drawerHint: string;
     saveStatus: SaveStatus;
     publishable: boolean;
     hasUnpublishedDraft: boolean;

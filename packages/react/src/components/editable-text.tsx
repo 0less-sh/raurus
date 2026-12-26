@@ -3,6 +3,7 @@
 import { raurus } from "@raurus/core-ui";
 import type { PartProps } from "@ui-sdk/react/primitive";
 import { usePart } from "@ui-sdk/react/primitive";
+import { Fragment } from "react";
 import type { ReactNode } from "react";
 
 import { EDITABLE_TEXT_TAG_ENUM } from "./constants";
@@ -32,12 +33,13 @@ export const RaurusEditableText = ({
     plainText,
     ...props
 }: RaurusEditableTextProps) => {
-    const { elementId, initialData, slotProps } = useRaurusEditable({
-        id,
-        placeholderId,
-        plainText,
-        displayName: "RaurusEditableText",
-    });
+    const { elementId, initialData, placeholderKey, slotProps } =
+        useRaurusEditable({
+            id,
+            placeholderId,
+            plainText,
+            displayName: "RaurusEditableText",
+        });
     const editableProps = withEditableProps(
         as,
         {
@@ -48,5 +50,7 @@ export const RaurusEditableText = ({
         initialData
     );
 
-    return usePart(raurus, "editable", slotProps, editableProps, as);
+    const editable = usePart(raurus, "editable", slotProps, editableProps, as);
+
+    return <Fragment key={placeholderKey}>{editable}</Fragment>;
 };

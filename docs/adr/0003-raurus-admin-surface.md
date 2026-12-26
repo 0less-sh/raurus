@@ -11,6 +11,8 @@
 > Update 2026-12-26: §3's opposite/draggable-only Drawer positioning and admin-surface-only logout, and §4's manual `Save changes` action, are superseded by Drawer position modes, autosave-only footer, and Drawer-menu logout; see [ADR-0006](0006-drawer-position-modes-and-controls.md).
 >
 > Update 2026-12-26: §5's v1 Dashboard scope (page list and Placeholder overview only) and server-rendered Dashboard presentation are superseded by client-side search and inline Draft editing; see [ADR-0007](0007-client-side-dashboard-editing.md).
+>
+> Update 2026-12-26: Local editing adds a no-server, no-Owner path with `hasAdminSurface`/`drawerHint` capability and copy seams; see [ADR-0008](0008-local-editing-without-server.md). The server-backed admin surface and owner model below still stand.
 
 Raurus needs an owner-facing path for first-time setup, login, and operations that do not belong in the on-page editor. Today `@raurus/server` has no authentication or authorization boundary, `@raurus/core-ui` owns **Edit mode**, Selection, Editing, the **Drawer**, and the in-memory **Placeholder store**, and both examples enable Edit mode unconditionally. The owner journey also needs a way to connect page content to the server, upload images, and show save state without making every visitor an editor.
 

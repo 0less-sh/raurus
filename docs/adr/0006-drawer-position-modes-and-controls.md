@@ -1,6 +1,8 @@
 # Drawer positioning modes and editing controls
 
 > Status: implemented 2026-12-26 (`@raurus/core-ui`, `@raurus/react`, examples). Supersedes the Drawer positioning/drag behavior, placement of logout, and manual `Save changes` action from [ADR-0003](0003-raurus-admin-surface.md) §3–§4.
+>
+> Update 2026-12-26: the Dashboard link and logout form are hidden when `hasAdminSurface` is false for **Local editing**; see [ADR-0008](0008-local-editing-without-server.md). The remaining options menu controls and behavior below stand.
 
 ADR-0003 kept the original **Drawer** behavior: positioned opposite the selected **Editable field**, draggable, with a `Save changes` action and logout only in the **Admin surface**. Once edits autosaved and the **Launcher** opened Edit mode, that Drawer still covered the content being edited and had no persistent placement or sizing across **Pages**, offered a redundant Save action, and made logging out require the Dashboard. This decision revisits the Drawer's layout and controls without changing the **Provider**/slot architecture or the server API.
 

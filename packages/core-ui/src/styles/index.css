@@ -107,6 +107,11 @@
         @apply raurus:contents;
     }
 
+    [data-raurus-drawer-dashboard][hidden],
+    [data-raurus-drawer-logout-form][hidden] {
+        @apply raurus:hidden;
+    }
+
     [data-raurus-drawer-menu] > button,
     [data-raurus-drawer-menu] > a,
     [data-raurus-drawer-menu] > form > button {

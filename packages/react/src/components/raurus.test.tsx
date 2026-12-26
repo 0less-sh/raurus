@@ -428,6 +428,51 @@ describe("raurus react", () => {
         expect(heading.innerHTML).toBe("<strong>Drawer edit</strong>");
     });
 
+    it("forwards Admin surface capability and Drawer copy options", async () => {
+        const container = await mount(
+            <RaurusProvider
+                drawerHint="Local browser draft"
+                enableEdit
+                hasAdminSurface={false}
+            >
+                <RaurusEditable id="hero">
+                    <h1>Welcome</h1>
+                </RaurusEditable>
+            </RaurusProvider>
+        );
+        const heading = container.querySelector<HTMLElement>("h1");
+        if (!heading) {
+            throw new Error("Missing editable heading");
+        }
+
+        await act(async () => {
+            heading.click();
+            await flush();
+        });
+
+        const drawer = container.querySelector<HTMLElement>(
+            "[data-raurus-drawer]"
+        );
+        const dashboard = drawer?.querySelector<HTMLElement>(
+            "[data-raurus-drawer-dashboard]"
+        );
+        const logout = drawer?.querySelector<HTMLElement>(
+            "[data-raurus-drawer-logout-form]"
+        );
+        const hint = drawer?.querySelector<HTMLElement>(
+            "[data-raurus-drawer-hint]"
+        );
+        expect({
+            dashboardHidden: dashboard?.hidden,
+            logoutHidden: logout?.hidden,
+            hint: hint?.textContent,
+        }).toStrictEqual({
+            dashboardHidden: true,
+            logoutHidden: true,
+            hint: "Local browser draft",
+        });
+    });
+
     it("mirrors editable edits into the drawer", async () => {
         const container = await mount(
             <RaurusProvider enableEdit>
@@ -625,6 +670,84 @@ describe("raurus react", () => {
         console.warn = (...args: unknown[]) => {
             warnings.push(args.map(String).join(" "));
         };
+        let api: RaurusContextValue | undefined;
+        const Capture = () => {
+            api = useRaurus();
+            return null;
+        };
+        let container: HTMLElement | undefined;
+        try {
+            container = await mount(
+                <RaurusProvider enableEdit>
+                    <Capture />
+                    <RaurusEditable>
+                        <h1>No stable id</h1>
+                    </RaurusEditable>
+                    <RaurusEditable id="duplicate">
+                        <p>First</p>
+                    </RaurusEditable>
+                    <RaurusEditable id="duplicate">
+                        <p>Second</p>
+                    </RaurusEditable>
+                </RaurusProvider>
+            );
+        } finally {
+            console.warn = originalWarn;
+        }
+
+        const heading = container?.querySelector<HTMLElement>("h1");
+        const duplicates = [
+            ...(container?.querySelectorAll<HTMLElement>("p[data-raurus-id]") ??
+                []),
+        ];
+        if (!heading || duplicates.length !== 2) {
+            throw new Error("Missing editable elements");
+        }
+        expect({
+            missingWarning: warnings.some((warning) =>
+                warning.includes("missing a stable id")
+            ),
+            duplicateWarning: warnings.some((warning) =>
+                warning.includes('Duplicate placeholder id "duplicate"')
+            ),
+            generatedIdMatches:
+                heading.dataset["raurusId"] === heading.id &&
+                heading.id.length > 0,
+            generatedPlaceholder: api?.getById(heading.id),
+            duplicateIds: duplicates.map(
+                (element) => element.dataset["raurusId"]
+            ),
+            duplicatePlaceholder: api?.getById("duplicate"),
+            duplicateTexts: duplicates.map((element) => element.textContent),
+        }).toStrictEqual({
+            missingWarning: true,
+            duplicateWarning: true,
+            generatedIdMatches: true,
+            generatedPlaceholder: {
+                placeholder_id: api?.getById(heading.id)?.placeholder_id,
+                type: "text",
+                content: "No stable id",
+            },
+            duplicateIds: ["duplicate", "duplicate"],
+            duplicatePlaceholder: {
+                placeholder_id: "duplicate",
+                type: "text",
+                content: "First",
+            },
+            duplicateTexts: ["First", "First"],
+        });
+    });
+
+    it("suppresses development-only id and duplicate warnings in production", async () => {
+        const originalWarn = console.warn;
+        const originalProcess = Reflect.get(globalThis, "process");
+        const warnings: string[] = [];
+        console.warn = (...args: unknown[]) => {
+            warnings.push(args.map(String).join(" "));
+        };
+        Reflect.set(globalThis, "process", {
+            env: { NODE_ENV: "production" },
+        });
         try {
             await mount(
                 <RaurusProvider enableEdit>
@@ -641,15 +764,212 @@ describe("raurus react", () => {
             );
         } finally {
             console.warn = originalWarn;
+            if (originalProcess === undefined) {
+                Reflect.deleteProperty(globalThis, "process");
+            } else {
+                Reflect.set(globalThis, "process", originalProcess);
+            }
         }
 
         expect(
-            warnings.some((warning) => warning.includes("missing a stable id"))
-        ).toBeTruthy();
-        expect(
-            warnings.some((warning) =>
-                warning.includes('Duplicate placeholder id "duplicate"')
-            )
-        ).toBeTruthy();
+            warnings.filter((warning) => warning.includes("[Raurus]"))
+        ).toStrictEqual([]);
+    });
+
+    it("normalizes empty placeholder ids across React and core-ui identity", async () => {
+        const originalWarn = console.warn;
+        console.warn = () => {};
+        let api: RaurusContextValue | undefined;
+        const Capture = () => {
+            api = useRaurus();
+            return null;
+        };
+        let container: HTMLElement | undefined;
+        try {
+            container = await mount(
+                <RaurusProvider enableEdit>
+                    <Capture />
+                    <RaurusEditable placeholderId="">
+                        <h1>Generated fallback</h1>
+                    </RaurusEditable>
+                    <RaurusEditable id="from-id" placeholderId="">
+                        <p>Fallback to id</p>
+                    </RaurusEditable>
+                </RaurusProvider>
+            );
+        } finally {
+            console.warn = originalWarn;
+        }
+
+        const heading = container?.querySelector<HTMLElement>("h1");
+        const paragraph = container?.querySelector<HTMLElement>("p");
+        if (!heading || !paragraph) {
+            throw new Error("Missing editable elements");
+        }
+        expect({
+            generatedIdMatches:
+                heading.dataset["raurusId"] === heading.id &&
+                heading.id.length > 0,
+            generatedPlaceholder: api?.getById(heading.id),
+            fallbackId: paragraph.dataset["raurusId"],
+            fallbackDomId: paragraph.id,
+            fallbackPlaceholder: api?.getById("from-id"),
+            emptyPlaceholder: api?.getById(""),
+        }).toStrictEqual({
+            generatedIdMatches: true,
+            generatedPlaceholder: {
+                placeholder_id: api?.getById(heading.id)?.placeholder_id,
+                type: "text",
+                content: "Generated fallback",
+            },
+            fallbackId: "from-id",
+            fallbackDomId: "from-id",
+            fallbackPlaceholder: {
+                placeholder_id: "from-id",
+                type: "text",
+                content: "Fallback to id",
+            },
+            emptyPlaceholder: undefined,
+        });
+    });
+
+    it("gives placeholderId precedence over id", async () => {
+        let api: RaurusContextValue | undefined;
+        const Capture = () => {
+            api = useRaurus();
+            return null;
+        };
+        const container = await mount(
+            <RaurusProvider enableEdit>
+                <Capture />
+                <RaurusEditable id="from-id" placeholderId="from-placeholder">
+                    <h1>Precedence</h1>
+                </RaurusEditable>
+            </RaurusProvider>
+        );
+        const heading = container.querySelector<HTMLElement>("h1");
+        if (!heading) {
+            throw new Error("Missing editable element");
+        }
+        expect({
+            dataId: heading.dataset["raurusId"],
+            domId: heading.id,
+            placeholder: api?.getById("from-placeholder"),
+            idPlaceholder: api?.getById("from-id"),
+            placeholderIds: api?.getPlaceholderIds(),
+        }).toStrictEqual({
+            dataId: "from-placeholder",
+            domId: "from-placeholder",
+            placeholder: {
+                placeholder_id: "from-placeholder",
+                type: "text",
+                content: "Precedence",
+            },
+            idPlaceholder: undefined,
+            placeholderIds: ["from-placeholder"],
+        });
+    });
+
+    it("resets initial data and recaptures when the placeholder id changes in place", async () => {
+        const initialPlaceholders = new Map<string, Data>([
+            [
+                "first",
+                {
+                    placeholder_id: "first",
+                    type: "text",
+                    content: "Stored first",
+                },
+            ],
+        ]);
+        let api: RaurusContextValue | undefined;
+        const Capture = () => {
+            api = useRaurus();
+            return null;
+        };
+        const tree = (id: string, authored: string) => (
+            <RaurusProvider initialPlaceholders={initialPlaceholders}>
+                <Capture />
+                <RaurusEditable id={id}>
+                    <h1>{authored}</h1>
+                </RaurusEditable>
+            </RaurusProvider>
+        );
+        const container = await mount(tree("first", "First authored"));
+        expect(container.querySelector("h1")?.textContent).toBe("Stored first");
+
+        await act(async () => {
+            root?.render(tree("second", "Second authored"));
+            await flush();
+        });
+        expect({
+            content: container.querySelector("h1")?.textContent,
+            first: api?.getById("first"),
+            second: api?.getById("second"),
+        }).toStrictEqual({
+            content: "Second authored",
+            first: {
+                placeholder_id: "first",
+                type: "text",
+                content: "Stored first",
+            },
+            second: {
+                placeholder_id: "second",
+                type: "text",
+                content: "Second authored",
+            },
+        });
+    });
+
+    it("remounts the editable element when the placeholder id changes in place", async () => {
+        let api: RaurusContextValue | undefined;
+        const Capture = () => {
+            api = useRaurus();
+            return null;
+        };
+        // oxlint-disable-next-line unicorn/consistent-function-scoping -- JSX capture component from the test scope
+        const tree = (id: string) => (
+            <RaurusProvider enableEdit>
+                <Capture />
+                <RaurusEditable id={id}>
+                    <h1>Shared authored</h1>
+                </RaurusEditable>
+            </RaurusProvider>
+        );
+        const container = await mount(tree("first"));
+        const heading = container.querySelector<HTMLElement>("h1");
+        if (!heading) {
+            throw new Error("Missing editable element");
+        }
+        await act(async () => {
+            heading.textContent = "Edited first";
+            heading.dispatchEvent(new Event("input", { bubbles: true }));
+            await flush();
+        });
+        const first = api?.getById("first");
+        expect(first).toMatchObject({
+            content: "Edited first",
+        });
+
+        await act(async () => {
+            root?.render(tree("second"));
+            await flush();
+        });
+        expect({
+            content: container.querySelector("h1")?.textContent,
+            first: api?.getById("first"),
+            second: api?.getById("second"),
+        }).toStrictEqual({
+            content: "Shared authored",
+            first: {
+                placeholder_id: "first",
+                type: "text",
+                content: "Edited first",
+            },
+            second: {
+                placeholder_id: "second",
+                type: "text",
+                content: "Shared authored",
+            },
+        });
     });
 });

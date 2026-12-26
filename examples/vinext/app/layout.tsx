@@ -5,18 +5,35 @@ import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { SiteLayout } from "../components/site-layout";
-import { appenv } from "../lib/appenv";
 import { raurus } from "../lib/raurus";
 
 import "./globals.css";
 
+const requestOrigin = (
+    host: string | null,
+    protocol: string | null
+): string => {
+    if (host === null || host.length === 0) {
+        return "http://localhost:3001";
+    }
+    const scheme =
+        protocol ??
+        (host.startsWith("localhost") || host.startsWith("127.0.0.1")
+            ? "http"
+            : "https");
+    return `${scheme}://${host}`;
+};
+
 const RootLayout = async ({ children }: Readonly<{ children: ReactNode }>) => {
     const requestHeaders = await headers();
     const cookieStore = await cookies();
+    const host =
+        requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+    const protocol = requestHeaders.get("x-forwarded-proto");
     const snapshot = await loadRaurusVinextSnapshot(raurus, {
         headers: requestHeaders,
         cookies: cookieStore.getAll(),
-        origin: appenv.BETTER_AUTH_URL,
+        origin: requestOrigin(host, protocol),
     });
     return (
         <html className="dark" lang="en">
