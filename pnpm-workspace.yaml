@@ -12,6 +12,7 @@ catalog:
     "@vitest/browser": 5.1.2
     "@vitest/browser-playwright": 5.1.2
     "@vitest/coverage-v8": 5.1.2
+    playwright: ^1.66.0
     ultracite: 8.3.2
     vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
     vite-plus: 1.11.1

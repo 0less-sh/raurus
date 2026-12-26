@@ -2,8 +2,8 @@ name: CI
 
 on:
     push:
-        branches-ignore:
-            - main
+        branches:
+            - "**"
     workflow_dispatch:
 
 concurrency:
@@ -21,16 +21,45 @@ jobs:
         steps:
             - uses: actions/checkout@v7
 
-            - uses: voidzero-dev/setup-vp@v1.22.0
+            - uses: voidzero-dev/setup-vp@v1.23.2
               with:
-                  node-version: "24"
+                  node-version: "24.24.0"
                   cache: true
+                  cache-toolchain: true
 
-            - run: vp run -r --no-cache build
+            - name: Restore Vite Task cache
+              id: vite-task-cache
+              uses: actions/cache/restore@v6.1.0
+              with:
+                  path: node_modules/.vite/task-cache
+                  key: vite-task-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+                  restore-keys: |
+                      vite-task-${{ runner.os }}-${{ runner.arch }}-
+
+            - name: Resolve Playwright version
+              id: playwright
+              run: echo "version=$(vp exec --filter @raurus/core-ui -- playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+            - name: Cache Playwright browsers
+              id: playwright-cache
+              uses: actions/cache@v6.1.0
+              with:
+                  path: ~/.cache/ms-playwright
+                  key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+            - run: vp run -r --cache build
 
             - run: vp check
 
             - name: Install Playwright Chromium
+              if: steps.playwright-cache.outputs.cache-hit != 'true'
               run: vp exec --filter @raurus/core-ui -- playwright install --with-deps chromium
 
-            - run: vp run -r --no-cache test
+            - run: vp run -r --cache test
+
+            - name: Save Vite Task cache
+              if: success()
+              uses: actions/cache/save@v6.1.0
+              with:
+                  path: node_modules/.vite/task-cache
+                  key: ${{ steps.vite-task-cache.outputs.cache-primary-key }}

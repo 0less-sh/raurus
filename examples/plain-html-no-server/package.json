@@ -7,13 +7,15 @@
         "dev": "vp dev --port 3002",
         "build": "vp build",
         "preview": "vp preview",
-        "typecheck": "tsc --noEmit"
+        "test": "vp run @raurus/e2e#build && vp test run",
+        "typecheck": "vp run @raurus/e2e#build && tsc --noEmit"
     },
     "dependencies": {
         "@raurus/core-ui": "workspace:*",
         "@raurus/local": "workspace:*"
     },
     "devDependencies": {
+        "@raurus/e2e": "workspace:*",
         "@types/node": "^26.6.12",
         "typescript": "catalog:",
         "vite": "catalog:",

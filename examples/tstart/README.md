@@ -9,12 +9,20 @@ The example ships six linked pages (`/`, `/features`, `/pricing`, `/guide`, `/ab
 `src/lib/raurus.ts` composes one handler with `createRaurus`:
 
 ```ts
+const repository = createLocalRepository({
+    path: appenv.RAURUS_DATABASE_PATH,
+});
+
 export const raurus = createRaurus({
-    content: createLocalRepository(),
+    content: repository,
     authDatabase: repository.database,
-    storage: createLocalStorage(),
-    baseURL: "http://localhost:3000",
-    secret: process.env.BETTER_AUTH_SECRET,
+    storage: createLocalStorage({
+        directory: appenv.RAURUS_STORAGE_DIR,
+        signingSecret: appenv.RAURUS_SIGNING_SECRET,
+    }),
+    baseURL: appenv.BETTER_AUTH_URL,
+    secret: appenv.BETTER_AUTH_SECRET,
+    setupToken: appenv.RAURUS_SETUP_TOKEN,
 });
 ```
 
@@ -38,3 +46,4 @@ export const raurus = createRaurus({
 - `pnpm dev` — Vite+ dev server on port 3000
 - `pnpm build` — production build
 - `pnpm preview` — preview the production build
+- `pnpm test` — Playwright + Vitest Node E2E suite with temporary SQLite/uploads state

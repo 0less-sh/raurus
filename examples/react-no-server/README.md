@@ -37,4 +37,5 @@ Open `http://localhost:3004/`.
 - `pnpm dev` — Vite+ dev server on port 3004
 - `pnpm build` — production build in `dist/`
 - `pnpm preview` — preview the production build
+- `pnpm test` — Playwright + Vitest Node E2E suite
 - `pnpm typecheck` — TypeScript check

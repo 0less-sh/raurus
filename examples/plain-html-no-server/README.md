@@ -17,4 +17,5 @@ No authentication is configured, so `can-edit` is enabled for every visitor as a
 - `pnpm dev` — Vite+ dev server on port 3002
 - `pnpm build` — static production build in `dist/`
 - `pnpm preview` — preview the production build
+- `pnpm test` — Playwright + Vitest Node E2E suite
 - `pnpm typecheck` — TypeScript check

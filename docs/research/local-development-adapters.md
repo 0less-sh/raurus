@@ -1,6 +1,6 @@
 # Research: local-development adapters for `@raurus/server`
 
-> **Status (2026-12-17): implemented.** Core `UploadHandlingStorage` capability, `upload.path` resolution, `@raurus/server/storage/local` (`createLocalStorage`), and `@raurus/server/database/local` (`createLocalRepository`) are in place and both examples use them. This note remains as the research record; see ADR-0002 and `packages/server/AGENTS.md` for the shipped behavior.
+> **Status (2026-12-17): implemented.** Core `UploadHandlingStorage` capability, `upload.path` resolution, `@raurus/server/storage/local` (`createLocalStorage`), and `@raurus/server/database/local` (`createLocalRepository`) are in place and the server-backed examples use them. This note remains as the research record; see ADR-0002 and `packages/server/AGENTS.md` for the shipped behavior.
 
 Research date: 2026-12-17. Question: how can `@raurus/server` widen its `ObjectStorage` / `ContentRepository` seams and server wiring so local development is zero-config and friendly — shipping reusable adapters instead of duplicated per-example files — and should it ship a local filesystem storage (`createLocalStorage`-style) and a local persistent repository (`createMemoryRepository`-style)?
 

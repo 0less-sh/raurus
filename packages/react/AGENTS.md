@@ -4,7 +4,7 @@ React 19 components derived from the `raurus` primitive in `@raurus/core-ui`. Sh
 
 ## Layout
 
-- `src/index.ts` — client entry; exports `DEFAULT_DRAWER_HINT` with the other core-ui constants and `RaurusProvider`, `RaurusEditable`, `RaurusEditableText`, `RaurusEditableLink`, `RaurusEditableImage`, `RaurusIdTooltip`, `RaurusLauncher`, `RaurusDrawer`, `RaurusPageProvider`, `RaurusLocalProvider`, `useRaurus`, `useRaurusPage`, `useRaurusLocal`, `normalizePathname`, snapshot/options/session types, core-ui types, and user-facing constants (including re-exported core-ui constants).
+- `src/index.ts` — client entry; exports `DEFAULT_DRAWER_HINT` with the other core-ui constants and `RaurusProvider`, `RaurusEditable`, `RaurusEditableText`, `RaurusEditableLink`, `RaurusEditableImage`, `RaurusIdTooltip`, `RaurusLauncher`, `RaurusDrawer`, `RaurusPageProvider`, `RaurusLocalProvider`, `useRaurus`, `useRaurusPage`, `useRaurusLocal`, `normalizePathname`, `usePathname`, snapshot/options/session types, core-ui types, and user-facing constants (including re-exported core-ui constants).
 - `src/components/constants.ts` — editable text tag enum object, `RaurusEditableTextTag` derived from it, and tag list.
 - `src/hooks/constants.ts` — default API/admin paths, debounce interval, page-load source enum/type/list, and the empty load state.
 - `src/components/provider.tsx` — `RaurusProvider` creates the primitive with `usePrimitive`, renders the root `usePart`, exposes state/api through `useRaurus`, forwards the core options (including `canEdit`, `dashboardUrl`, `hasAdminSurface`, `drawerHint`, `saveStatus`, `publishable`, `hasUnpublishedDraft`, `onSave`, `onPublish`, `onPlaceholderChange`, `resolveImage`), and auto-mounts `RaurusIdTooltip`, `RaurusLauncher`, and `RaurusDrawer` unless provided as children. A per-provider registry warns in development about duplicate explicit placeholder ids.
@@ -37,5 +37,5 @@ React 19 components derived from the `raurus` primitive in `@raurus/core-ui`. Sh
 
 ## Testing
 
-- `pnpm --filter @raurus/react test` builds `@raurus/core-ui` and `@raurus/local`, then runs unit and Storybook projects (including `raurus-local-provider.test.tsx` IndexedDB/hook coverage); `vp test run --project unit` and `--project storybook` narrow them.
+- `pnpm --filter @raurus/react test` builds `@raurus/core-ui` and `@raurus/local`, then runs unit and Storybook projects (including `raurus-local-provider.test.tsx`, `use-raurus-local.test.tsx`, `use-pathname.test.tsx`, and `raurus-page-provider.test.tsx` hook/provider coverage); `vp test run --project unit` and `--project storybook` narrow them.
 - `pnpm --filter @raurus/react typecheck` builds `@raurus/core-ui` and `@raurus/local` then checks types; root `pnpm check` covers formatting, lint, and types. Note the React tsconfig currently maps `@raurus/core-ui` to source with `es2023` libs while core-ui uses `Promise.withResolvers` (ES2024), a pre-existing typecheck mismatch.
