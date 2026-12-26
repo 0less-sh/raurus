@@ -30,7 +30,7 @@ Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-brows
 
 ## Platform and integration
 
-- Local editing without `@raurus/server` (IndexedDB persistence and object-URL image assets), scoped as local authoring/preview or static export rather than a replacement for Owner Draft/Published state; revisit export/import vs dev-time persistence, Drawer admin-menu capabilities, and a shared `PageStore` seam for HTTP and local adapters (see [research](research/local-editing-without-server.md)).
+- Local editing without `@raurus/server` (IndexedDB persistence and object-URL image assets), scoped as local authoring/preview or static export rather than a replacement for Owner Draft/Published state; revisit export/import vs dev-time persistence, local content hydration/SSR behavior, Drawer/Launcher admin-control and copy capabilities, and a shared `PageStore` seam for HTTP and local adapters (see [research](research/local-editing-without-server.md)).
 - Admin route mounting helpers for frameworks where the configured admin prefix collides with file-system routing conventions.
 - Static/ISR deployment guidance and helpers for session-aware launchers without leaking owner chrome into shared caches.
 - Non-React page client and session-binding parity with `useRaurusPage`/`RaurusPageProvider` (core-ui already ships custom-element launcher, editable, and Drawer elements).
