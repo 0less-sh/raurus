@@ -31,10 +31,11 @@ jobs:
                   fetch-depth: 0
                   persist-credentials: false
 
-            - uses: voidzero-dev/setup-vp@v1.22.0
+            - uses: voidzero-dev/setup-vp@v1.23.2
               with:
-                  node-version: "24"
+                  node-version: "24.24.0"
                   cache: true
+                  cache-toolchain: true
 
             # One step covers both states: with changesets it opens/updates the
             # Version Packages PR; without changesets it publishes using npm
