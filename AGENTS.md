@@ -20,7 +20,7 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 - Keep constants scoped to the folder or module that owns them (for example `src/raurus/constants.ts`, `src/auth/constants.ts`, or directly in the owning module when only that module needs them); do not create a package-global `src/constants.ts`. Define string-literal sets as an `as const` enum object (`FOO_ENUM`), derive the literal union type from the enum values, and build the list from the enum values with `as const satisfies readonly Foo[]`; use `*_ENUM` members directly instead of aliasing individual enum values. Export user-facing constants from the package entry.
 - Use Changesets (`pnpm changeset`) for feature or breaking changes. Releases are automated by `.github/workflows/release.yml`: merging a Version Packages PR publishes public `@raurus/*` packages via npm trusted publishing (`id-token: write`, no `NPM_TOKEN`). Configure a trusted publisher for `release.yml` on each package's npmjs.com settings; the package must exist on npm first. Workspace-only tooling packages set `"private": true` and are never published or versioned by Changesets.
 - Agent skills live globally under `~/.agents/skills`; do not vendor them.
-- Tests import Vitest APIs from `vite-plus/test` and browser providers from `vite-plus/test/browser-*`, never `vitest`.
+- Tests import Vitest APIs from `vite-plus/test` and browser providers from `vite-plus/test/browser-*`, never `vitest`. Example E2E tests run in Vitest Node against a dev server using Playwright from `@raurus/e2e`; run them through each example's `test` script and keep server/browser/storage lifecycles isolated per suite and per test.
 
 ## Workspace
 
@@ -31,6 +31,7 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 - `packages/tstart-react/` — `@raurus/tstart-react`, TanStack Start (React) server snapshot loader, provider wiring, and `@raurus/react` client API re-exports (`packages/tstart-react/AGENTS.md`).
 - `packages/vinext/` — `@raurus/vinext`, Vinext / Next App Router server snapshot loader, pathname middleware helper, provider wiring, and `@raurus/react` client API re-exports (`packages/vinext/AGENTS.md`).
 - `packages/vite-custom-plugins/` — `@raurus/vite-custom-plugins`, private internal Vite build plugins for raw CSS pack imports, inline client bundles, and vinext warning filtering (`packages/vite-custom-plugins/AGENTS.md`).
+- `packages/e2e/` — `@raurus/e2e`, private internal Playwright + Vitest E2E harness, shared fixtures, and Raurus UI/Auth helpers for example tests (`packages/e2e/AGENTS.md`).
 - `examples/vinext/` — vinext App Router integration on Vite+ deployed on Cloudflare Workers with `@cloudflare/vite-plugin`, D1, and R2 (`examples/vinext/AGENTS.md`).
 - `examples/tstart/` — TanStack Start + React integration on Vite+ (`examples/tstart/AGENTS.md`).
 - `examples/tstart-cf/` — TanStack Start on Cloudflare Workers with D1/R2 bindings (`examples/tstart-cf/AGENTS.md`).

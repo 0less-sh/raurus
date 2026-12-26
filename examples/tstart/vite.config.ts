@@ -8,4 +8,10 @@ export default defineConfig({
         tsconfigPaths: true,
     },
     plugins: [tailwindcss(), tanstackStart(), react()],
+    test: {
+        include: ["e2e/**/*.test.ts"],
+        environment: "node",
+        testTimeout: 60_000,
+        hookTimeout: 120_000,
+    },
 });

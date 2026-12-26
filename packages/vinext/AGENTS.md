@@ -9,7 +9,7 @@ Vinext / Next App Router adapter for Raurus server-side page snapshots and clien
 
 ## Layout
 
-- `src/index.tsx` — re-exports the `@raurus/react` client API (editable components, providers, hooks, and types) and exports `RaurusVinextProvider`: client wrapper around `RaurusPageProvider` that accepts an optional serializable snapshot (omit for SPA/client-fetch mode), remounts keyed by the normalized client pathname from `next/navigation` `usePathname()`, and discards a stale snapshot after navigation.
+- `src/index.tsx` — re-exports the `@raurus/react` client API (editable components, providers, hooks, and types) and exports `RaurusVinextProvider`: client wrapper around `RaurusPageProvider` that accepts an optional serializable snapshot (omit for SPA/client-fetch mode), remounts keyed by the normalized client pathname from `next/navigation` `usePathname()`, and discards a stale snapshot after navigation. `src/index.test.tsx` mocks `next/navigation` and `@raurus/react` to cover snapshot matching/options forwarding.
 - `style.css` — forwards `@raurus/react/style.css` through the `@raurus/vinext/style.css` export so users do not need a direct `@raurus/react` dependency.
 - `src/server.ts` — `loadRaurusVinextSnapshot(raurus, { headers, cookies?, origin?, pathname? })` returns the serializable snapshot for Server Components; `loadRaurusVinextSnapshotResult` additionally returns `setCookies` for route handlers/actions that can mutate response cookies; `createRaurusPathnameRequestHeaders(pathname, requestHeaders)` builds middleware's `NextResponse.next({ request: { headers } })` headers; exports `RAURUS_PATHNAME_HEADER = "x-raurus-pathname"` and `RaurusVinextSnapshotError` (status on 401/403); pathname fallback headers and default snapshot origin are module-local constants.
 - App usage imports `RaurusVinextProvider` and editable components from `@raurus/vinext`, styles from `@raurus/vinext/style.css`, and server helpers from `@raurus/vinext/server`.
@@ -26,5 +26,5 @@ Vinext / Next App Router adapter for Raurus server-side page snapshots and clien
 
 ## Testing
 
-- `vp test run` covers pathname header normalization, cookie forwarding, snapshot loading, and status errors.
+- `vp test run` covers pathname header normalization, cookie forwarding, snapshot loading, invoke-path/header fallbacks, explicit cookie overrides, and 401/403 status errors; `src/index.test.tsx` covers provider snapshot/options forwarding and stale snapshot handling.
 - `pnpm --filter @raurus/vinext typecheck` checks types; build with `pnpm --filter @raurus/vinext build`. The pack disables Rolldown's `moduleLevelDirective` check because the bundled entry preserves `"use client"`.

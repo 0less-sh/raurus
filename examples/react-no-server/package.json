@@ -7,7 +7,8 @@
         "dev": "vp dev --port 3004",
         "build": "vp build",
         "preview": "vp preview",
-        "typecheck": "tsc --noEmit"
+        "test": "vp run @raurus/e2e#build && vp test run",
+        "typecheck": "vp run @raurus/e2e#build && tsc --noEmit"
     },
     "dependencies": {
         "@raurus/react": "workspace:*",
@@ -15,6 +16,7 @@
         "react-dom": "^19.3.1"
     },
     "devDependencies": {
+        "@raurus/e2e": "workspace:*",
         "@types/node": "^26.6.12",
         "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",

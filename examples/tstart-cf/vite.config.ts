@@ -4,14 +4,35 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 
-export default defineConfig({
-    resolve: {
-        tsconfigPaths: true,
-    },
-    plugins: [
-        tailwindcss(),
-        cloudflare({ viteEnvironment: { name: "ssr" } }),
-        tanstackStart(),
-        react(),
-    ],
+const e2eStateDir = process.env["RAURUS_E2E_STATE_DIR"];
+
+export default defineConfig(({ mode }) => {
+    const isTest = mode === "test";
+    return {
+        resolve: {
+            tsconfigPaths: true,
+        },
+        plugins: isTest
+            ? []
+            : [
+                  tailwindcss(),
+                  cloudflare({
+                      viteEnvironment: { name: "ssr" },
+                      ...(e2eStateDir === undefined
+                          ? {}
+                          : {
+                                persistState: { path: e2eStateDir },
+                                inspectorPort: false,
+                            }),
+                  }),
+                  tanstackStart(),
+                  react(),
+              ],
+        test: {
+            include: ["e2e/**/*.test.ts"],
+            environment: "node",
+            testTimeout: 60_000,
+            hookTimeout: 120_000,
+        },
+    };
 });

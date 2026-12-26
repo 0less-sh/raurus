@@ -27,3 +27,4 @@ The example ships six linked pages (`/`, `/features`, `/pricing`, `/guide`, `/ab
 - `pnpm build` — production Build Output with `cf build`
 - `pnpm preview` — preview the production build
 - `pnpm deploy` — build and deploy with `cf deploy`
+- `pnpm test` — Playwright + Vitest Node E2E suite against `cf dev` with isolated D1/R2 state

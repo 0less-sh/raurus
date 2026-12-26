@@ -38,6 +38,7 @@
     "devDependencies": {
         "@tsconfig/strictest": "^2.0.9",
         "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
         "typescript": "catalog:",
         "vite": "catalog:",
         "vite-plus": "catalog:"

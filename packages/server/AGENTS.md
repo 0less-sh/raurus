@@ -73,5 +73,5 @@ export const fetch = raurus.fetch;
 
 ## Testing
 
-- `pnpm --filter @raurus/server test` runs Node unit tests (in-memory SQLite, temp directories, fake D1/Postgres/Mongo/R2 clients, injected fetch for s3mini) covering content routes, upload lifecycle, authorization/origin checks, docs/spec, adapters, admin/auth routes, dashboard client bundle/API data and save validation/encoded IDs, and `createRaurus` dispatch/dynamic base URL.
+- `pnpm --filter @raurus/server test` runs Node unit tests (in-memory SQLite, temp directories, fake D1/Postgres/Mongo/R2 clients, injected fetch for s3mini) covering content routes, upload lifecycle, authorization/origin checks, docs/spec, adapters, admin/auth routes, dashboard client bundle/API data and save validation/encoded IDs, and `createRaurus` dispatch/dynamic base URL; `authorization.test.ts`, `placeholders.test.ts`, and `page-id.test.ts` cover pure operation/CORS/URL/equality/page-id edge cases.
 - `pnpm --filter @raurus/server typecheck` checks types; root `pnpm check` covers formatting, lint, and types. Build with `pnpm --filter @raurus/server build` (`vp pack`).

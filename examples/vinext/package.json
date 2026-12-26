@@ -7,7 +7,8 @@
         "dev": "cf dev --port 3001",
         "build": "cf build",
         "preview": "vp preview",
-        "deploy": "cf deploy"
+        "deploy": "cf deploy",
+        "test": "vp run @raurus/e2e#build && vp test run"
     },
     "dependencies": {
         "@raurus/server": "workspace:*",
@@ -21,6 +22,7 @@
     },
     "devDependencies": {
         "@cloudflare/vite-plugin": "catalog:",
+        "@raurus/e2e": "workspace:*",
         "@raurus/vite-custom-plugins": "workspace:*",
         "@tailwindcss/postcss": "^4.3.5",
         "@types/node": "^26.6.12",

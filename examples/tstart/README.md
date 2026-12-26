@@ -46,3 +46,4 @@ export const raurus = createRaurus({
 - `pnpm dev` — Vite+ dev server on port 3000
 - `pnpm build` — production build
 - `pnpm preview` — preview the production build
+- `pnpm test` — Playwright + Vitest Node E2E suite with temporary SQLite/uploads state

@@ -12,8 +12,10 @@
 - Built-in admin dashboard: `/_raurus/dashboard` loads the `@raurus/server` client bundle (TanStack Query data fetching); placeholder ID search is stored in the `q` URL query alongside `page`, and owners can edit text/image (URL and alt text)/link placeholders inline (saved drafts).
 - First run: open `/_raurus`; setup token from `RAURUS_SETUP_TOKEN` (or console). Password recovery uses `sendResetPassword` and revokes sessions on reset. Edits autosave drafts; the compact Drawer is resizable, positions automatically near the selected element (switch to draggable to pin a position), and persists its resized size across pages; `X` flushes pending saves and exits Edit mode; Publish promotes saved overrides and is disabled with “Nothing to publish yet” when no saved Draft changes differ from the Published page; `Log out` in the Drawer menu requires a second `Confirm ?` click to end the owner session.
 - Root-level 404s render the root route's `notFoundComponent` (inside `RaurusStartProvider`, so the shared shell still applies).
-- Scripts: `pnpm dev` (`cf dev --port 3000`), `pnpm build` (`cf build`), `pnpm preview` (`vp preview`), `pnpm deploy` (`cf deploy`).
+- Scripts: `pnpm dev` (`cf dev --port 3000`), `pnpm build` (`cf build`), `pnpm preview` (`vp preview`), `pnpm deploy` (`cf deploy`), `pnpm test`.
+- `vite.config.ts` skips app plugins when Vite runs in `mode === "test"` so Vitest can execute Node E2E tests without initializing workerd; when `RAURUS_E2E_STATE_DIR` is set, the Cloudflare plugin persists D1/R2 state to that directory and disables the inspector port to avoid parallel conflicts.
 
 ## Verification
 
 - Copy `.env.example` to `.env`, then run `pnpm --filter tstart-cf-example dev` for local `workerd` development. `cf build` validates Worker output; `cf deploy --dry-run --secrets-file .env` validates deployment configuration.
+- Run `pnpm --filter tstart-cf-example test` for the Playwright + Vitest Node E2E suite (`e2e/server-editing.test.ts` and `e2e/fixtures.ts`). The suite spawns `cf dev` on an ephemeral port with per-run temp `RAURUS_E2E_STATE_DIR` state and secrets, creates the owner once in `beforeAll`, uses isolated browser contexts per test, and tears down browser/server/temp state in `afterAll`.

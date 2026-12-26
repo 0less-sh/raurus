@@ -52,7 +52,7 @@
         "@typescript/native": "catalog:",
         "@vitest/browser-playwright": "catalog:",
         "lit": "^3.3.3",
-        "playwright": "^1.66.0",
+        "playwright": "catalog:",
         "postcss-import": "^17.0.1",
         "storybook": "^11.0.5",
         "tailwindcss": "^4.3.5",

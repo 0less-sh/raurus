@@ -18,3 +18,4 @@ Private internal Vite build plugins used by Raurus packages and examples. Shared
 ## Build
 
 - `pnpm --filter @raurus/vite-custom-plugins build` runs `vp pack` (`fixedExtension: false`, node platform) to emit `dist/index.js` and `dist/index.d.ts`; `pnpm --filter @raurus/vite-custom-plugins typecheck` checks types.
+- `pnpm --filter @raurus/vite-custom-plugins test` runs Node unit tests for raw CSS resolution/loading, inline IIFE bundling/cache/fallback resolution, and vinext warning filtering.

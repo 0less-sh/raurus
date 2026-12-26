@@ -39,7 +39,7 @@
         "@tsconfig/strictest": "^2.0.9",
         "@types/node": "^26.6.12",
         "@vitest/browser-playwright": "catalog:",
-        "playwright": "^1.66.0",
+        "playwright": "catalog:",
         "typescript": "catalog:",
         "vite": "catalog:",
         "vite-plus": "catalog:",
