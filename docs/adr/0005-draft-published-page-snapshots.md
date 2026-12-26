@@ -1,5 +1,7 @@
 # Draft and published page snapshots
 
+> Update 2026-12-26: [ADR-0008](0008-local-editing-without-server.md) adds a **Local editing** path that models local **Draft** and **Published page** values with no `@raurus/server` runtime or **Owner**; server-backed snapshots below are unchanged.
+
 Owner edits must not go live until explicitly published, and framework integrations must render saved content on the server without a client-fetch waterfall. `@raurus/server` keeps each **Page**'s editable **Placeholders** as a **Draft** and stores a per-page **Published page**; public reads and server-rendered **Page snapshots** expose only the Published page, while Draft content is loaded into the DOM only in owner **Edit mode**. Owners also see an owner-only unpublished-Draft status hint (from the server snapshot or a status-only Draft read) without exposing Draft content to visitors.
 
 ## Considered Options

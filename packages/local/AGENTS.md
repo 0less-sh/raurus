@@ -1,6 +1,6 @@
 # @raurus/local
 
-Browser-local Draft and Published content persistence for Raurus using IndexedDB and object URLs. Shared workspace conventions live in [AGENTS.md](../../AGENTS.md).
+Local editing Draft and Published page persistence for Raurus using IndexedDB and object URLs. Shared workspace conventions live in [AGENTS.md](../../AGENTS.md).
 
 ## Layout
 
@@ -23,7 +23,7 @@ Browser-local Draft and Published content persistence for Raurus using IndexedDB
 - Image uploads validate MIME type and byte size before creating an IndexedDB asset; store the blob before referencing it. Imported images are stored as blobs, never data URLs; existing `data:image` URLs already in content remain valid.
 - All stored and written content is validated for shape and safe URL schemes at the store boundary (defense in depth) as well as for specific session errors. Do not silently accept unsafe `javascript:`/`data:text/html` links or temporary `blob:` URLs.
 - Keep storage keys/constants scoped to their module; string-literal sets use `*_ENUM` enum objects with derived types and `as const satisfies` lists (for example `LOCAL_IMAGE_TYPE_ENUM` / `DEFAULT_LOCAL_ALLOWED_IMAGE_TYPES`). Export user-facing defaults from `src/index.ts`.
-- Local editing has no Owner/admin boundary: `canEdit` defaults to true for local authoring/preview; docs and examples must call out per-origin/per-browser scope, eviction risk, and that it is not a replacement for server Draft/Published pages. See ADR-0008.
+- Local editing has no **Owner** or **Admin surface** boundary: `canEdit` defaults to true for local authoring/preview; docs and examples must call out per-origin/per-browser scope, eviction risk, and that it is not a replacement for server-backed **Draft**/**Published page** values. See ADR-0008.
 
 ## Testing
 

@@ -1,6 +1,6 @@
 import type { Data } from "@raurus/core-ui";
 
-export interface LocalPageSnapshot {
+export interface LocalPageRecord {
     pageId: string;
     draft: Data[];
     published: Data[];
@@ -20,7 +20,7 @@ export interface LocalAsset {
 }
 
 export interface LocalPageStore {
-    loadPage: (pageId: string) => Promise<LocalPageSnapshot>;
+    loadPage: (pageId: string) => Promise<LocalPageRecord>;
     saveDraft: (pageId: string, draft: readonly Data[]) => Promise<void>;
     publishPage: (pageId: string) => Promise<boolean>;
     clearPage: (pageId: string) => Promise<void>;

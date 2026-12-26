@@ -12,7 +12,7 @@ export interface RaurusLocalProviderProps extends UseRaurusLocalOptions {
 }
 
 /**
- * Wraps `RaurusProvider` with browser-local IndexedDB Draft/Published
+ * Wraps `RaurusProvider` with Local editing IndexedDB Draft/Published
  * persistence. Use `useRaurusLocal` directly when you need `clear()` or
  * session state outside the Provider.
  */

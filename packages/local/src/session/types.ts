@@ -97,7 +97,7 @@ export interface LocalRaurusSession {
     readonly store: LocalPageStore;
     /** Persists pending Draft changes immediately. */
     flush: () => Promise<void>;
-    /** Clears the Page's local Draft, Published content, and stored assets. */
+    /** Clears the Page's Draft/Published values and stored Local assets. */
     clear: () => Promise<void>;
     /** Flushes, cleans up listeners, revokes object URLs, and closes an owned store. */
     disconnect: () => Promise<void>;

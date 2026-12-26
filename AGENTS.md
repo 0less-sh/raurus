@@ -1,6 +1,6 @@
 # Raurus Monorepo
 
-Raurus is a TypeScript monorepo for a framework-agnostic visual editing library on UI SDK Web Components. `@raurus/core-ui` renders editable HTML elements backed by page-local placeholder metadata; `examples/plain-html-no-server` and `examples/react-no-server` show browser-local usage without a server or framework backend, while `examples/vinext`, `examples/tstart`, and `examples/tstart-cf` demonstrate server-backed framework integrations. Shared conventions live here; package and example `AGENTS.md` files hold local context only and reference this file.
+Raurus is a TypeScript monorepo for a framework-agnostic visual editing library on UI SDK Web Components. `@raurus/core-ui` renders editable HTML elements backed by page-local placeholder metadata; `examples/plain-html-no-server` and `examples/react-no-server` demonstrate Local editing (browser storage, no server or framework backend), while `examples/vinext`, `examples/tstart`, and `examples/tstart-cf` demonstrate server-backed framework integrations. Shared conventions live here; package and example `AGENTS.md` files hold local context only and reference this file.
 
 ## Commands
 
@@ -25,8 +25,8 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 ## Workspace
 
 - `packages/core-ui/` — `@raurus/core-ui`, framework-agnostic UI SDK Web Components; no React imports or dependencies (`packages/core-ui/AGENTS.md`).
-- `packages/react/` — `@raurus/react`, React 19 components derived from the `@raurus/core-ui` primitive with `@ui-sdk/react/primitive`, plus `useRaurusLocal`/`RaurusLocalProvider` local editing bindings and Storybook (`packages/react/AGENTS.md`).
-- `packages/local/` — `@raurus/local`, browser-local Draft/Published persistence using IndexedDB and object-URL Local assets, headless controller plus `<raurus-provider>` wiring with `connectLocalRaurus` (`packages/local/AGENTS.md`).
+- `packages/react/` — `@raurus/react`, React 19 components derived from the `@raurus/core-ui` primitive with `@ui-sdk/react/primitive`, plus `useRaurusLocal`/`RaurusLocalProvider` Local editing bindings and Storybook (`packages/react/AGENTS.md`).
+- `packages/local/` — `@raurus/local`, Local editing Draft/Published page persistence using IndexedDB and object-URL Local assets, headless controller plus `<raurus-provider>` wiring with `connectLocalRaurus` (`packages/local/AGENTS.md`).
 - `packages/server/` — `@raurus/server`, fetch-first backend with object storage/content adapters, integrated Better Auth owner setup/admin surface, and the `createRaurus` entry (`packages/server/AGENTS.md`).
 - `packages/tstart-react/` — `@raurus/tstart-react`, TanStack Start (React) server snapshot loader, provider wiring, and `@raurus/react` client API re-exports (`packages/tstart-react/AGENTS.md`).
 - `packages/vinext/` — `@raurus/vinext`, Vinext / Next App Router server snapshot loader, pathname middleware helper, provider wiring, and `@raurus/react` client API re-exports (`packages/vinext/AGENTS.md`).
@@ -34,8 +34,8 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 - `examples/vinext/` — vinext App Router integration on Vite+ deployed on Cloudflare Workers with `@cloudflare/vite-plugin`, D1, and R2 (`examples/vinext/AGENTS.md`).
 - `examples/tstart/` — TanStack Start + React integration on Vite+ (`examples/tstart/AGENTS.md`).
 - `examples/tstart-cf/` — TanStack Start on Cloudflare Workers with D1/R2 bindings (`examples/tstart-cf/AGENTS.md`).
-- `examples/plain-html-no-server/` — plain HTML + `@raurus/core-ui` + `@raurus/local` with browser-local IndexedDB Draft/Published persistence and no server (`examples/plain-html-no-server/AGENTS.md`).
-- `examples/react-no-server/` — Vite+ React 19 + `@raurus/react` + `@raurus/local` with browser-local IndexedDB Draft/Published persistence and no server (`examples/react-no-server/AGENTS.md`).
+- `examples/plain-html-no-server/` — plain HTML + `@raurus/core-ui` + `@raurus/local` with Local editing IndexedDB Draft/Published page persistence and Local assets, no server (`examples/plain-html-no-server/AGENTS.md`).
+- `examples/react-no-server/` — Vite+ React 19 + `@raurus/react` + `@raurus/local` with Local editing IndexedDB Draft/Published page persistence and Local assets, no server (`examples/react-no-server/AGENTS.md`).
 - `docs/agents/` — issue tracker, triage, and domain workflow docs; `CONTEXT.md` — domain language.
 
 ## Agent Docs

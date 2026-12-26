@@ -15,7 +15,7 @@ import {
 import { LocalStorageError } from "@/store/errors";
 import { createIndexedDbLocalStore } from "@/store/indexeddb-store";
 import type { IndexedDbLocalStoreOptions } from "@/store/indexeddb-store";
-import type { LocalPageSnapshot, LocalPageStore } from "@/store/types";
+import type { LocalPageRecord, LocalPageStore } from "@/store/types";
 
 import {
     DEFAULT_LOCAL_ALLOWED_IMAGE_TYPES,
@@ -542,7 +542,7 @@ export const createLocalRaurusController = (
         initialized = true;
         attachBrowserListeners();
 
-        let initial: LocalPageSnapshot;
+        let initial: LocalPageRecord;
         try {
             initial = await store.loadPage(pageId);
         } catch (error: unknown) {

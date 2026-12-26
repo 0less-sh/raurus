@@ -25,6 +25,6 @@ export type { IndexedDbLocalStoreOptions } from "./store/indexeddb-store";
 export type {
     LocalAsset,
     LocalAssetDetails,
-    LocalPageSnapshot,
+    LocalPageRecord,
     LocalPageStore,
 } from "./store/types";

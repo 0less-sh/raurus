@@ -27,7 +27,7 @@ const resolveProvider = (
 };
 
 /**
- * Connects a `<raurus-provider>` to browser-local Draft and Published content
+ * Connects a `<raurus-provider>` to Local editing Draft and Published content
  * persisted in IndexedDB, including image blobs resolved to object URLs.
  */
 export const connectLocalRaurus = async (

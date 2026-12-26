@@ -19,7 +19,7 @@ import { LocalStorageError } from "./errors";
 import type {
     LocalAsset,
     LocalAssetDetails,
-    LocalPageSnapshot,
+    LocalPageRecord,
     LocalPageStore,
 } from "./types";
 
@@ -132,7 +132,7 @@ const readStoredPlaceholders = (value: unknown, pageId: string): Data[] => {
     return placeholders;
 };
 
-const readPageSnapshot = (raw: unknown, pageId: string): LocalPageSnapshot => {
+const readPageRecord = (raw: unknown, pageId: string): LocalPageRecord => {
     if (raw === undefined) {
         return { pageId, draft: [], published: [] };
     }
@@ -179,9 +179,9 @@ const collectAssetIds = (placeholders: readonly Data[]): Set<string> => {
     return assetIds;
 };
 
-const collectSnapshotAssetIds = (snapshot: LocalPageSnapshot): Set<string> => {
-    const assetIds = collectAssetIds(snapshot.draft);
-    for (const assetId of collectAssetIds(snapshot.published)) {
+const collectPageAssetIds = (page: LocalPageRecord): Set<string> => {
+    const assetIds = collectAssetIds(page.draft);
+    for (const assetId of collectAssetIds(page.published)) {
         assetIds.add(assetId);
     }
     return assetIds;
@@ -289,7 +289,7 @@ const deleteUnreferencedAssets = async (
 };
 
 /**
- * Creates a browser-local Page store backed by IndexedDB.
+ * Creates a Page store backed by IndexedDB for Local editing.
  *
  * Page content stores Local assets as stable `local-asset:<id>` references;
  * use `connectLocalRaurus` to translate them to object URLs at the Provider
@@ -415,14 +415,14 @@ export const createIndexedDbLocalStore = (
         }
     };
 
-    const loadPage = async (rawPageId: string): Promise<LocalPageSnapshot> => {
+    const loadPage = async (rawPageId: string): Promise<LocalPageRecord> => {
         const pageId = normalizeLocalPageId(rawPageId);
         return await runTransaction(
             "readonly",
             "load local content",
             async (stores) => {
                 const raw = await waitForRequest(stores.pages.get(pageId));
-                return readPageSnapshot(raw, pageId);
+                return readPageRecord(raw, pageId);
             }
         );
     };
@@ -438,15 +438,15 @@ export const createIndexedDbLocalStore = (
             "save the local draft",
             async (stores) => {
                 const raw = await waitForRequest(stores.pages.get(pageId));
-                const previous = readPageSnapshot(raw, pageId);
-                const previousAssetIds = collectSnapshotAssetIds(previous);
+                const previous = readPageRecord(raw, pageId);
+                const previousAssetIds = collectPageAssetIds(previous);
                 const record = createRecord(
                     pageId,
                     validatedDraft,
                     previous.published
                 );
                 await waitForRequest(stores.pages.put(record));
-                const currentAssetIds = collectSnapshotAssetIds({
+                const currentAssetIds = collectPageAssetIds({
                     pageId,
                     draft: validatedDraft,
                     published: previous.published,
@@ -466,20 +466,20 @@ export const createIndexedDbLocalStore = (
             "publish local content",
             async (stores) => {
                 const raw = await waitForRequest(stores.pages.get(pageId));
-                const previous = readPageSnapshot(raw, pageId);
+                const previous = readPageRecord(raw, pageId);
                 if (placeholderListsEqual(previous.draft, previous.published)) {
                     return false;
                 }
 
                 const nextPublished = previous.draft.map(clonePlaceholderData);
-                const previousAssetIds = collectSnapshotAssetIds(previous);
+                const previousAssetIds = collectPageAssetIds(previous);
                 const record = createRecord(
                     pageId,
                     previous.draft,
                     nextPublished
                 );
                 await waitForRequest(stores.pages.put(record));
-                const currentAssetIds = collectSnapshotAssetIds({
+                const currentAssetIds = collectPageAssetIds({
                     pageId,
                     draft: previous.draft,
                     published: nextPublished,

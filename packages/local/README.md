@@ -1,6 +1,6 @@
 # @raurus/local
 
-Browser-local **Draft** and **Published page** persistence for Raurus using IndexedDB and object URLs. Shared workspace conventions live in [AGENTS.md](../../AGENTS.md).
+Local editing persistence for **Draft** and **Published page** values plus **Local assets** using IndexedDB and object URLs. Shared workspace conventions live in [AGENTS.md](../../AGENTS.md).
 
 ## Usage
 
@@ -20,11 +20,11 @@ const session = await connectLocalRaurus({
 
 // Optional session controls:
 await session.flush(); // save pending Draft changes immediately
-await session.clear(); // delete this Page's local Draft, Published page, and assets
+await session.clear(); // delete this Page's Draft/Published values and stored Local assets
 await session.disconnect(); // flush, remove listeners, revoke object URLs, close owned store
 ```
 
-`provider` accepts a `<raurus-provider>` element (or CSS selector). By default the **Page** id is the current normalized pathname; pass `pageId` for explicit routing. Local editing uses IndexedDB database `raurus-local` with Draft and Published snapshots keyed by Page id, plus an asset store for image blobs.
+`provider` accepts a `<raurus-provider>` element (or CSS selector). By default the **Page** id is the current normalized pathname; pass `pageId` for explicit routing. Local editing uses IndexedDB database `raurus-local` with **Draft** and **Published page** values keyed by **Page** id, plus an asset store for image blobs.
 
 Without options, `connectLocalRaurus`:
 
@@ -33,9 +33,9 @@ Without options, `connectLocalRaurus`:
 - validates stored shapes and safe URL schemes (relative/http(s)/data images; relative/http(s)/mailto/tel links), and rejects unsafe URLs on save with a message the Drawer can display;
 - imports images through IndexedDB as blobs, displays them with session-cached `blob:` object URLs, persists only stable `local-asset:<id>` references, and removes replaced or cleared assets; object URLs are revoked when no longer referenced;
 - implements local **Publish** by copying the saved Draft to the Published page (returns `false` for a no-op), shows the Launcher “Draft saved — publish to go live” cue only for saved Draft changes, and reports save/publish/load failures through `saveStatus` and `onError` without dropping dirty edits;
-- enables **Edit capability** by default (`canEdit: true`), hides the Drawer's Dashboard/logout controls (`hasAdminSurface: false`), and supplies browser-local Drawer hint copy. There is no Owner, session, or admin surface locally.
+- enables **Edit capability** by default (`canEdit: true`), hides the Drawer's Dashboard/logout controls (`hasAdminSurface: false`), and supplies local Drawer hint copy. There is no **Owner**, session, or **Admin surface** locally.
 
-Local content is per browser and origin. IndexedDB can be cleared or evicted, `blob:` object URLs are runtime handles and never persisted, and local editing is not a replacement for the server-backed Owner/Draft/Published model. Export/import and multi-tab sync are not implemented yet.
+**Local content** is per browser and origin. IndexedDB can be cleared or evicted, `blob:` object URLs are runtime handles and never persisted, and **Local editing** is not a replacement for the server-backed **Owner**/**Draft**/**Published page** model. Export/import and multi-tab sync are not implemented yet.
 
 ## Options
 
@@ -43,7 +43,7 @@ Local content is per browser and origin. IndexedDB can be cleared or evicted, `b
 | --- | --- | --- |
 | `provider` | required | `<raurus-provider>` element or selector. |
 | `pageId` | current pathname | Normalized Page id; query/trailing slashes do not distinguish Pages. |
-| `canEdit` | `true` | Local Edit capability (no auth boundary). |
+| `canEdit` | `true` | **Edit capability** for local editing (no auth boundary). |
 | `debounceMs` | `400` | Draft autosave debounce. |
 | `databaseName` | `raurus-local` | IndexedDB database name. |
 | `store` | IndexedDB store | Custom `LocalPageStore` adapter; skips creating/owning a store. |
@@ -51,7 +51,7 @@ Local content is per browser and origin. IndexedDB can be cleared or evicted, `b
 | `maxAssetBytes` | `10 MiB` | Maximum imported image size. |
 | `allowedImageTypes` | png, jpeg, webp, gif, avif | Accepted image MIME types. |
 | `hasAdminSurface` | `false` | Show Dashboard/logout controls in the Drawer. |
-| `drawerHint` | browser-local copy | Drawer hint text. |
+| `drawerHint` | local Drawer copy | Drawer hint text. |
 | `onError` | `console.error` | Receives load/save/publish/clear errors, including Local asset load/delete failures. `resolveImage` rejections are thrown for the Drawer to display. |
 
 Defaults are exported as `DEFAULT_LOCAL_DEBOUNCE_MS`, `DEFAULT_LOCAL_MAX_ASSET_BYTES`, `DEFAULT_LOCAL_ALLOWED_IMAGE_TYPES`, `DEFAULT_LOCAL_DATABASE_NAME`, and `DEFAULT_LOCAL_DRAWER_HINT`. `normalizeLocalPageId(pathname)` exposes Page id normalization.

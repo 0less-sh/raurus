@@ -1,10 +1,10 @@
 # Plain HTML without Server Example
 
-`plain-html-no-server` is a vanilla TypeScript + HTML example using `@raurus/core-ui` with `@raurus/local` for browser-local Draft/Published persistence in IndexedDB. Shared workspace conventions live in [AGENTS.md](../../AGENTS.md).
+`plain-html-no-server` is a vanilla TypeScript + HTML example using `@raurus/core-ui` with `@raurus/local` for Local editing Draft/Published page persistence in IndexedDB. Shared workspace conventions live in [AGENTS.md](../../AGENTS.md).
 
 ## Local Patterns
 
-- `index.html` contains the authored placeholder markup; `src/main.ts` imports `@raurus/core-ui`, its stylesheet, and `@raurus/local`, then calls `connectLocalRaurus({ provider: "#page-provider", onError })` and wires **Clear local content** to `session.clear()`. Keep persistence, image blobs, validation, Drawer admin-control hiding, and browser-local Drawer copy in `@raurus/local`, not in this example.
+- `index.html` contains the authored placeholder markup; `src/main.ts` imports `@raurus/core-ui`, its stylesheet, and `@raurus/local`, then calls `connectLocalRaurus({ provider: "#page-provider", onError })` and wires **Clear local content** to `session.clear()`. Keep persistence, Local asset blobs, validation, Drawer admin-control hiding, and local Drawer copy in `@raurus/local`, not in this example.
 - `@raurus/local` defaults to `canEdit: true` because there is no auth boundary here; that all-visitors demo shortcut must not be copied to a production site without deciding who may edit. Local content is per browser/origin and IndexedDB can be cleared or evicted, so docs must not imply durable authoring storage.
 - `src/style.css` is only the example theme (it does not hide Drawer controls). The Drawer's Dashboard/logout entries are hidden by core-ui's `hasAdminSurface: false` option applied by `@raurus/local`.
 - Scripts: `pnpm dev` (`vp dev --port 3002`), `pnpm build`, `pnpm preview`, `pnpm typecheck`.

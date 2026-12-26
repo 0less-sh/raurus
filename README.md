@@ -2,15 +2,15 @@
 
 Framework-agnostic visual editing library for React and plain HTML sites. Let the site owner edit text, links, and images directly on the page, autosave drafts, and publish changes when ready. Local editing can also run entirely in the browser with IndexedDB and no server.
 
-Raurus ships web components at its core, a React client, a browser-local persistence adapter for no-server editing, and adapters for TanStack Start and Vinext / Next App Router, plus a fetch-first backend with built-in owner setup and admin dashboard.
+Raurus ships web components at its core, a React client, a Local editing persistence adapter for no-server use, and adapters for TanStack Start and Vinext / Next App Router, plus a fetch-first backend with built-in owner setup and admin dashboard.
 
 ## Packages
 
 | Package | Description |
 | --- | --- |
 | `@raurus/core-ui` | Framework-agnostic visual editing elements built with UI SDK Web Components |
-| `@raurus/react` | React components and browser-local editing hooks for Raurus |
-| `@raurus/local` | Browser-local Draft/Published content and image persistence in IndexedDB for no-server editing |
+| `@raurus/react` | React components and Local editing hooks for Raurus |
+| `@raurus/local` | Local editing Draft/Published page persistence and Local assets in IndexedDB for no-server editing |
 | `@raurus/server` | Fetch-first backend for page content, asset uploads, and the owner admin surface |
 | `@raurus/tstart-react` | TanStack Start server snapshot loader, provider, and client API re-exports |
 | `@raurus/vinext` | Vinext / Next App Router server snapshot loader, provider, and client API re-exports |
@@ -25,7 +25,7 @@ cp examples/vinext/.env.example examples/vinext/.env
 pnpm --filter vinext-example dev
 ```
 
-Open `/_raurus` to create the owner account, then use **Edit page** on any page. For browser-local editing with no server, run `pnpm --filter plain-html-no-server-example dev` (`http://localhost:3002/`) or `pnpm --filter react-no-server-example dev` (`http://localhost:3004/`). See the example apps in [`examples/vinext`](examples/vinext), [`examples/tstart`](examples/tstart), [`examples/tstart-cf`](examples/tstart-cf), [`examples/plain-html-no-server`](examples/plain-html-no-server), and [`examples/react-no-server`](examples/react-no-server) for complete integrations.
+Open `/_raurus` to create the owner account, then use **Edit page** on any page. For Local editing with no server, run `pnpm --filter plain-html-no-server-example dev` (`http://localhost:3002/`) or `pnpm --filter react-no-server-example dev` (`http://localhost:3004/`). See the example apps in [`examples/vinext`](examples/vinext), [`examples/tstart`](examples/tstart), [`examples/tstart-cf`](examples/tstart-cf), [`examples/plain-html-no-server`](examples/plain-html-no-server), and [`examples/react-no-server`](examples/react-no-server) for complete integrations.
 
 ## Development
 

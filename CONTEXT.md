@@ -1,6 +1,6 @@
 # Raurus
 
-Framework-agnostic visual editing library built with UI SDK Web Components. Raurus renders editable HTML elements, tracks selection and editing state, keeps a per-page placeholder store that consumers read and upsert, and separates owner drafts from published page content.
+Framework-agnostic visual editing library built with UI SDK Web Components. Raurus renders editable HTML elements, tracks selection and editing state, keeps a per-page placeholder store that consumers read and upsert, separates owner drafts from published page content, and supports **Local editing** in the browser without a server.
 
 ## Language
 
@@ -10,15 +10,15 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 **Placeholder**: A piece of page content addressed by a stable, page-local `id`, with text, image (including alt text), or link content. Each **Page** stores a **Draft** and a **Published page** value for it, keyed by `id`. Changing the `id` addresses a different Placeholder. Changing an **Editable field**'s target tag/type keeps the stored value under the same `id`; only content compatible with the target renders (for example, link `href` only on `a` and image content only on `img`). _Avoid_: field, slot, editable content
 
-**Authored content**: The default content written in an **Editable field**'s markup for a **Placeholder** that has no stored content. It renders in place of stored content until the **Owner** changes the Placeholder. _Avoid_: default content, fallback content
+**Authored content**: The default content written in an **Editable field**'s markup for a **Placeholder** that has no stored content. It renders in place of stored content until the **Placeholder** is changed in **Edit mode**. _Avoid_: default content, fallback content
 
-**Asset**: An uploaded image that an image **Placeholder** references by URL. _Avoid_: upload, file, media
+**Asset**: A server-stored uploaded image that an image **Placeholder** references by URL; browser-stored images are **Local assets**. _Avoid_: upload, file, media
 
 ### Editing
 
 **Provider**: The `<raurus-provider>` element that owns **Edit mode**, **Selection**, **Editing**, and the **Placeholder store** for the page content it wraps. _Avoid_: context, root, state holder
 
-**Placeholder store**: The **Provider**'s map from **Placeholder** id to the content it currently renders, seeded from the **Page snapshot** and swapped to the **Draft** while the **Owner** is in **Edit mode**. _Avoid_: cache, registry, state store
+**Placeholder store**: The **Provider**'s map from **Placeholder** id to the content it currently renders, seeded from the page's **Published page** values or **Authored content** and swapped to the **Draft** while in **Edit mode**. _Avoid_: cache, registry, state store
 
 **Editable field**: A `<raurus-editable>` element whose first HTML child (`div`, `span`, `h1`–`h6`, `p`, `a`, `img`) renders its **Placeholder**; the child's tag decides whether the Placeholder holds text, link, or image content. _Avoid_: editable component, editable element, wrapper
 
@@ -32,39 +32,39 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 **IdTooltip**: The overlay showing the `id` of the hovered, selected, or edited **Placeholder** in **Edit mode**. _Avoid_: badge, label, tooltip
 
-**Drawer**: The mirror editor overlay shown in **Edit mode** for the selected **Placeholder**, with an autosaving form derived from its content type plus **Publish**, dashboard, logout, and **Drawer position mode** controls. _Avoid_: panel, inspector, modal
+**Drawer**: The mirror editor overlay shown in **Edit mode** for the selected **Placeholder**, with an autosaving form derived from its content type, **Publish**, and **Drawer position mode** controls, plus **Dashboard** and logout controls when an **Admin surface** exists. _Avoid_: panel, inspector, modal
 
-**Drawer position mode**: Whether the **Drawer** positions itself automatically near the selected **Editable field** (**auto**, the default) or is docked, dragged, and resized by the **Owner** (**draggable**), with mode, pinned position, and size remembered across edit sessions and **Pages**. _Avoid_: drawer layout, stick mode, panel mode
+**Drawer position mode**: Whether the **Drawer** positions itself automatically near the selected **Editable field** (**auto**, the default) or is docked, dragged, and resized by the viewer (**draggable**), with mode, pinned position, and size remembered across edit sessions and **Pages**. _Avoid_: drawer layout, stick mode, panel mode
 
-**Launcher**: The floating on-page control shown to an **Owner** with **Edit capability** while **Edit mode** is off; it cues when a saved **Draft** differs from the **Published page**, and pressing it enters Edit mode and reveals the **Drawer**. _Avoid_: toolbar, button, FAB
+**Launcher**: The floating on-page control shown while the viewer has **Edit capability** and **Edit mode** is off; it cues when a saved **Draft** differs from the **Published page**, and pressing it enters **Edit mode** and reveals the **Drawer**. _Avoid_: toolbar, button, FAB
 
 **Mirror editing**: Bidirectional synchronization between an **Editable field** and the **Drawer** form, updating both the **Placeholder store** and the rendered element. _Avoid_: two-way binding, linking
 
 ### Draft and publish
 
-**Draft**: The editable copy of a **Page**'s **Placeholders** that the **Owner** changes in **Edit mode**; visitors never see it. _Avoid_: working copy, unpublished version, staging
+**Draft**: The editable copy of a **Page**'s **Placeholders**, changed in **Edit mode** and never rendered outside it. _Avoid_: working copy, unpublished version, staging
 
-**Published page**: The visitor-facing copy of a **Page**'s **Placeholders**, replaced as a whole by **Publish** and carrying a revision. _Avoid_: published snapshot, live version, public copy
+**Published page**: The copy of a **Page**'s **Placeholders** shown outside **Edit mode** and replaced as a whole by **Publish**; server-backed Published pages also carry a revision. _Avoid_: published snapshot, live version, public copy
 
-**Save**: Writing **Placeholder** changes to the **Draft**; edits autosave and saved changes stay invisible to visitors until **Publish**. _Avoid_: commit, apply, sync
+**Save**: Writing **Placeholder** changes to the **Draft**; edits autosave and saved changes stay out of the **Published page** until **Publish**. _Avoid_: commit, apply, sync
 
-**Publish**: The explicit act that replaces a **Page**'s **Published page** with its current **Draft** when they differ, recording a new revision. Publishing when **Draft** equals the **Published page** (including both empty) is a no-op that writes no revision and reports nothing published. _Avoid_: save, deploy, release, go live
+**Publish**: The explicit act that replaces a **Page**'s **Published page** with its current **Draft** when they differ; server-backed publishing records a new revision. Publishing when **Draft** equals the **Published page** (including both empty) is a no-op that writes nothing and reports nothing published. _Avoid_: save, deploy, release, go live
 
 **Page snapshot**: The server-loaded initial value for a **Page**: its **Published page** **Placeholders** plus the viewer's **Edit capability** and an owner-only unpublished-Draft hint, used to start the **Provider** without a client fetch. _Avoid_: initial data, loader data, SSR state
 
 ### Local editing
 
-**Local editing**: Editing **Placeholders** in a browser with no `@raurus/server` runtime, persisting **Local content** in browser storage (IndexedDB) and resolving **Local assets** to object URLs. A local adapter may model both **Draft** and **Published page** values for a **Page**; there is no **Owner** or **Admin surface**. _Avoid_: serverless, offline mode, local mode
+**Local editing**: Editing **Placeholders** in a browser with no `@raurus/server` runtime, persisting **Local content** in browser storage, and displaying **Local assets** through runtime object URLs. **Local editing** models both **Draft** and **Published page** values for a **Page** and has no **Owner** or **Admin surface**. _Avoid_: serverless, offline mode, local mode
 
 **Local content**: The **Draft** and **Published page** **Placeholder** values stored for a **Page** in browser storage by **Local editing**, scoped per browser and origin. _Avoid_: local data, browser cache
 
-**Local asset**: An image Blob stored in browser storage under a stable local asset id; its object URL is a runtime handle, not persisted identity. _Avoid_: local upload, blob asset
+**Local asset**: An image Blob stored in browser storage under a stable local asset id for an image **Placeholder** during **Local editing**; its object URL is a runtime handle, not persisted identity. _Avoid_: local upload, blob asset
 
 ### Owner and admin
 
-**Owner**: The single account that can enter **Edit mode** and use the **Admin surface**. Created once by **Setup**; there is no public signup. _Avoid_: admin, user, editor, author
+**Owner**: The single account that can enter **Edit mode** and use the **Admin surface** in server-backed editing. Created once by **Setup**; there is no public signup. **Local editing** has no **Owner**. _Avoid_: admin, user, editor, author
 
-**Edit capability**: Whether the current viewer may enter **Edit mode** and change the **Draft**; granted by an **Owner** session. _Avoid_: permission, auth state, `canEdit`
+**Edit capability**: Whether the current viewer may enter **Edit mode** and change the **Draft**; granted by an **Owner** session in server-backed editing or set by the **Local editing** integration. _Avoid_: permission, auth state, `canEdit`
 
 **Setup**: The one-time creation of the first **Owner** with the server's setup token, email, and password, possible only while no Owner exists; the Owner's display name comes from the email local part. _Avoid_: signup, registration, onboarding
 

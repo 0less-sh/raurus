@@ -1,8 +1,8 @@
 # Plain HTML without Server Example
 
-A static HTML page that uses `@raurus/core-ui` Web Components with `@raurus/local` and no React or `@raurus/server` runtime. Draft and Published content are stored per page path in browser IndexedDB, and imported images are stored as blobs and resolved to object URLs at runtime, so the full edit → autosave draft → Publish flow works in one browser without a backend.
+A static HTML page that uses `@raurus/core-ui` Web Components with `@raurus/local` and no React or `@raurus/server` runtime. Local content (Draft and Published page values) is stored per Page path in browser IndexedDB, and Local assets (imported images) are stored as blobs and resolved to object URLs at runtime, so the full edit → autosave Draft → Publish flow works in one browser without a backend.
 
-No authentication is configured, so `can-edit` is enabled for every visitor as a demo shortcut. Content is per browser and origin, and browser storage can be cleared or evicted; this is local authoring/preview, not a replacement for the server-backed Owner/Draft/Published model. `@raurus/local` hides the Drawer's server-only Dashboard and logout controls and supplies browser-local Drawer hint copy; `Clear local content` deletes the Page's local Draft, Published content, and stored images.
+No authentication is configured, so `can-edit` is enabled for every visitor as a demo shortcut. Local content is per browser and origin, and browser storage can be cleared or evicted; this is local authoring/preview, not a replacement for the server-backed Owner/Draft/Published page model. `@raurus/local` hides the Drawer's server-only Dashboard and logout controls and supplies local Drawer hint copy; `Clear local content` deletes the Page's Local content and Local assets.
 
 ## What it shows
 

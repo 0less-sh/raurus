@@ -30,7 +30,8 @@ Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-brows
 
 ## Platform and integration
 
-- Local editing follow-ups beyond `@raurus/local` (IndexedDB Draft/Published persistence and object-URL Local assets): export/import Local content and assets, dev-time persistence into project files, multi-tab conflict/sync handling, server sync/asset upload migration, and extracting the shared `PageStore` seam for HTTP and local adapters (see [ADR-0008](adr/0008-local-editing-without-server.md) and [research](research/local-editing-without-server.md)).
+- Local editing follow-ups (`@raurus/local`): export/import of Local content and Local assets, dev-time persistence into project files, multi-tab conflict/sync handling, server sync and asset-upload migration, and storage persistence requests (`navigator.storage.persist`) (see [ADR-0008](adr/0008-local-editing-without-server.md) and [research](research/local-editing-without-server.md)).
+- Shared persistence and validation seams: extract the shared `PageStore` seam for HTTP and local adapters, share placeholder shape/URL validation rules with `@raurus/server`, and support custom `basePath`/i18n Page id normalization when needed.
 - Admin route mounting helpers for frameworks where the configured admin prefix collides with file-system routing conventions.
 - Static/ISR deployment guidance and helpers for session-aware launchers without leaking owner chrome into shared caches.
 - Non-React page client and session-binding parity with `useRaurusPage`/`RaurusPageProvider` (core-ui already ships custom-element launcher, editable, and Drawer elements).
