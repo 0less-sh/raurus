@@ -45,4 +45,6 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 
 - Issues and triage: `docs/agents/issue-tracker.md` and `docs/agents/triage-labels.md` (canonical labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`).
 - Domain language and workflow: `CONTEXT.md` and `docs/agents/domain.md`.
+- Roadmap planning: `docs/roadmap.md` is a dependency-ordered todo list. When adding future recommendations, do not blindly insert or append them; evaluate where they fit against the existing group order and prerequisites, then regroup or reorder as needed.
+- Integration tracking: all framework and meta-framework integration tracking lives in dedicated files under `docs/integrations/<framework-or-meta-framework>.md` (see `docs/integrations/README.md`). There is no central support matrix; update the relevant integration file when packages, examples, capabilities, or follow-ups change. Existing integration markdown files are the templates for future to-be-supported integrations; only add files for integrations that exist or are actively being added.
 - When changing a package or example, update its `AGENTS.md` with new local conventions or dependencies; verify root and affected `AGENTS.md` files are current before finishing.
