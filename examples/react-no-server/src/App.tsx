@@ -1,9 +1,9 @@
+import { useRaurusLocal } from "@raurus/local-react";
 import {
     RaurusEditableImage,
     RaurusEditableLink,
     RaurusEditableText,
     RaurusProvider,
-    useRaurusLocal,
 } from "@raurus/react";
 import { useState } from "react";
 
@@ -62,9 +62,10 @@ export const App = () => {
                             id="hero-subtitle"
                         >
                             This example uses <code>@raurus/react</code>{" "}
-                            components with <code>@raurus/local</code> to keep
-                            its draft, published content, and images in
-                            IndexedDB. No server, auth, or database is required.
+                            components with <code>@raurus/local-react</code> and{" "}
+                            <code>@raurus/local</code> to keep its draft,
+                            published content, and images in IndexedDB. No
+                            server, auth, or database is required.
                         </RaurusEditableText>
                         <RaurusEditableImage
                             alt="Example cover"
@@ -116,8 +117,8 @@ export const App = () => {
                             <RaurusEditableText as="p" id="card-three-body">
                                 The page is a Vite React app using{" "}
                                 <code>@raurus/react</code> components and{" "}
-                                <code>useRaurusLocal</code>. No Raurus server is
-                                loaded.
+                                <code>@raurus/local-react</code>. No Raurus
+                                server is loaded.
                             </RaurusEditableText>
                         </article>
                     </section>

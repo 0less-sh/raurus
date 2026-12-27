@@ -17,9 +17,8 @@ import type {
     LocalRaurusController,
     LocalRaurusControllerOptions,
 } from "@raurus/local";
+import { normalizePathname, usePathname } from "@raurus/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-
-import { normalizePathname, usePathname } from "./use-pathname";
 
 export interface UseRaurusLocalOptions {
     /** Normalized Page id. Defaults to the current pathname. */

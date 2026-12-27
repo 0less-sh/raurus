@@ -1,6 +1,6 @@
 # Local editing without a server
 
-> Status: implemented 2026-12-26 (`@raurus/local`, `@raurus/core-ui`, `@raurus/react`, `examples/plain-html-no-server`, `examples/react-no-server`). This ADR accepts the **Local editing** approach; the follow-ups listed in Consequences remain in the roadmap and in the research note.
+> Status: implemented 2026-12-26 (`@raurus/local`, `@raurus/core-ui`, `@raurus/react`, `examples/plain-html-no-server`, `examples/react-no-server`). This ADR accepts the **Local editing** approach; the follow-ups listed in Consequences remain in the roadmap and in the research note. Amended 2026-12-27 by [ADR-0009](0009-separate-local-framework-adapters.md): React Local editing bindings now live in `@raurus/local-react` instead of `@raurus/react`.
 
 Local editing lets a browser edit **Placeholders** and persist **Local content** (**Draft** and **Published page** values plus **Local asset** image blobs) in IndexedDB with no `@raurus/server` runtime or **Owner** session. It is an additive path for prototypes, demos, static previews, and local authoring, not a replacement for the server-backed Draft/Published page and Owner model. `@raurus/core-ui` stays free of IndexedDB and persistence; `@raurus/local` owns storage, object URLs, and wiring a `<raurus-provider>`.
 
@@ -17,7 +17,7 @@ Local editing lets a browser edit **Placeholders** and persist **Local content**
 ### `@raurus/local`
 
 - Browser-only, framework-agnostic package exporting `connectLocalRaurus`, `createLocalRaurusController`, `createIndexedDbLocalStore`, `normalizeLocalPageId`, `LocalStorageError`, `LOCAL_ASSET_URL_PREFIX`, defaults/types. The headless controller owns Draft/Published state, saves, Publish, assets/object URLs, validation, errors, and lifecycle; `connectLocalRaurus` is the `<raurus-provider>` DOM adapter. It depends on `@raurus/core-ui` types and Provider elements but has no React dependency.
-- `useRaurusLocal` and `RaurusLocalProvider` in `@raurus/react` adapt `createLocalRaurusController` to React Provider props without custom-element DOM attribute/event wiring. `useRaurusLocal` returns `ready`, `providerProps`, `providerKey`, state, `flush`, and `clear`; pass `providerKey` as `RaurusProvider`'s `key` so `clear()` remounts Provider children and restores authored React JSX (needed because stored content may be used as initial React props/children), and `RaurusLocalProvider` applies it internally while showing `fallback` until ready. This keeps React **Local editing** on the same controller behavior without React in `@raurus/local` or custom-element DOM hacks.
+- `useRaurusLocal` and `RaurusLocalProvider` in `@raurus/local-react` (moved from `@raurus/react` by ADR-0009) adapt `createLocalRaurusController` to React Provider props without custom-element DOM attribute/event wiring. `useRaurusLocal` returns `ready`, `providerProps`, `providerKey`, state, `flush`, and `clear`; pass `providerKey` as `RaurusProvider`'s `key` so `clear()` remounts Provider children and restores authored React JSX (needed because stored content may be used as initial React props/children), and `RaurusLocalProvider` applies it internally while showing `fallback` until ready. This keeps React **Local editing** on the same controller behavior without React in `@raurus/local` or custom-element DOM hacks.
 - `createIndexedDbLocalStore({ databaseName?, indexedDB? })` implements `LocalPageStore` over IndexedDB database `raurus-local`:
   - `pages` object store keyed by normalized Page id holds `{ version: 1, pageId, draft, published }` records with validated Placeholder arrays;
   - `assets` object store keyed by asset id holds `{ id, blob, filename, contentType, size, createdAt }`;
@@ -40,7 +40,7 @@ Local editing lets a browser edit **Placeholders** and persist **Local content**
 ### Examples
 
 - `examples/plain-html-no-server` imports `@raurus/core-ui`, its stylesheet, and `@raurus/local`, calls `connectLocalRaurus({ provider: "#page-provider", onError })`, and wires **Clear local content** to `session.clear()`. Storage, validation, image blobs, Drawer admin-control hiding, local Drawer hint, and reload/Publish behavior live in `@raurus/local`.
-- `examples/react-no-server` is a Vite+ React 19 app using `useRaurusLocal()` with `RaurusProvider` (`key={local.providerKey}` + `local.providerProps`), `RaurusEditableText`, `RaurusEditableImage`, and `RaurusEditableLink`; `local.providerProps` wires local Draft/Published editing and **Clear local content** calls `local.clear()`. `RaurusLocalProvider` offers the same local setup for React apps that do not need `clear()`.
+- `examples/react-no-server` is a Vite+ React 19 app using `useRaurusLocal()` from `@raurus/local-react` with `RaurusProvider` from `@raurus/react` (`key={local.providerKey}` + `local.providerProps`), `RaurusEditableText`, `RaurusEditableImage`, and `RaurusEditableLink`; `local.providerProps` wires local Draft/Published editing and **Clear local content** calls `local.clear()`. `RaurusLocalProvider` from `@raurus/local-react` offers the same local setup for React apps that do not need `clear()`.
 
 ## Consequences
 

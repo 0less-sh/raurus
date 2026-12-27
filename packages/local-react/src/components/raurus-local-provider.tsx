@@ -1,10 +1,10 @@
 "use client";
 
+import { RaurusProvider } from "@raurus/react";
 import type { ReactNode } from "react";
 
 import { useRaurusLocal } from "../hooks/use-raurus-local";
 import type { UseRaurusLocalOptions } from "../hooks/use-raurus-local";
-import { RaurusProvider } from "./provider";
 
 export interface RaurusLocalProviderProps extends UseRaurusLocalOptions {
     children?: ReactNode;

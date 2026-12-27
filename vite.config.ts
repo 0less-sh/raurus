@@ -45,7 +45,10 @@ export default defineConfig({
         tabWidth: 4,
         overrides: [
             {
-                files: ["packages/react/**/*.{jsx,tsx}"],
+                files: [
+                    "packages/react/**/*.{jsx,tsx}",
+                    "packages/local-react/**/*.{jsx,tsx}",
+                ],
                 options: {
                     bracketSameLine: false,
                     jsxSingleQuote: false,
@@ -71,7 +74,10 @@ export default defineConfig({
         },
         overrides: [
             {
-                files: ["packages/react/**/*.{ts,tsx}"],
+                files: [
+                    "packages/react/**/*.{ts,tsx}",
+                    "packages/local-react/**/*.{ts,tsx}",
+                ],
                 rules: {
                     "react/jsx-filename-extension": [
                         "error",

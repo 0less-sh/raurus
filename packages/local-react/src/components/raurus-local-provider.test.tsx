@@ -1,19 +1,15 @@
-// oxlint-disable vitest/max-expects -- React local editing integration flows assert Provider, DOM, and IndexedDB outcomes together.
 import { createIndexedDbLocalStore } from "@raurus/local";
+// oxlint-disable vitest/max-expects -- React local editing integration flows assert Provider, DOM, and IndexedDB outcomes together.
+import { RaurusEditableText, RaurusProvider, useRaurus } from "@raurus/react";
+import type { Data, RaurusContextValue } from "@raurus/react";
 import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import {
-    RaurusEditableText,
-    RaurusLocalProvider,
-    RaurusProvider,
-    useRaurus,
-    useRaurusLocal,
-} from "../index";
-import type { Data, RaurusContextValue, UseRaurusLocalResult } from "../index";
+import { RaurusLocalProvider, useRaurusLocal } from "../index";
+import type { UseRaurusLocalResult } from "../index";
 
 const flush = async (): Promise<void> => {
     await Promise.resolve();
