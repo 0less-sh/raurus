@@ -68,32 +68,29 @@ Harden accounts and sessions before expanding roles, custom admin pages, and hos
 - [ ] Add theming, white-labeling, or headless component APIs for framework-owned setup/login/dashboard pages when the built-in admin surface is too rigid.
 - [ ] Provide a Raurus-hosted account service for teams that do not want to operate auth infrastructure.
 
-## Framework and meta-framework support
+## Framework and meta-framework support matrix
 
 Implementation tracking for framework and meta-framework integration; update this section as work lands. Legend: **Implemented** means a shipped package or example exists; **Planned** means a roadmap task covers the capability; **Research** means it is covered by the framework or meta-framework research items in [Shared foundations](#1-shared-foundations); **Partial** means only part of the capability is available.
 
 ### Framework bindings
 
-Metrics: **1 of 4** framework bindings implemented (React) and **3 in research** (Vue, Svelte, Solid). Local editing: **2 implemented** (React, plain HTML) and **3 in research**. Server-backed page clients: **1 implemented** (React), **1 planned** (plain HTML), and **3 in research**.
-
-| Framework | Binding | Local editing | Server-backed client | Example | Status |
-| --- | --- | --- | --- | --- | --- |
-| React | Implemented (`@raurus/react`) | Implemented (`@raurus/local-react`) | Implemented (`useRaurusPage`, `RaurusPageProvider`) | `examples/react-no-server` | Implemented |
-| Vue | Research | Research | Research | — | Research |
-| Svelte | Research | Research | Research | — | Research |
-| Solid | Research | Research | Research | — | Research |
-| Plain HTML / Web Components | N/A (use `@raurus/core-ui`) | Implemented (`@raurus/local` DOM wiring) | Planned (non-React parity) | `examples/plain-html-no-server` | Partial |
+| Framework | Binding | Local editing | Server-backed client | Meta-framework support | Example | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| React | Implemented (`@raurus/react`) | Implemented (`@raurus/local-react`) | Implemented (`useRaurusPage`, `RaurusPageProvider`) | Vinext / Next App Router; TanStack Start (React) | `examples/react-no-server` | Implemented |
+| Vue | Research | Research | Research | Nuxt | — | Research |
+| Svelte | Research | Research | Research | SvelteKit | — | Research |
+| Solid | Research | Research | Research | SolidStart; TanStack Start (Solid) | — | Research |
+| Plain HTML / Web Components | N/A (use `@raurus/core-ui`) | Implemented (`@raurus/local` DOM wiring) | Planned (non-React parity) | N/A | `examples/plain-html-no-server` | Partial |
 
 React server-backed support is exercised through the Vinext and TanStack Start examples; `examples/react-no-server` covers React Local editing.
 
 ### Meta-frameworks
 
-Metrics: **2 of 6** meta-framework adapters implemented (Vinext / Next App Router, TanStack Start) and **4 in research** (Nuxt, SvelteKit, SolidStart, Astro).
-
 | Meta-framework | Framework base | Local editing | Page snapshot loader | Admin route mounting | Example | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | Vinext / Next App Router | React | Available via `@raurus/local-react` | Implemented (`@raurus/vinext`) | Example route (`%5Fraurus`) | `examples/vinext` | Implemented |
-| TanStack Start | React | Available via `@raurus/local-react` | Implemented (`@raurus/tstart-react`) | Example routes (`[_]raurus`) | `examples/tstart`, `examples/tstart-cf` | Implemented |
+| TanStack Start (React) | React | Available via `@raurus/local-react` | Implemented (`@raurus/tstart-react`) | Example routes (`[_]raurus`) | `examples/tstart`, `examples/tstart-cf` | Implemented |
+| TanStack Start (Solid) | Solid | Research | Research | Research | — | Research |
 | Nuxt | Vue | Research | Research | Research | — | Research |
 | SvelteKit | Svelte | Research | Research | Research | — | Research |
 | SolidStart | Solid | Research | Research | Research | — | Research |
