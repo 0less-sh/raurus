@@ -39,7 +39,7 @@ pnpm test      # run tests
 pnpm build     # build all packages
 ```
 
-Read `CONTEXT.md` for domain language and [`docs/`](docs) for architecture decisions and research. Future recommendations and framework/meta-framework support tracking live in [`docs/roadmap.md`](docs/roadmap.md).
+Read `CONTEXT.md` for domain language and [`docs/`](docs) for architecture decisions and research. Future recommendations live in [`docs/roadmap.md`](docs/roadmap.md), and framework/meta-framework support tracking lives in [`docs/support-matrix.md`](docs/support-matrix.md).
 
 ## Contributing
 
