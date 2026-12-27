@@ -1,3 +1,4 @@
+import { SAVE_STATUS_ENUM } from "@raurus/core-ui";
 import type { Data } from "@raurus/core-ui";
 
 import { DEFAULT_LOCAL_DRAWER_HINT } from "./constants";
@@ -135,7 +136,7 @@ export const connectLocalRaurus = async (
     provider.onSave = controller.flush;
     provider.onPublish = controller.publish;
     provider.resolveImage = controller.resolveImage;
-    provider.saveStatus = "idle";
+    provider.saveStatus = SAVE_STATUS_ENUM.IDLE;
     provider.addEventListener("placeholderchange", handlePlaceholderChange);
     provider.addEventListener("editmodechange", handleEditModeChange);
 
@@ -162,7 +163,7 @@ export const connectLocalRaurus = async (
             provider.onPublish = undefined;
             provider.resolveImage = undefined;
             provider.hasUnpublishedDraft = false;
-            provider.saveStatus = "idle";
+            provider.saveStatus = SAVE_STATUS_ENUM.IDLE;
             provider.setAttribute("publishable", "false");
         },
     };

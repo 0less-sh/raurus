@@ -1,3 +1,4 @@
+import { PLACEHOLDER_TYPE_ENUM } from "./constants";
 import type { Data } from "./types";
 
 export interface PlaceholderRender {
@@ -20,11 +21,11 @@ export const resolvePlaceholderRender = (
 ): PlaceholderRender => {
     const tag = tagName.toLowerCase();
 
-    if (data.type === "text") {
+    if (data.type === PLACEHOLDER_TYPE_ENUM.TEXT) {
         return tag === "img" ? {} : { html: data.content };
     }
 
-    if (data.type === "image") {
+    if (data.type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return tag === "img"
             ? {
                   attributes: {
@@ -45,7 +46,7 @@ export const readPlaceholderData = (el: HTMLElement, id: string): Data => {
     if (el.tagName === "IMG") {
         return {
             placeholder_id: id,
-            type: "image",
+            type: PLACEHOLDER_TYPE_ENUM.IMAGE,
             url: el.getAttribute("src") ?? "",
             alt: el.getAttribute("alt") ?? "",
         };
@@ -54,7 +55,7 @@ export const readPlaceholderData = (el: HTMLElement, id: string): Data => {
     if (el.tagName === "A") {
         return {
             placeholder_id: id,
-            type: "link",
+            type: PLACEHOLDER_TYPE_ENUM.LINK,
             link: el.getAttribute("href") ?? "",
             text: el.textContent ?? "",
         };
@@ -62,7 +63,7 @@ export const readPlaceholderData = (el: HTMLElement, id: string): Data => {
 
     return {
         placeholder_id: id,
-        type: "text",
+        type: PLACEHOLDER_TYPE_ENUM.TEXT,
         content: el.innerHTML,
     };
 };
@@ -104,15 +105,24 @@ export const samePlaceholderData = (
         return false;
     }
 
-    if (left.type === "text" && right.type === "text") {
+    if (
+        left.type === PLACEHOLDER_TYPE_ENUM.TEXT &&
+        right.type === PLACEHOLDER_TYPE_ENUM.TEXT
+    ) {
         return left.content === right.content;
     }
 
-    if (left.type === "image" && right.type === "image") {
+    if (
+        left.type === PLACEHOLDER_TYPE_ENUM.IMAGE &&
+        right.type === PLACEHOLDER_TYPE_ENUM.IMAGE
+    ) {
         return left.url === right.url && left.alt === right.alt;
     }
 
-    if (left.type === "link" && right.type === "link") {
+    if (
+        left.type === PLACEHOLDER_TYPE_ENUM.LINK &&
+        right.type === PLACEHOLDER_TYPE_ENUM.LINK
+    ) {
         return left.link === right.link && left.text === right.text;
     }
 

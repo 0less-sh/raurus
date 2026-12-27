@@ -2,6 +2,7 @@ import { openapi } from "@orpc/openapi";
 import type { AnyORPCError, AnyRouter } from "@orpc/server";
 import { ORPCError, os } from "@orpc/server";
 
+import { ASSET_STATUS_ENUM } from "./database/constants";
 import type {
     AssetRecord,
     AssetView,
@@ -9,6 +10,7 @@ import type {
 } from "./database/types";
 import type { Data } from "./placeholders";
 import {
+    PLACEHOLDER_TYPE_ENUM,
     cloneData,
     isSafePlaceholderUrl,
     placeholdersEqual,
@@ -86,8 +88,8 @@ const validateDraftForPublish = async ({
 }): Promise<void> => {
     const assetPrefix = `${basePath === "/" ? "" : basePath}/assets/`;
     for (const item of placeholders) {
-        if (item.type === "image") {
-            if (!isSafePlaceholderUrl("image", item.url)) {
+        if (item.type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
+            if (!isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.IMAGE, item.url)) {
                 throw new ORPCError("BAD_REQUEST", {
                     message: "Draft contains an image URL that is not allowed.",
                 });
@@ -109,7 +111,10 @@ const validateDraftForPublish = async ({
                     }
                     // oxlint-disable-next-line eslint/no-await-in-loop -- stop at the first invalid draft item
                     const asset = await database.getAsset(assetId);
-                    if (asset === null || asset.status !== "ready") {
+                    if (
+                        asset === null ||
+                        asset.status !== ASSET_STATUS_ENUM.READY
+                    ) {
                         throw new ORPCError("BAD_REQUEST", {
                             message:
                                 "Draft references an asset that is not ready.",
@@ -118,7 +123,10 @@ const validateDraftForPublish = async ({
                 }
             }
         }
-        if (item.type === "link" && !isSafePlaceholderUrl("link", item.link)) {
+        if (
+            item.type === PLACEHOLDER_TYPE_ENUM.LINK &&
+            !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.LINK, item.link)
+        ) {
             throw new ORPCError("BAD_REQUEST", {
                 message: "Draft contains a link URL that is not allowed.",
             });
@@ -270,16 +278,16 @@ export const createRaurusRouter = ({
                 });
             }
             if (
-                data.type === "image" &&
-                !isSafePlaceholderUrl("image", data.url)
+                data.type === PLACEHOLDER_TYPE_ENUM.IMAGE &&
+                !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.IMAGE, data.url)
             ) {
                 throw new ORPCError("BAD_REQUEST", {
                     message: "Image URL is not allowed.",
                 });
             }
             if (
-                data.type === "link" &&
-                !isSafePlaceholderUrl("link", data.link)
+                data.type === PLACEHOLDER_TYPE_ENUM.LINK &&
+                !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.LINK, data.link)
             ) {
                 throw new ORPCError("BAD_REQUEST", {
                     message: "Link URL is not allowed.",
@@ -363,7 +371,7 @@ export const createRaurusRouter = ({
             const record: AssetRecord = {
                 id,
                 objectKey,
-                status: "pending",
+                status: ASSET_STATUS_ENUM.PENDING,
                 contentType,
                 size,
                 filename,
@@ -409,7 +417,7 @@ export const createRaurusRouter = ({
                 });
             }
 
-            if (record.status === "ready") {
+            if (record.status === ASSET_STATUS_ENUM.READY) {
                 return { status: 200, body: { asset: toAssetView(record) } };
             }
 
@@ -431,7 +439,7 @@ export const createRaurusRouter = ({
             const publicUrl = storage.publicUrl?.(record.objectKey) ?? null;
             const ready: AssetRecord = {
                 ...record,
-                status: "ready",
+                status: ASSET_STATUS_ENUM.READY,
                 size: head.size,
                 url: publicUrl ?? assetPath(record.id),
                 updatedAt: new Date().toISOString(),
@@ -459,7 +467,7 @@ export const createRaurusRouter = ({
         .handler(async ({ input }) => {
             const { assetId } = input.params;
             const record = await database.getAsset(assetId);
-            if (record === null || record.status !== "ready") {
+            if (record === null || record.status !== ASSET_STATUS_ENUM.READY) {
                 throw new ORPCError("NOT_FOUND", {
                     message: "Asset not found.",
                 });
@@ -542,13 +550,22 @@ export const createRaurusRouter = ({
     };
 };
 
+// `@ark/aot` analyzes the type-stripped package build, where a direct
+// `error.message` read on a callback parameter looks like an ArkType Type
+// method read. Indexing by a key variable keeps the callback precompilable
+// while preserving ORPC error handling.
+const getErrorField = <K extends "code" | "data" | "message">(
+    error: AnyORPCError,
+    key: K
+): AnyORPCError[K] => error[key];
+
 export const errorResponseBodyEncoder = (error: AnyORPCError): unknown => {
-    const data: unknown = error.data;
-    const code = String(error.code);
+    const code = String(getErrorField(error, "code"));
     const message =
         code === "INTERNAL_SERVER_ERROR"
             ? "Internal server error."
-            : error.message;
+            : getErrorField(error, "message");
+    const data: unknown = getErrorField(error, "data");
     if (isRecord(data) && Array.isArray(data["issues"])) {
         return {
             error: {

@@ -5,6 +5,8 @@
 > Update 2026-12-23: the repository seam and HTTP API gained Draft/Published page methods and routes (`getPublishedPage`, `publishPage`, `GET {path}/pages/{pageId}/draft`, `POST {path}/pages/{pageId}/publish`), and SQL/Mongo storage gained published-page snapshots plus the bootstrap marker; see [ADR-0005](0005-draft-published-page-snapshots.md). The `ContentRepository` and HTTP API tables below describe the original v1 surface.
 >
 > Update 2026-12-26: the repository seam gained `listPages` for the session-protected client-side Dashboard endpoints in [ADR-0007](0007-client-side-dashboard-editing.md), and [ADR-0008](0008-local-editing-without-server.md) adds Local editing without a server. The seam design below still stands.
+>
+> Update 2026-12-27: ArkType definitions are precompiled with `@ark/aot`. OpenAPI JSON Schema conversion uses ArkType's Standard JSON Schema implementation (`~standard.jsonSchema`) instead of `@orpc/arktype` so precompiled validators and runtime Types generate identical input/output schemas, with `ReadableStream` bodies configured as binary. `@raurus/server` opts into host-app precompilation through `"ark": { "aot": true }` and peers on `arktype`.
 
 Raurus needs a backend for editing content: placeholders stored per page and image uploads stored in object storage. The server ships as a fetch-API module that a framework mounts under a configurable path, and depends on two seams: object storage and a content repository. Framework-specific route files and provider adapters are thin glue around one core module. Local development ships as Node-only storage/repository adapters behind subpath exports rather than files duplicated in each example.
 
@@ -53,7 +55,7 @@ const server = createRaurusServer({
 
 `upload.path` resolves once against `path` (default `{path}/uploads`, e.g. `/_raurus/api/uploads`). The same resolved path is passed to `storage.createUploadUrl({ ..., uploadPath })` and to `handleUploadRequest`, and `upload.maxBytes` is the single size limit shared by local upload handling, declaration checks, and completion checks. Object storage ignores `uploadPath`.
 
-oRPC's `OpenAPIReferenceHandlerPlugin` serves the Scalar API reference at `{path}/docs` (or `docs.path`) and the OpenAPI document at `{path}/spec.json` (or `docs.specPath`) by default, keeping at least one segment below the mount prefix so every framework catch-all route matches; set `docs: false` to disable both. The OpenAPI document is produced by `OpenAPIGenerator` with `ArkTypeToJsonSchemaConverter` and documents both success and error response schemas. oRPC packages are pinned on the 2.0 beta line and should be upgraded together.
+oRPC's `OpenAPIReferenceHandlerPlugin` serves the Scalar API reference at `{path}/docs` (or `docs.path`) and the OpenAPI document at `{path}/spec.json` (or `docs.specPath`) by default, keeping at least one segment below the mount prefix so every framework catch-all route matches; set `docs: false` to disable both. The OpenAPI document is produced by `OpenAPIGenerator` with ArkType's Standard JSON Schema support (`~standard.jsonSchema`) and documents both success and error response schemas. oRPC packages are pinned on the 2.0 beta line and should be upgraded together.
 
 `server.fetch` is an own arrow-function property, safe to pass detached to `Bun.serve`, `Deno.serve`, or a framework handler. The framework catch-all route must be mounted where the path matches `path`; the handler still checks the prefix and returns 404 for anything outside it. Asset URLs generated for private storage use the same `path` prefix.
 
@@ -226,4 +228,5 @@ The handler is tested directly through its interface with `createMemoryRepositor
 - Cloudflare D1 database API: <https://developers.cloudflare.com/d1/worker-api/d1-database/>
 - oRPC OpenAPI handler and reference plugin: <https://orpc.dev/docs/openapi/openapi-handler>, <https://orpc.dev/docs/plugins/openapi-reference>
 - ArkType integration with oRPC: <https://orpc.dev/docs/integrations/arktype>
+- ArkType precompilation: <https://arktype.io/docs/precompile>
 - ArkType schema syntax: <https://arktype.io/docs/>

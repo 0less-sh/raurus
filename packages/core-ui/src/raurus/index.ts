@@ -1,7 +1,11 @@
 import { definePrimitive } from "@ui-sdk/core";
 
 import { createRaurusApi } from "./api";
-import { DEFAULT_DRAWER_HINT, SAVE_STATUSES } from "./constants";
+import {
+    DEFAULT_DRAWER_HINT,
+    SAVE_STATUS_ENUM,
+    SAVE_STATUSES,
+} from "./constants";
 import type { SaveStatus } from "./constants";
 import { createSlots } from "./slots";
 import type { RaurusOptions, RaurusState } from "./types";
@@ -28,7 +32,7 @@ const isSaveStatus = (value: string | undefined): value is SaveStatus =>
     SAVE_STATUSES.some((status) => status === value);
 
 const normalizeSaveStatus = (value: string | undefined): SaveStatus =>
-    isSaveStatus(value) ? value : "idle";
+    isSaveStatus(value) ? value : SAVE_STATUS_ENUM.IDLE;
 
 export const raurus = definePrimitive({
     name: "raurus",

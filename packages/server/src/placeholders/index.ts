@@ -1,19 +1,10 @@
 import { type } from "arktype";
 
-export const PLACEHOLDER_TYPE_ENUM = {
-    TEXT: "text",
-    IMAGE: "image",
-    LINK: "link",
-} as const;
+import { PLACEHOLDER_TYPE_ENUM } from "./constants";
+import type { PlaceholderType } from "./constants";
 
-export type PlaceholderType =
-    (typeof PLACEHOLDER_TYPE_ENUM)[keyof typeof PLACEHOLDER_TYPE_ENUM];
-
-export const PLACEHOLDER_TYPES = [
-    PLACEHOLDER_TYPE_ENUM.TEXT,
-    PLACEHOLDER_TYPE_ENUM.IMAGE,
-    PLACEHOLDER_TYPE_ENUM.LINK,
-] as const satisfies readonly PlaceholderType[];
+export { PLACEHOLDER_TYPE_ENUM, PLACEHOLDER_TYPES } from "./constants";
+export type { PlaceholderType } from "./constants";
 
 export const URL_SCHEME_PATTERN = /^(?<scheme>[a-zA-Z][a-zA-Z0-9+.-]*):/u;
 export const ALLOWED_LINK_SCHEMES = new Set(["http", "https", "mailto", "tel"]);

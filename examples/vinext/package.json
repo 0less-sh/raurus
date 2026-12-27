@@ -21,6 +21,7 @@
         "vinext": "^1.4.9"
     },
     "devDependencies": {
+        "@ark/aot": "catalog:",
         "@cloudflare/vite-plugin": "catalog:",
         "@raurus/e2e": "workspace:*",
         "@raurus/vite-custom-plugins": "workspace:*",

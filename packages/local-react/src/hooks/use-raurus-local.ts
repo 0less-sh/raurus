@@ -1,5 +1,6 @@
 "use client";
 
+import { SAVE_STATUS_ENUM } from "@raurus/core-ui";
 import type {
     Data,
     ImageResolver,
@@ -84,7 +85,7 @@ interface LocalRaurusLocalState {
 const INITIAL_STATE: LocalRaurusLocalState = {
     loading: true,
     placeholders: null,
-    saveStatus: "idle",
+    saveStatus: SAVE_STATUS_ENUM.IDLE,
     hasUnpublishedDraft: false,
     publishable: false,
 };

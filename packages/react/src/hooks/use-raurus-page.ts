@@ -1,5 +1,10 @@
 "use client";
 
+import {
+    PLACEHOLDER_CHANGE_REASON_ENUM,
+    PLACEHOLDER_TYPE_ENUM,
+    SAVE_STATUS_ENUM,
+} from "@raurus/core-ui";
 import type {
     Data,
     ImageResolver,
@@ -45,15 +50,15 @@ const isPlaceholderData = (value: unknown): value is Data => {
     if (!isRecord(value) || typeof value["placeholder_id"] !== "string") {
         return false;
     }
-    if (value["type"] === "text") {
+    if (value["type"] === PLACEHOLDER_TYPE_ENUM.TEXT) {
         return typeof value["content"] === "string";
     }
-    if (value["type"] === "image") {
+    if (value["type"] === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return (
             typeof value["url"] === "string" && typeof value["alt"] === "string"
         );
     }
-    if (value["type"] === "link") {
+    if (value["type"] === PLACEHOLDER_TYPE_ENUM.LINK) {
         return (
             typeof value["text"] === "string" &&
             typeof value["link"] === "string"
@@ -177,13 +182,22 @@ const samePlaceholderData = (left: Data, right: Data): boolean => {
     ) {
         return false;
     }
-    if (left.type === "text" && right.type === "text") {
+    if (
+        left.type === PLACEHOLDER_TYPE_ENUM.TEXT &&
+        right.type === PLACEHOLDER_TYPE_ENUM.TEXT
+    ) {
         return left.content === right.content;
     }
-    if (left.type === "image" && right.type === "image") {
+    if (
+        left.type === PLACEHOLDER_TYPE_ENUM.IMAGE &&
+        right.type === PLACEHOLDER_TYPE_ENUM.IMAGE
+    ) {
         return left.url === right.url && left.alt === right.alt;
     }
-    if (left.type === "link" && right.type === "link") {
+    if (
+        left.type === PLACEHOLDER_TYPE_ENUM.LINK &&
+        right.type === PLACEHOLDER_TYPE_ENUM.LINK
+    ) {
         return left.link === right.link && left.text === right.text;
     }
     return false;
@@ -576,7 +590,9 @@ export const useRaurusPage = (
         matchingSnapshot !== null &&
         matchingSnapshot.canEdit &&
         typeof matchingSnapshot.hasUnpublishedDraft === "boolean";
-    const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
+    const [saveStatus, setSaveStatus] = useState<SaveStatus>(
+        SAVE_STATUS_ENUM.IDLE
+    );
     const [dirty, setDirty] = useState(false);
     const [editMode, setEditMode] = useState(false);
     const [loadedSnapshotKey, setLoadedSnapshotKey] = useState(snapshotKey);
@@ -612,7 +628,7 @@ export const useRaurusPage = (
             canEdit: matchingSnapshot.canEdit,
             source: PAGE_LOAD_SOURCE_ENUM.PUBLISHED,
         });
-        setSaveStatus("idle");
+        setSaveStatus(SAVE_STATUS_ENUM.IDLE);
         setHasUnpublishedDraft(snapshotHasUnpublishedDraft);
     }
 
@@ -702,7 +718,7 @@ export const useRaurusPage = (
                     canEdit: loaded.canEdit,
                     source: PAGE_LOAD_SOURCE_ENUM.PUBLISHED,
                 });
-                setSaveStatus("idle");
+                setSaveStatus(SAVE_STATUS_ENUM.IDLE);
                 if (mountedRef.current) {
                     setHasUnpublishedDraft(false);
                 }
@@ -805,7 +821,7 @@ export const useRaurusPage = (
                 return;
             }
             if (mountedRef.current) {
-                setSaveStatus("saving");
+                setSaveStatus(SAVE_STATUS_ENUM.SAVING);
             }
             const drain = async (): Promise<void> => {
                 if (dirtyRef.current.size === 0) {
@@ -831,7 +847,7 @@ export const useRaurusPage = (
                 updateCanEdit(true);
             }
             if (mountedRef.current) {
-                setSaveStatus("saved");
+                setSaveStatus(SAVE_STATUS_ENUM.SAVED);
                 setDirty(false);
                 setHasUnpublishedDraft(
                     !placeholderMapsEqual(
@@ -848,7 +864,7 @@ export const useRaurusPage = (
             await task;
         } catch (error: unknown) {
             if (mountedRef.current) {
-                setSaveStatus("error");
+                setSaveStatus(SAVE_STATUS_ENUM.ERROR);
             }
             throw error;
         }
@@ -922,7 +938,7 @@ export const useRaurusPage = (
                         : previous
                 );
                 if (localEdits.size === 0) {
-                    setSaveStatus("idle");
+                    setSaveStatus(SAVE_STATUS_ENUM.IDLE);
                 }
                 if (mountedRef.current) {
                     setHasUnpublishedDraft(
@@ -943,7 +959,7 @@ export const useRaurusPage = (
                     error,
                     "Unable to load draft content."
                 );
-                setSaveStatus("error");
+                setSaveStatus(SAVE_STATUS_ENUM.ERROR);
                 setLoadState((previous) =>
                     previous.key === loadKey
                         ? { ...previous, error: message }
@@ -990,7 +1006,7 @@ export const useRaurusPage = (
             );
             if (mountedRef.current) {
                 setDirty(false);
-                setSaveStatus("error");
+                setSaveStatus(SAVE_STATUS_ENUM.ERROR);
                 setHasUnpublishedDraft(
                     !placeholderMapsEqual(
                         draftRef.current,
@@ -1028,7 +1044,7 @@ export const useRaurusPage = (
                           }
                         : previous
                 );
-                setSaveStatus("idle");
+                setSaveStatus(SAVE_STATUS_ENUM.IDLE);
                 if (mountedRef.current) {
                     setHasUnpublishedDraft(
                         !placeholderMapsEqual(draftRef.current, placeholders)
@@ -1036,7 +1052,7 @@ export const useRaurusPage = (
                 }
             } catch {
                 if (!cancelled) {
-                    setSaveStatus("error");
+                    setSaveStatus(SAVE_STATUS_ENUM.ERROR);
                 }
             }
         };
@@ -1094,14 +1110,14 @@ export const useRaurusPage = (
         NonNullable<RaurusOptions["onPlaceholderChange"]>
     >(
         (data, details) => {
-            if (details.reason === "capture") {
+            if (details.reason === PLACEHOLDER_CHANGE_REASON_ENUM.CAPTURE) {
                 return;
             }
             draftLoadEditsRef.current?.set(data.placeholder_id, data);
             dirtyRef.current.set(data.placeholder_id, data);
             setDirty(true);
             if (mountedRef.current) {
-                setSaveStatus("saving");
+                setSaveStatus(SAVE_STATUS_ENUM.SAVING);
             }
             clearTimeout(timerRef.current);
             timerRef.current = setTimeout(() => {
@@ -1155,10 +1171,10 @@ export const useRaurusPage = (
         }
         if (mountedRef.current) {
             if (result.published) {
-                setSaveStatus("published");
+                setSaveStatus(SAVE_STATUS_ENUM.PUBLISHED);
                 setDirty(false);
             } else {
-                setSaveStatus("idle");
+                setSaveStatus(SAVE_STATUS_ENUM.IDLE);
             }
             setHasUnpublishedDraft(
                 !placeholderMapsEqual(

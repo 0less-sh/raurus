@@ -2,6 +2,7 @@ import type { SlotFactory } from "@ui-sdk/core";
 
 import { applyPlaceholderData, readPlaceholderData } from "@/placeholders/data";
 
+import { PLACEHOLDER_CHANGE_REASON_ENUM } from "../constants";
 import type { EditableProps, RaurusApi, RaurusState } from "../types";
 
 const clickPoints = new WeakMap<
@@ -179,7 +180,7 @@ export const createEditableSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 part.api.upsertPlaceholder(
                     id,
                     readPlaceholderData(el, id),
-                    "capture"
+                    PLACEHOLDER_CHANGE_REASON_ENUM.CAPTURE
                 );
             }
 
@@ -187,7 +188,7 @@ export const createEditableSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 part.api.upsertPlaceholder(
                     id,
                     readPlaceholderData(el, id),
-                    "editable",
+                    PLACEHOLDER_CHANGE_REASON_ENUM.EDITABLE,
                     event
                 );
             };

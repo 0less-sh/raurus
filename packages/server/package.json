@@ -42,28 +42,32 @@
         "prepublishOnly": "vp run build"
     },
     "dependencies": {
-        "@orpc/arktype": "2.0.0-beta.55",
         "@orpc/openapi": "2.0.0-beta.55",
         "@orpc/server": "2.0.0-beta.55",
         "@t3-oss/env-core": "catalog:",
-        "arktype": "catalog:",
         "better-auth": "catalog:",
         "s3mini": "^1.0.3"
     },
     "devDependencies": {
+        "@ark/aot": "catalog:",
         "@raurus/vite-custom-plugins": "workspace:*",
         "@tanstack/react-query": "catalog:",
         "@tsconfig/strictest": "^2.0.9",
         "@types/node": "^26.6.12",
         "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
+        "arktype": "catalog:",
         "typescript": "catalog:",
         "vite": "catalog:",
         "vite-plus": "catalog:",
         "vitest": "catalog:"
     },
     "peerDependencies": {
+        "arktype": "^3.0.0",
         "react": ">=19",
         "react-dom": ">=19"
+    },
+    "ark": {
+        "aot": true
     }
 }

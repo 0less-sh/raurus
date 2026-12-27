@@ -5,6 +5,7 @@ import type { Auth, BetterAuthOptions } from "better-auth";
 import type { RaurusAuthorization } from "../authorization";
 import type { ContentRepository } from "../database/types";
 import {
+    PLACEHOLDER_TYPE_ENUM,
     PlaceholderDataSchema,
     cloneData,
     isSafePlaceholderUrl,
@@ -1345,8 +1346,8 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
             );
         }
         if (
-            result.type === "image" &&
-            !isSafePlaceholderUrl("image", result.url)
+            result.type === PLACEHOLDER_TYPE_ENUM.IMAGE &&
+            !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.IMAGE, result.url)
         ) {
             return apiErrorResponse(
                 400,
@@ -1355,8 +1356,8 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
             );
         }
         if (
-            result.type === "link" &&
-            !isSafePlaceholderUrl("link", result.link)
+            result.type === PLACEHOLDER_TYPE_ENUM.LINK &&
+            !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.LINK, result.link)
         ) {
             return apiErrorResponse(
                 400,
