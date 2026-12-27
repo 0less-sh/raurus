@@ -1,6 +1,6 @@
 # Roadmap
 
-Unscheduled future recommendations for Raurus. Items here are not v1 commitments; move them into an ADR and implementation plan only when scheduled. Groups are ordered from foundational dependencies to later follow-ups; work top to bottom. Last updated: 2026-12-27.
+Unscheduled future recommendations for Raurus. Items here are not v1 commitments; move them into an ADR and implementation plan only when scheduled. Groups are ordered from foundational dependencies to later follow-ups; work top to bottom. Last updated: 2026-12-28.
 
 Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-browser-password-recovery.md), [ADR-0005](adr/0005-draft-published-page-snapshots.md), [ADR-0006](adr/0006-drawer-position-modes-and-controls.md), [ADR-0007](adr/0007-client-side-dashboard-editing.md), [ADR-0008](adr/0008-local-editing-without-server.md), [ADR-0009](adr/0009-separate-local-framework-adapters.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md), [local editing research](research/local-editing-without-server.md).
 
@@ -67,3 +67,36 @@ Harden accounts and sessions before expanding roles, custom admin pages, and hos
 - [ ] Support additional owner/editor roles, invitations, ownership transfer, and per-page permissions.
 - [ ] Add theming, white-labeling, or headless component APIs for framework-owned setup/login/dashboard pages when the built-in admin surface is too rigid.
 - [ ] Provide a Raurus-hosted account service for teams that do not want to operate auth infrastructure.
+
+## Framework and meta-framework support
+
+Implementation tracking for framework and meta-framework integration; update this section as work lands. Legend: **Implemented** means a shipped package or example exists; **Planned** means a roadmap task covers the capability; **Research** means it is covered by the framework or meta-framework research items in [Shared foundations](#1-shared-foundations); **Partial** means only part of the capability is available.
+
+### Framework bindings
+
+Metrics: **1 of 4** framework bindings implemented (React) and **3 in research** (Vue, Svelte, Solid). Local editing: **2 implemented** (React, plain HTML) and **3 in research**. Server-backed page clients: **1 implemented** (React), **1 planned** (plain HTML), and **3 in research**.
+
+| Framework | Binding | Local editing | Server-backed client | Example | Status |
+| --- | --- | --- | --- | --- | --- |
+| React | Implemented (`@raurus/react`) | Implemented (`@raurus/local-react`) | Implemented (`useRaurusPage`, `RaurusPageProvider`) | `examples/react-no-server` | Implemented |
+| Vue | Research | Research | Research | — | Research |
+| Svelte | Research | Research | Research | — | Research |
+| Solid | Research | Research | Research | — | Research |
+| Plain HTML / Web Components | N/A (use `@raurus/core-ui`) | Implemented (`@raurus/local` DOM wiring) | Planned (non-React parity) | `examples/plain-html-no-server` | Partial |
+
+React server-backed support is exercised through the Vinext and TanStack Start examples; `examples/react-no-server` covers React Local editing.
+
+### Meta-frameworks
+
+Metrics: **2 of 6** meta-framework adapters implemented (Vinext / Next App Router, TanStack Start) and **4 in research** (Nuxt, SvelteKit, SolidStart, Astro).
+
+| Meta-framework | Framework base | Local editing | Page snapshot loader | Admin route mounting | Example | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vinext / Next App Router | React | Available via `@raurus/local-react` | Implemented (`@raurus/vinext`) | Example route (`%5Fraurus`) | `examples/vinext` | Implemented |
+| TanStack Start | React | Available via `@raurus/local-react` | Implemented (`@raurus/tstart-react`) | Example routes (`[_]raurus`) | `examples/tstart`, `examples/tstart-cf` | Implemented |
+| Nuxt | Vue | Research | Research | Research | — | Research |
+| SvelteKit | Svelte | Research | Research | Research | — | Research |
+| SolidStart | Solid | Research | Research | Research | — | Research |
+| Astro | Research | Research | Research | Research | — | Research |
+
+React meta-frameworks inherit `@raurus/react` bindings and can use `@raurus/local-react`; no dedicated meta-framework Local editing example exists yet. Admin routes are mounted directly in the React examples; shared route mounting helpers remain roadmap work.
