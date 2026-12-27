@@ -14,6 +14,6 @@ pnpm add @raurus/tstart-react @tanstack/react-start @tanstack/react-router react
 
 - `@raurus/tstart-react` — exports `RaurusStartProvider` and re-exports the `@raurus/react` client API (`RaurusEditableText`, `RaurusEditableLink`, `RaurusEditableImage`, providers, hooks, and types).
 - `@raurus/tstart-react/style.css` — forwards `@raurus/react/style.css`.
-- `@raurus/tstart-react/server` — exports `loadRaurusStartSnapshot` for TanStack Start server functions and root route loaders.
+- `@raurus/tstart-react/server` — exports `loadRaurusStartSnapshot`, `RaurusStartSnapshotError`, and snapshot input/error types for TanStack Start server functions and root route loaders.
 
 See `examples/tstart` and `examples/tstart-cf` for complete integrations.

@@ -58,16 +58,16 @@ Defaults are exported as `DEFAULT_LOCAL_DEBOUNCE_MS`, `DEFAULT_LOCAL_MAX_ASSET_B
 
 ## React
 
-Use `useRaurusLocal` or `RaurusLocalProvider` from `@raurus/local-react` for React apps; both wrap `createLocalRaurusController` and pass `LocalRaurusProviderProps` (`initialPlaceholders`, flags, callbacks, `resolveImage`) to `RaurusProvider` from `@raurus/react` without manipulating custom-element DOM attributes. `useRaurusLocal` also exposes `ready`, `providerKey`, `flush`, and `clear`; pass `key={local.providerKey}` on `RaurusProvider` so `clear()` remounts authored React JSX (`RaurusLocalProvider` does this internally). `@raurus/react` stays Local editing-free; see ADR-0009.
+Use `useRaurusLocal` or `RaurusLocalProvider` from `@raurus/local-react` for React apps; both wrap `createLocalRaurusController` and pass `LocalRaurusProviderProps` (`initialPlaceholders`, flags, callbacks, `resolveImage`) to `RaurusProvider` from `@raurus/react` without manipulating custom-element DOM attributes. `useRaurusLocal` also exposes `ready`, `placeholders`, `providerKey`, state (`saveStatus`, `hasUnpublishedDraft`, `publishable`), `flush`, and `clear`; pass `key={local.providerKey}` on `RaurusProvider` so `clear()` remounts authored React JSX (`RaurusLocalProvider` does this internally). `@raurus/react` stays Local editing-free; see ADR-0009.
 
 ## Low-level store and controller
 
-`createLocalRaurusController({ pageId?, store?, databaseName?, indexedDB?, debounceMs?, maxAssetBytes?, allowedImageTypes?, onError?, onPlaceholdersChange?, onStateChange? })` returns the headless controller (`initialize`, `getState`, `handlePlaceholderChange`, `handleEditModeChange`, `flush`, `publish`, `resolveImage`, `clear`, `dispose`); use it for other framework adapters without duplicating local editing state. It owns an IndexedDB store unless `store` is provided and closes it on `dispose`.
+`createLocalRaurusController({ pageId?, store?, databaseName?, indexedDB?, debounceMs?, maxAssetBytes?, allowedImageTypes?, onError?, onPlaceholdersChange?, onStateChange? })` returns the headless controller (`initialize`, `getState`, `isDirty`, `handlePlaceholderChange`, `handleEditModeChange`, `flush`, `publish`, `resolveImage`, `clear`, `dispose`); use it for other framework adapters without duplicating local editing state. It owns an IndexedDB store unless `store` is provided and closes it on `dispose`.
 
 `createIndexedDbLocalStore({ databaseName?, indexedDB? })` returns a `LocalPageStore` with `loadPage`, `saveDraft`, `publishPage`, `clearPage`, `createAsset`, `getAsset`, `deleteAsset`, and `close`. Stored Page content uses `local-asset:<assetId>` image URLs (exported as `LOCAL_ASSET_URL_PREFIX`); the controller translates them to object URLs for the Provider and back at the save boundary. Inject a custom store through `store` when you need another browser storage backend. Storage failures throw `LocalStorageError`.
 
 ## Scripts
 
 - `pnpm --filter @raurus/local test` — build `@raurus/core-ui` and run Chromium browser tests
-- `pnpm --filter @raurus/local typecheck` — TypeScript check
+- `pnpm --filter @raurus/local typecheck` — build `@raurus/core-ui` and run TypeScript check
 - `pnpm --filter @raurus/local build` — build `dist/`

@@ -1,6 +1,6 @@
 # Environment variables
 
-Raurus packages are configured through explicit options and read no environment variables of their own: `@raurus/server`'s `createRaurus`/`createRaurusAuth` take `baseURL`, `secret`, `authDatabase`, `setupToken`, `sendResetPassword`, and adapter options; `@raurus/react` defaults endpoints to `/_raurus/api` and `/_raurus`. The server local object-storage adapter (`storage/local`) has a `RAURUS_SIGNING_SECRET` fallback. Example apps validate environment variables in their `appenv.ts` modules (with `@t3-oss/env-core` and ArkType) before passing them as options. Empty strings are treated as undefined; invalid values fail when the env module loads.
+Raurus packages are configured through explicit options and read no environment variables of their own: `@raurus/server`'s `createRaurus`/`createRaurusAuth` take `baseURL`, `secret`, `authDatabase`, `setupToken`, `sendResetPassword`, and adapter options; `@raurus/react` defaults endpoints to `/_raurus/api` and `/_raurus`; `@raurus/local` and `@raurus/local-react` take only browser-storage and component options. The server local object-storage adapter (`storage/local`) has a `RAURUS_SIGNING_SECRET` fallback. Example apps validate environment variables in their `appenv.ts` modules (with `@t3-oss/env-core` and ArkType) before passing them as options. Empty strings are treated as undefined; invalid values fail when the env module loads.
 
 ## Production configuration
 
@@ -50,4 +50,4 @@ The Cloudflare examples in `examples/vinext` and `examples/tstart-cf` read secre
 - `examples/tstart/src/lib/appenv.ts` — Node example app configuration passed to `createRaurus`.
 - `examples/vinext/lib/appenv.ts`, `examples/tstart-cf/src/lib/appenv.ts` — Cloudflare Worker bindings passed to `createRaurus`.
 
-The example apps include `.env.example` (and a local, gitignored `.env` copy). See the example READMEs: [Vinext](../examples/vinext/README.md), [TanStack Start](../examples/tstart/README.md), [TanStack Start on Cloudflare](../examples/tstart-cf/README.md), [Plain HTML without server](../examples/plain-html-no-server/README.md), and [React without server](../examples/react-no-server/README.md).
+The server-backed example apps (`examples/tstart`, `examples/tstart-cf`, `examples/vinext`) include `.env.example` (and a local, gitignored `.env` copy). See the example READMEs: [Vinext](../examples/vinext/README.md), [TanStack Start](../examples/tstart/README.md), [TanStack Start on Cloudflare](../examples/tstart-cf/README.md), [Plain HTML without server](../examples/plain-html-no-server/README.md), and [React without server](../examples/react-no-server/README.md).

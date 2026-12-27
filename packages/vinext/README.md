@@ -14,6 +14,6 @@ pnpm add @raurus/vinext vinext react react-dom
 
 - `@raurus/vinext` — exports `RaurusVinextProvider` and re-exports the `@raurus/react` client API (editable components, providers, hooks, and types).
 - `@raurus/vinext/style.css` — forwards `@raurus/react/style.css`.
-- `@raurus/vinext/server` — exports `loadRaurusVinextSnapshot`, `loadRaurusVinextSnapshotResult`, `createRaurusPathnameRequestHeaders`, `RAURUS_PATHNAME_HEADER`, and `RaurusVinextSnapshotError`.
+- `@raurus/vinext/server` — exports `loadRaurusVinextSnapshot`, `loadRaurusVinextSnapshotResult`, `createRaurusPathnameRequestHeaders`, `RAURUS_PATHNAME_HEADER`, `RaurusVinextSnapshotError`, and snapshot/header/cookie types.
 
 See `examples/vinext` for a complete integration.
