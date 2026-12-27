@@ -39,6 +39,10 @@ Extend the editing experience after the content operations and history work abov
 - [ ] Add optional persistent Edit mode per owner session/tab, authenticated deep links, and keyboard shortcuts for entering/exiting.
 - [ ] Add explicit-only Save mode (edits currently autosave).
 - [ ] Add undo/redo or change history.
+- [ ] Research multifield list editable content: a container component whose list items have developer-defined fields (for example, a User card item with text `username`, text `email`, and link `linkedinUrl` fields), with a Standard Schema-compatible validation library specifying fields for type safety and add-item validation.
+  - **Backend:** storage and validation shape for item lists, Draft/Published page and Publish behavior, Local editing support, and SSR/Page snapshot data.
+  - **Client:** core-ui and framework binding APIs for defining item fields, rendering items, mirroring edits, and handling validation errors.
+  - **Drawer and Dashboard UX:** item list controls (adding, removing, reordering, and selecting items) and item field forms and validation errors in both surfaces.
 - [ ] Add more on-page workflows that are not simple Placeholder replacement, once Dashboard scope grows.
 
 ## 4. Local editing follow-ups (`@raurus/local`)
