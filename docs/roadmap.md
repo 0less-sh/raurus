@@ -11,6 +11,7 @@ Extract seams, extend adapters, and close integration and deployment gaps that l
 - [ ] Extract the shared `PageStore` seam for HTTP and local adapters.
 - [ ] Share placeholder shape/URL validation rules with `@raurus/server`.
 - [ ] Support custom `basePath`/i18n Page id normalization when needed.
+- [ ] Adopt `better-auth/minimal` exports and replace Kysely with a Drizzle client for all SQL-based storage, including schema migrations; research how non-SQL drivers such as MongoDB fit (`better-auth/minimal` ships Better Auth without the Kysely client or code).
 - [ ] Expand database/storage adapter coverage and automated schema migration helpers.
 - [ ] Add admin route mounting helpers for frameworks where the configured admin prefix collides with file-system routing conventions.
 - [ ] Add non-React server-backed page client and session-binding parity with `useRaurusPage`/`RaurusPageProvider` (core-ui already ships custom-element launcher, editable, and Drawer elements, and `@raurus/local` covers Local editing DOM wiring).
