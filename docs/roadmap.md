@@ -35,6 +35,7 @@ Build on the shared seams, validation, Page id normalization, and adapter covera
 Extend the editing experience after the content operations and history work above.
 
 - [ ] Add Drawer layout presets or docking options beyond auto and draggable position modes.
+- [ ] Give the editable text field in the Drawer its own simple rich text editor (dedicated editing surface and basic formatting controls).
 - [ ] Add optional persistent Edit mode per owner session/tab, authenticated deep links, and keyboard shortcuts for entering/exiting.
 - [ ] Add explicit-only Save mode (edits currently autosave).
 - [ ] Add undo/redo or change history.
