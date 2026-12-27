@@ -12,7 +12,12 @@ import { createRoot } from "react-dom/client";
 
 import type { PageSummary } from "../database/types";
 import type { PlaceholderData } from "../placeholders";
-import { DASHBOARD_QUERY_KEY_PREFIX, HISTORY_MODE_ENUM } from "./constants";
+import { PLACEHOLDER_TYPE_ENUM } from "../placeholders/constants";
+import {
+    ADMIN_BUTTON_VARIANT_ENUM,
+    DASHBOARD_QUERY_KEY_PREFIX,
+    HISTORY_MODE_ENUM,
+} from "./constants";
 import type { HistoryMode } from "./constants";
 
 interface DashboardPagesResponse {
@@ -218,27 +223,27 @@ const dashboardHref = (
 };
 
 const placeholderTypeLabel = (type: string): string => {
-    if (type === "text") {
+    if (type === PLACEHOLDER_TYPE_ENUM.TEXT) {
         return "Text";
     }
-    if (type === "image") {
+    if (type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return "Image";
     }
-    if (type === "link") {
+    if (type === PLACEHOLDER_TYPE_ENUM.LINK) {
         return "Link";
     }
     return type;
 };
 
 const summarizePlaceholder = (data: PlaceholderData): string => {
-    if (data.type === "text") {
+    if (data.type === PLACEHOLDER_TYPE_ENUM.TEXT) {
         const text = data.content
             .replaceAll(/<[^>]*>/gu, " ")
             .replaceAll(/\s+/gu, " ")
             .trim();
         return text.length === 0 ? "(empty)" : text;
     }
-    if (data.type === "image") {
+    if (data.type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return data.url.length === 0 ? "(no image)" : data.url;
     }
     return `${data.text} → ${data.link}`;
@@ -253,11 +258,11 @@ interface PlaceholderDraft {
 }
 
 const initialDraft = (data: PlaceholderData): PlaceholderDraft => ({
-    content: data.type === "text" ? data.content : "",
-    url: data.type === "image" ? data.url : "",
-    alt: data.type === "image" ? data.alt : "",
-    text: data.type === "link" ? data.text : "",
-    link: data.type === "link" ? data.link : "",
+    content: data.type === PLACEHOLDER_TYPE_ENUM.TEXT ? data.content : "",
+    url: data.type === PLACEHOLDER_TYPE_ENUM.IMAGE ? data.url : "",
+    alt: data.type === PLACEHOLDER_TYPE_ENUM.IMAGE ? data.alt : "",
+    text: data.type === PLACEHOLDER_TYPE_ENUM.LINK ? data.text : "",
+    link: data.type === PLACEHOLDER_TYPE_ENUM.LINK ? data.link : "",
 });
 
 const draftToPlaceholder = (
@@ -265,24 +270,24 @@ const draftToPlaceholder = (
     type: PlaceholderData["type"],
     draft: PlaceholderDraft
 ): PlaceholderData => {
-    if (type === "text") {
+    if (type === PLACEHOLDER_TYPE_ENUM.TEXT) {
         return {
             placeholder_id: placeholderId,
-            type: "text",
+            type: PLACEHOLDER_TYPE_ENUM.TEXT,
             content: draft.content,
         };
     }
-    if (type === "image") {
+    if (type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return {
             placeholder_id: placeholderId,
-            type: "image",
+            type: PLACEHOLDER_TYPE_ENUM.IMAGE,
             url: draft.url,
             alt: draft.alt,
         };
     }
     return {
         placeholder_id: placeholderId,
-        type: "link",
+        type: PLACEHOLDER_TYPE_ENUM.LINK,
         text: draft.text,
         link: draft.link,
     };
@@ -360,7 +365,7 @@ const PlaceholderCard = ({
                 </span>
                 {editing ? null : (
                     <button
-                        className="secondary placeholder-edit-button"
+                        className={`${ADMIN_BUTTON_VARIANT_ENUM.SECONDARY} placeholder-edit-button`}
                         type="button"
                         onClick={beginEditing}
                         aria-label={`Edit placeholder ${placeholder.placeholder_id}`}
@@ -374,7 +379,7 @@ const PlaceholderCard = ({
                     className="stack placeholder-form"
                     onSubmit={handleSubmit}
                 >
-                    {placeholder.type === "text" ? (
+                    {placeholder.type === PLACEHOLDER_TYPE_ENUM.TEXT ? (
                         <label>
                             Content (HTML)
                             <textarea
@@ -389,7 +394,7 @@ const PlaceholderCard = ({
                             />
                         </label>
                     ) : null}
-                    {placeholder.type === "image" ? (
+                    {placeholder.type === PLACEHOLDER_TYPE_ENUM.IMAGE ? (
                         <>
                             <label>
                                 Image URL
@@ -426,7 +431,7 @@ const PlaceholderCard = ({
                             )}
                         </>
                     ) : null}
-                    {placeholder.type === "link" ? (
+                    {placeholder.type === PLACEHOLDER_TYPE_ENUM.LINK ? (
                         <>
                             <label>
                                 Link text
@@ -465,14 +470,14 @@ const PlaceholderCard = ({
                     ) : null}
                     <div className="placeholder-form-actions">
                         <button
-                            className="primary"
+                            className={ADMIN_BUTTON_VARIANT_ENUM.PRIMARY}
                             type="submit"
                             disabled={mutation.isPending}
                         >
                             {mutation.isPending ? "Saving…" : "Save changes"}
                         </button>
                         <button
-                            className="secondary"
+                            className={ADMIN_BUTTON_VARIANT_ENUM.SECONDARY}
                             type="button"
                             onClick={cancelEditing}
                             disabled={mutation.isPending}
@@ -589,7 +594,7 @@ const PlaceholderResults = ({
                 <p className="empty-title">Could not load the dashboard</p>
                 <p className="empty">{message}</p>
                 <button
-                    className="secondary"
+                    className={ADMIN_BUTTON_VARIANT_ENUM.SECONDARY}
                     type="button"
                     onClick={refetchPages}
                 >
@@ -608,7 +613,7 @@ const PlaceholderResults = ({
                 <p className="empty-title">Could not load placeholders</p>
                 <p className="empty">{message}</p>
                 <button
-                    className="secondary"
+                    className={ADMIN_BUTTON_VARIANT_ENUM.SECONDARY}
                     type="button"
                     onClick={refetchPlaceholders}
                 >
@@ -719,7 +724,10 @@ const Dashboard = ({ path, email }: { path: string; email: string }) => {
                         {email}
                     </span>
                     <form method="post" action={`${path}/logout`}>
-                        <button className="secondary" type="submit">
+                        <button
+                            className={ADMIN_BUTTON_VARIANT_ENUM.SECONDARY}
+                            type="submit"
+                        >
                             Log out
                         </button>
                     </form>
@@ -741,7 +749,10 @@ const Dashboard = ({ path, email }: { path: string; email: string }) => {
                         </p>
                     </div>
                     <div className="topnav">
-                        <a className="button secondary" href="/">
+                        <a
+                            className={`button ${ADMIN_BUTTON_VARIANT_ENUM.SECONDARY}`}
+                            href="/"
+                        >
                             View site
                         </a>
                     </div>

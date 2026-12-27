@@ -1,3 +1,4 @@
+import { PLACEHOLDER_TYPE_ENUM } from "@raurus/core-ui";
 import type { Data } from "@raurus/core-ui";
 
 import {
@@ -65,10 +66,10 @@ export const validatePlaceholderUrls = (
     data: Data,
     options: { allowLocalAsset?: boolean } = {}
 ): string | null => {
-    if (data.type === "image") {
+    if (data.type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return imageUrlError(data.url, options.allowLocalAsset === true);
     }
-    if (data.type === "link") {
+    if (data.type === PLACEHOLDER_TYPE_ENUM.LINK) {
         return linkUrlError(data.link);
     }
     return null;
@@ -84,30 +85,34 @@ export const parsePlaceholderShape = (value: unknown): Data | null => {
         return null;
     }
 
-    if (value["type"] === "text") {
+    if (value["type"] === PLACEHOLDER_TYPE_ENUM.TEXT) {
         return typeof value["content"] === "string"
-            ? { placeholder_id: id, type: "text", content: value["content"] }
+            ? {
+                  placeholder_id: id,
+                  type: PLACEHOLDER_TYPE_ENUM.TEXT,
+                  content: value["content"],
+              }
             : null;
     }
 
-    if (value["type"] === "image") {
+    if (value["type"] === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         const alt = value["alt"] ?? "";
         return typeof value["url"] === "string" && typeof alt === "string"
             ? {
                   placeholder_id: id,
-                  type: "image",
+                  type: PLACEHOLDER_TYPE_ENUM.IMAGE,
                   url: value["url"],
                   alt,
               }
             : null;
     }
 
-    if (value["type"] === "link") {
+    if (value["type"] === PLACEHOLDER_TYPE_ENUM.LINK) {
         return typeof value["link"] === "string" &&
             typeof value["text"] === "string"
             ? {
                   placeholder_id: id,
-                  type: "link",
+                  type: PLACEHOLDER_TYPE_ENUM.LINK,
                   link: value["link"],
                   text: value["text"],
               }
@@ -141,15 +146,24 @@ export const samePlaceholderData = (
         return false;
     }
 
-    if (left.type === "text" && right.type === "text") {
+    if (
+        left.type === PLACEHOLDER_TYPE_ENUM.TEXT &&
+        right.type === PLACEHOLDER_TYPE_ENUM.TEXT
+    ) {
         return left.content === right.content;
     }
 
-    if (left.type === "image" && right.type === "image") {
+    if (
+        left.type === PLACEHOLDER_TYPE_ENUM.IMAGE &&
+        right.type === PLACEHOLDER_TYPE_ENUM.IMAGE
+    ) {
         return left.url === right.url && left.alt === right.alt;
     }
 
-    if (left.type === "link" && right.type === "link") {
+    if (
+        left.type === PLACEHOLDER_TYPE_ENUM.LINK &&
+        right.type === PLACEHOLDER_TYPE_ENUM.LINK
+    ) {
         return left.link === right.link && left.text === right.text;
     }
 
@@ -199,18 +213,18 @@ export const toPlaceholderMap = (
     );
 
 export const clonePlaceholderData = (data: Data): Data => {
-    if (data.type === "text") {
+    if (data.type === PLACEHOLDER_TYPE_ENUM.TEXT) {
         return {
             placeholder_id: data.placeholder_id,
-            type: "text",
+            type: PLACEHOLDER_TYPE_ENUM.TEXT,
             content: data.content,
         };
     }
 
-    if (data.type === "image") {
+    if (data.type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return {
             placeholder_id: data.placeholder_id,
-            type: "image",
+            type: PLACEHOLDER_TYPE_ENUM.IMAGE,
             url: data.url,
             alt: data.alt,
         };
@@ -218,7 +232,7 @@ export const clonePlaceholderData = (data: Data): Data => {
 
     return {
         placeholder_id: data.placeholder_id,
-        type: "link",
+        type: PLACEHOLDER_TYPE_ENUM.LINK,
         link: data.link,
         text: data.text,
     };

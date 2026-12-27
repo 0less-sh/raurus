@@ -1,3 +1,8 @@
+import {
+    PLACEHOLDER_CHANGE_REASON_ENUM,
+    PLACEHOLDER_TYPE_ENUM,
+    SAVE_STATUS_ENUM,
+} from "@raurus/core-ui";
 import type { Data, SaveStatus } from "@raurus/core-ui";
 
 import {
@@ -97,7 +102,7 @@ export const createLocalRaurusController = (
     let published = new Map<string, Data>();
     let changeVersion = 0;
     let savedVersion = 0;
-    let saveStatus: SaveStatus = "idle";
+    let saveStatus: SaveStatus = SAVE_STATUS_ENUM.IDLE;
     let saveTimer: ReturnType<typeof setTimeout> | undefined;
     let orphanTimer: ReturnType<typeof setTimeout> | undefined;
     let saveChain: Promise<unknown> = Promise.resolve();
@@ -161,7 +166,7 @@ export const createLocalRaurusController = (
     };
 
     const resolvePlaceholderData = async (data: Data): Promise<Data> => {
-        if (data.type !== "image") {
+        if (data.type !== PLACEHOLDER_TYPE_ENUM.IMAGE) {
             return data;
         }
         const assetId = parseLocalAssetUrl(data.url);
@@ -213,7 +218,10 @@ export const createLocalRaurusController = (
     };
 
     const convertRenderedPlaceholder = (data: Data): Data => {
-        if (data.type !== "image" || !data.url.startsWith("blob:")) {
+        if (
+            data.type !== PLACEHOLDER_TYPE_ENUM.IMAGE ||
+            !data.url.startsWith("blob:")
+        ) {
             return data;
         }
 
@@ -245,7 +253,7 @@ export const createLocalRaurusController = (
         const assetIds = new Set<string>();
         for (const placeholders of [draft, published]) {
             for (const data of placeholders.values()) {
-                if (data.type !== "image") {
+                if (data.type !== PLACEHOLDER_TYPE_ENUM.IMAGE) {
                     continue;
                 }
                 const assetId = data.url.startsWith("blob:")
@@ -310,7 +318,7 @@ export const createLocalRaurusController = (
                 return;
             }
 
-            setSaveStatus("saving");
+            setSaveStatus(SAVE_STATUS_ENUM.SAVING);
 
             while (changeVersion !== savedVersion) {
                 const version = changeVersion;
@@ -323,7 +331,7 @@ export const createLocalRaurusController = (
                         error,
                         "Could not save local content."
                     );
-                    setSaveStatus("error");
+                    setSaveStatus(SAVE_STATUS_ENUM.ERROR);
                     throw normalized;
                 }
                 savedVersion = version;
@@ -333,7 +341,7 @@ export const createLocalRaurusController = (
                 clearTimeout(saveTimer);
                 saveTimer = undefined;
             }
-            setSaveStatus("saved");
+            setSaveStatus(SAVE_STATUS_ENUM.SAVED);
             await pruneUploadedAssets();
         };
 
@@ -345,7 +353,7 @@ export const createLocalRaurusController = (
     const publish = async (): Promise<boolean> => {
         await flushSave();
         if (placeholderMapsEqual(draft, published)) {
-            setSaveStatus("idle");
+            setSaveStatus(SAVE_STATUS_ENUM.IDLE);
             return false;
         }
 
@@ -354,7 +362,7 @@ export const createLocalRaurusController = (
             const publishedChange = await store.publishPage(pageId);
             if (!publishedChange) {
                 published = new Map(candidate);
-                setSaveStatus("idle");
+                setSaveStatus(SAVE_STATUS_ENUM.IDLE);
                 return false;
             }
         } catch (error: unknown) {
@@ -362,12 +370,12 @@ export const createLocalRaurusController = (
                 error,
                 "Could not publish local content."
             );
-            setSaveStatus("error");
+            setSaveStatus(SAVE_STATUS_ENUM.ERROR);
             throw normalized;
         }
 
         published = new Map(candidate);
-        setSaveStatus("published");
+        setSaveStatus(SAVE_STATUS_ENUM.PUBLISHED);
         await pruneUploadedAssets();
         return true;
     };
@@ -413,7 +421,7 @@ export const createLocalRaurusController = (
     };
 
     const handlePlaceholderChange = (value: unknown, reason?: string): void => {
-        if (reason === "capture") {
+        if (reason === PLACEHOLDER_CHANGE_REASON_ENUM.CAPTURE) {
             return;
         }
         const parsed = parsePlaceholderShape(value);
@@ -426,7 +434,7 @@ export const createLocalRaurusController = (
 
         draft.set(parsed.placeholder_id, parsed);
         changeVersion += 1;
-        setSaveStatus("saving");
+        setSaveStatus(SAVE_STATUS_ENUM.SAVING);
         scheduleSave();
     };
 
@@ -439,7 +447,7 @@ export const createLocalRaurusController = (
             }
             onPlaceholdersChange?.(new Map(published));
         }
-        setSaveStatus("idle");
+        setSaveStatus(SAVE_STATUS_ENUM.IDLE);
     };
 
     const onBeforeUnload = (event: BeforeUnloadEvent): void => {
@@ -518,7 +526,7 @@ export const createLocalRaurusController = (
                         error,
                         "Could not clear local content."
                     );
-                    setSaveStatus("error");
+                    setSaveStatus(SAVE_STATUS_ENUM.ERROR);
                     throw normalized;
                 }
                 return true;
@@ -532,7 +540,7 @@ export const createLocalRaurusController = (
         savedVersion = 0;
         revokeAllObjectUrls();
         onPlaceholdersChange?.(new Map());
-        setSaveStatus("idle");
+        setSaveStatus(SAVE_STATUS_ENUM.IDLE);
     };
 
     const initialize = async (): Promise<void> => {
@@ -556,7 +564,7 @@ export const createLocalRaurusController = (
         draft = toPlaceholderMap(renderedDraft);
         changeVersion = 0;
         savedVersion = 0;
-        saveStatus = "idle";
+        saveStatus = SAVE_STATUS_ENUM.IDLE;
         onPlaceholdersChange?.(new Map(published));
         emitState();
     };

@@ -7,13 +7,21 @@ import {
 import type { PrimitiveContext } from "@ui-sdk/core";
 
 import type { Data } from "@/placeholders";
+import { PLACEHOLDER_TYPE_ENUM } from "@/placeholders/constants";
 import {
     applyPlaceholderData,
     readPlaceholderData,
     samePlaceholderData,
 } from "@/placeholders/data";
 
-import { DEFAULT_DASHBOARD_URL } from "./constants";
+import {
+    DEFAULT_DASHBOARD_URL,
+    EDITING_CHANGE_REASON_ENUM,
+    EDIT_MODE_CHANGE_REASON_ENUM,
+    PLACEHOLDER_CHANGE_REASON_ENUM,
+    SAVE_REQUEST_REASON_ENUM,
+    SELECTED_CHANGE_REASON_ENUM,
+} from "./constants";
 import type {
     EditableProps,
     EditingChangeReason,
@@ -115,16 +123,16 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
 
     const select = (id: string, event?: Event) => {
         const reason: SelectedChangeReason = event
-            ? "item-press"
-            : "imperative";
+            ? SELECTED_CHANGE_REASON_ENUM.ITEM_PRESS
+            : SELECTED_CHANGE_REASON_ENUM.IMPERATIVE;
         selection.choose(id, event ? { reason, event } : { reason });
         setEditing(null, reason, event);
     };
 
     const deselect = (event?: Event) => {
         const reason: SelectedChangeReason = event
-            ? "outside-press"
-            : "imperative";
+            ? SELECTED_CHANGE_REASON_ENUM.OUTSIDE_PRESS
+            : SELECTED_CHANGE_REASON_ENUM.IMPERATIVE;
 
         if ((store.get().selected[0] ?? null) !== null) {
             change("selected", [], { reason, event });
@@ -134,7 +142,9 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
     };
 
     const startEditing = (id: string, event?: Event) => {
-        const reason: EditingChangeReason = event ? "item-press" : "imperative";
+        const reason: EditingChangeReason = event
+            ? EDITING_CHANGE_REASON_ENUM.ITEM_PRESS
+            : EDITING_CHANGE_REASON_ENUM.IMPERATIVE;
 
         if (store.get().selected[0] !== id) {
             selection.choose(id, event ? { reason, event } : { reason });
@@ -144,7 +154,9 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
     };
 
     const stopEditing = (event?: Event) => {
-        const reason: EditingChangeReason = event ? "focus-out" : "imperative";
+        const reason: EditingChangeReason = event
+            ? EDITING_CHANGE_REASON_ENUM.FOCUS_OUT
+            : EDITING_CHANGE_REASON_ENUM.IMPERATIVE;
         setEditing(null, reason, event);
     };
 
@@ -170,7 +182,7 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         return typeof handler === "function" ? handler : undefined;
     }
     const requestSave = async (
-        reason: SaveRequestReason = "button"
+        reason: SaveRequestReason = SAVE_REQUEST_REASON_ENUM.BUTTON
     ): Promise<void> => {
         const handler = optionHandler("onSave");
         if (handler !== undefined) {
@@ -192,7 +204,9 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         }
 
         return change("editMode", value, {
-            reason: event ? "press" : "imperative",
+            reason: event
+                ? EDIT_MODE_CHANGE_REASON_ENUM.PRESS
+                : EDIT_MODE_CHANGE_REASON_ENUM.IMPERATIVE,
             event,
         });
     };
@@ -216,7 +230,10 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
             return;
         }
 
-        if (reason === "capture" && !authoredPlaceholders.has(id)) {
+        if (
+            reason === PLACEHOLDER_CHANGE_REASON_ENUM.CAPTURE &&
+            !authoredPlaceholders.has(id)
+        ) {
             authoredPlaceholders.set(id, data);
         }
         placeholders.set(id, data);
@@ -243,7 +260,7 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         canPublish: () => optionHandler("onPublish") !== undefined,
         requestPublish,
         exitEditMode: async (event?: Event) => {
-            await requestSave("exit");
+            await requestSave(SAVE_REQUEST_REASON_ENUM.EXIT);
             stopEditing(event);
             deselect(event);
             return setEditMode(false, event);
@@ -263,7 +280,7 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         upsertPlaceholder: (
             id: string,
             data: Data,
-            reason: PlaceholderChangeReason = "imperative",
+            reason: PlaceholderChangeReason = PLACEHOLDER_CHANGE_REASON_ENUM.IMPERATIVE,
             event?: Event
         ) => {
             setPlaceholder(id, data, reason, event);
@@ -277,10 +294,10 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
                 id,
                 {
                     placeholder_id: id,
-                    type: "text",
+                    type: PLACEHOLDER_TYPE_ENUM.TEXT,
                     content: innerHTML,
                 },
-                "imperative"
+                PLACEHOLDER_CHANGE_REASON_ENUM.IMPERATIVE
             );
         },
         subscribePlaceholders: (listener: PlaceholderListener) => {

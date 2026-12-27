@@ -54,10 +54,10 @@ export interface MatchedOperation {
 }
 
 const isMutation = (operation: RaurusOperation): boolean =>
-    operation !== "page:read" &&
-    operation !== "page:draft:read" &&
-    operation !== "asset:read" &&
-    operation !== "docs:read";
+    operation !== RAURUS_OPERATION_ENUM.PAGE_READ &&
+    operation !== RAURUS_OPERATION_ENUM.PAGE_DRAFT_READ &&
+    operation !== RAURUS_OPERATION_ENUM.ASSET_READ &&
+    operation !== RAURUS_OPERATION_ENUM.DOCS_READ;
 
 export const normalizeTrustedOrigins = (
     origins: readonly string[] | undefined
@@ -143,7 +143,9 @@ const resolveDocsOperation = (
     if (pathname !== docsPath && pathname !== specPath) {
         return "not-docs";
     }
-    return method === "GET" ? { operation: "docs:read" } : null;
+    return method === "GET"
+        ? { operation: RAURUS_OPERATION_ENUM.DOCS_READ }
+        : null;
 };
 
 const resolvePagesOperation = (
@@ -155,13 +157,13 @@ const resolvePagesOperation = (
         return null;
     }
     if (segments.length === 2 && method === "GET") {
-        return { operation: "page:read", pageId };
+        return { operation: RAURUS_OPERATION_ENUM.PAGE_READ, pageId };
     }
     if (segments.length === 3 && third === "draft" && method === "GET") {
-        return { operation: "page:draft:read", pageId };
+        return { operation: RAURUS_OPERATION_ENUM.PAGE_DRAFT_READ, pageId };
     }
     if (segments.length === 3 && third === "publish" && method === "POST") {
-        return { operation: "page:publish", pageId };
+        return { operation: RAURUS_OPERATION_ENUM.PAGE_PUBLISH, pageId };
     }
     if (
         segments.length !== 4 ||
@@ -171,10 +173,18 @@ const resolvePagesOperation = (
         return null;
     }
     if (method === "PUT") {
-        return { operation: "placeholder:write", pageId, placeholderId };
+        return {
+            operation: RAURUS_OPERATION_ENUM.PLACEHOLDER_WRITE,
+            pageId,
+            placeholderId,
+        };
     }
     if (method === "DELETE") {
-        return { operation: "placeholder:delete", pageId, placeholderId };
+        return {
+            operation: RAURUS_OPERATION_ENUM.PLACEHOLDER_DELETE,
+            pageId,
+            placeholderId,
+        };
     }
     return null;
 };
@@ -188,19 +198,21 @@ const resolveAssetsOperation = (
         return null;
     }
     if (segments.length === 1) {
-        return method === "POST" ? { operation: "asset:create" } : null;
+        return method === "POST"
+            ? { operation: RAURUS_OPERATION_ENUM.ASSET_CREATE }
+            : null;
     }
     if (assetId === undefined) {
         return null;
     }
     if (segments.length === 3 && action === "complete" && method === "POST") {
-        return { operation: "asset:complete", assetId };
+        return { operation: RAURUS_OPERATION_ENUM.ASSET_COMPLETE, assetId };
     }
     if (segments.length === 2 && method === "GET") {
-        return { operation: "asset:read", assetId };
+        return { operation: RAURUS_OPERATION_ENUM.ASSET_READ, assetId };
     }
     if (segments.length === 2 && method === "DELETE") {
-        return { operation: "asset:delete", assetId };
+        return { operation: RAURUS_OPERATION_ENUM.ASSET_DELETE, assetId };
     }
     return null;
 };

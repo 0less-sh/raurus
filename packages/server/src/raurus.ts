@@ -1,7 +1,7 @@
 import { createRaurusAuth } from "./auth/admin";
 import type { RaurusAuthOptions } from "./auth/admin";
 import { DEFAULT_ADMIN_PATH } from "./auth/constants";
-import { isWithinBasePath } from "./authorization";
+import { RAURUS_OPERATION_ENUM, isWithinBasePath } from "./authorization";
 import type { AuthorizeStatus } from "./authorization";
 import type { ContentRepository } from "./database/types";
 import { normalizePageId } from "./page-id";
@@ -142,7 +142,7 @@ const createBackend = (options: RaurusOptions, baseURL: string): Raurus => {
         const pageId = normalizePageId(rawPageId);
         const authorization = admin.authorize({
             request,
-            operation: "page:read",
+            operation: RAURUS_OPERATION_ENUM.PAGE_READ,
             pageId,
         });
         const resolvedAuthorization = await authorization;

@@ -1,9 +1,14 @@
 import type { SlotFactory } from "@ui-sdk/core";
 
 import type { Data } from "@/placeholders";
+import { PLACEHOLDER_TYPE_ENUM } from "@/placeholders/constants";
 
-import { DEFAULT_DRAWER_HINT } from "../constants";
-import { createIcon } from "../icons";
+import {
+    DEFAULT_DRAWER_HINT,
+    PLACEHOLDER_CHANGE_REASON_ENUM,
+    SAVE_STATUS_ENUM,
+} from "../constants";
+import { ICON_NAME_ENUM, createIcon } from "../icons";
 import type { RaurusIconName } from "../icons";
 import type { RaurusApi, RaurusState } from "../types";
 import {
@@ -13,9 +18,13 @@ import {
     DRAWER_MARGIN,
     DRAWER_MIN_HEIGHT,
     DRAWER_MIN_WIDTH,
+    DRAWER_MODE_ENUM,
     DRAWER_MODE_STORAGE_KEY,
     DRAWER_POSITION_STORAGE_KEY,
+    DRAWER_SIDE_ENUM,
     DRAWER_SIZE_STORAGE_KEY,
+    DRAWER_STATUS_ENUM,
+    FORMAT_TAG_ENUM,
 } from "./constants";
 import type {
     DrawerMode,
@@ -24,9 +33,12 @@ import type {
     FormatTag,
 } from "./constants";
 
-type TextData = Extract<Data, { type: "text" }>;
-type LinkData = Extract<Data, { type: "link" }>;
-type ImageData = Extract<Data, { type: "image" }>;
+type TextData = Extract<Data, { type: (typeof PLACEHOLDER_TYPE_ENUM)["TEXT"] }>;
+type LinkData = Extract<Data, { type: (typeof PLACEHOLDER_TYPE_ENUM)["LINK"] }>;
+type ImageData = Extract<
+    Data,
+    { type: (typeof PLACEHOLDER_TYPE_ENUM)["IMAGE"] }
+>;
 
 interface DrawerPosition {
     left: number;
@@ -77,15 +89,15 @@ const removeStoredValue = (view: Window | null, key: string) => {
 
 const readStoredDrawerMode = (view: Window | null): DrawerMode => {
     if (view === null) {
-        return "auto";
+        return DRAWER_MODE_ENUM.AUTO;
     }
     try {
         const stored = view.localStorage.getItem(DRAWER_MODE_STORAGE_KEY);
-        return stored === "draggable" || stored === "current"
-            ? "draggable"
-            : "auto";
+        return stored === DRAWER_MODE_ENUM.DRAGGABLE || stored === "current"
+            ? DRAWER_MODE_ENUM.DRAGGABLE
+            : DRAWER_MODE_ENUM.AUTO;
     } catch {
-        return "auto";
+        return DRAWER_MODE_ENUM.AUTO;
     }
 };
 
@@ -192,20 +204,20 @@ const drawerSide = (
     view: Window | null
 ): DrawerSide => {
     if (target === undefined || view === null) {
-        return "bottom";
+        return DRAWER_SIDE_ENUM.BOTTOM;
     }
 
     const rect = target.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
     const candidates: readonly (readonly [DrawerSide, number])[] = [
-        ["top", centerY],
-        ["right", view.innerWidth - centerX],
-        ["bottom", view.innerHeight - centerY],
-        ["left", centerX],
+        [DRAWER_SIDE_ENUM.TOP, centerY],
+        [DRAWER_SIDE_ENUM.RIGHT, view.innerWidth - centerX],
+        [DRAWER_SIDE_ENUM.BOTTOM, view.innerHeight - centerY],
+        [DRAWER_SIDE_ENUM.LEFT, centerX],
     ];
 
-    let nearest: DrawerSide = "top";
+    let nearest: DrawerSide = DRAWER_SIDE_ENUM.TOP;
     let distance = Number.POSITIVE_INFINITY;
 
     for (const [edge, currentDistance] of candidates) {
@@ -215,30 +227,30 @@ const drawerSide = (
         }
     }
 
-    if (nearest === "top") {
-        return "bottom";
+    if (nearest === DRAWER_SIDE_ENUM.TOP) {
+        return DRAWER_SIDE_ENUM.BOTTOM;
     }
-    if (nearest === "bottom") {
-        return "top";
+    if (nearest === DRAWER_SIDE_ENUM.BOTTOM) {
+        return DRAWER_SIDE_ENUM.TOP;
     }
-    if (nearest === "left") {
-        return "right";
+    if (nearest === DRAWER_SIDE_ENUM.LEFT) {
+        return DRAWER_SIDE_ENUM.RIGHT;
     }
 
-    return "left";
+    return DRAWER_SIDE_ENUM.LEFT;
 };
 
 const typeIcon = (type: Data["type"] | null): RaurusIconName => {
-    if (type === "image") {
-        return "image";
+    if (type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
+        return ICON_NAME_ENUM.IMAGE;
     }
-    if (type === "link") {
-        return "link";
+    if (type === PLACEHOLDER_TYPE_ENUM.LINK) {
+        return ICON_NAME_ENUM.LINK;
     }
-    if (type === "text") {
-        return "text";
+    if (type === PLACEHOLDER_TYPE_ENUM.TEXT) {
+        return ICON_NAME_ENUM.TEXT;
     }
-    return "cursor";
+    return ICON_NAME_ENUM.CURSOR;
 };
 
 const createField = (
@@ -278,7 +290,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             const close = doc.createElement("button");
             close.type = "button";
             close.dataset["raurusDrawerClose"] = "";
-            close.append(createIcon(doc, "close", 13));
+            close.append(createIcon(doc, ICON_NAME_ENUM.CLOSE, 13));
             close.setAttribute("aria-label", "Exit edit mode");
             close.title = "Exit edit mode (saves draft changes)";
 
@@ -297,7 +309,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             menuToggle.setAttribute("aria-expanded", "false");
             menuToggle.setAttribute("aria-label", "Drawer options");
             menuToggle.title = "Drawer options";
-            menuToggle.append(createIcon(doc, "more", 14));
+            menuToggle.append(createIcon(doc, ICON_NAME_ENUM.MORE, 14));
 
             const menu = doc.createElement("div");
             menu.dataset["raurusDrawerMenu"] = "";
@@ -314,7 +326,10 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             const positionLabel = doc.createElement("span");
             positionLabel.dataset["raurusDrawerMenuLabel"] = "";
             positionLabel.textContent = "Position: Auto";
-            positionToggle.append(createIcon(doc, "pin", 13), positionLabel);
+            positionToggle.append(
+                createIcon(doc, ICON_NAME_ENUM.PIN, 13),
+                positionLabel
+            );
 
             const dashboardLink = doc.createElement("a");
             dashboardLink.dataset["raurusDrawerDashboard"] = "";
@@ -343,7 +358,10 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             const logoutLabel = doc.createElement("span");
             logoutLabel.dataset["raurusDrawerMenuLabel"] = "";
             logoutLabel.textContent = "Log out";
-            logoutButton.append(createIcon(doc, "logout", 13), logoutLabel);
+            logoutButton.append(
+                createIcon(doc, ICON_NAME_ENUM.LOGOUT, 13),
+                logoutLabel
+            );
             logoutForm.append(logoutButton);
 
             menu.append(positionToggle, dashboardLink, logoutForm);
@@ -396,13 +414,15 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             const prev = doc.createElement("button");
             prev.type = "button";
             prev.dataset["raurusDrawerPrev"] = "";
-            prev.append(createIcon(doc, "chevronLeft", 13));
+            prev.append(createIcon(doc, ICON_NAME_ENUM.CHEVRON_LEFT, 13));
             prev.setAttribute("aria-label", "Previous editable element");
             prev.title = "Previous editable element";
             const nextButton = doc.createElement("button");
             nextButton.type = "button";
             nextButton.dataset["raurusDrawerNext"] = "";
-            nextButton.append(createIcon(doc, "chevronRight", 13));
+            nextButton.append(
+                createIcon(doc, ICON_NAME_ENUM.CHEVRON_RIGHT, 13)
+            );
             nextButton.setAttribute("aria-label", "Next editable element");
             nextButton.title = "Next editable element";
             const position = doc.createElement("span");
@@ -421,14 +441,17 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             footer.dataset["raurusDrawerFooter"] = "";
             footer.hidden = true;
             const status = doc.createElement("span");
-            status.dataset["raurusSaveStatus"] = "idle";
+            status.dataset["raurusSaveStatus"] = DRAWER_STATUS_ENUM.IDLE;
             status.setAttribute("role", "status");
             status.setAttribute("aria-live", "polite");
             status.hidden = true;
             const publish = doc.createElement("button");
             publish.type = "button";
             publish.dataset["raurusPublish"] = "";
-            publish.append(createIcon(doc, "publish", 12), "Publish");
+            publish.append(
+                createIcon(doc, ICON_NAME_ENUM.PUBLISH, 12),
+                "Publish"
+            );
             publish.title = "Publish this page";
             footer.append(status, publish);
 
@@ -437,7 +460,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             resize.dataset["raurusDrawerResize"] = "";
             resize.setAttribute("aria-label", "Resize editor");
             resize.title = "Drag to resize";
-            resize.append(createIcon(doc, "resize", 11));
+            resize.append(createIcon(doc, ICON_NAME_ENUM.RESIZE, 11));
 
             el.replaceChildren(header, nav, hint, body, footer, resize);
 
@@ -493,7 +516,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 mode = next;
                 writeStoredDrawerMode(view, mode);
                 el.dataset["raurusMode"] = mode;
-                const draggable = mode === "draggable";
+                const draggable = mode === DRAWER_MODE_ENUM.DRAGGABLE;
                 handle.hidden = !draggable;
                 positionLabel.textContent = draggable
                     ? "Position: Draggable"
@@ -515,7 +538,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 delete el.dataset["raurusSide"];
                 clearInlinePosition();
                 lastPositionedId = undefined;
-                if (mode === "auto") {
+                if (mode === DRAWER_MODE_ENUM.AUTO) {
                     clearStoredDrawerPosition(view);
                     pinnedLeft = null;
                     pinnedTop = null;
@@ -581,7 +604,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     return {
                         left: DRAWER_MARGIN,
                         top: DRAWER_MARGIN,
-                        side: "bottom",
+                        side: DRAWER_SIDE_ENUM.BOTTOM,
                         fits: true,
                     };
                 }
@@ -605,7 +628,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     viewportHeight - height - DRAWER_MARGIN
                 );
                 const fallback: DrawerPlacement = {
-                    side: "bottom",
+                    side: DRAWER_SIDE_ENUM.BOTTOM,
                     fits: true,
                     left: clamp(
                         (viewportWidth - width) / 2,
@@ -632,7 +655,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 );
                 const candidates: readonly DrawerCandidate[] = [
                     {
-                        side: "right",
+                        side: DRAWER_SIDE_ENUM.RIGHT,
                         space:
                             viewportWidth -
                             targetRect.right -
@@ -643,7 +666,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         top: centeredTop,
                     },
                     {
-                        side: "bottom",
+                        side: DRAWER_SIDE_ENUM.BOTTOM,
                         space:
                             viewportHeight -
                             targetRect.bottom -
@@ -654,14 +677,14 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         top: targetRect.bottom + DRAWER_GAP,
                     },
                     {
-                        side: "left",
+                        side: DRAWER_SIDE_ENUM.LEFT,
                         space: targetRect.left - DRAWER_GAP - DRAWER_MARGIN,
                         needed: width,
                         left: targetRect.left - DRAWER_GAP - width,
                         top: centeredTop,
                     },
                     {
-                        side: "top",
+                        side: DRAWER_SIDE_ENUM.TOP,
                         space: targetRect.top - DRAWER_GAP - DRAWER_MARGIN,
                         needed: height,
                         left: centeredLeft,
@@ -723,15 +746,19 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         placement = computeAutoPlacement(rect);
                         if (!placement.fits) {
                             let block: ScrollLogicalPosition = "center";
-                            if (placement.side === "bottom") {
+                            if (placement.side === DRAWER_SIDE_ENUM.BOTTOM) {
                                 block = "start";
-                            } else if (placement.side === "top") {
+                            } else if (
+                                placement.side === DRAWER_SIDE_ENUM.TOP
+                            ) {
                                 block = "end";
                             }
                             let inline: ScrollLogicalPosition = "nearest";
-                            if (placement.side === "right") {
+                            if (placement.side === DRAWER_SIDE_ENUM.RIGHT) {
                                 inline = "start";
-                            } else if (placement.side === "left") {
+                            } else if (
+                                placement.side === DRAWER_SIDE_ENUM.LEFT
+                            ) {
                                 inline = "end";
                             }
                             target.scrollIntoView({
@@ -760,7 +787,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 if (view === null) {
                     return;
                 }
-                if (mode === "auto") {
+                if (mode === DRAWER_MODE_ENUM.AUTO) {
                     placeAuto(id, ensureVisible);
                     return;
                 }
@@ -777,7 +804,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             applyMode(mode);
 
-            if (mode === "draggable") {
+            if (mode === DRAWER_MODE_ENUM.DRAGGABLE) {
                 const storedPosition = readStoredDrawerPosition(view);
                 if (storedPosition !== null) {
                     pinDrawer(storedPosition.left, storedPosition.top);
@@ -795,8 +822,8 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 cancelResize?.();
 
                 const rect = el.getBoundingClientRect();
-                if (mode !== "draggable") {
-                    applyMode("draggable");
+                if (mode !== DRAWER_MODE_ENUM.DRAGGABLE) {
+                    applyMode(DRAWER_MODE_ENUM.DRAGGABLE);
                 }
                 pinDrawer(rect.left, rect.top);
                 el.dataset["raurusDragging"] = "";
@@ -869,8 +896,8 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 cancelResize?.();
 
                 const rect = el.getBoundingClientRect();
-                if (mode !== "draggable") {
-                    applyMode("draggable");
+                if (mode !== DRAWER_MODE_ENUM.DRAGGABLE) {
+                    applyMode(DRAWER_MODE_ENUM.DRAGGABLE);
                 }
                 pinDrawer(rect.left, rect.top);
 
@@ -946,7 +973,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             resize.addEventListener("pointerdown", onResizePointerDown);
 
-            let localStatus: DrawerStatus = "idle";
+            let localStatus: DrawerStatus = DRAWER_STATUS_ENUM.IDLE;
             let localMessage: string | null = null;
             let localResetTimer: ReturnType<typeof setTimeout> | undefined;
             let saving = false;
@@ -955,18 +982,20 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             const applyStatus = () => {
                 const state = part.store.get();
                 const kind =
-                    localStatus === "idle" ? state.saveStatus : localStatus;
+                    localStatus === DRAWER_STATUS_ENUM.IDLE
+                        ? state.saveStatus
+                        : localStatus;
                 const { publishable } = state;
                 let text = "";
-                if (kind === "saving") {
+                if (kind === DRAWER_STATUS_ENUM.SAVING) {
                     text = "Saving…";
-                } else if (kind === "saved") {
+                } else if (kind === DRAWER_STATUS_ENUM.SAVED) {
                     text = "Draft saved";
-                } else if (kind === "published") {
+                } else if (kind === DRAWER_STATUS_ENUM.PUBLISHED) {
                     text = "Published";
-                } else if (kind === "unchanged") {
+                } else if (kind === DRAWER_STATUS_ENUM.UNCHANGED) {
                     text = "Nothing to publish yet";
-                } else if (kind === "error") {
+                } else if (kind === DRAWER_STATUS_ENUM.ERROR) {
                     text = localMessage ?? "Save failed. Try again.";
                 } else if (!publishable) {
                     text = "Nothing to publish yet";
@@ -974,7 +1003,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 status.textContent = text;
                 status.dataset["raurusSaveStatus"] = kind;
                 status.hidden = text.length === 0;
-                if (kind === "error") {
+                if (kind === DRAWER_STATUS_ENUM.ERROR) {
                     status.title = text;
                 } else {
                     status.removeAttribute("title");
@@ -1002,18 +1031,18 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 }
                 localStatus = kind;
                 localMessage =
-                    kind === "error"
+                    kind === DRAWER_STATUS_ENUM.ERROR
                         ? (message ?? "Save failed. Try again.")
                         : null;
                 applyStatus();
                 if (
-                    kind === "saved" ||
-                    kind === "published" ||
-                    kind === "unchanged"
+                    kind === DRAWER_STATUS_ENUM.SAVED ||
+                    kind === DRAWER_STATUS_ENUM.PUBLISHED ||
+                    kind === DRAWER_STATUS_ENUM.UNCHANGED
                 ) {
                     localResetTimer = setTimeout(() => {
                         localResetTimer = undefined;
-                        localStatus = "idle";
+                        localStatus = DRAWER_STATUS_ENUM.IDLE;
                         localMessage = null;
                         applyStatus();
                     }, 1500);
@@ -1025,16 +1054,20 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     return;
                 }
                 saving = true;
-                setLocalStatus("saving");
+                setLocalStatus(DRAWER_STATUS_ENUM.SAVING);
                 void (async () => {
                     try {
                         const didPublish = await part.api.requestPublish();
                         saving = false;
-                        setLocalStatus(didPublish ? "published" : "unchanged");
+                        setLocalStatus(
+                            didPublish
+                                ? DRAWER_STATUS_ENUM.PUBLISHED
+                                : DRAWER_STATUS_ENUM.UNCHANGED
+                        );
                     } catch (error: unknown) {
                         saving = false;
                         setLocalStatus(
-                            "error",
+                            DRAWER_STATUS_ENUM.ERROR,
                             error instanceof Error && error.message.length > 0
                                 ? error.message
                                 : "Publish failed. Try again."
@@ -1048,16 +1081,20 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     return;
                 }
                 saving = true;
-                setLocalStatus("saving");
+                setLocalStatus(DRAWER_STATUS_ENUM.SAVING);
                 void (async () => {
                     try {
                         const exited = await part.api.exitEditMode(event);
                         saving = false;
-                        setLocalStatus(exited ? "saved" : "idle");
+                        setLocalStatus(
+                            exited
+                                ? DRAWER_STATUS_ENUM.SAVED
+                                : DRAWER_STATUS_ENUM.IDLE
+                        );
                     } catch (error: unknown) {
                         saving = false;
                         setLocalStatus(
-                            "error",
+                            DRAWER_STATUS_ENUM.ERROR,
                             error instanceof Error && error.message.length > 0
                                 ? error.message
                                 : undefined
@@ -1093,7 +1130,11 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             const commitPlaceholder = (id: string, data: Data): void => {
                 committing = true;
                 try {
-                    part.api.upsertPlaceholder(id, data, "drawer");
+                    part.api.upsertPlaceholder(
+                        id,
+                        data,
+                        PLACEHOLDER_CHANGE_REASON_ENUM.DRAWER
+                    );
                 } finally {
                     committing = false;
                 }
@@ -1108,7 +1149,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 initial: TextData
             ): FormController => {
                 const root = doc.createElement("div");
-                root.dataset["raurusForm"] = "text";
+                root.dataset["raurusForm"] = PLACEHOLDER_TYPE_ENUM.TEXT;
 
                 const toolbar = doc.createElement("div");
                 toolbar.dataset["raurusToolbar"] = "";
@@ -1130,7 +1171,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     committedContent = editor.innerHTML;
                     commitPlaceholder(formId, {
                         placeholder_id: formId,
-                        type: "text",
+                        type: PLACEHOLDER_TYPE_ENUM.TEXT,
                         content: committedContent,
                     });
                 };
@@ -1170,9 +1211,14 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     string,
                     string,
                 ])[] = [
-                    ["strong", "bold", "B", "Bold"],
-                    ["em", "italic", "I", "Italic"],
-                    ["u", "underline", "U", "Underline"],
+                    [FORMAT_TAG_ENUM.STRONG, ICON_NAME_ENUM.BOLD, "B", "Bold"],
+                    [FORMAT_TAG_ENUM.EM, ICON_NAME_ENUM.ITALIC, "I", "Italic"],
+                    [
+                        FORMAT_TAG_ENUM.U,
+                        ICON_NAME_ENUM.UNDERLINE,
+                        "U",
+                        "Underline",
+                    ],
                 ];
 
                 for (const [tag, icon, glyph, label] of commands) {
@@ -1196,7 +1242,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 return {
                     root,
                     sync: (data) => {
-                        if (data.type !== "text") {
+                        if (data.type !== PLACEHOLDER_TYPE_ENUM.TEXT) {
                             return;
                         }
 
@@ -1223,7 +1269,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 initial: LinkData
             ): FormController => {
                 const root = doc.createElement("div");
-                root.dataset["raurusForm"] = "link";
+                root.dataset["raurusForm"] = PLACEHOLDER_TYPE_ENUM.LINK;
 
                 const textInput = doc.createElement("input");
                 textInput.type = "text";
@@ -1241,7 +1287,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
                     commitPlaceholder(formId, {
                         placeholder_id: formId,
-                        type: "link",
+                        type: PLACEHOLDER_TYPE_ENUM.LINK,
                         text: textInput.value,
                         link: linkInput.value,
                     });
@@ -1251,14 +1297,14 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 linkInput.addEventListener("input", commit);
 
                 root.append(
-                    createField(doc, "Text", textInput, "text"),
-                    createField(doc, "Link", linkInput, "link")
+                    createField(doc, "Text", textInput, ICON_NAME_ENUM.TEXT),
+                    createField(doc, "Link", linkInput, ICON_NAME_ENUM.LINK)
                 );
 
                 return {
                     root,
                     sync: (data) => {
-                        if (data.type !== "link") {
+                        if (data.type !== PLACEHOLDER_TYPE_ENUM.LINK) {
                             return;
                         }
 
@@ -1277,7 +1323,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 initial: ImageData
             ): FormController => {
                 const root = doc.createElement("div");
-                root.dataset["raurusForm"] = "image";
+                root.dataset["raurusForm"] = PLACEHOLDER_TYPE_ENUM.IMAGE;
 
                 const frame = doc.createElement("div");
                 frame.dataset["raurusImageFrame"] = "";
@@ -1304,7 +1350,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 const removeImage = doc.createElement("button");
                 removeImage.type = "button";
                 removeImage.dataset["raurusImageRemove"] = "";
-                removeImage.append(createIcon(doc, "trash", 12));
+                removeImage.append(createIcon(doc, ICON_NAME_ENUM.TRASH, 12));
                 removeImage.title = "Remove image";
                 removeImage.setAttribute("aria-label", "Remove image");
                 removeImage.hidden = true;
@@ -1337,7 +1383,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
                     commitPlaceholder(formId, {
                         placeholder_id: formId,
-                        type: "image",
+                        type: PLACEHOLDER_TYPE_ENUM.IMAGE,
                         url,
                         alt,
                     });
@@ -1352,11 +1398,11 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 });
 
                 const importFile = async (file: File) => {
-                    setLocalStatus("saving");
+                    setLocalStatus(DRAWER_STATUS_ENUM.SAVING);
                     try {
                         const url = await part.api.resolveImage(file);
                         if (part.store.get().selected[0] !== formId) {
-                            setLocalStatus("idle");
+                            setLocalStatus(DRAWER_STATUS_ENUM.IDLE);
                             return;
                         }
                         if (url.length === 0) {
@@ -1364,10 +1410,10 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         }
                         currentUrl = url;
                         commitImage(url, altInput.value);
-                        setLocalStatus("idle");
+                        setLocalStatus(DRAWER_STATUS_ENUM.IDLE);
                     } catch (error: unknown) {
                         setLocalStatus(
-                            "error",
+                            DRAWER_STATUS_ENUM.ERROR,
                             error instanceof Error && error.message.length > 0
                                 ? error.message
                                 : "Image upload failed. Try again."
@@ -1395,12 +1441,12 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
                 root.append(
                     frame,
-                    createField(doc, "Alt text", altInput, "text"),
+                    createField(doc, "Alt text", altInput, ICON_NAME_ENUM.TEXT),
                     fileInput
                 );
 
                 const sync = (data: Data) => {
-                    if (data.type !== "image") {
+                    if (data.type !== PLACEHOLDER_TYPE_ENUM.IMAGE) {
                         return;
                     }
 
@@ -1466,7 +1512,9 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     setHeader("Select an editable element", "", null);
                     const emptyState = doc.createElement("div");
                     emptyState.dataset["raurusDrawerEmptyState"] = "";
-                    emptyState.append(createIcon(doc, "cursor", 18));
+                    emptyState.append(
+                        createIcon(doc, ICON_NAME_ENUM.CURSOR, 18)
+                    );
                     const empty = doc.createElement("p");
                     empty.dataset["raurusDrawerEmpty"] = "";
                     empty.textContent =
@@ -1480,7 +1528,9 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     setHeader(id, "unavailable", null);
                     const emptyState = doc.createElement("div");
                     emptyState.dataset["raurusDrawerEmptyState"] = "";
-                    emptyState.append(createIcon(doc, "alert", 18));
+                    emptyState.append(
+                        createIcon(doc, ICON_NAME_ENUM.ALERT, 18)
+                    );
                     const empty = doc.createElement("p");
                     empty.dataset["raurusDrawerEmpty"] = "";
                     empty.textContent = "This placeholder has no data yet.";
@@ -1491,9 +1541,9 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
                 setHeader(id, data.type, data.type);
 
-                if (data.type === "text") {
+                if (data.type === PLACEHOLDER_TYPE_ENUM.TEXT) {
                     form = buildTextForm(id, data);
-                } else if (data.type === "link") {
+                } else if (data.type === PLACEHOLDER_TYPE_ENUM.LINK) {
                     form = buildLinkForm(id, data);
                 } else {
                     form = buildImageForm(id, data);
@@ -1523,19 +1573,22 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     if (!hasAdminSurface) {
                         setMenuOpen(false);
                     }
-                    if (localStatus !== "idle") {
+                    if (localStatus !== DRAWER_STATUS_ENUM.IDLE) {
                         if (localResetTimer !== undefined) {
                             clearTimeout(localResetTimer);
                             localResetTimer = undefined;
                         }
-                        localStatus = "idle";
+                        localStatus = DRAWER_STATUS_ENUM.IDLE;
                         localMessage = null;
                     }
                     return;
                 }
 
-                if (localStatus === "error" && state.saveStatus === "saving") {
-                    localStatus = "idle";
+                if (
+                    localStatus === DRAWER_STATUS_ENUM.ERROR &&
+                    state.saveStatus === SAVE_STATUS_ENUM.SAVING
+                ) {
+                    localStatus = DRAWER_STATUS_ENUM.IDLE;
                     localMessage = null;
                 }
                 const href = part.api.getDashboardUrl();
@@ -1610,7 +1663,11 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             });
 
             positionToggle.addEventListener("click", () => {
-                applyMode(mode === "auto" ? "draggable" : "auto");
+                applyMode(
+                    mode === DRAWER_MODE_ENUM.AUTO
+                        ? DRAWER_MODE_ENUM.DRAGGABLE
+                        : DRAWER_MODE_ENUM.AUTO
+                );
                 setMenuOpen(false, true);
                 sync();
             });

@@ -1,6 +1,7 @@
 import type { Auth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 
+import { RAURUS_OPERATION_ENUM } from "../authorization";
 import type { RaurusAuthorization } from "../authorization";
 
 const pendingSchemas = new WeakMap<Auth, Promise<void>>();
@@ -42,11 +43,12 @@ export const createRaurusAuthorize = (
     return async ({ request, operation }) => {
         if (
             publicReads &&
-            (operation === "page:read" || operation === "asset:read")
+            (operation === RAURUS_OPERATION_ENUM.PAGE_READ ||
+                operation === RAURUS_OPERATION_ENUM.ASSET_READ)
         ) {
             return { allowed: true };
         }
-        if (publicDocs && operation === "docs:read") {
+        if (publicDocs && operation === RAURUS_OPERATION_ENUM.DOCS_READ) {
             return { allowed: true };
         }
 

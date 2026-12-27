@@ -1,3 +1,4 @@
+import { PLACEHOLDER_TYPE_ENUM } from "@raurus/core-ui";
 import type { Data } from "@raurus/core-ui";
 
 import { parseLocalAssetUrl } from "@/assets/local-asset-url";
@@ -168,7 +169,7 @@ const validatePlaceholders = (placeholders: readonly Data[]): Data[] => {
 const collectAssetIds = (placeholders: readonly Data[]): Set<string> => {
     const assetIds = new Set<string>();
     for (const data of placeholders) {
-        if (data.type !== "image") {
+        if (data.type !== PLACEHOLDER_TYPE_ENUM.IMAGE) {
             continue;
         }
         const assetId = parseLocalAssetUrl(data.url);
@@ -201,7 +202,7 @@ const collectRawAssetIds = (raw: unknown): Set<string> => {
         for (const item of placeholders) {
             if (
                 isRecord(item) &&
-                item["type"] === "image" &&
+                item["type"] === PLACEHOLDER_TYPE_ENUM.IMAGE &&
                 typeof item["url"] === "string"
             ) {
                 const assetId = parseLocalAssetUrl(item["url"]);
