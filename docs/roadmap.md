@@ -14,6 +14,8 @@ Extract seams, extend adapters, and close integration and deployment gaps that l
 - [ ] Expand database/storage adapter coverage and automated schema migration helpers.
 - [ ] Add admin route mounting helpers for frameworks where the configured admin prefix collides with file-system routing conventions.
 - [ ] Add non-React server-backed page client and session-binding parity with `useRaurusPage`/`RaurusPageProvider` (core-ui already ships custom-element launcher, editable, and Drawer elements, and `@raurus/local` covers Local editing DOM wiring).
+- [ ] Research support for additional framework bindings beyond React: Vue, Svelte, and Solid, including shared binding structure and Local editing adapters.
+- [ ] Research meta-framework integrations for those bindings and other frameworks: Nuxt, SvelteKit, SolidStart, Astro, and similar, including Page snapshot loaders and admin route integration.
 - [ ] Lazy-load editor overlays and their bundles only for owner sessions to reduce visitor payload.
 - [ ] Add static/ISR deployment guidance and helpers for session-aware launchers without leaking owner chrome into shared caches.
 
