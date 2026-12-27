@@ -3,6 +3,7 @@ packages:
     - examples/*
 
 catalog:
+    "@ark/aot": 3.0.10
     "@cloudflare/vite-plugin": 2.2.0
     "@t3-oss/env-core": 0.13.11
     arktype: 3.0.10

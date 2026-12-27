@@ -542,13 +542,22 @@ export const createRaurusRouter = ({
     };
 };
 
+// `@ark/aot` analyzes the type-stripped package build, where a direct
+// `error.message` read on a callback parameter looks like an ArkType Type
+// method read. Indexing by a key variable keeps the callback precompilable
+// while preserving ORPC error handling.
+const getErrorField = <K extends "code" | "data" | "message">(
+    error: AnyORPCError,
+    key: K
+): AnyORPCError[K] => error[key];
+
 export const errorResponseBodyEncoder = (error: AnyORPCError): unknown => {
-    const data: unknown = error.data;
-    const code = String(error.code);
+    const code = String(getErrorField(error, "code"));
     const message =
         code === "INTERNAL_SERVER_ERROR"
             ? "Internal server error."
-            : error.message;
+            : getErrorField(error, "message");
+    const data: unknown = getErrorField(error, "data");
     if (isRecord(data) && Array.isArray(data["issues"])) {
         return {
             error: {

@@ -1,5 +1,6 @@
 import { createRequire } from "node:module";
 
+import { precompile } from "@ark/aot/unplugin";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { vinextWarningFilterPlugin } from "@raurus/vite-custom-plugins";
 import vinext from "vinext";
@@ -82,6 +83,7 @@ export default defineConfig(({ mode }) => {
                                 inspectorPort: false,
                             }),
                   }),
+                  precompile.vite(),
               ],
         test: {
             include: ["e2e/**/*.test.ts"],

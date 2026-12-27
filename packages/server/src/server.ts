@@ -1,4 +1,3 @@
-import { ArkTypeToJsonSchemaConverter } from "@orpc/arktype";
 import { OpenAPIGenerator } from "@orpc/openapi";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferenceHandlerPlugin } from "@orpc/openapi/plugins";
@@ -183,24 +182,10 @@ export const createRaurusServer = (
         uploadPath: upload.path,
     });
 
-    const converter = new ArkTypeToJsonSchemaConverter({
-        cache: true,
-        fallback: {
-            default: (ctx) => {
-                if (ctx.code === "proto" && ctx.proto === ReadableStream) {
-                    return {
-                        ...ctx.base,
-                        type: "string",
-                        format: "binary",
-                    };
-                }
-
-                return ctx.base;
-            },
-        },
-    });
-
-    const generator = new OpenAPIGenerator({ converters: [converter] });
+    // JSON Schema comes from ArkType's Standard JSON Schema implementation so
+    // precompiled validators and runtime Types generate the same input/output
+    // schemas.
+    const generator = new OpenAPIGenerator();
     const generateSpec = async () =>
         await generator.generate(router, {
             version: "3.1.0",

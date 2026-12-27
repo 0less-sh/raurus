@@ -84,7 +84,9 @@ export const CreateAssetInput = type({
     body: CreateAssetBody,
 });
 
-const StreamBody = type.instanceOf(ReadableStream);
+const StreamBody = type.instanceOf(ReadableStream).configure({
+    jsonSchema: { type: "string", format: "binary" },
+});
 
 const AssetHeaders = type({
     "content-type": "string",

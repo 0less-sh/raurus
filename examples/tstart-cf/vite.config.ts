@@ -1,3 +1,4 @@
+import { precompile } from "@ark/aot/unplugin";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
@@ -26,6 +27,7 @@ export default defineConfig(({ mode }) => {
                             }),
                   }),
                   tanstackStart(),
+                  precompile.vite(),
                   react(),
               ],
         test: {
