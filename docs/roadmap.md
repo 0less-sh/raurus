@@ -32,6 +32,12 @@ Build on the shared seams, validation, Page id normalization, and adapter covera
 - [ ] Add conflict handling for concurrent/multi-tab edits beyond last-write-wins (for example revision checks or merge prompts).
 - [ ] Add preview tokens, rollback/history, and draft-only private assets.
 - [ ] Add scheduled publishing and pre-publish content validation.
+- [ ] Research and add scheduled content sessions: named, time-windowed content variants managed from the Dashboard that show chosen Placeholder content for selected Pages during a picked start/end period (for example, an event or campaign name). Keep them distinct from scheduled publishing, Owner auth sessions, and edit sessions.
+  - **Backend and rendering:** model named sessions with start/end date-times and explicit timezone semantics, per-session Placeholder values separate from Draft and Published page content, active-session resolution for public reads and Page snapshots (fallback to Published content for unset Placeholders, precedence for overlapping sessions), cache/ISR behavior and invalidation at window boundaries, and validation/preview interactions.
+  - **Dashboard:** create, edit, list, and delete sessions; set the session/event name and date/time period; choose affected Pages/Placeholders and edit their session content; show active, upcoming, and past state.
+  - **Drawer:** pick which session or current/default content is being edited and persist changes to that target, with a clear target indicator; define how Edit mode previews a running or selected session.
+  - **Override semantics:** editing current/default content while a scheduled session is running overrides the displayed scheduled content; make that behavior explicit (for example, a warning or confirmation) and resolve precedence/conflict handling before implementation.
+  - **Open questions:** decide session scope (per-Page vs multi-Page), whether session content needs its own Draft/Published or activates directly when saved, and whether any Local editing or non-React framework adapter support is in scope.
 
 ## 3. On-page editing UX
 
