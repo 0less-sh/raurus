@@ -509,6 +509,127 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         });
     });
 
+    it("preserves edits made while the Draft is loading", async () => {
+        window.history.replaceState(null, "", "/about");
+        const draftResponse = Promise.withResolvers<Response>();
+        let draftRequested = false;
+        const fetcher = async (
+            input: RequestInfo | URL,
+            init?: RequestInit
+        ): Promise<Response> => {
+            await Promise.resolve();
+            const url = requestUrl(input);
+            if (url === "/_raurus/api/pages/%2Fabout/draft") {
+                draftRequested = true;
+                return await draftResponse.promise;
+            }
+            if (url.includes("/placeholders/") && init?.method === "PUT") {
+                return jsonResponse(
+                    JSON.parse(typeof init.body === "string" ? init.body : "{}")
+                );
+            }
+            if (url === "/_raurus/session") {
+                return jsonResponse({ authenticated: true, canEdit: true });
+            }
+            return new Response(null, { status: 404 });
+        };
+        const snapshot: RaurusPageSnapshot = {
+            pageId: "/about",
+            placeholders: [
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "Published hero",
+                },
+                {
+                    placeholder_id: "subtitle",
+                    type: "text",
+                    content: "Published subtitle",
+                },
+            ],
+            canEdit: true,
+            hasUnpublishedDraft: false,
+        };
+        let context: RaurusContextValue | undefined;
+        const Capture = () => {
+            context = useRaurus();
+            return null;
+        };
+        const container = await mount(
+            <RaurusPageProvider
+                debounceMs={1000}
+                fetcher={fetcher}
+                initialSnapshot={snapshot}
+            >
+                <Capture />
+                <RaurusEditable id="hero">
+                    <h1>Authored hero</h1>
+                </RaurusEditable>
+                <RaurusEditable id="subtitle">
+                    <p>Authored subtitle</p>
+                </RaurusEditable>
+            </RaurusPageProvider>
+        );
+        const heading = container.querySelector<HTMLElement>("h1");
+        const subtitle = container.querySelector<HTMLElement>("p");
+        if (!heading || !subtitle) {
+            throw new Error("Missing editable elements");
+        }
+
+        await act(async () => {
+            context?.setEditMode(true);
+            await flush();
+        });
+        expect(draftRequested).toBeTruthy();
+
+        await act(async () => {
+            context?.upsertPlaceholder(
+                "hero",
+                {
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "Edited while loading",
+                },
+                "imperative"
+            );
+            await flush();
+        });
+        expect(heading.textContent).toBe("Edited while loading");
+
+        await act(async () => {
+            draftResponse.resolve(
+                jsonResponse({
+                    pageId: "/about",
+                    placeholders: [
+                        {
+                            placeholder_id: "hero",
+                            type: "text",
+                            content: "Saved draft hero",
+                        },
+                        {
+                            placeholder_id: "subtitle",
+                            type: "text",
+                            content: "Saved draft subtitle",
+                        },
+                    ],
+                })
+            );
+            await flush();
+        });
+        await settle();
+        await settle();
+
+        expect({
+            heading: heading.textContent,
+            subtitle: subtitle.textContent,
+            saveStatus: context?.state.saveStatus,
+        }).toStrictEqual({
+            heading: "Edited while loading",
+            subtitle: "Saved draft subtitle",
+            saveStatus: "saving",
+        });
+    });
+
     it("preserves Draft tracking when re-rendered with an equivalent snapshot object", async () => {
         window.history.replaceState(null, "", "/about");
         const pagePath = "/_raurus/api/pages/%2Fabout";

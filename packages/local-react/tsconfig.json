@@ -1,0 +1,22 @@
+{
+    "extends": "@tsconfig/strictest/tsconfig.json",
+    "compilerOptions": {
+        "target": "esnext",
+        "lib": ["es2024", "DOM", "DOM.Iterable"],
+        "jsx": "react-jsx",
+        "moduleDetection": "force",
+        "module": "preserve",
+        "moduleResolution": "bundler",
+        "resolveJsonModule": true,
+        "types": ["react", "react/jsx-runtime"],
+        "declaration": true,
+        "emitDeclarationOnly": true,
+        "verbatimModuleSyntax": true,
+        "paths": {
+            "@/*": ["./src/*", "../core-ui/src/*"],
+            "@raurus/core-ui": ["../core-ui/src/index.ts"],
+            "@raurus/react": ["../react/src/index.ts"]
+        }
+    },
+    "include": ["src"]
+}

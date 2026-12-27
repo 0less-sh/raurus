@@ -639,6 +639,9 @@ export const useRaurusPage = (
 
     const mountedRef = useRef(true);
     const dirtyRef = useRef(new Map<string, Data>());
+    // Local edits made while a Draft load is in flight must win over the
+    // older Draft response instead of being overwritten by replacePlaceholders.
+    const draftLoadEditsRef = useRef<Map<string, Data> | null>(null);
     const selectedIdRef = useRef<string | null>(null);
     const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
         undefined
@@ -886,31 +889,53 @@ export const useRaurusPage = (
             loadState.error === null;
         let cancelled = false;
         const loadDraft = async (): Promise<void> => {
+            const localEdits = new Map(dirtyRef.current);
+            draftLoadEditsRef.current = localEdits;
             try {
-                const draft = await loadDraftPage(fetcher, apiPath, pageId);
+                const serverDraft = await loadDraftPage(
+                    fetcher,
+                    apiPath,
+                    pageId
+                );
+                if (draftLoadEditsRef.current === localEdits) {
+                    draftLoadEditsRef.current = null;
+                }
                 if (cancelled) {
                     return;
                 }
-                draftRef.current = draft;
+                const nextDraft = new Map(serverDraft);
+                const nextPlaceholders = new Map(serverDraft);
+                for (const [id, data] of localEdits) {
+                    nextPlaceholders.set(id, data);
+                    if (!dirtyRef.current.has(id)) {
+                        nextDraft.set(id, data);
+                    }
+                }
+                draftRef.current = nextDraft;
                 setLoadState((previous) =>
                     previous.key === loadKey
                         ? {
                               ...previous,
-                              initialPlaceholders: draft,
+                              initialPlaceholders: nextPlaceholders,
                               source: PAGE_LOAD_SOURCE_ENUM.DRAFT,
                           }
                         : previous
                 );
-                setSaveStatus("idle");
+                if (localEdits.size === 0) {
+                    setSaveStatus("idle");
+                }
                 if (mountedRef.current) {
                     setHasUnpublishedDraft(
                         !placeholderMapsEqual(
-                            draft,
+                            nextDraft,
                             publishedRef.current ?? new Map()
                         )
                     );
                 }
             } catch (error: unknown) {
+                if (draftLoadEditsRef.current === localEdits) {
+                    draftLoadEditsRef.current = null;
+                }
                 if (cancelled) {
                     return;
                 }
@@ -1072,6 +1097,7 @@ export const useRaurusPage = (
             if (details.reason === "capture") {
                 return;
             }
+            draftLoadEditsRef.current?.set(data.placeholder_id, data);
             dirtyRef.current.set(data.placeholder_id, data);
             setDirty(true);
             if (mountedRef.current) {

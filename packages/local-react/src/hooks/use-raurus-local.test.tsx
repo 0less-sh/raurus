@@ -1,3 +1,4 @@
+import type { Data } from "@raurus/core-ui";
 // oxlint-disable vitest/max-expects -- unit and integration tests assert related positive, negative, and edge outcomes together.
 import { DEFAULT_LOCAL_DRAWER_HINT } from "@raurus/local";
 import type {
@@ -5,7 +6,6 @@ import type {
     LocalPageRecord,
     LocalPageStore,
 } from "@raurus/local";
-import type { Data } from "@raurus/react";
 import { StrictMode, act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";

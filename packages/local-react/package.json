@@ -1,0 +1,58 @@
+{
+    "name": "@raurus/local-react",
+    "version": "0.0.0",
+    "description": "React 19 Local editing bindings for Raurus: useRaurusLocal and RaurusLocalProvider backed by @raurus/local",
+    "homepage": "https://github.com/0less-sh/raurus#readme",
+    "bugs": {
+        "url": "https://github.com/0less-sh/raurus/issues"
+    },
+    "license": "MIT",
+    "author": "Rayhan Hamada <rayhanhamada@gmail.com>",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/0less-sh/raurus.git",
+        "directory": "packages/local-react"
+    },
+    "files": [
+        "dist"
+    ],
+    "type": "module",
+    "exports": {
+        ".": "./dist/index.js",
+        "./package.json": "./package.json"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "build": "vp pack",
+        "dev": "vp pack --watch",
+        "test": "vp run @raurus/core-ui#build && vp run @raurus/local#build && vp test run",
+        "typecheck": "vp run @raurus/core-ui#build && vp run @raurus/local#build && tsc --noEmit",
+        "prepublishOnly": "vp run build"
+    },
+    "dependencies": {
+        "@raurus/core-ui": "workspace:*",
+        "@raurus/local": "workspace:*",
+        "@raurus/react": "workspace:*"
+    },
+    "devDependencies": {
+        "@tsconfig/strictest": "^2.0.9",
+        "@types/node": "^26.6.12",
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.3.1",
+        "@vitest/browser-playwright": "catalog:",
+        "playwright": "catalog:",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vite-plus": "catalog:",
+        "vitest": "catalog:"
+    },
+    "peerDependencies": {
+        "react": ">=19",
+        "react-dom": ">=19"
+    }
+}

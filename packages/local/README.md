@@ -58,7 +58,7 @@ Defaults are exported as `DEFAULT_LOCAL_DEBOUNCE_MS`, `DEFAULT_LOCAL_MAX_ASSET_B
 
 ## React
 
-Use `useRaurusLocal` or `RaurusLocalProvider` from `@raurus/react` for React apps; both wrap `createLocalRaurusController` and pass `LocalRaurusProviderProps` (`initialPlaceholders`, flags, callbacks, `resolveImage`) to `RaurusProvider` without manipulating custom-element DOM attributes. `useRaurusLocal` also exposes `ready`, `providerKey`, `flush`, and `clear`; pass `key={local.providerKey}` on `RaurusProvider` so `clear()` remounts authored React JSX (`RaurusLocalProvider` does this internally).
+Use `useRaurusLocal` or `RaurusLocalProvider` from `@raurus/local-react` for React apps; both wrap `createLocalRaurusController` and pass `LocalRaurusProviderProps` (`initialPlaceholders`, flags, callbacks, `resolveImage`) to `RaurusProvider` from `@raurus/react` without manipulating custom-element DOM attributes. `useRaurusLocal` also exposes `ready`, `providerKey`, `flush`, and `clear`; pass `key={local.providerKey}` on `RaurusProvider` so `clear()` remounts authored React JSX (`RaurusLocalProvider` does this internally). `@raurus/react` stays Local editing-free; see ADR-0009.
 
 ## Low-level store and controller
 

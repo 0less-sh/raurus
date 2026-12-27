@@ -84,7 +84,6 @@ export default defineConfig({
             resolveDepSubpath: true,
             neverBundle: [
                 "@raurus/core-ui",
-                "@raurus/local",
                 "@ui-sdk/core",
                 "@ui-sdk/react",
                 "react",
