@@ -31,6 +31,6 @@ For apps that do not need `clear()`, `flush()`, or session state, `RaurusLocalPr
 
 ## Scripts
 
-- `pnpm --filter @raurus/local-react test` — build `@raurus/core-ui` and `@raurus/local`, then run Chromium browser tests
-- `pnpm --filter @raurus/local-react typecheck` — TypeScript check
+- `pnpm --filter @raurus/local-react test` — run Chromium browser tests (workspace packages resolved from source)
+- `pnpm --filter @raurus/local-react typecheck` — build `@raurus/core-ui`/`@raurus/local` and run TypeScript check
 - `pnpm --filter @raurus/local-react build` — build `dist/`

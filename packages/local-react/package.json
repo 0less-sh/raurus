@@ -27,7 +27,7 @@
     "scripts": {
         "build": "vp pack",
         "dev": "vp pack --watch",
-        "test": "vp run @raurus/core-ui#build && vp run @raurus/local#build && vp test run",
+        "test": "vp test run",
         "typecheck": "vp run @raurus/core-ui#build && vp run @raurus/local#build && tsc --noEmit",
         "prepublishOnly": "vp run build"
     },

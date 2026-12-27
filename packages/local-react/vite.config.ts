@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
@@ -8,6 +10,11 @@ export default defineConfig({
         tsconfigPaths: true,
     },
     test: {
+        alias: {
+            "@raurus/local": fileURLToPath(
+                new URL("../local/src/index.ts", import.meta.url)
+            ),
+        },
         include: ["src/**/*.test.tsx"],
         browser: {
             enabled: true,
