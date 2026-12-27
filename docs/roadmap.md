@@ -9,6 +9,7 @@ Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-brows
 Extract seams, extend adapters, and close integration and deployment gaps that later work depends on.
 
 - [ ] Research dynamic path support and Page identity: how parameterized routes, i18n locale paths, and path rewrites map to normalized Page ids consistently across the server, framework adapters, Local editing, and admin links.
+- [ ] Research and define an i18n integration interface for existing libraries such as Paraglide, next-intl, i18next, and similar, covering locale detection, localized path/URL resolution and link generation, and UI copy localization while staying compatible with Page identity, path rewrites, Local editing, admin routes, and framework/meta-framework adapters.
 - [ ] Extract the shared `PageStore` seam for HTTP and local adapters.
 - [ ] Share placeholder shape/URL validation rules with `@raurus/server`.
 - [ ] Support custom `basePath`, i18n, and path rewrite handling in Page id normalization when needed.
