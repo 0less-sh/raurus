@@ -68,32 +68,39 @@ Harden accounts and sessions before expanding roles, custom admin pages, and hos
 - [ ] Add theming, white-labeling, or headless component APIs for framework-owned setup/login/dashboard pages when the built-in admin surface is too rigid.
 - [ ] Provide a Raurus-hosted account service for teams that do not want to operate auth infrastructure.
 
-## Framework and meta-framework support matrix
+## Support matrix
 
-Implementation tracking for framework and meta-framework integration; update this section as work lands. Legend: **Implemented** means a shipped package or example exists; **Planned** means a roadmap task covers the capability; **Research** means it is covered by the framework or meta-framework research items in [Shared foundations](#1-shared-foundations); **Partial** means only part of the capability is available.
+Framework and meta-framework implementation tracking uses a capability catalog plus one target table instead of one column per feature. To add a capability, add its code to the catalog first, then add the code under the relevant status column for affected targets. To add a framework or meta-framework, add one target row; meta-framework targets inherit their base framework's capabilities. Keep package names and examples in the Evidence column.
 
-### Framework bindings
+Status legend: **Implemented** means a shipped package or example exists; **Planned** means an implementation roadmap task covers it; **Research** means a roadmap research item covers it; **Partial** means only part of the capability is available.
 
-| Framework | Binding | Local editing | Server-backed client | Meta-framework support | Example | Status |
+### Capabilities
+
+All targets can consume `@raurus/core-ui` Web Components as the framework-agnostic baseline, so `core-ui` is not tracked per target.
+
+| Code | Applies to | Meaning |
+| --- | --- | --- |
+| `binding` | Framework | Framework components and hooks over `@raurus/core-ui` |
+| `local-editing` | Framework, baseline | Local editing adapter or DOM wiring over `@raurus/local` |
+| `server-client` | Framework, baseline | Server-backed page client and session-binding parity with `useRaurusPage`/`RaurusPageProvider` |
+| `snapshot-loader` | Meta-framework | Server Page snapshot loader and provider wiring |
+| `admin-routing` | Meta-framework | Admin surface mounted through framework route conventions; shared mounting helpers remain roadmap work |
+
+### Targets
+
+| Target | Kind | Base | Implemented | Planned | Research | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| React | Implemented (`@raurus/react`) | Implemented (`@raurus/local-react`) | Implemented (`useRaurusPage`, `RaurusPageProvider`) | Vinext / Next App Router; TanStack Start (React) | `examples/react-no-server` | Implemented |
-| Vue | Research | Research | Research | Nuxt | — | Research |
-| Svelte | Research | Research | Research | SvelteKit | — | Research |
-| Solid | Research | Research | Research | SolidStart; TanStack Start (Solid) | — | Research |
-| Plain HTML / Web Components | N/A (use `@raurus/core-ui`) | Implemented (`@raurus/local` DOM wiring) | Planned (non-React parity) | N/A | `examples/plain-html-no-server` | Partial |
+| React | Framework | — | `binding`, `local-editing`, `server-client` | — | — | `@raurus/react`, `@raurus/local-react`, `examples/react-no-server` |
+| Vue | Framework | — | — | — | `binding`, `local-editing`, `server-client` | — |
+| Svelte | Framework | — | — | — | `binding`, `local-editing`, `server-client` | — |
+| Solid | Framework | — | — | — | `binding`, `local-editing`, `server-client` | — |
+| Plain HTML / Web Components | Baseline | — | `local-editing` | `server-client` | — | `@raurus/core-ui`, `@raurus/local`, `examples/plain-html-no-server` |
+| Vinext / Next App Router | Meta-framework | React | `snapshot-loader`, `admin-routing` | — | — | `@raurus/vinext`, `examples/vinext` (`%5Fraurus` route) |
+| TanStack Start (React) | Meta-framework | React | `snapshot-loader`, `admin-routing` | — | — | `@raurus/tstart-react`, `examples/tstart`, `examples/tstart-cf` (`[_]raurus` routes) |
+| TanStack Start (Solid) | Meta-framework | Solid | — | — | `snapshot-loader`, `admin-routing` | — |
+| Nuxt | Meta-framework | Vue | — | — | `snapshot-loader`, `admin-routing` | — |
+| SvelteKit | Meta-framework | Svelte | — | — | `snapshot-loader`, `admin-routing` | — |
+| SolidStart | Meta-framework | Solid | — | — | `snapshot-loader`, `admin-routing` | — |
+| Astro | Meta-framework | Multiple / Web Components | — | — | `snapshot-loader`, `admin-routing` | — |
 
-React server-backed support is exercised through the Vinext and TanStack Start examples; `examples/react-no-server` covers React Local editing.
-
-### Meta-frameworks
-
-| Meta-framework | Framework base | Local editing | Page snapshot loader | Admin route mounting | Example | Status |
-| --- | --- | --- | --- | --- | --- | --- |
-| Vinext / Next App Router | React | Available via `@raurus/local-react` | Implemented (`@raurus/vinext`) | Example route (`%5Fraurus`) | `examples/vinext` | Implemented |
-| TanStack Start (React) | React | Available via `@raurus/local-react` | Implemented (`@raurus/tstart-react`) | Example routes (`[_]raurus`) | `examples/tstart`, `examples/tstart-cf` | Implemented |
-| TanStack Start (Solid) | Solid | Research | Research | Research | — | Research |
-| Nuxt | Vue | Research | Research | Research | — | Research |
-| SvelteKit | Svelte | Research | Research | Research | — | Research |
-| SolidStart | Solid | Research | Research | Research | — | Research |
-| Astro | Research | Research | Research | Research | — | Research |
-
-React meta-frameworks inherit `@raurus/react` bindings and can use `@raurus/local-react`; no dedicated meta-framework Local editing example exists yet. Admin routes are mounted directly in the React examples; shared route mounting helpers remain roadmap work.
+Notes: React server-backed support is exercised through the Vinext and TanStack Start examples; `examples/react-no-server` covers React Local editing. React meta-frameworks inherit `@raurus/local-react` Local editing support, but no dedicated meta-framework Local editing example exists yet. Admin routing for React meta-frameworks is demonstrated in their example routes; shared admin route mounting helpers remain roadmap work.
