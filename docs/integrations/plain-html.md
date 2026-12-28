@@ -1,6 +1,6 @@
 # Plain HTML / Web Components
 
-Baseline integration for Raurus Web Components without a framework. Last updated: 2026-12-28.
+Baseline integration for Raurus Web Components without a framework. Last updated: 2026-12-29.
 
 All integrations consume `@raurus/core-ui` Web Components as the framework-agnostic baseline.
 
@@ -13,7 +13,7 @@ All integrations consume `@raurus/core-ui` Web Components as the framework-agnos
 
 ## Examples
 
-- [`examples/plain-html-no-server`](../../examples/plain-html-no-server) — vanilla TypeScript + HTML using `@raurus/core-ui` and `@raurus/browser` with no server.
+- [`examples/plain-html-no-server`](../../examples/plain-html-no-server) — vanilla TypeScript + HTML using `@raurus/core-ui` and `@raurus/browser` with no server; includes dynamic URL navigation (`/`, `/blog/hello-world`, `/blog/second-post`) with per-Page Browser content and displayed Page path.
 
 ## Capabilities
 
@@ -22,7 +22,7 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 | Capability | Status | Evidence | Notes |
 | --- | --- | --- | --- |
 | Browser editing | Implemented | `@raurus/browser` DOM wiring (`connectBrowserRaurus`); [`examples/plain-html-no-server`](../../examples/plain-html-no-server) | Browser storage per origin; no Owner or Admin surface; `pagePaths`/`locale`/`translator` supported |
-| Dynamic paths and i18n copy | Implemented | `connectBrowserRaurus` `pagePaths`, `locale`, `translator`; `@raurus/shared` | Same Page path policy and locale-bound Raurus UI copy as server/React integrations |
+| Dynamic paths and i18n copy | Implemented | `connectBrowserRaurus` `pagePaths`, `locale`, `translator`; `@raurus/shared`; [`examples/plain-html-no-server`](../../examples/plain-html-no-server) dynamic URL nav | Same Page path policy and locale-bound Raurus UI copy as server/React integrations; each concrete pathname (`/`, `/blog/hello-world`, `/blog/second-post`) keeps isolated IndexedDB Draft/Published content |
 | Server-backed page client | Planned | — | Non-React server-backed page client and session-binding parity with `useRaurusPage`/`RaurusPageProvider` in [Shared foundations](../roadmap.md#1-shared-foundations) |
 
 ## Related

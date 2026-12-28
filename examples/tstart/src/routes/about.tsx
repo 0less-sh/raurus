@@ -5,31 +5,32 @@ import {
 } from "@raurus/tstart-react";
 import { createFileRoute } from "@tanstack/react-router";
 
+import * as m from "@/paraglide/messages.js";
+
 const aboutImage =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Crect width='1200' height='400' fill='%23d97706'/%3E%3C/svg%3E";
 
 const AboutPage = () => (
     <>
         <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
-            About
+            {m.about_eyebrow()}
         </p>
         <RaurusEditableText
             as="h1"
             className="text-4xl font-semibold tracking-tight"
             id="tanstack-about-title"
         >
-            Built for framework-native content editing
+            {m.about_title()}
         </RaurusEditableText>
         <RaurusEditableText
             as="p"
             className="text-lg text-zinc-600 dark:text-zinc-300"
             id="tanstack-about-intro"
         >
-            Raurus is a visual editing layer for modern web frameworks, designed
-            to stay out of the way of your components.
+            {m.about_intro()}
         </RaurusEditableText>
         <RaurusEditableImage
-            alt="About Raurus"
+            alt={m.about_cover_alt()}
             className="h-40 w-full rounded-xl object-cover"
             id="tanstack-about-image"
             src={aboutImage}
@@ -39,23 +40,21 @@ const AboutPage = () => (
             className="text-base text-zinc-600 dark:text-zinc-300"
             id="tanstack-about-body-one"
         >
-            This example pairs the adapter with a built-in backend that handles
-            authentication, drafts, publishing, and asset storage.
+            {m.about_body_one()}
         </RaurusEditableText>
         <RaurusEditableText
             as="p"
             className="text-base text-zinc-600 dark:text-zinc-300"
             id="tanstack-about-body-two"
         >
-            Use the header navigation to move between pages; each page keeps its
-            own placeholders and snapshots.
+            {m.about_body_two()}
         </RaurusEditableText>
         <RaurusEditableLink
             className="text-sm font-medium text-blue-600 underline dark:text-blue-400"
             href="https://raurus.dev"
             id="tanstack-about-link"
         >
-            Visit raurus.dev
+            {m.about_link()}
         </RaurusEditableLink>
     </>
 );

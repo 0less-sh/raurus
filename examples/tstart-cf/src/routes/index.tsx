@@ -5,31 +5,32 @@ import {
 } from "@raurus/tstart-react";
 import { createFileRoute } from "@tanstack/react-router";
 
+import * as m from "@/paraglide/messages.js";
+
 const coverImage =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Crect width='1200' height='400' fill='%233b82f6'/%3E%3C/svg%3E";
 
 const HomePage = () => (
     <>
         <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
-            TanStack Start on Cloudflare example
+            {m.home_eyebrow()}
         </p>
         <RaurusEditableText
             as="h1"
             className="text-4xl font-semibold tracking-tight"
             id="tanstack-cf-hero-title"
         >
-            Welcome to Raurus
+            {m.home_title()}
         </RaurusEditableText>
         <RaurusEditableText
             as="p"
             className="text-lg text-zinc-600 dark:text-zinc-300"
             id="tanstack-cf-hero-subtitle"
         >
-            Select this text in edit mode, then click again to edit it directly
-            on the page.
+            {m.home_subtitle()}
         </RaurusEditableText>
         <RaurusEditableImage
-            alt="Example cover"
+            alt={m.home_cover_alt()}
             className="h-40 w-full rounded-xl object-cover"
             id="tanstack-cf-hero-image"
             src={coverImage}
@@ -39,7 +40,7 @@ const HomePage = () => (
             href="https://raurus.dev"
             id="tanstack-cf-hero-link"
         >
-            Learn more
+            {m.home_link()}
         </RaurusEditableLink>
     </>
 );

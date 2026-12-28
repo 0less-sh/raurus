@@ -2,7 +2,7 @@
 
 TanStack Start example built with Vite+ using `@raurus/tstart-react` (which re-exports the `@raurus/react` client API and stylesheet) and `@raurus/server`. `@tanstack/react-start` and `@tanstack/react-router` are installed directly here because they are peer dependencies of `@raurus/tstart-react`. Dark mode is the default (`<html className="dark">` with Tailwind's class-based `dark` variant).
 
-The example ships six linked pages (`/`, `/features`, `/pricing`, `/guide`, `/about`, `/contact`) using a shared TanStack Router `Link` header rendered once from `src/routes/__root.tsx`. Each page has its own page-local placeholders so multi-page navigation, editing, and dashboard page selection can be tried end to end.
+The example ships six linked static pages (`/`, `/features`, `/pricing`, `/guide`, `/about`, `/contact`) plus a dynamic `/blog/:slug` route using a shared TanStack Router `Link` header rendered once from `src/routes/__root.tsx`. Pages are localized with Paraglide JS (`en` default, `/de/...` localized paths such as `/de/funktionen` and `/de/neuigkeiten/hello-world`), while Page identity stays locale-qualified per canonical route (`/en/...`, `/de/...`) so each locale keeps independent drafts and published content. Each page has its own page-local placeholders so multi-page navigation, editing, and dashboard page selection can be tried end to end.
 
 ## Backend
 
@@ -33,6 +33,13 @@ export const raurus = createRaurus({
 
 `src/lib/appenv.ts` validates configuration with `@t3-oss/env-core` and ArkType, precompiled at build time with `@ark/aot` (`precompile.vite()` in `vite.config.ts`; `ark.json` disables whole-program pruning for this app's bundled server dependency). Local state persists to `.data/raurus.sqlite` (content + auth tables) and `.data/uploads`.
 
+## Localization and dynamic routes
+
+- Paraglide JS is configured by `project.inlang/settings.json` and the flat underscore message catalogs in `messages/en.json` and `messages/de.json` (including the full Raurus `raurus_*` UI copy catalog). Generated `src/paraglide/` output is gitignored.
+- `src/server.ts` wraps the TanStack Start server handler with `paraglideMiddleware` using the original request, while `src/router.tsx` configures `rewrite.input = deLocalizeUrl` and `rewrite.output = localizeUrl`; `vite.config.ts` maps localized paths such as `/de/funktionen` ↔ `/features` and `/de/neuigkeiten/:slug` ↔ `/blog/:slug` and excludes `/_raurus` admin/API routes from Paraglide routing.
+- `src/i18n/page-paths.ts` builds the shared locale-qualified Page path policy (`/en/...`, `/de/...` canonical route ids) with `@raurus/shared`, and `src/i18n/translator.ts` binds the Raurus UI copy keys to Paraglide messages. `src/components/raurus-start-provider.tsx` passes the resolved locale, Page paths, and translator to `RaurusStartProvider`.
+- `src/routes/blog.$slug.tsx` is the dynamic URL example: `/blog/hello-world` and `/de/neuigkeiten/hello-world` resolve to separate locale-qualified Pages, so each slug and locale keeps its own Draft and Published placeholders. `src/components/site-nav.tsx` provides localized navigation and locale switcher links.
+
 ## Owner flow
 
 - Open `/_raurus`. Fresh installs redirect to `/_raurus/setup`; enter the token from `RAURUS_SETUP_TOKEN` (or the dev console line when unset) to create the owner.
@@ -46,4 +53,4 @@ export const raurus = createRaurus({
 - `pnpm dev` — Vite+ dev server on port 3000
 - `pnpm build` — production build
 - `pnpm preview` — preview the production build
-- `pnpm test` — Playwright + Vitest Node E2E suite with temporary SQLite/uploads state
+- `pnpm test` — Playwright + Vitest Node E2E suite with temporary SQLite/uploads state, including localized dynamic `/blog/hello-world` ↔ `/de/neuigkeiten/hello-world` routing, translated controls, locale links, localized client navigation, and separate English/German Page drafts

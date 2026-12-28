@@ -42,12 +42,26 @@ export const App = () => {
         );
     }
 
+    const pageId = browser.providerKey.slice(
+        0,
+        browser.providerKey.lastIndexOf(":")
+    );
+
     return (
         <div className="page">
             <header className="masthead">
                 <span className="brand">Raurus</span>
                 <span className="badge">React · no server</span>
             </header>
+
+            <nav className="page-nav" aria-label="Dynamic URL examples">
+                <a href="/">Home</a>
+                <a href="/blog/hello-world">hello-world</a>
+                <a href="/blog/second-post">second-post</a>
+                <span className="page-path">
+                    Page: <code>{pageId}</code>
+                </span>
+            </nav>
 
             <RaurusProvider
                 key={browser.providerKey}

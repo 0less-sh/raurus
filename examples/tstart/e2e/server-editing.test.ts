@@ -301,6 +301,105 @@ describe("tstart server-backed editing E2E", () => {
         }
     });
 
+    it("serves localized dynamic blog routes with separate Page drafts and translated controls", async () => {
+        const title = page.locator('[data-raurus-id="tanstack-blog-title"]');
+
+        await page.goto("/blog/hello-world");
+        await page
+            .locator("[data-raurus-launcher] button")
+            .waitFor({ state: "visible" });
+        expect(await title.textContent()).toBe("Article: hello-world");
+        expect(
+            await page.locator("[data-raurus-launcher] button").textContent()
+        ).toBe("Edit page");
+        expect(
+            await page.locator('a[hrefLang="de"]').getAttribute("href")
+        ).toBe("/de/neuigkeiten/hello-world");
+
+        await enterEditMode(page);
+        await editTextOnPage(page, "tanstack-blog-title", "English blog draft");
+        await exitEditMode(page);
+        await waitForPlaceholderText(
+            page,
+            "tanstack-blog-title",
+            "Article: hello-world"
+        );
+        expect(await title.textContent()).toBe("Article: hello-world");
+
+        await page.goto("/de/neuigkeiten/hello-world");
+        await page
+            .locator("[data-raurus-launcher] button")
+            .waitFor({ state: "visible" });
+        expect(await page.locator("html").getAttribute("lang")).toBe("de");
+        expect(await title.textContent()).toBe("Beitrag: hello-world");
+        expect(
+            await page.locator("[data-raurus-launcher] button").textContent()
+        ).toBe("Seite bearbeiten");
+        expect(
+            await page.locator('a[hrefLang="en"]').getAttribute("href")
+        ).toBe("/blog/hello-world");
+        expect(
+            await page
+                .getByRole("link", { name: "Funktionen" })
+                .getAttribute("href")
+        ).toBe("/de/funktionen");
+
+        await enterEditMode(page);
+        expect(
+            await page
+                .locator("[data-raurus-drawer-close]")
+                .getAttribute("aria-label")
+        ).toBe("Bearbeitungsmodus beenden");
+        expect(
+            await page.locator("[data-raurus-publish]").textContent()
+        ).toContain("Veröffentlichen");
+        await editTextOnPage(
+            page,
+            "tanstack-blog-title",
+            "Deutscher Blog-Entwurf"
+        );
+        await exitEditMode(page);
+        await waitForPlaceholderText(
+            page,
+            "tanstack-blog-title",
+            "Beitrag: hello-world"
+        );
+        expect(await title.textContent()).toBe("Beitrag: hello-world");
+
+        await page.goto("/blog/hello-world");
+        await page
+            .locator("[data-raurus-launcher] button")
+            .waitFor({ state: "visible" });
+        await enterEditMode(page);
+        await waitForPlaceholderText(
+            page,
+            "tanstack-blog-title",
+            "English blog draft"
+        );
+        await exitEditMode(page);
+
+        await page.goto("/de/neuigkeiten/hello-world");
+        await page
+            .locator("[data-raurus-launcher] button")
+            .waitFor({ state: "visible" });
+        await enterEditMode(page);
+        await waitForPlaceholderText(
+            page,
+            "tanstack-blog-title",
+            "Deutscher Blog-Entwurf"
+        );
+        await exitEditMode(page);
+
+        await page.getByRole("link", { name: "Funktionen" }).click();
+        await page.waitForURL((url) => url.pathname === "/de/funktionen");
+        await waitForPlaceholderText(
+            page,
+            "tanstack-features-title",
+            "Alles, was Sie zum direkten Bearbeiten von Seiten brauchen"
+        );
+        expect(await page.locator("html").getAttribute("lang")).toBe("de");
+    });
+
     it("logs out from the Drawer, rejects a wrong password, and logs back in", async () => {
         await page.goto("/");
         await page

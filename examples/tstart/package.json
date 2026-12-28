@@ -11,6 +11,7 @@
     },
     "dependencies": {
         "@raurus/server": "workspace:*",
+        "@raurus/shared": "workspace:*",
         "@raurus/tstart-react": "workspace:*",
         "@t3-oss/env-core": "catalog:",
         "@tailwindcss/vite": "^4.3.5",
@@ -23,6 +24,7 @@
     },
     "devDependencies": {
         "@ark/aot": "catalog:",
+        "@inlang/paraglide-js": "^3.5.1",
         "@raurus/e2e": "workspace:*",
         "@types/node": "^26.6.12",
         "@types/react": "^19.3.4",

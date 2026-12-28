@@ -1,6 +1,6 @@
 # Vinext / Next App Router
 
-Meta-framework integration for Raurus on Vinext / Next App Router. Base framework: [React](react.md). Last updated: 2026-12-28.
+Meta-framework integration for Raurus on Vinext / Next App Router. Base framework: [React](react.md). Last updated: 2026-12-29.
 
 ## Packages
 
@@ -10,7 +10,7 @@ Meta-framework integration for Raurus on Vinext / Next App Router. Base framewor
 
 ## Examples
 
-- [`examples/vinext`](../../examples/vinext) — Vinext App Router on Vite+ deployed on Cloudflare Workers with D1 and R2; mounts the admin surface through a `%5Fraurus` route.
+- [`examples/vinext`](../../examples/vinext) — Vinext App Router on Vite+ deployed on Cloudflare Workers with D1 and R2; mounts the admin surface through a `%5Fraurus` route and adds next-intl (`en`/`de`) `app/[locale]` routing and a dynamic `/blog/[slug]` route.
 
 ## Capabilities
 
@@ -20,7 +20,7 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 | --- | --- | --- | --- |
 | Server Page snapshot loader | Implemented | `@raurus/vinext/server` (`loadRaurusVinextSnapshot`, `loadRaurusVinextSnapshotResult`, `createRaurusPathnameRequestHeaders`), `RaurusVinextProvider` | Root-layout snapshot loading is dynamic (`no-store`) because it carries `canEdit`; route handlers/actions can forward `Set-Cookie`; client navigation flushes drafts best-effort |
 | Admin route mounting | Implemented | [`examples/vinext`](../../examples/vinext) `%5Fraurus` route | Routes `/_raurus` and nested admin/API paths; shared mounting helpers remain roadmap work |
-| Dynamic paths and i18n copy | Implemented | `@raurus/vinext/server` and `RaurusVinextProvider` `pagePaths`/`locale`; `@raurus/server` translator and `viewSiteHref` | Proxy captures public pathname before rewrites; loaders/providers resolve canonical Page ids with shared contracts and forward locale; Admin/API paths stay unlocalized |
+| Dynamic paths and i18n copy | Implemented | `@raurus/vinext/server` and `RaurusVinextProvider` `pagePaths`/`locale`; `@raurus/shared`; [`examples/vinext`](../../examples/vinext) next-intl integration | Proxy composes `createRaurusPathnameRequestHeaders` with next-intl middleware to keep the original public pathname; loaders/providers resolve locale-qualified Page ids (`/en/...`, `/de/...`) with locale-prefixed public paths (`/de/features`, `/de/blog/hello-world`), translated Raurus controls via `createRaurusTranslator`/`raurus_*` messages, separate English/German drafts for `/blog/hello-world` and `/de/blog/hello-world`, and `localeCookie: false` with explicit `pagePaths` locale-switch links; Admin/API paths stay unlocalized |
 
 React framework binding, Browser editing via `@raurus/browser-react`, and the server-backed page client are inherited from [React](react.md); there is no dedicated Vinext Browser editing example yet.
 

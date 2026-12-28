@@ -1,6 +1,6 @@
 # React
 
-Framework integration for Raurus. Last updated: 2026-12-28.
+Framework integration for Raurus. Last updated: 2026-12-29.
 
 ## Packages
 
@@ -11,7 +11,7 @@ Framework integration for Raurus. Last updated: 2026-12-28.
 
 ## Examples
 
-- [`examples/react-no-server`](../../examples/react-no-server) — Vite+ React 19 Browser editing with IndexedDB and no server.
+- [`examples/react-no-server`](../../examples/react-no-server) — Vite+ React 19 Browser editing with IndexedDB and no server; includes dynamic URL navigation (`/`, `/blog/hello-world`, `/blog/second-post`) with per-Page Browser content and displayed Page id.
 - Server-backed React usage is exercised through the [Vinext / Next App Router](vinext.md) and [TanStack Start (React)](tanstack-start-react.md) examples.
 
 ## Capabilities
@@ -23,7 +23,7 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 | Framework binding | Implemented | `@raurus/react` | React 19 components and hooks over `@raurus/core-ui` |
 | Browser editing | Implemented | `@raurus/browser-react`; [`examples/react-no-server`](../../examples/react-no-server) | Separate opt-in adapter package per [ADR-0009](../adr/0009-separate-browser-framework-adapters.md) |
 | Server-backed page client | Implemented | `useRaurusPage`, `RaurusPageProvider` | Exercised through the Vinext and TanStack Start examples |
-| Dynamic paths and i18n copy | Implemented | `useRaurusPage`/`RaurusPageProvider` `pagePaths`, `locale`, `translator`; `@raurus/shared` | Resolves basePath, locale Page id policies, rewrites, and locale-bound Raurus UI copy; snapshots carry optional `locale` |
+| Dynamic paths and i18n copy | Implemented | `useRaurusPage`/`RaurusPageProvider` `pagePaths`, `locale`, `translator`; `@raurus/shared`; [`examples/react-no-server`](../../examples/react-no-server) dynamic URL nav | Resolves basePath, locale Page id policies, rewrites, and locale-bound Raurus UI copy; snapshots carry optional `locale`; dynamic URL nav demonstrates isolated IndexedDB Browser content per concrete pathname |
 
 ## Meta-framework integrations
 

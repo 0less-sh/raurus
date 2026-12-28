@@ -2,6 +2,12 @@ import "@raurus/core-ui";
 import { connectBrowserRaurus } from "@raurus/browser";
 
 const main = async (): Promise<void> => {
+    const pagePathElement = document.querySelector<HTMLElement>("#page-path");
+
+    if (pagePathElement !== null) {
+        pagePathElement.textContent = window.location.pathname;
+    }
+
     const statusElement =
         document.querySelector<HTMLElement>("#browser-status");
 

@@ -1,6 +1,6 @@
 # Research: dynamic paths, Page identity, and i18n integration
 
-> **Status (2026-12-28): implemented.** The `@raurus/shared` Page path and translator contracts, core-ui/server/React/Browser/framework-adapter integration, and Admin Dashboard localization/view-site configuration now ship per [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md). This note remains the research record; the ADR records the shipped decisions and deferred migration/i18n-adapter follow-ups.
+> **Status (2026-12-29): implemented.** The `@raurus/shared` Page path and translator contracts, core-ui/server/React/Browser/framework-adapter integration, and Admin Dashboard localization/view-site configuration now ship per [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md). Examples also demonstrate Paraglide JS (`tstart`/`tstart-cf`) and next-intl (`vinext`) localized dynamic routes with locale-qualified Page drafts, plus dynamic URL Browser editing (`plain-html-no-server`/`react-no-server`). This note remains the research record; the ADR records the shipped decisions and deferred migration/i18n-adapter follow-ups.
 
 Research date: 2026-12-28. Status: historical research note; implemented by ADR-0010.
 

@@ -9,6 +9,7 @@ No authentication is configured, so `can-edit` is enabled for every visitor as a
 - Static `index.html` markup with `<raurus-provider>` and `<raurus-editable>` fields for text, images, and links. The Provider is hidden with `data-browser-loading` until browser content loads so authored defaults do not flash before stored values.
 - `src/main.ts` imports `@raurus/core-ui` and its stylesheet, then calls `connectBrowserRaurus({ provider: "#page-provider", onError })`. No Draft, Publish, storage, or image handling code lives in the example.
 - `connectBrowserRaurus` loads the stored Published page, resolves Browser assets to cached object URLs, defaults to `canEdit: true`, wires debounced Draft autosave and Publish, validates Placeholder shapes/safe URLs, ignores `"capture"` changes, and cleans up object URLs and unused assets.
+- A dynamic URL demo nav links between `/`, `/blog/hello-world`, and `/blog/second-post` and displays the current Page path in `#page-path`; each concrete pathname keeps separate Browser Draft/Published IndexedDB content (Vite's dev/preview fallback serves `index.html` for nested paths).
 - **Clear browser content** calls `session.clear()`, restoring authored HTML.
 - `@raurus/core-ui/style.css` plus a small plain CSS theme; no framework or Tailwind build step.
 

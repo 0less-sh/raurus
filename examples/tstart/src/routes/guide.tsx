@@ -5,31 +5,32 @@ import {
 } from "@raurus/tstart-react";
 import { createFileRoute } from "@tanstack/react-router";
 
+import * as m from "@/paraglide/messages.js";
+
 const guideImage =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Crect width='1200' height='400' fill='%237c3aed'/%3E%3C/svg%3E";
 
 const GuidePage = () => (
     <>
         <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
-            Guide
+            {m.guide_eyebrow()}
         </p>
         <RaurusEditableText
             as="h1"
             className="text-4xl font-semibold tracking-tight"
             id="tanstack-guide-title"
         >
-            Edit any page in a few steps
+            {m.guide_title()}
         </RaurusEditableText>
         <RaurusEditableText
             as="p"
             className="text-lg text-zinc-600 dark:text-zinc-300"
             id="tanstack-guide-intro"
         >
-            Open a page while signed in as the owner, enter Edit mode, then
-            choose a placeholder to update.
+            {m.guide_intro()}
         </RaurusEditableText>
         <RaurusEditableImage
-            alt="Editing workflow"
+            alt={m.guide_cover_alt()}
             className="h-40 w-full rounded-xl object-cover"
             id="tanstack-guide-image"
             src={guideImage}
@@ -40,14 +41,14 @@ const GuidePage = () => (
                 className="text-xl font-semibold tracking-tight"
                 id="tanstack-guide-step-one-title"
             >
-                1. Sign in
+                {m.guide_step_one_title()}
             </RaurusEditableText>
             <RaurusEditableText
                 as="p"
                 className="text-base text-zinc-600 dark:text-zinc-300"
                 id="tanstack-guide-step-one-text"
             >
-                Open /_raurus and complete owner setup or log in.
+                {m.guide_step_one_text()}
             </RaurusEditableText>
         </section>
         <section className="flex flex-col gap-2">
@@ -56,15 +57,14 @@ const GuidePage = () => (
                 className="text-xl font-semibold tracking-tight"
                 id="tanstack-guide-step-two-title"
             >
-                2. Edit in place
+                {m.guide_step_two_title()}
             </RaurusEditableText>
             <RaurusEditableText
                 as="p"
                 className="text-base text-zinc-600 dark:text-zinc-300"
                 id="tanstack-guide-step-two-text"
             >
-                Click Edit page, select a highlighted placeholder, and update
-                its content.
+                {m.guide_step_two_text()}
             </RaurusEditableText>
         </section>
         <section className="flex flex-col gap-2">
@@ -73,15 +73,14 @@ const GuidePage = () => (
                 className="text-xl font-semibold tracking-tight"
                 id="tanstack-guide-step-three-title"
             >
-                3. Publish
+                {m.guide_step_three_title()}
             </RaurusEditableText>
             <RaurusEditableText
                 as="p"
                 className="text-base text-zinc-600 dark:text-zinc-300"
                 id="tanstack-guide-step-three-text"
             >
-                Save drafts as you go, then publish the page when the content is
-                ready for visitors.
+                {m.guide_step_three_text()}
             </RaurusEditableText>
         </section>
         <RaurusEditableLink
@@ -89,7 +88,7 @@ const GuidePage = () => (
             href="/features"
             id="tanstack-guide-link"
         >
-            Explore features
+            {m.guide_link()}
         </RaurusEditableLink>
     </>
 );
