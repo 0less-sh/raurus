@@ -1,4 +1,4 @@
-import { act } from "react";
+import { act, createElement } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
@@ -17,9 +17,11 @@ import type {
     UseRaurusPageOptions,
     UseRaurusPageResult,
 } from "../index";
+import { isJsonValue, isRecord, isString } from "../type-guards";
+import type { JsonValue } from "../type-guards";
 
-const requestUrl = (input: RequestInfo | URL): string => {
-    if (typeof input === "string") {
+const requestUrl = (input: RequestInfo | URL) => {
+    if (isString(input)) {
         return input;
     }
 
@@ -35,7 +37,7 @@ const flush = async () => {
     await Promise.resolve();
 };
 
-const waitTick = async (): Promise<void> => {
+const waitTick = async () => {
     const { promise, resolve } = Promise.withResolvers<undefined>();
     setTimeout(() => {
         resolve(undefined);
@@ -43,41 +45,61 @@ const waitTick = async (): Promise<void> => {
     await promise;
 };
 
-const settle = async (): Promise<void> => {
+const settle = async () => {
     await act(async () => {
         await waitTick();
         await flush();
     });
 };
 
-const jsonResponse = (body: unknown): Response =>
+interface TestPublishResponse {
+    pageId: string;
+    placeholders: readonly Data[] | readonly JsonValue[];
+    revision?: number;
+    publishedAt?: string | null;
+    published?: boolean | string;
+}
+
+type JsonResponseBody =
+    | JsonValue
+    | Data
+    | readonly Data[]
+    | TestPublishResponse;
+
+const jsonResponse = (body: JsonResponseBody) =>
     Response.json(body, {
         headers: { "content-type": "application/json" },
     });
 
-const parseSavedPlaceholder = (
-    body: BodyInit | null | undefined,
-    placeholderId = "hero"
-): Data => {
-    const parsed: unknown = JSON.parse(typeof body === "string" ? body : "{}");
+const parseJsonBody = (body: BodyInit | null | undefined) => {
+    const raw = isString(body) ? body : "{}";
+    const parsed: unknown = JSON.parse(raw);
 
-    if (
-        typeof parsed !== "object" ||
-        parsed === null ||
-        !("content" in parsed) ||
-        typeof parsed.content !== "string"
-    ) {
+    if (!isJsonValue(parsed)) {
+        throw new Error("Invalid JSON body");
+    }
+
+    return parsed;
+};
+
+const parseSavedPlaceholder: (
+    body: BodyInit | null | undefined,
+    placeholderId?: string
+) => Data = (body, placeholderId = "hero") => {
+    const parsed = parseJsonBody(body);
+
+    if (!isRecord(parsed) || !isString(parsed["content"])) {
         throw new Error("Invalid saved placeholder body");
     }
 
     return {
         placeholder_id: placeholderId,
         type: "text",
-        content: parsed.content,
+        content: parsed["content"],
     };
 };
 
-const createAboutSnapshot = (): RaurusPageSnapshot => ({
+const createAboutSnapshot: () => RaurusPageSnapshot = () => ({
     pageId: "/about",
     placeholders: [
         {
@@ -95,20 +117,9 @@ const createAboutSnapshot = (): RaurusPageSnapshot => ({
     hasUnpublishedDraft: true,
 });
 
-const emptyDraftFetcher = async (
-    input: RequestInfo | URL
-): Promise<Response> => {
+const emptyDraftFetcher = async (input: RequestInfo | URL) => {
     await Promise.resolve();
-    let url: string;
-
-    if (typeof input === "string") {
-        url = input;
-    } else if (input instanceof URL) {
-        url = input.href;
-    } else {
-        const { url: inputUrl } = input;
-        url = inputUrl;
-    }
+    const url = requestUrl(input);
 
     if (url === "/_raurus/api/pages/%2Fabout") {
         return jsonResponse({ pageId: "/about", placeholders: [] });
@@ -128,17 +139,9 @@ const emptyDraftFetcher = async (
 const createFetcher = (state: { loggedOut: boolean }) => {
     const requests: string[] = [];
 
-    const fetcher = async (input: RequestInfo | URL): Promise<Response> => {
+    const fetcher = async (input: RequestInfo | URL) => {
         await Promise.resolve();
-        let url: string;
-
-        if (typeof input === "string") {
-            url = input;
-        } else if (input instanceof URL) {
-            url = input.href;
-        } else {
-            ({ url } = input);
-        }
+        const url = requestUrl(input);
 
         requests.push(url);
 
@@ -347,7 +350,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         await mount(<Harness />);
 
         return {
-            read: (): UseRaurusPageResult => {
+            read: () => {
                 if (latest === undefined) {
                     throw new Error("Missing hook result");
                 }
@@ -367,18 +370,9 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
-        ): Promise<Response> => {
+        ) => {
             await Promise.resolve();
-            let url: string;
-
-            if (typeof input === "string") {
-                url = input;
-            } else if (input instanceof URL) {
-                url = input.href;
-            } else {
-                const { url: inputUrl } = input;
-                url = inputUrl;
-            }
+            const url = requestUrl(input);
 
             requests.push(url);
 
@@ -409,19 +403,12 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             }
 
             if (url.includes("/placeholders/hero") && init?.method === "PUT") {
-                const body: unknown = JSON.parse(
-                    typeof init.body === "string" ? init.body : "{}"
-                );
+                const body = parseJsonBody(init.body);
 
                 puts.push(body);
 
-                if (
-                    typeof body === "object" &&
-                    body !== null &&
-                    "content" in body &&
-                    typeof body.content === "string"
-                ) {
-                    draft = body.content;
+                if (isRecord(body) && isString(body["content"])) {
+                    draft = body["content"];
                 }
 
                 return jsonResponse(body);
@@ -569,7 +556,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
-        ): Promise<Response> => {
+        ) => {
             await Promise.resolve();
             const url = requestUrl(input);
 
@@ -580,9 +567,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             }
 
             if (url.includes("/placeholders/") && init?.method === "PUT") {
-                return jsonResponse(
-                    JSON.parse(typeof init.body === "string" ? init.body : "{}")
-                );
+                return jsonResponse(parseJsonBody(init.body));
             }
 
             if (url === "/_raurus/session") {
@@ -717,7 +702,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
-        ): Promise<Response> => {
+        ) => {
             await Promise.resolve();
             const url = requestUrl(input);
 
@@ -849,18 +834,9 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         window.history.replaceState(null, "", "/about");
         const requests: string[] = [];
 
-        const fetcher = async (input: RequestInfo | URL): Promise<Response> => {
+        const fetcher = async (input: RequestInfo | URL) => {
             await Promise.resolve();
-            let url: string;
-
-            if (typeof input === "string") {
-                url = input;
-            } else if (input instanceof URL) {
-                url = input.href;
-            } else {
-                const { url: inputUrl } = input;
-                url = inputUrl;
-            }
+            const url = requestUrl(input);
 
             requests.push(url);
 
@@ -912,7 +888,10 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             <RaurusPageProvider fetcher={emptyDraftFetcher}>
                 <Capture />
                 <RaurusEditable id="cover">
-                    <img src="https://cdn.example/cover.png" alt="Cover" />
+                    {createElement("img", {
+                        alt: "Cover",
+                        src: "https://cdn.example/cover.png",
+                    })}
                 </RaurusEditable>
             </RaurusPageProvider>
         );
@@ -995,7 +974,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
-        ): Promise<Response> => {
+        ) => {
             await Promise.resolve();
             const url = requestUrl(input);
 
@@ -1127,7 +1106,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
-        ): Promise<Response> => {
+        ) => {
             await Promise.resolve();
             const url = requestUrl(input);
             requests.push(`${init?.method ?? "GET"} ${url}`);
@@ -1150,21 +1129,14 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 url === "/_raurus/api/pages/%2Fabout/placeholders/hero" &&
                 init?.method === "PUT"
             ) {
-                const body: unknown = JSON.parse(
-                    typeof init.body === "string" ? init.body : "{}"
-                );
+                const body = parseJsonBody(init.body);
 
-                if (
-                    typeof body === "object" &&
-                    body !== null &&
-                    "content" in body &&
-                    typeof body.content === "string"
-                ) {
+                if (isRecord(body) && isString(body["content"])) {
                     draft = [
                         {
                             placeholder_id: "hero",
                             type: "text",
-                            content: body.content,
+                            content: body["content"],
                         },
                     ];
                 }
@@ -1383,7 +1355,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
-        ): Promise<Response> => {
+        ) => {
             await Promise.resolve();
             const url = requestUrl(input);
 
@@ -1546,7 +1518,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
-        ): Promise<Response> => {
+        ) => {
             await Promise.resolve();
             const url = requestUrl(input);
 
@@ -1615,7 +1587,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
-        ): Promise<Response> => {
+        ) => {
             await Promise.resolve();
             const url = requestUrl(input);
 
@@ -1690,7 +1662,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
-        ): Promise<Response> => {
+        ) => {
             await Promise.resolve();
             const url = requestUrl(input);
 
@@ -1750,7 +1722,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
-        ): Promise<Response> => {
+        ) => {
             await Promise.resolve();
             const url = requestUrl(input);
 
@@ -1877,7 +1849,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
-        ): Promise<Response> => {
+        ) => {
             await Promise.resolve();
             const url = requestUrl(input);
 
@@ -2020,7 +1992,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             },
         ];
 
-        const fetcher = async (input: RequestInfo | URL): Promise<Response> => {
+        const fetcher = async (input: RequestInfo | URL) => {
             await Promise.resolve();
             const url = requestUrl(input);
             requests.push(url);
@@ -2107,7 +2079,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         window.history.replaceState(null, "", "/about");
         const requests: string[] = [];
 
-        const fetcher = async (input: RequestInfo | URL): Promise<Response> => {
+        const fetcher = async (input: RequestInfo | URL) => {
             await Promise.resolve();
             const url = requestUrl(input);
             requests.push(url);
@@ -2190,7 +2162,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         window.history.replaceState(null, "", "/about");
         const requests: string[] = [];
 
-        const fetcher = async (input: RequestInfo | URL): Promise<Response> => {
+        const fetcher = async (input: RequestInfo | URL) => {
             await Promise.resolve();
             const url = requestUrl(input);
             requests.push(url);
@@ -2280,7 +2252,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         window.history.replaceState(null, "", "/about");
         const requests: string[] = [];
 
-        const fetcher = async (input: RequestInfo | URL): Promise<Response> => {
+        const fetcher = async (input: RequestInfo | URL) => {
             await Promise.resolve();
             const url = requestUrl(input);
             requests.push(url);
@@ -2371,7 +2343,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
-        ): Promise<Response> => {
+        ) => {
             await Promise.resolve();
             const url = requestUrl(input);
 
@@ -2488,7 +2460,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
-        ): Promise<Response> => {
+        ) => {
             await Promise.resolve();
             const url = requestUrl(input);
 
@@ -2604,7 +2576,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
-        ): Promise<Response> => {
+        ) => {
             await Promise.resolve();
             const url = requestUrl(input);
 

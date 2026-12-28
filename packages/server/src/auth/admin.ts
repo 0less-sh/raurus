@@ -3,13 +3,15 @@ import { betterAuth } from "better-auth";
 import type { Auth, BetterAuthOptions } from "better-auth";
 
 import type { RaurusAuthorization } from "../authorization";
-import type { ContentRepository } from "../database/types";
+import type { ContentRepository, PageSummary } from "../database/types";
 import {
     PLACEHOLDER_TYPE_ENUM,
     PlaceholderDataSchema,
     cloneData,
     isSafePlaceholderUrl,
 } from "../placeholders";
+import type { PlaceholderData } from "../placeholders";
+import { getSetCookieValues } from "../type-guards";
 import { createRaurusAuthorize, ensureAuthSchema } from "./authorize";
 import {
     CONTENT_SECURITY_POLICY,
@@ -103,7 +105,7 @@ export interface RaurusAuth {
     readonly getSession: (request: Request) => Promise<RaurusSession>;
 }
 
-const normalizeAdminPath = (path: string): string => {
+const normalizeAdminPath = (path: string) => {
     const trimmed = path.trim();
 
     if (trimmed.length === 0) {
@@ -120,16 +122,28 @@ const normalizeAdminPath = (path: string): string => {
     return normalized;
 };
 
-const generateSetupToken = (): string => {
+const HEX_DIGITS = "0123456789abcdef";
+
+const encodeHex = (bytes: Uint8Array) => {
+    let encoded = "";
+
+    for (const byte of bytes) {
+        const high = Math.floor(byte / 16);
+        const low = byte % 16;
+        encoded += HEX_DIGITS.charAt(high) + HEX_DIGITS.charAt(low);
+    }
+
+    return encoded;
+};
+
+const generateSetupToken = () => {
     const bytes = new Uint8Array(32);
     globalThis.crypto.getRandomValues(bytes);
 
-    return [...bytes]
-        .map((byte) => byte.toString(16).padStart(2, "0"))
-        .join("");
+    return encodeHex(bytes);
 };
 
-const tokenDigest = async (value: string): Promise<Uint8Array> => {
+const tokenDigest = async (value: string) => {
     const data = new TextEncoder().encode(value);
 
     return new Uint8Array(
@@ -137,10 +151,7 @@ const tokenDigest = async (value: string): Promise<Uint8Array> => {
     );
 };
 
-const tokensMatch = async (
-    provided: string,
-    expected: string
-): Promise<boolean> => {
+const tokensMatch = async (provided: string, expected: string) => {
     if (provided.length === 0) {
         return false;
     }
@@ -161,58 +172,57 @@ const tokensMatch = async (
     return !different;
 };
 
-const isValidEmail = (value: string): boolean =>
+const isValidEmail = (value: string) =>
     value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(value);
 
-const ownerNameFromEmail = (email: string): string => {
+const ownerNameFromEmail = (email: string) => {
     const localPart = email.slice(0, email.indexOf("@"));
 
     return localPart.length > 0 ? localPart : email;
 };
 
-const getSetCookies = (headers: Headers | null | undefined): string[] => {
-    if (headers === null || headers === undefined) {
-        return [];
-    }
-
-    const withAccessor = headers as Headers & {
-        getSetCookie?: () => string[];
-    };
-
-    if (typeof withAccessor.getSetCookie === "function") {
-        return withAccessor.getSetCookie();
-    }
-
-    const combined = headers.get("set-cookie");
-
-    return combined === null ? [] : [combined];
-};
-
 const appendSetCookies = (
     target: Headers,
     source: Headers | null | undefined
-): void => {
-    for (const cookie of getSetCookies(source)) {
+) => {
+    for (const cookie of getSetCookieValues(source)) {
         target.append("set-cookie", cookie);
     }
 };
 
-const baseHeaders = (): Headers => {
+const baseHeaders = () => {
     const headers = new Headers();
     headers.set("cache-control", "no-store");
     headers.set("x-content-type-options", "nosniff");
-    // `no-referrer` makes Chrome serialize the Origin header as `null` on
-    // same-origin form POSTs, which breaks CSRF/Fetch Metadata validation.
     headers.set("referrer-policy", "same-origin");
 
     return headers;
 };
 
+interface AdminApiErrorBody {
+    error: { code: string; message: string };
+}
+
+interface AdminPagesBody {
+    pages: PageSummary[];
+}
+
+interface AdminPlaceholdersBody {
+    pageId: string;
+    placeholders: PlaceholderData[];
+}
+
+type AdminJsonBody =
+    | AdminApiErrorBody
+    | AdminPagesBody
+    | AdminPlaceholdersBody
+    | PlaceholderData;
+
 const jsonResponse = (
-    body: unknown,
+    body: AdminJsonBody,
     status = 200,
     setCookies?: Headers | null
-): Response => {
+) => {
     const headers = baseHeaders();
     headers.set("content-type", "application/json; charset=utf-8");
     appendSetCookies(headers, setCookies);
@@ -220,17 +230,14 @@ const jsonResponse = (
     return Response.json(body, { status, headers });
 };
 
-const apiErrorResponse = (
-    status: number,
-    code: string,
-    message: string
-): Response => jsonResponse({ error: { code, message } }, status);
+const apiErrorResponse = (status: number, code: string, message: string) =>
+    jsonResponse({ error: { code, message } }, status);
 
 const htmlResponse = (
     html: string,
     status = 200,
     extra?: { allow?: string; setCookies?: Headers | null | undefined }
-): Response => {
+) => {
     const headers = baseHeaders();
     headers.set("content-type", "text/html; charset=utf-8");
     headers.set("content-security-policy", CONTENT_SECURITY_POLICY);
@@ -244,7 +251,7 @@ const htmlResponse = (
     return new Response(html, { status, headers });
 };
 
-const dashboardScriptResponse = (): Response => {
+const dashboardScriptResponse = () => {
     const headers = baseHeaders();
     headers.set("content-type", "text/javascript; charset=utf-8");
 
@@ -255,7 +262,7 @@ const redirectResponse = (
     location: string,
     status: RedirectStatus,
     setCookies?: Headers | null
-): Response => {
+) => {
     const headers = baseHeaders();
     headers.set("location", location);
     appendSetCookies(headers, setCookies);
@@ -263,7 +270,7 @@ const redirectResponse = (
     return new Response(null, { status, headers });
 };
 
-const cssResponse = (): Response => {
+const cssResponse = () => {
     const headers = baseHeaders();
     headers.set("content-type", "text/css; charset=utf-8");
     headers.set("content-security-policy", CONTENT_SECURITY_POLICY);
@@ -278,17 +285,14 @@ const noticeResponse = (
     message: string,
     link?: { href: string; label: string },
     allow?: string
-): Response =>
+) =>
     htmlResponse(
         renderNoticePage({ path, title, message, link }),
         status,
         allow === undefined ? undefined : { allow }
     );
 
-const parseForm = async (
-    request: Request,
-    path: string
-): Promise<URLSearchParams | Response> => {
+const parseForm = async (request: Request, path: string) => {
     const contentType = (
         request.headers.get("content-type") ?? ""
     ).toLowerCase();
@@ -331,12 +335,11 @@ const parseForm = async (
     return new URLSearchParams(new TextDecoder().decode(body));
 };
 
-const parseJsonBody = async (
+const parseJsonBody: (
     request: Request
-): Promise<
-    | { readonly ok: true; readonly value: unknown }
-    | { readonly ok: false; readonly response: Response }
-> => {
+) => Promise<
+    { ok: true; value: unknown } | { ok: false; response: Response }
+> = async (request) => {
     const contentType = (
         request.headers.get("content-type") ?? ""
     ).toLowerCase();
@@ -398,20 +401,21 @@ const parseJsonBody = async (
     }
 };
 
-const parseDashboardApiRoute = (
-    pathname: string,
-    adminPath: string
-):
+type DashboardApiRoute =
+    | { kind: "not-found" }
+    | { kind: "bad-request" }
     | { kind: "list-pages" }
     | { kind: "list-placeholders"; pageId: string }
     | {
           kind: "save-placeholder";
           pageId: string;
           placeholderId: string;
-      }
-    | { kind: "not-found" }
-    | { kind: "bad-request" }
-    | null => {
+      };
+
+const parseDashboardApiRoute: (
+    pathname: string,
+    adminPath: string
+) => DashboardApiRoute | null = (pathname, adminPath) => {
     const base = `${adminPath}/dashboard/api`;
 
     if (pathname !== base && !pathname.startsWith(`${base}/`)) {
@@ -477,7 +481,7 @@ const parseDashboardApiRoute = (
 const createAttemptLimiter = (max: number, windowMs: number) => {
     const buckets = new Map<string, { count: number; resetAt: number }>();
 
-    return (key: string): boolean => {
+    return (key: string) => {
         const now = Date.now();
 
         if (buckets.size > 1024) {
@@ -506,7 +510,7 @@ const createAttemptLimiter = (max: number, windowMs: number) => {
     };
 };
 
-const attemptKey = (request: Request): string => {
+const attemptKey = (request: Request) => {
     const forwarded = request.headers.get("x-forwarded-for");
     const candidate = forwarded?.split(",")[0]?.trim();
 
@@ -515,18 +519,34 @@ const attemptKey = (request: Request): string => {
         : "local";
 };
 
-const errorStatus = (error: unknown, fallback: number): number => {
-    if (typeof error === "object" && error !== null) {
-        if ("statusCode" in error && typeof error.statusCode === "number") {
-            return error.statusCode;
-        }
+interface StatusCodeError {
+    statusCode: number;
+}
 
-        if ("status" in error && typeof error.status === "number") {
-            return error.status;
-        }
+interface StatusFieldError {
+    status: number;
+}
+
+const hasNumericStatusCode = (error: unknown): error is StatusCodeError =>
+    typeof error === "object" &&
+    error !== null &&
+    "statusCode" in error &&
+    typeof error.statusCode === "number";
+
+const hasNumericStatus = (error: unknown): error is StatusFieldError =>
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    typeof error.status === "number";
+
+const originFromValue = (value: string) => {
+    try {
+        return new URL(value).origin;
+    } catch (error: unknown) {
+        console.warn(`Raurus ignored invalid origin: ${value}`, error);
+
+        return null;
     }
-
-    return fallback;
 };
 
 const createResetPasswordCallback =
@@ -544,7 +564,7 @@ const createResetPasswordCallback =
         user: { email: string; name: string };
         token: string;
         url: string;
-    }): Promise<void> => {
+    }) => {
         const resetUrl = `${baseURL.replace(/\/+$/u, "")}${adminPath}/reset-password?token=${encodeURIComponent(token)}`;
         await sendResetPassword({
             to: user.email,
@@ -561,27 +581,31 @@ const createEmailPasswordOptions = (
         | undefined,
     baseURL: string,
     adminPath: string
-): NonNullable<BetterAuthOptions["emailAndPassword"]> => ({
-    enabled: true,
-    disableSignUp: true,
-    minPasswordLength: MIN_PASSWORD_LENGTH,
-    maxPasswordLength: MAX_PASSWORD_LENGTH,
-    revokeSessionsOnPasswordReset: true,
-    resetPasswordTokenExpiresIn: RESET_PASSWORD_TOKEN_EXPIRES_IN_SECONDS,
-    ...(sendResetPassword === undefined
-        ? {}
-        : {
-              sendResetPassword: createResetPasswordCallback(
-                  sendResetPassword,
-                  baseURL,
-                  adminPath
-              ),
-          }),
-});
+) => {
+    const emailAndPassword = {
+        enabled: true,
+        disableSignUp: true,
+        minPasswordLength: MIN_PASSWORD_LENGTH,
+        maxPasswordLength: MAX_PASSWORD_LENGTH,
+        revokeSessionsOnPasswordReset: true,
+        resetPasswordTokenExpiresIn: RESET_PASSWORD_TOKEN_EXPIRES_IN_SECONDS,
+    };
 
-const reserveSetupClaim = async (
-    context: Awaited<Auth["$context"]>
-): Promise<boolean> => {
+    if (sendResetPassword === undefined) {
+        return emailAndPassword;
+    }
+
+    return {
+        ...emailAndPassword,
+        sendResetPassword: createResetPasswordCallback(
+            sendResetPassword,
+            baseURL,
+            adminPath
+        ),
+    };
+};
+
+const reserveSetupClaim = async (context: Awaited<Auth["$context"]>) => {
     let reserved = await context.internalAdapter.reserveVerificationValue({
         identifier: SETUP_CLAIM_ID,
         value: "raurus-owner-setup",
@@ -589,9 +613,6 @@ const reserveSetupClaim = async (
     });
 
     if (!reserved) {
-        // `findVerificationValue` cleans an expired claim row. Retrying the
-        // atomic reservation lets a crashed setup recover without manual
-        // database access, while an active claim still wins.
         await context.internalAdapter.findVerificationValue(SETUP_CLAIM_ID);
         reserved = await context.internalAdapter.reserveVerificationValue({
             identifier: SETUP_CLAIM_ID,
@@ -603,7 +624,9 @@ const reserveSetupClaim = async (
     return reserved;
 };
 
-export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
+export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
+    options
+) => {
     const adminPath = normalizeAdminPath(options.path ?? DEFAULT_ADMIN_PATH);
     const { baseURL, secret } = options;
     const configuredToken = options.setupToken;
@@ -623,19 +646,17 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
     const setupToken = configuredToken ?? generateSetupToken();
     const explicitTrustedOrigins = new Set<string>();
 
-    if (baseURL !== undefined) {
-        try {
-            explicitTrustedOrigins.add(new URL(baseURL).origin);
-        } catch {
-            // Better Auth reports invalid base URLs at initialization.
-        }
+    const baseOrigin = originFromValue(baseURL);
+
+    if (baseOrigin !== null) {
+        explicitTrustedOrigins.add(baseOrigin);
     }
 
     for (const origin of options.trustedOrigins ?? []) {
-        try {
-            explicitTrustedOrigins.add(new URL(origin).origin);
-        } catch {
-            // Better Auth validates patterns; exact parsing is best effort here.
+        const parsedOrigin = originFromValue(origin);
+
+        if (parsedOrigin !== null) {
+            explicitTrustedOrigins.add(parsedOrigin);
         }
     }
 
@@ -647,7 +668,6 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
     }
 
     const authOptions: BetterAuthOptions = {
-        // Better Auth's database union is not resolved by oxlint's type-aware pass.
         // oxlint-disable-next-line typescript/no-unsafe-assignment
         database: options.database,
         emailAndPassword: createEmailPasswordOptions(
@@ -673,15 +693,19 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         },
         baseURL,
         secret,
-        ...(options.appName === undefined ? {} : { appName: options.appName }),
-        ...(options.trustedOrigins === undefined
-            ? {}
-            : { trustedOrigins: [...options.trustedOrigins] }),
     };
+
+    if (options.appName !== undefined) {
+        authOptions.appName = options.appName;
+    }
+
+    if (options.trustedOrigins !== undefined) {
+        authOptions.trustedOrigins = [...options.trustedOrigins];
+    }
 
     const auth = betterAuth(authOptions);
 
-    const ensureSchema = async (): Promise<void> => {
+    const ensureSchema = async () => {
         await ensureAuthSchema(auth);
     };
 
@@ -690,9 +714,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         publicDocs: options.publicDocs ?? false,
     });
 
-    const isAllowedAdminMutation = async (
-        request: Request
-    ): Promise<boolean> => {
+    const isAllowedAdminMutation = async (request: Request) => {
         const origin = request.headers.get("origin");
 
         if (origin !== null) {
@@ -738,7 +760,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         };
     };
 
-    const getSession = async (request: Request): Promise<RaurusSession> => {
+    const getSession = async (request: Request) => {
         const current = await readSession(request);
 
         return {
@@ -765,7 +787,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         };
     };
 
-    const handleSetupGet = async (request: Request): Promise<Response> => {
+    const handleSetupGet = async (request: Request) => {
         const state = await readAuthState(request);
 
         if (state.hasUsers) {
@@ -779,7 +801,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         return htmlResponse(renderSetupPage({ path: adminPath, token }));
     };
 
-    const handleSetupPost = async (request: Request): Promise<Response> => {
+    const handleSetupPost = async (request: Request) => {
         if (!(await isAllowedAdminMutation(request))) {
             return noticeResponse(
                 adminPath,
@@ -875,7 +897,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
             );
         }
 
-        const releaseClaim = async (): Promise<void> => {
+        const releaseClaim = async () => {
             await Promise.resolve(
                 context.internalAdapter.deleteVerificationByIdentifier(
                     SETUP_CLAIM_ID
@@ -954,7 +976,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         }
     };
 
-    const handleLoginGet = async (request: Request): Promise<Response> => {
+    const handleLoginGet = async (request: Request) => {
         const url = new URL(request.url);
         const next = url.searchParams.get("next") ?? "";
         const state = await readAuthState(request);
@@ -987,7 +1009,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         );
     };
 
-    const handleLoginPost = async (request: Request): Promise<Response> => {
+    const handleLoginPost = async (request: Request) => {
         if (!(await isAllowedAdminMutation(request))) {
             return noticeResponse(
                 adminPath,
@@ -1050,7 +1072,14 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
 
             return redirectResponse(next, 303, signedIn.headers);
         } catch (error: unknown) {
-            const status = errorStatus(error, 401);
+            let status = 401;
+
+            if (hasNumericStatusCode(error)) {
+                status = error.statusCode;
+            } else if (hasNumericStatus(error)) {
+                const { status: statusValue } = error;
+                status = statusValue;
+            }
 
             if (status === 429) {
                 return htmlResponse(
@@ -1076,9 +1105,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         }
     };
 
-    const handleForgotPasswordGet = async (
-        request: Request
-    ): Promise<Response> => {
+    const handleForgotPasswordGet = async (request: Request) => {
         const state = await readAuthState(request);
 
         if (!state.hasUsers) {
@@ -1106,9 +1133,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         return htmlResponse(renderForgotPasswordPage({ path: adminPath }));
     };
 
-    const handleForgotPasswordPost = async (
-        request: Request
-    ): Promise<Response> => {
+    const handleForgotPasswordPost = async (request: Request) => {
         if (!(await isAllowedAdminMutation(request))) {
             return noticeResponse(
                 adminPath,
@@ -1198,9 +1223,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         );
     };
 
-    const handleResetPasswordGet = async (
-        request: Request
-    ): Promise<Response> => {
+    const handleResetPasswordGet = async (request: Request) => {
         const state = await readAuthState(request);
 
         if (!state.hasUsers) {
@@ -1237,9 +1260,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         );
     };
 
-    const handleResetPasswordPost = async (
-        request: Request
-    ): Promise<Response> => {
+    const handleResetPasswordPost = async (request: Request) => {
         if (!(await isAllowedAdminMutation(request))) {
             return noticeResponse(
                 adminPath,
@@ -1315,7 +1336,14 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 body: { token, newPassword: password },
             });
         } catch (error: unknown) {
-            const status = errorStatus(error, 500);
+            let status = 500;
+
+            if (hasNumericStatusCode(error)) {
+                status = error.statusCode;
+            } else if (hasNumericStatus(error)) {
+                const { status: statusValue } = error;
+                status = statusValue;
+            }
 
             if (status === 400) {
                 return htmlResponse(
@@ -1345,7 +1373,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         return redirectResponse(`${adminPath}/login?reset=1`, 303);
     };
 
-    const handleLogoutPost = async (request: Request): Promise<Response> => {
+    const handleLogoutPost = async (request: Request) => {
         if (!(await isAllowedAdminMutation(request))) {
             return noticeResponse(
                 adminPath,
@@ -1371,7 +1399,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         }
     };
 
-    const handleDashboardGet = async (request: Request): Promise<Response> => {
+    const handleDashboardGet = async (request: Request) => {
         const state = await readAuthState(request);
 
         if (!state.hasUsers) {
@@ -1418,7 +1446,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                   placeholderId: string;
               },
         method: string
-    ): Promise<Response> => {
+    ) => {
         const expectedMethod =
             route.kind === "save-placeholder" ? "PUT" : "GET";
 
@@ -1532,7 +1560,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         return jsonResponse(saved, 200, current.headers);
     };
 
-    const handleSessionGet = async (request: Request): Promise<Response> => {
+    const handleSessionGet = async (request: Request) => {
         const current = await readSession(request);
         const headers = baseHeaders();
         headers.set("content-type", "application/json; charset=utf-8");
@@ -1547,7 +1575,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         );
     };
 
-    const handleRootGet = async (request: Request): Promise<Response> => {
+    const handleRootGet = async (request: Request) => {
         const state = await readAuthState(request);
 
         if (!state.hasUsers) {
@@ -1563,37 +1591,54 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
 
     type AdminRouteHandler = (request: Request) => Response | Promise<Response>;
 
-    const adminRoutes: Record<
-        string,
-        { get?: AdminRouteHandler; post?: AdminRouteHandler }
-    > = {
-        [adminPath]: { get: handleRootGet },
-        [`${adminPath}/session`]: { get: handleSessionGet },
-        [`${adminPath}/style.css`]: {
-            get: () => cssResponse(),
-        },
-        [`${adminPath}/setup`]: {
-            get: handleSetupGet,
-            post: handleSetupPost,
-        },
-        [`${adminPath}/login`]: {
-            get: handleLoginGet,
-            post: handleLoginPost,
-        },
-        [`${adminPath}/forgot-password`]: {
-            get: handleForgotPasswordGet,
-            post: handleForgotPasswordPost,
-        },
-        [`${adminPath}/reset-password`]: {
-            get: handleResetPasswordGet,
-            post: handleResetPasswordPost,
-        },
-        [`${adminPath}/logout`]: { post: handleLogoutPost },
-        [`${adminPath}/dashboard.js`]: { get: dashboardScriptResponse },
-        [`${adminPath}/dashboard`]: { get: handleDashboardGet },
-    };
+    interface AdminRouteHandlers {
+        get?: AdminRouteHandler;
+        post?: AdminRouteHandler;
+    }
 
-    const fetchAdmin = async (request: Request): Promise<Response> => {
+    const adminRoutes = new Map<string, AdminRouteHandlers>([
+        [adminPath, { get: handleRootGet }],
+        [`${adminPath}/session`, { get: handleSessionGet }],
+        [
+            `${adminPath}/style.css`,
+            {
+                get: () => cssResponse(),
+            },
+        ],
+        [
+            `${adminPath}/setup`,
+            {
+                get: handleSetupGet,
+                post: handleSetupPost,
+            },
+        ],
+        [
+            `${adminPath}/login`,
+            {
+                get: handleLoginGet,
+                post: handleLoginPost,
+            },
+        ],
+        [
+            `${adminPath}/forgot-password`,
+            {
+                get: handleForgotPasswordGet,
+                post: handleForgotPasswordPost,
+            },
+        ],
+        [
+            `${adminPath}/reset-password`,
+            {
+                get: handleResetPasswordGet,
+                post: handleResetPasswordPost,
+            },
+        ],
+        [`${adminPath}/logout`, { post: handleLogoutPost }],
+        [`${adminPath}/dashboard.js`, { get: dashboardScriptResponse }],
+        [`${adminPath}/dashboard`, { get: handleDashboardGet }],
+    ]);
+
+    const fetchAdmin: RaurusAuth["fetch"] = async (request: Request) => {
         try {
             await ensureSchema();
             const { pathname: rawPathname } = new URL(request.url);
@@ -1643,7 +1688,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 );
             }
 
-            const route = adminRoutes[pathname];
+            const route = adminRoutes.get(pathname);
 
             if (route === undefined) {
                 return noticeResponse(
@@ -1683,7 +1728,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         } catch (error: unknown) {
             console.error("Raurus admin request failed", error);
 
-            try {
+            if (URL.canParse(request.url)) {
                 const { pathname } = new URL(request.url);
 
                 if (parseDashboardApiRoute(pathname, adminPath) !== null) {
@@ -1693,8 +1738,6 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                         "The Raurus dashboard request could not be completed."
                     );
                 }
-            } catch {
-                // Fall through to the HTML notice when the request URL is invalid.
             }
 
             return noticeResponse(

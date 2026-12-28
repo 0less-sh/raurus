@@ -1,7 +1,14 @@
 // oxlint-disable vitest/max-expects -- unit and integration tests assert related positive, negative, and edge outcomes together.
 // oxlint-disable eslint/no-script-url -- validates rejection of unsafe URL schemes.
 import type { Data } from "@raurus/core-ui";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from "vite-plus/test";
 
 import { LocalStorageError } from "@/store/errors";
 import type {
@@ -12,31 +19,30 @@ import type {
 
 import { createLocalRaurusController } from "./local-raurus-controller";
 
-const text = (id: string, content: string): Data => ({
-    placeholder_id: id,
-    type: "text",
-    content,
-});
+const text = (id: string, content: string) =>
+    ({
+        placeholder_id: id,
+        type: "text",
+        content,
+    }) satisfies Data;
 
-const image = (id: string, url: string, alt = ""): Data => ({
-    placeholder_id: id,
-    type: "image",
-    url,
-    alt,
-});
+const image = (id: string, url: string, alt = "") =>
+    ({
+        placeholder_id: id,
+        type: "image",
+        url,
+        alt,
+    }) satisfies Data;
 
-const link = (id: string, href: string, label = "Link"): Data => ({
-    placeholder_id: id,
-    type: "link",
-    link: href,
-    text: label,
-});
+const link = (id: string, href: string, label = "Link") =>
+    ({
+        placeholder_id: id,
+        type: "link",
+        link: href,
+        text: label,
+    }) satisfies Data;
 
-const makeAsset = (
-    id: string,
-    blob: Blob,
-    filename = `${id}.png`
-): LocalAsset => ({
+const makeAsset = (id: string, blob: Blob, filename = `${id}.png`) => ({
     id,
     blob,
     filename,
@@ -45,7 +51,7 @@ const makeAsset = (
     createdAt: "2026-01-01T00:00:00.000Z",
 });
 
-const copyRecord = (record: LocalPageRecord): LocalPageRecord => ({
+const copyRecord = (record: LocalPageRecord) => ({
     pageId: record.pageId,
     draft: record.draft.map((item) => ({ ...item })),
     published: record.published.map((item) => ({ ...item })),
@@ -72,13 +78,23 @@ const createStoreDouble = (options: StoreDoubleOptions = {}) => {
 
     let nextAssetNumber = 1;
 
-    const calls = {
-        loadPage: [] as string[],
-        saveDraft: [] as { pageId: string; draft: Data[] }[],
-        publishPage: [] as string[],
-        clearPage: [] as string[],
-        createAsset: [] as { blob: Blob; filename: string | undefined }[],
-        deleteAsset: [] as string[],
+    interface StoreCallLog {
+        loadPage: string[];
+        saveDraft: { pageId: string; draft: Data[] }[];
+        publishPage: string[];
+        clearPage: string[];
+        createAsset: { blob: Blob; filename: string | undefined }[];
+        deleteAsset: string[];
+        close: number;
+    }
+
+    const calls: StoreCallLog = {
+        loadPage: [],
+        saveDraft: [],
+        publishPage: [],
+        clearPage: [],
+        createAsset: [],
+        deleteAsset: [],
         close: 0,
     };
 
@@ -159,12 +175,11 @@ const createStoreDouble = (options: StoreDoubleOptions = {}) => {
         deleteAsset: async (assetId) => {
             calls.deleteAsset.push(assetId);
             await Promise.resolve();
+            assets.delete(assetId);
 
             if (options.onDeleteAsset !== undefined) {
                 await options.onDeleteAsset(assetId);
             }
-
-            assets.delete(assetId);
         },
         close: () => {
             calls.close += 1;
@@ -180,7 +195,7 @@ const makeImageFile = (
         name?: string;
         type?: string;
     } = {}
-): File =>
+) =>
     new File(
         [new Uint8Array(options.bytes ?? 4)],
         options.name ?? "cover.png",
@@ -189,36 +204,13 @@ const makeImageFile = (
         }
     );
 
-const delay = async (): Promise<void> => {
-    const { promise, resolve } = Promise.withResolvers<undefined>();
-    setTimeout(() => {
-        resolve(undefined);
-    }, 5);
-    await promise;
-};
-
-const waitFor = async (
-    predicate: () => boolean,
-    message = "Timed out waiting for condition."
-): Promise<void> => {
-    const deadline = Date.now() + 1500;
-
-    while (!predicate()) {
-        if (Date.now() > deadline) {
-            throw new Error(message);
-        }
-
-        // oxlint-disable-next-line eslint/no-await-in-loop -- polls async controller state between ticks.
-        await delay();
-    }
-};
-
 describe(createLocalRaurusController, () => {
     beforeEach(() => {
         window.history.replaceState(null, "", "/");
     });
 
     afterEach(() => {
+        vi.useRealTimers();
         window.history.replaceState(null, "", "/");
     });
 
@@ -314,7 +306,28 @@ describe(createLocalRaurusController, () => {
     });
 
     it("ignores Capture, invalid, and duplicate changes and autosaves valid Draft edits", async () => {
-        const { store, calls } = createStoreDouble();
+        vi.useFakeTimers();
+
+        const firstSaveStarted = Promise.withResolvers<undefined>();
+        const secondSaveStarted = Promise.withResolvers<undefined>();
+        let saveCalls = 0;
+
+        const { store, calls } = createStoreDouble({
+            onSaveDraft: async () => {
+                saveCalls += 1;
+
+                if (saveCalls === 1) {
+                    firstSaveStarted.resolve(undefined);
+                }
+
+                if (saveCalls === 2) {
+                    secondSaveStarted.resolve(undefined);
+                }
+
+                await Promise.resolve();
+            },
+        });
+
         const states: string[] = [];
 
         const controller = createLocalRaurusController({
@@ -338,7 +351,9 @@ describe(createLocalRaurusController, () => {
 
         expect(calls.saveDraft).toHaveLength(0);
 
-        await waitFor(() => calls.saveDraft.length === 1);
+        await vi.advanceTimersByTimeAsync(5);
+        await firstSaveStarted.promise;
+        await controller.flush();
 
         expect(calls.saveDraft[0]).toStrictEqual({
             pageId: "/",
@@ -349,9 +364,14 @@ describe(createLocalRaurusController, () => {
         expect(controller.isDirty()).toBeFalsy();
 
         controller.handlePlaceholderChange(text("hero", "Initial"));
-        await delay();
+        await vi.advanceTimersByTimeAsync(5);
+
+        expect(calls.saveDraft).toHaveLength(1);
+
         controller.handlePlaceholderChange(text("hero", "Updated"));
-        await waitFor(() => calls.saveDraft.length === 2);
+        await vi.advanceTimersByTimeAsync(5);
+        await secondSaveStarted.promise;
+        await controller.flush();
 
         expect(calls.saveDraft[1]?.draft).toStrictEqual([
             text("hero", "Updated"),
@@ -362,6 +382,7 @@ describe(createLocalRaurusController, () => {
 
     it("serializes overlapping Draft saves until the latest change is persisted", async () => {
         const firstSave = Promise.withResolvers<undefined>();
+        const firstSaveStarted = Promise.withResolvers<undefined>();
         let saveCalls = 0;
 
         const { store, calls } = createStoreDouble({
@@ -369,6 +390,7 @@ describe(createLocalRaurusController, () => {
                 saveCalls += 1;
 
                 if (saveCalls === 1) {
+                    firstSaveStarted.resolve(undefined);
                     await firstSave.promise;
                 }
             },
@@ -379,7 +401,7 @@ describe(createLocalRaurusController, () => {
 
         controller.handlePlaceholderChange(text("hero", "First"));
         const flushPromise = controller.flush();
-        await waitFor(() => saveCalls === 1);
+        await firstSaveStarted.promise;
         controller.handlePlaceholderChange(text("hero", "Second"));
         firstSave.resolve(undefined);
         await flushPromise;
@@ -462,11 +484,18 @@ describe(createLocalRaurusController, () => {
     });
 
     it("switches displayed placeholders between Draft and Published on edit-mode changes", async () => {
+        const saveStarted = Promise.withResolvers<undefined>();
+
         const { store, calls } = createStoreDouble({
             record: {
                 pageId: "/",
                 draft: [text("hero", "Draft hero")],
                 published: [text("hero", "Published hero")],
+            },
+            onSaveDraft: async () => {
+                saveStarted.resolve(undefined);
+
+                await Promise.resolve();
             },
         });
 
@@ -493,7 +522,8 @@ describe(createLocalRaurusController, () => {
 
         controller.handlePlaceholderChange(text("hero", "Edited hero"));
         controller.handleEditModeChange(false);
-        await waitFor(() => calls.saveDraft.length === 1);
+        await saveStarted.promise;
+        await controller.flush();
 
         expect(calls.saveDraft[0]?.draft).toStrictEqual([
             text("hero", "Edited hero"),
@@ -507,7 +537,25 @@ describe(createLocalRaurusController, () => {
     });
 
     it("flushes on pagehide and beforeunload while dirty", async () => {
-        const { store, calls } = createStoreDouble();
+        const firstSaveStarted = Promise.withResolvers<undefined>();
+        const secondSaveStarted = Promise.withResolvers<undefined>();
+        let saveCalls = 0;
+
+        const { store } = createStoreDouble({
+            onSaveDraft: async () => {
+                saveCalls += 1;
+
+                if (saveCalls === 1) {
+                    firstSaveStarted.resolve(undefined);
+                }
+
+                if (saveCalls === 2) {
+                    secondSaveStarted.resolve(undefined);
+                }
+
+                await Promise.resolve();
+            },
+        });
 
         const controller = createLocalRaurusController({
             store,
@@ -528,13 +576,15 @@ describe(createLocalRaurusController, () => {
         expect(dirtyUnload.defaultPrevented).toBeTruthy();
 
         window.dispatchEvent(new Event("pagehide"));
-        await waitFor(() => calls.saveDraft.length === 1);
+        await firstSaveStarted.promise;
+        await controller.flush();
 
         expect(controller.isDirty()).toBeFalsy();
 
         controller.handlePlaceholderChange(text("hero", "Second unload"));
         window.dispatchEvent(new Event("pagehide"));
-        await waitFor(() => calls.saveDraft.length === 2);
+        await secondSaveStarted.promise;
+        await controller.flush();
         await controller.dispose();
     });
 
@@ -637,7 +687,20 @@ describe(createLocalRaurusController, () => {
     });
 
     it("validates and stores uploaded images, prunes orphaned assets, and clears Page data", async () => {
-        const { store, calls, assets } = createStoreDouble();
+        vi.useFakeTimers();
+
+        const orphanDeleted = Promise.withResolvers<undefined>();
+
+        const { store, calls, assets } = createStoreDouble({
+            onDeleteAsset: async (assetId) => {
+                if (assetId === "asset-1") {
+                    orphanDeleted.resolve(undefined);
+                }
+
+                await Promise.resolve();
+            },
+        });
+
         const errors: Error[] = [];
         let latest: Map<string, Data> | undefined;
 
@@ -674,7 +737,8 @@ describe(createLocalRaurusController, () => {
         expect(orphanUrl).toMatch(/^blob:/u);
         expect(calls.createAsset[0]?.filename).toBe("orphan.png");
 
-        await waitFor(() => calls.deleteAsset.includes("asset-1"));
+        await vi.advanceTimersByTimeAsync(0);
+        await orphanDeleted.promise;
 
         expect(assets.has("asset-1")).toBeFalsy();
 
@@ -693,7 +757,8 @@ describe(createLocalRaurusController, () => {
             image("cover", "local-asset:asset-2", "Uploaded cover"),
         ]);
 
-        await delay();
+        await vi.advanceTimersByTimeAsync(0);
+        await controller.flush();
 
         expect(calls.deleteAsset).toStrictEqual(["asset-1"]);
 

@@ -1,5 +1,5 @@
 /** Normalizes a URL pathname into a page id using the same rules as client `usePathname()`. */
-export const normalizePageId = (pathname: string): string => {
+export const normalizePageId = (pathname: string) => {
     let decoded = pathname;
 
     try {

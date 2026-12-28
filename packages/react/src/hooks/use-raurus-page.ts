@@ -14,7 +14,15 @@ import type {
 } from "@raurus/core-ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { isRecord } from "../type-guards";
+import {
+    isArray,
+    isBoolean,
+    isError,
+    isJsonValue,
+    isRecord,
+    isString,
+} from "../type-guards";
+import type { JsonValue } from "../type-guards";
 import {
     DEFAULT_ADMIN_PATH,
     DEFAULT_API_PATH,
@@ -38,7 +46,7 @@ export interface RaurusPageSnapshot {
     hasUnpublishedDraft?: boolean;
 }
 
-const trimTrailingSlash = (value: string): string => {
+const trimTrailingSlash = (value: string) => {
     const trimmed = value.trim();
 
     if (trimmed.length <= 1) {
@@ -73,31 +81,32 @@ const isPlaceholderData = (value: unknown): value is Data => {
     return false;
 };
 
-const readErrorMessage = async (
-    response: Response,
-    fallback: string
-): Promise<string> => {
+const readErrorMessage = async (response: Response, fallback: string) => {
     try {
         const body: unknown = await response.json();
 
         if (
             isRecord(body) &&
             isRecord(body["error"]) &&
-            typeof body["error"]["message"] === "string" &&
+            isString(body["error"]["message"]) &&
             body["error"]["message"].length > 0
         ) {
             return body["error"]["message"];
         }
     } catch {
-        // Fall through to the generic message.
+        return fallback;
     }
 
     return fallback;
 };
 
-const parseJson = async (response: Response): Promise<unknown> => {
+const parseJson: (response: Response) => Promise<JsonValue | null> = async (
+    response
+) => {
     try {
-        return await response.json();
+        const body: unknown = await response.json();
+
+        return isJsonValue(body) ? body : null;
     } catch {
         return null;
     }
@@ -110,7 +119,7 @@ class AuthorizationError extends Error {
     }
 }
 
-const readCanEdit = async (response: Response): Promise<boolean> => {
+const readCanEdit = async (response: Response) => {
     if (!response.ok) {
         return false;
     }
@@ -120,7 +129,7 @@ const readCanEdit = async (response: Response): Promise<boolean> => {
     return isRecord(body) && body["canEdit"] === true;
 };
 
-const parsePlaceholderItems = (items: readonly unknown[]): Data[] => {
+const parsePlaceholderItems = (items: readonly JsonValue[]) => {
     const placeholders: Data[] = [];
 
     for (const item of items) {
@@ -134,7 +143,7 @@ const parsePlaceholderItems = (items: readonly unknown[]): Data[] => {
     return placeholders;
 };
 
-const readPlaceholders = async (response: Response): Promise<Data[]> => {
+const readPlaceholders = async (response: Response) => {
     if (!response.ok) {
         throw new Error(
             await readErrorMessage(
@@ -146,19 +155,23 @@ const readPlaceholders = async (response: Response): Promise<Data[]> => {
 
     const pageBody: unknown = await parseJson(response);
 
-    if (!isRecord(pageBody) || !Array.isArray(pageBody["placeholders"])) {
+    if (!isRecord(pageBody)) {
         throw new Error("The page response is not valid.");
     }
 
-    return parsePlaceholderItems(pageBody["placeholders"]);
+    const { placeholders } = pageBody;
+
+    if (!isArray(placeholders)) {
+        throw new Error("The page response is not valid.");
+    }
+
+    return parsePlaceholderItems(placeholders);
 };
 
-const errorMessage = (error: unknown, fallback: string): string =>
-    error instanceof Error && error.message.length > 0
-        ? error.message
-        : fallback;
+const errorMessage = (error: Error | undefined, fallback: string) =>
+    error !== undefined && error.message.length > 0 ? error.message : fallback;
 
-const toPlaceholderMap = (placeholders: readonly Data[]): Map<string, Data> =>
+const toPlaceholderMap = (placeholders: readonly Data[]) =>
     new Map(
         placeholders.map((placeholder) => [
             placeholder.placeholder_id,
@@ -171,30 +184,37 @@ interface PublishResponse {
     placeholders: Map<string, Data>;
 }
 
-const parsePublishResponse = (body: unknown): PublishResponse => {
-    if (
-        !isRecord(body) ||
-        typeof body["published"] !== "boolean" ||
-        !Array.isArray(body["placeholders"])
-    ) {
+const parsePublishResponse: (body: JsonValue | null) => PublishResponse = (
+    body
+) => {
+    if (!isRecord(body)) {
+        throw new Error("The publish response is not valid.");
+    }
+
+    const { published } = body;
+    const rawPlaceholders = body["placeholders"];
+
+    if (!isBoolean(published) || !isArray(rawPlaceholders)) {
         throw new Error("The publish response is not valid.");
     }
 
     let placeholders: Data[];
 
     try {
-        placeholders = parsePlaceholderItems(body["placeholders"]);
-    } catch {
-        throw new Error("The publish response is not valid.");
+        placeholders = parsePlaceholderItems(rawPlaceholders);
+    } catch (error: unknown) {
+        throw new Error("The publish response is not valid.", {
+            cause: error,
+        });
     }
 
     return {
-        published: body["published"],
+        published,
         placeholders: toPlaceholderMap(placeholders),
     };
 };
 
-const samePlaceholderData = (left: Data, right: Data): boolean => {
+const samePlaceholderData = (left: Data, right: Data) => {
     if (
         left.placeholder_id !== right.placeholder_id ||
         left.type !== right.type
@@ -229,7 +249,7 @@ const samePlaceholderData = (left: Data, right: Data): boolean => {
 const placeholderMapsEqual = (
     left: ReadonlyMap<string, Data>,
     right: ReadonlyMap<string, Data>
-): boolean => {
+) => {
     if (left.size !== right.size) {
         return false;
     }
@@ -245,10 +265,7 @@ const placeholderMapsEqual = (
     return true;
 };
 
-const loadSession = async (
-    fetcher: Fetcher,
-    adminPath: string
-): Promise<boolean> => {
+const loadSession = async (fetcher: Fetcher, adminPath: string) => {
     const sessionRequest = fetcher(`${adminPath}/session`, {
         credentials: "same-origin",
     }).catch(() => null);
@@ -265,10 +282,7 @@ const loadPublishedPage = async (
     apiPath: string,
     adminPath: string,
     pageId: string
-): Promise<{
-    initialPlaceholders: Map<string, Data>;
-    canEdit: boolean;
-}> => {
+) => {
     const sessionPromise = loadSession(fetcher, adminPath);
 
     const pageResponse = await fetcher(
@@ -291,7 +305,7 @@ const loadPublishedPlaceholders = async (
     fetcher: Fetcher,
     apiPath: string,
     pageId: string
-): Promise<Map<string, Data>> => {
+) => {
     const response = await fetcher(
         `${apiPath}/pages/${encodeURIComponent(pageId)}`,
         { credentials: "same-origin" }
@@ -304,7 +318,7 @@ const loadDraftPage = async (
     fetcher: Fetcher,
     apiPath: string,
     pageId: string
-): Promise<Map<string, Data>> => {
+) => {
     const response = await fetcher(
         `${apiPath}/pages/${encodeURIComponent(pageId)}/draft`,
         { credentials: "same-origin" }
@@ -349,9 +363,11 @@ const saveBatch = async ({
                 body: JSON.stringify(data),
             }
         );
-    } catch {
+    } catch (error: unknown) {
         restore(placeholderId, data);
-        throw new Error("Saving failed. Check your connection and try again.");
+        throw new Error("Saving failed. Check your connection and try again.", {
+            cause: error,
+        });
     }
 
     if (!response.ok) {
@@ -388,32 +404,41 @@ interface UploadTarget {
     uploadHeaders: Record<string, string>;
 }
 
-const parseUploadTarget = (body: unknown): UploadTarget | null => {
+const parseUploadTarget: (body: JsonValue | null) => UploadTarget | null = (
+    body
+) => {
+    if (!isRecord(body)) {
+        return null;
+    }
+
+    const { asset } = body;
+    const { upload } = body;
+
+    if (!isRecord(asset) || !isRecord(upload)) {
+        return null;
+    }
+
+    const assetId = asset["id"];
+    const uploadUrl = upload["url"];
+
     if (
-        !isRecord(body) ||
-        !isRecord(body["asset"]) ||
-        typeof body["asset"]["id"] !== "string" ||
-        !isRecord(body["upload"]) ||
-        body["upload"]["method"] !== "PUT" ||
-        typeof body["upload"]["url"] !== "string" ||
-        !isRecord(body["upload"]["headers"])
+        !isString(assetId) ||
+        upload["method"] !== "PUT" ||
+        !isString(uploadUrl) ||
+        !isRecord(upload["headers"])
     ) {
         return null;
     }
 
     const uploadHeaders: Record<string, string> = {};
 
-    for (const [key, value] of Object.entries(body["upload"]["headers"])) {
-        if (typeof value === "string") {
+    for (const [key, value] of Object.entries(upload["headers"])) {
+        if (isString(value)) {
             uploadHeaders[key] = value;
         }
     }
 
-    return {
-        assetId: body["asset"]["id"],
-        uploadUrl: body["upload"]["url"],
-        uploadHeaders,
-    };
+    return { assetId, uploadUrl, uploadHeaders };
 };
 
 interface UploadImageInput {
@@ -430,7 +455,7 @@ const uploadImage = async ({
     pageId,
     placeholderId,
     file,
-}: UploadImageInput): Promise<string> => {
+}: UploadImageInput) => {
     let createResponse: Response;
 
     try {
@@ -446,9 +471,10 @@ const uploadImage = async ({
                 placeholderId,
             }),
         });
-    } catch {
+    } catch (error: unknown) {
         throw new Error(
-            "Image upload could not start. Check your connection and try again."
+            "Image upload could not start. Check your connection and try again.",
+            { cause: error }
         );
     }
 
@@ -482,9 +508,10 @@ const uploadImage = async ({
             headers: target.uploadHeaders,
             body: file,
         });
-    } catch {
+    } catch (error: unknown) {
         throw new Error(
-            "Image upload failed. Check your connection and try again."
+            "Image upload failed. Check your connection and try again.",
+            { cause: error }
         );
     }
 
@@ -525,16 +552,23 @@ const uploadImage = async ({
 
     const completeBody: unknown = await parseJson(completeResponse);
 
-    if (
-        !isRecord(completeBody) ||
-        !isRecord(completeBody["asset"]) ||
-        typeof completeBody["asset"]["url"] !== "string" ||
-        completeBody["asset"]["url"].length === 0
-    ) {
+    if (!isRecord(completeBody)) {
         throw new Error("The completed asset has no URL.");
     }
 
-    return completeBody["asset"]["url"];
+    const completedAsset = completeBody["asset"];
+
+    if (!isRecord(completedAsset)) {
+        throw new Error("The completed asset has no URL.");
+    }
+
+    const assetUrl = completedAsset["url"];
+
+    if (!isString(assetUrl) || assetUrl.length === 0) {
+        throw new Error("The completed asset has no URL.");
+    }
+
+    return assetUrl;
 };
 
 export interface UseRaurusPageOptions {
@@ -585,9 +619,7 @@ interface PageLoadState {
 }
 
 // oxlint-disable-next-line eslint/complexity -- page load/edit/publish state machine
-export const useRaurusPage = (
-    options: UseRaurusPageOptions = {}
-): UseRaurusPageResult => {
+export const useRaurusPage = (options: UseRaurusPageOptions = {}) => {
     const pathname = usePathname();
     const apiPath = trimTrailingSlash(options.apiPath ?? DEFAULT_API_PATH);
 
@@ -658,7 +690,7 @@ export const useRaurusPage = (
     const snapshotProvidesDraftStatus =
         matchingSnapshot !== null &&
         matchingSnapshot.canEdit &&
-        typeof matchingSnapshot.hasUnpublishedDraft === "boolean";
+        isBoolean(matchingSnapshot.hasUnpublishedDraft);
 
     const [saveStatus, setSaveStatus] = useState<SaveStatus>(
         SAVE_STATUS_ENUM.IDLE
@@ -735,8 +767,6 @@ export const useRaurusPage = (
 
     const mountedRef = useRef(true);
     const dirtyRef = useRef(new Map<string, Data>());
-    // Local edits made while a Draft load is in flight must win over the
-    // older Draft response instead of being overwritten by replacePlaceholders.
     const draftLoadEditsRef = useRef<Map<string, Data> | null>(null);
     const selectedIdRef = useRef<string | null>(null);
 
@@ -783,7 +813,7 @@ export const useRaurusPage = (
             timerRef.current = undefined;
         }
 
-        const load = async (): Promise<void> => {
+        const load = async () => {
             try {
                 const loaded = await loadPublishedPage(
                     fetcher,
@@ -819,7 +849,10 @@ export const useRaurusPage = (
                 setLoadState({
                     key: loadKey,
                     loading: false,
-                    error: errorMessage(error, "Unable to load page content."),
+                    error: errorMessage(
+                        isError(error) ? error : undefined,
+                        "Unable to load page content."
+                    ),
                     initialPlaceholders: null,
                     canEdit: false,
                     source: PAGE_LOAD_SOURCE_ENUM.PUBLISHED,
@@ -849,7 +882,7 @@ export const useRaurusPage = (
 
     const sessionCheckRef = useRef<Promise<void> | null>(null);
 
-    const refreshCanEdit = useCallback(async (): Promise<void> => {
+    const refreshCanEdit = useCallback(async () => {
         const existing = sessionCheckRef.current;
 
         if (existing !== null) {
@@ -858,7 +891,7 @@ export const useRaurusPage = (
             return;
         }
 
-        const task = (async (): Promise<void> => {
+        const task = (async () => {
             try {
                 const response = await fetcher(`${adminPath}/session`, {
                     credentials: "same-origin",
@@ -876,7 +909,7 @@ export const useRaurusPage = (
 
                 updateCanEdit(await readCanEdit(response));
             } catch {
-                // Transient network failures keep the current capability; focus retries later.
+                sessionCheckRef.current = null;
             }
         })();
 
@@ -889,11 +922,11 @@ export const useRaurusPage = (
     }, [adminPath, fetcher, updateCanEdit]);
 
     useEffect(() => {
-        const onFocus = (): void => {
+        const onFocus = () => {
             void refreshCanEdit();
         };
 
-        const onVisibilityChange = (): void => {
+        const onVisibilityChange = () => {
             if (document.visibilityState === "visible") {
                 void refreshCanEdit();
             }
@@ -911,7 +944,7 @@ export const useRaurusPage = (
         };
     }, [refreshCanEdit]);
 
-    const flushSave = useCallback(async (): Promise<void> => {
+    const flushSave = useCallback(async () => {
         clearTimeout(timerRef.current);
         timerRef.current = undefined;
 
@@ -922,7 +955,7 @@ export const useRaurusPage = (
             }
         };
 
-        const run = async (): Promise<void> => {
+        const run = async () => {
             if (dirtyRef.current.size === 0) {
                 return;
             }
@@ -1003,7 +1036,7 @@ export const useRaurusPage = (
         };
     }, [flushSave, registerFlush]);
 
-    const blockNavigation = useCallback(async (): Promise<boolean> => {
+    const blockNavigation = useCallback(async () => {
         if (dirtyRef.current.size === 0) {
             return true;
         }
@@ -1026,7 +1059,7 @@ export const useRaurusPage = (
 
         let cancelled = false;
 
-        const loadDraft = async (): Promise<void> => {
+        const loadDraft = async () => {
             const localEdits = new Map(dirtyRef.current);
             draftLoadEditsRef.current = localEdits;
 
@@ -1089,7 +1122,7 @@ export const useRaurusPage = (
                 }
 
                 const message = errorMessage(
-                    error,
+                    isError(error) ? error : undefined,
                     "Unable to load draft content."
                 );
 
@@ -1102,7 +1135,7 @@ export const useRaurusPage = (
             }
         };
 
-        const checkDraftStatus = async (): Promise<void> => {
+        const checkDraftStatus = async () => {
             try {
                 const draft = await loadDraftPage(fetcher, apiPath, pageId);
 
@@ -1119,11 +1152,11 @@ export const useRaurusPage = (
                     );
                 }
             } catch {
-                // Keep the Published view and leave the cue hidden when status cannot be checked.
+                draftCheckKeyRef.current = null;
             }
         };
 
-        const restorePublished = (): void => {
+        const restorePublished = () => {
             if (cancelled) {
                 return;
             }
@@ -1156,7 +1189,7 @@ export const useRaurusPage = (
             }
         };
 
-        const reloadPublished = async (): Promise<void> => {
+        const reloadPublished = async () => {
             try {
                 await flushSave();
             } catch {
@@ -1292,7 +1325,7 @@ export const useRaurusPage = (
         await flushSave();
     }, [flushSave]);
 
-    const handlePublish = useCallback(async (): Promise<boolean> => {
+    const handlePublish = useCallback(async () => {
         await flushSave();
 
         const response = await fetcher(

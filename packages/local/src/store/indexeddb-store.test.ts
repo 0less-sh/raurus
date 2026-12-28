@@ -8,23 +8,25 @@ import { LocalStorageError } from "./errors";
 import { createIndexedDbLocalStore } from "./indexeddb-store";
 import type { LocalPageStore } from "./types";
 
-const textPlaceholder = (content: string): Data => ({
-    placeholder_id: "hero",
-    type: "text",
-    content,
-});
+const textPlaceholder = (content: string) =>
+    ({
+        placeholder_id: "hero",
+        type: "text",
+        content,
+    }) satisfies Data;
 
-const imagePlaceholder = (assetId: string, alt = "Cover"): Data => ({
-    placeholder_id: "cover",
-    type: "image",
-    url: createLocalAssetUrl(assetId),
-    alt,
-});
+const imagePlaceholder = (assetId: string, alt = "Cover") =>
+    ({
+        placeholder_id: "cover",
+        type: "image",
+        url: createLocalAssetUrl(assetId),
+        alt,
+    }) satisfies Data;
 
-const makeBlob = (content: string): Blob =>
+const makeBlob = (content: string) =>
     new Blob([content], { type: "image/png" });
 
-const deleteDatabase = async (databaseName: string): Promise<void> => {
+const deleteDatabase = async (databaseName: string) => {
     const { promise, resolve, reject } = Promise.withResolvers<undefined>();
     const request = indexedDB.deleteDatabase(databaseName);
     request.addEventListener("success", () => {
@@ -39,10 +41,17 @@ const deleteDatabase = async (databaseName: string): Promise<void> => {
     await promise;
 };
 
+interface RawStoredPageRecord {
+    version: number;
+    pageId: string;
+    draft: string;
+    published: readonly unknown[];
+}
+
 const writeRawPage = async (
     databaseName: string,
-    record: unknown
-): Promise<void> => {
+    record: RawStoredPageRecord
+) => {
     const { promise, resolve, reject } = Promise.withResolvers<undefined>();
     const request = indexedDB.open(databaseName, 1);
     request.addEventListener("error", () => {
@@ -70,14 +79,14 @@ describe(createIndexedDbLocalStore, () => {
     const stores: LocalPageStore[] = [];
     const databaseNames: string[] = [];
 
-    const registerDatabase = (): string => {
+    const registerDatabase = () => {
         const name = `raurus-local-store-test-${crypto.randomUUID()}`;
         databaseNames.push(name);
 
         return name;
     };
 
-    const trackStore = (store: LocalPageStore): LocalPageStore => {
+    const trackStore = (store: LocalPageStore) => {
         stores.push(store);
 
         return store;

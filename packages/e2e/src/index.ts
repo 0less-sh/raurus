@@ -9,9 +9,9 @@ export type {
     TestPage,
 } from "./browser";
 
-export { E2E_FIXTURES, e2eFixturePath } from "./fixtures";
+export { E2E_FIXTURES, e2eFixturePath } from "./assets.fixture";
 
-export type { E2EFixture } from "./fixtures";
+export type { E2EFixture } from "./assets.fixture";
 
 export {
     acceptNextDialogAndClick,

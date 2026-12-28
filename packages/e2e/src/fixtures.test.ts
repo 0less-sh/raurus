@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { E2E_FIXTURES, e2eFixturePath } from "./fixtures";
+import { E2E_FIXTURES, e2eFixturePath } from "./assets.fixture";
 
 describe("E2E fixture assets", () => {
     it("resolves every declared fixture to an existing file", () => {

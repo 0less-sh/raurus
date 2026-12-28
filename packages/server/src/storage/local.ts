@@ -12,11 +12,8 @@ import {
 } from "./constants";
 import type {
     CreateUploadUrlInput,
-    ObjectHead,
-    StoredObject,
     UploadHandlingStorage,
     UploadRequestOptions,
-    UploadTarget,
 } from "./types";
 
 export interface LocalStorageOptions {
@@ -29,7 +26,7 @@ export interface LocalStorageOptions {
     signingSecret?: string;
 }
 
-const normalizePath = (value: string): `/${string}` => {
+const normalizePath = (value: string) => {
     const trimmed = value.trim();
 
     if (trimmed.length === 0) {
@@ -42,10 +39,10 @@ const normalizePath = (value: string): `/${string}` => {
     return `/${normalized.replace(/^\/+/u, "")}`;
 };
 
-const encodeKey = (key: string): string =>
+const encodeKey = (key: string) =>
     key.split("/").map(encodeURIComponent).join("/");
 
-const resolveObjectPath = (root: string, key: string): string | null => {
+const resolveObjectPath = (root: string, key: string) => {
     if (key.length === 0) {
         return null;
     }
@@ -67,28 +64,26 @@ const resolveObjectPath = (root: string, key: string): string | null => {
     return objectPath.startsWith(rootPrefix) ? objectPath : null;
 };
 
-const contentTypeForKey = (key: string): string =>
+const contentTypeForKey = (key: string) =>
     CONTENT_TYPES_BY_EXTENSION[path.extname(key).toLowerCase()] ??
     "application/octet-stream";
 
-const errorCode = (error: unknown): unknown =>
-    error instanceof Error && "code" in error ? error.code : undefined;
+const isNotFound = (error: unknown): error is NodeJS.ErrnoException =>
+    error instanceof Error && "code" in error && error.code === "ENOENT";
 
-const isNotFound = (error: unknown): boolean => errorCode(error) === "ENOENT";
-
-const isAlreadyExists = (error: unknown): boolean =>
-    errorCode(error) === "EEXIST";
+const isAlreadyExists = (error: unknown): error is NodeJS.ErrnoException =>
+    error instanceof Error && "code" in error && error.code === "EEXIST";
 
 const signaturePayload = (
     key: string,
     contentType: string,
     expiresAt: number
-): string => `${key}\n${contentType}\n${expiresAt}`;
+) => `${key}\n${contentType}\n${expiresAt}`;
 
-const sign = (secret: string, payload: string): string =>
+const sign = (secret: string, payload: string) =>
     createHmac("sha256", secret).update(payload).digest("base64url");
 
-const signaturesMatch = (actual: string, expected: string): boolean => {
+const signaturesMatch = (actual: string, expected: string) => {
     const actualBytes = Buffer.from(actual);
     const expectedBytes = Buffer.from(expected);
 
@@ -98,7 +93,7 @@ const signaturesMatch = (actual: string, expected: string): boolean => {
     );
 };
 
-const readOrCreateSecret = async (root: string): Promise<string> => {
+const readOrCreateSecret = async (root: string) => {
     await mkdir(root, { recursive: true });
     const secretPath = path.resolve(root, SECRET_FILE);
 
@@ -125,15 +120,13 @@ const readOrCreateSecret = async (root: string): Promise<string> => {
     }
 };
 
-export const createLocalStorage = (
-    options: LocalStorageOptions = {}
-): UploadHandlingStorage => {
+export const createLocalStorage = (options: LocalStorageOptions = {}) => {
     const root = path.resolve(options.directory ?? DEFAULT_STORAGE_DIRECTORY);
     const configuredSecret = options.signingSecret ?? env.RAURUS_SIGNING_SECRET;
 
     let secretPromise: Promise<string> | undefined;
 
-    const loadSecret = async (): Promise<string> => {
+    const loadSecret = async () => {
         try {
             return await readOrCreateSecret(root);
         } catch (error: unknown) {
@@ -142,7 +135,7 @@ export const createLocalStorage = (
         }
     };
 
-    const resolveSecret = async (): Promise<string> => {
+    const resolveSecret = async () => {
         if (configuredSecret !== undefined) {
             return configuredSecret;
         }
@@ -152,10 +145,8 @@ export const createLocalStorage = (
         return await secretPromise;
     };
 
-    return {
-        createUploadUrl: async (
-            input: CreateUploadUrlInput
-        ): Promise<UploadTarget> => {
+    const storage: UploadHandlingStorage = {
+        createUploadUrl: async (input: CreateUploadUrlInput) => {
             const expiresAt = Date.now() + input.expiresIn * 1000;
             const secret = await resolveSecret();
 
@@ -178,7 +169,7 @@ export const createLocalStorage = (
             };
         },
 
-        headObject: async (key: string): Promise<ObjectHead | null> => {
+        headObject: async (key: string) => {
             const objectPath = resolveObjectPath(root, key);
 
             if (objectPath === null) {
@@ -198,7 +189,7 @@ export const createLocalStorage = (
             }
         },
 
-        getObject: async (key: string): Promise<StoredObject | null> => {
+        getObject: async (key: string) => {
             const objectPath = resolveObjectPath(root, key);
 
             if (objectPath === null) {
@@ -223,7 +214,7 @@ export const createLocalStorage = (
             }
         },
 
-        deleteObject: async (key: string): Promise<void> => {
+        deleteObject: async (key: string) => {
             const objectPath = resolveObjectPath(root, key);
 
             if (objectPath === null) {
@@ -236,7 +227,7 @@ export const createLocalStorage = (
         handleUploadRequest: async (
             request: Request,
             uploadOptions: UploadRequestOptions
-        ): Promise<Response | null> => {
+        ) => {
             const url = new URL(request.url);
             const uploadPath = normalizePath(uploadOptions.uploadPath);
             const prefix = `${uploadPath}/`;
@@ -322,4 +313,6 @@ export const createLocalStorage = (
             return new Response(null, { status: 204 });
         },
     };
+
+    return storage;
 };

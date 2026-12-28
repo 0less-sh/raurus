@@ -6,7 +6,7 @@ import type { RaurusAuthorization } from "../authorization";
 
 const pendingSchemas = new WeakMap<Auth, Promise<void>>();
 
-export const ensureAuthSchema = async (auth: Auth): Promise<void> => {
+export const ensureAuthSchema = async (auth: Auth) => {
     const existing = pendingSchemas.get(auth);
 
     if (existing !== undefined) {
@@ -40,11 +40,11 @@ export interface RaurusAuthorizeOptions {
 export const createRaurusAuthorize = (
     auth: Auth,
     options: RaurusAuthorizeOptions = {}
-): RaurusAuthorization => {
+) => {
     const publicReads = options.publicReads ?? true;
     const publicDocs = options.publicDocs ?? false;
 
-    return async ({ request, operation }) => {
+    const authorize: RaurusAuthorization = async ({ request, operation }) => {
         if (
             publicReads &&
             (operation === RAURUS_OPERATION_ENUM.PAGE_READ ||
@@ -69,4 +69,6 @@ export const createRaurusAuthorize = (
 
         return { allowed: false, status: 401 };
     };
+
+    return authorize;
 };

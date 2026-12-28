@@ -5,11 +5,11 @@ import { createMemoryRepository } from "./database/memory";
 import { createRaurusServer } from "./server";
 import type {
     ObjectStorage,
-    StoredObject,
     UploadHandlingStorage,
     UploadRequestOptions,
 } from "./storage/types";
-import { isRecord } from "./type-guards";
+import { isRecord, isString } from "./type-guards";
+import type { JsonObject } from "./type-guards";
 
 class MemoryStorage implements ObjectStorage {
     readonly objects = new Map<
@@ -38,14 +38,17 @@ class MemoryStorage implements ObjectStorage {
             throw new Error("storage unavailable");
         }
 
-        this.uploads.push({
+        const upload = {
             key: input.key,
             contentType: input.contentType,
             expiresIn: input.expiresIn,
-            ...(input.uploadPath === undefined
-                ? {}
-                : { uploadPath: input.uploadPath }),
-        });
+        };
+
+        if (input.uploadPath === undefined) {
+            this.uploads.push(upload);
+        } else {
+            this.uploads.push({ ...upload, uploadPath: input.uploadPath });
+        }
 
         return {
             method: "PUT" as const,
@@ -57,14 +60,14 @@ class MemoryStorage implements ObjectStorage {
         };
     }
 
-    async headObject(key: string): Promise<{ size: number } | null> {
+    async headObject(key: string) {
         await Promise.resolve();
         const object = this.objects.get(key);
 
         return object === undefined ? null : { size: object.data.byteLength };
     }
 
-    async getObject(key: string): Promise<StoredObject | null> {
+    async getObject(key: string) {
         await Promise.resolve();
         const object = this.objects.get(key);
 
@@ -80,7 +83,7 @@ class MemoryStorage implements ObjectStorage {
         };
     }
 
-    async deleteObject(key: string): Promise<void> {
+    async deleteObject(key: string) {
         await Promise.resolve();
         this.deleted.push(key);
         this.objects.delete(key);
@@ -90,7 +93,7 @@ class MemoryStorage implements ObjectStorage {
         this.objects.set(key, { data, contentType, etag: `"${key}"` });
     }
 
-    lastKey(): string {
+    lastKey() {
         const upload = this.uploads.at(-1);
 
         if (upload === undefined) {
@@ -117,21 +120,25 @@ const setup = (
     return { storage, database, server };
 };
 
-const jsonRequest = (url: string, init: { method: string; body?: unknown }) =>
-    new Request(url, {
+const jsonRequest = (url: string, init: { method: string; body?: unknown }) => {
+    const requestInit: RequestInit = {
         method: init.method,
         headers: { "content-type": "application/json" },
-        ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
-    });
+    };
+
+    if (init.body !== undefined) {
+        requestInit.body = JSON.stringify(init.body);
+    }
+
+    return new Request(url, requestInit);
+};
 
 const request = (path: string, init?: RequestInit) =>
     new Request(`https://example.com${path}`, init);
 
 const pngBytes = new Uint8Array([1, 2, 3, 4]);
 
-const readObject = async (
-    response: Response
-): Promise<Record<string, unknown>> => {
+const readObject = async (response: Response) => {
     const body: unknown = await response.json();
 
     if (!isRecord(body)) {
@@ -141,10 +148,10 @@ const readObject = async (
     return body;
 };
 
-const assetIdOf = (body: Record<string, unknown>): string => {
+const assetIdOf = (body: JsonObject) => {
     const { asset } = body;
 
-    if (!isRecord(asset) || typeof asset["id"] !== "string") {
+    if (!isRecord(asset) || !isString(asset["id"])) {
         throw new Error("Expected asset id");
     }
 
@@ -273,7 +280,9 @@ describe("createRaurusServer placeholders", () => {
             empty: { status: empty.status, body: emptyBody },
             storedBefore,
             first: firstRest,
-            firstPublishedAtType: typeof firstPublishedAt,
+            firstPublishedAtType: isString(firstPublishedAt)
+                ? "string"
+                : "other",
             repeat: repeatRest,
             repeatSamePublishedAt: repeatPublishedAt === firstPublishedAt,
             storedAfterRepeat: {
@@ -281,7 +290,7 @@ describe("createRaurusServer placeholders", () => {
                 publishedAt: storedAfterRepeat?.publishedAt,
             },
             next: nextRest,
-            nextPublishedAtType: typeof nextPublishedAt,
+            nextPublishedAtType: isString(nextPublishedAt) ? "string" : "other",
             storedAfterNext: {
                 revision: storedAfterNext?.revision,
                 publishedAt: storedAfterNext?.publishedAt,
@@ -960,9 +969,7 @@ describe("createRaurusServer authorization", () => {
             contentType: "image/png",
         });
 
-        const createWith = async (
-            headers: Record<string, string>
-        ): Promise<Response> =>
+        const createWith = async (headers: Record<string, string>) =>
             await server.fetch(
                 new Request("https://example.com/_raurus/api/assets", {
                     method: "POST",

@@ -12,7 +12,7 @@ export const ALLOWED_LINK_SCHEMES = new Set(["http", "https", "mailto", "tel"]);
 
 export const Identifier = type("1 <= string <= 255");
 
-const isSafeLinkUrl = (value: string): boolean => {
+const isSafeLinkUrl = (value: string) => {
     if (value.length === 0) {
         return true;
     }
@@ -28,7 +28,7 @@ const isSafeLinkUrl = (value: string): boolean => {
     return ALLOWED_LINK_SCHEMES.has(scheme);
 };
 
-const isSafeImageUrl = (value: string): boolean => {
+const isSafeImageUrl = (value: string) => {
     if (value.length === 0) {
         return true;
     }
@@ -48,10 +48,7 @@ const isSafeImageUrl = (value: string): boolean => {
     return scheme === "data" && /^data:image\/[a-z0-9.+-]+[,;]/iu.test(value);
 };
 
-export const isSafePlaceholderUrl = (
-    kind: PlaceholderType,
-    value: string
-): boolean => {
+export const isSafePlaceholderUrl = (kind: PlaceholderType, value: string) => {
     if (kind === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return isSafeImageUrl(value);
     }
@@ -99,7 +96,9 @@ export type PlaceholderData = typeof PlaceholderDataSchema.infer;
 
 export type Data = PlaceholderData;
 
-export const parseData = (value: unknown): Data | null => {
+export const parseData = (
+    value: Parameters<typeof PlaceholderDataSchema>[0]
+) => {
     const result = PlaceholderDataSchema(value);
 
     if (result instanceof type.errors) {
@@ -123,7 +122,7 @@ export const parseData = (value: unknown): Data | null => {
     return result;
 };
 
-export const cloneData = (data: Data): Data => {
+export const cloneData = (data: Data) => {
     if (data.type === PLACEHOLDER_TYPE_ENUM.TEXT) {
         return {
             placeholder_id: data.placeholder_id,
@@ -149,7 +148,7 @@ export const cloneData = (data: Data): Data => {
     };
 };
 
-export const samePlaceholderData = (left: Data, right: Data): boolean => {
+export const samePlaceholderData = (left: Data, right: Data) => {
     if (
         left.placeholder_id !== right.placeholder_id ||
         left.type !== right.type
@@ -184,7 +183,7 @@ export const samePlaceholderData = (left: Data, right: Data): boolean => {
 export const placeholdersEqual = (
     left: readonly Data[],
     right: readonly Data[]
-): boolean => {
+) => {
     if (left.length !== right.length) {
         return false;
     }

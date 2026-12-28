@@ -7,6 +7,7 @@ import type {
     SaveStatus,
 } from "@raurus/core-ui";
 
+import type { PlaceholderInput } from "../placeholders/data";
 import type { LocalPageStore } from "../store/types";
 
 export interface LocalRaurusProviderElement extends HTMLElement {
@@ -83,7 +84,7 @@ export interface LocalRaurusController {
     initialize: () => Promise<void>;
     getState: () => LocalRaurusState;
     isDirty: () => boolean;
-    handlePlaceholderChange: (value: unknown, reason?: string) => void;
+    handlePlaceholderChange: (value: PlaceholderInput, reason?: string) => void;
     handleEditModeChange: (editMode: boolean) => void;
     flush: () => Promise<void>;
     publish: () => Promise<boolean>;

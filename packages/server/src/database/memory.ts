@@ -3,18 +3,16 @@ import { cloneData, placeholdersEqual } from "../placeholders";
 import type {
     AssetRecord,
     ContentRepository,
-    PageSummary,
-    PublishPageResult,
     PublishedPageSnapshot,
 } from "./types";
 
-export const createMemoryRepository = (): ContentRepository => {
+export const createMemoryRepository = () => {
     const placeholders = new Map<string, Map<string, Data>>();
     const assets = new Map<string, AssetRecord>();
     const published = new Map<string, PublishedPageSnapshot>();
 
-    return {
-        listPages: async (): Promise<PageSummary[]> => {
+    const repository: ContentRepository = {
+        listPages: async () => {
             await Promise.resolve();
 
             const pageIds = new Set<string>([
@@ -77,7 +75,7 @@ export const createMemoryRepository = (): ContentRepository => {
                       publishedAt: snapshot.publishedAt,
                   };
         },
-        publishPage: async (pageId): Promise<PublishPageResult> => {
+        publishPage: async (pageId) => {
             await Promise.resolve();
             const page = placeholders.get(pageId);
 
@@ -143,4 +141,6 @@ export const createMemoryRepository = (): ContentRepository => {
             assets.delete(id);
         },
     };
+
+    return repository;
 };

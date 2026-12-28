@@ -3,10 +3,10 @@ export const LOCAL_ASSET_URL_PREFIX = "local-asset:";
 
 const LOCAL_ASSET_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/u;
 
-export const createLocalAssetUrl = (assetId: string): string =>
+export const createLocalAssetUrl = (assetId: string) =>
     `${LOCAL_ASSET_URL_PREFIX}${assetId}`;
 
-export const parseLocalAssetUrl = (url: string): string | null => {
+export const parseLocalAssetUrl = (url: string) => {
     if (!url.startsWith(LOCAL_ASSET_URL_PREFIX)) {
         return null;
     }

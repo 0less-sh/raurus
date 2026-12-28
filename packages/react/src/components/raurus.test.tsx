@@ -1,9 +1,16 @@
-import { act } from "react";
+import { act, createElement } from "react";
 import type { ReactNode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { renderToString } from "react-dom/server.browser";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from "vite-plus/test";
 
 import {
     RaurusEditable,
@@ -19,6 +26,8 @@ const flush = async () => {
     await Promise.resolve();
     await Promise.resolve();
 };
+
+const formatWarnArgs = (args: readonly unknown[]) => args.map(String).join(" ");
 
 describe("raurus react", () => {
     let root: Root | undefined;
@@ -601,7 +610,10 @@ describe("raurus react", () => {
                     <h1>Authored heading</h1>
                 </RaurusEditable>
                 <RaurusEditable id="cover">
-                    <img alt="Cover" src="https://cdn.example/authored.png" />
+                    {createElement("img", {
+                        alt: "Cover",
+                        src: "https://cdn.example/authored.png",
+                    })}
                 </RaurusEditable>
                 <RaurusEditable id="link">
                     <a href="https://example.com">Authored link</a>
@@ -698,11 +710,8 @@ describe("raurus react", () => {
     });
 
     it("warns in development for missing and duplicate placeholder ids", async () => {
-        const originalWarn = console.warn;
-        const warnings: string[] = [];
-        console.warn = (...args: unknown[]) => {
-            warnings.push(args.map(String).join(" "));
-        };
+        const warnSpy = vi.spyOn(console, "warn");
+        let warnings: string[] = [];
 
         let api: RaurusContextValue | undefined;
 
@@ -729,8 +738,9 @@ describe("raurus react", () => {
                     </RaurusEditable>
                 </RaurusProvider>
             );
+            warnings = warnSpy.mock.calls.map((args) => formatWarnArgs(args));
         } finally {
-            console.warn = originalWarn;
+            warnSpy.mockRestore();
         }
 
         const heading = container?.querySelector<HTMLElement>("h1");
@@ -780,16 +790,19 @@ describe("raurus react", () => {
     });
 
     it("suppresses development-only id and duplicate warnings in production", async () => {
-        const originalWarn = console.warn;
-        const originalProcess = Reflect.get(globalThis, "process");
-        const warnings: string[] = [];
-        console.warn = (...args: unknown[]) => {
-            warnings.push(args.map(String).join(" "));
+        const warnSpy = vi.spyOn(console, "warn");
+
+        // SAFETY: globalThis is always present; process is optional in browser bundles.
+        const runtime = globalThis as {
+            process?: { env?: { NODE_ENV?: string } };
         };
 
-        Reflect.set(globalThis, "process", {
+        const originalProcess = runtime.process;
+        let warnings: string[] = [];
+
+        runtime.process = {
             env: { NODE_ENV: "production" },
-        });
+        };
 
         try {
             await mount(
@@ -805,14 +818,15 @@ describe("raurus react", () => {
                     </RaurusEditable>
                 </RaurusProvider>
             );
+            warnings = warnSpy.mock.calls.map((args) => formatWarnArgs(args));
         } finally {
-            console.warn = originalWarn;
-
             if (originalProcess === undefined) {
-                Reflect.deleteProperty(globalThis, "process");
+                delete runtime.process;
             } else {
-                Reflect.set(globalThis, "process", originalProcess);
+                runtime.process = originalProcess;
             }
+
+            warnSpy.mockRestore();
         }
 
         expect(
@@ -821,8 +835,7 @@ describe("raurus react", () => {
     });
 
     it("normalizes empty placeholder ids across React and core-ui identity", async () => {
-        const originalWarn = console.warn;
-        console.warn = () => {};
+        const warnSpy = vi.spyOn(console, "warn");
 
         let api: RaurusContextValue | undefined;
 
@@ -847,7 +860,7 @@ describe("raurus react", () => {
                 </RaurusProvider>
             );
         } finally {
-            console.warn = originalWarn;
+            warnSpy.mockRestore();
         }
 
         const heading = container?.querySelector<HTMLElement>("h1");

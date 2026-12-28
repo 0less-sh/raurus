@@ -1,6 +1,7 @@
 "use client";
 
 import { RaurusProvider } from "@raurus/react";
+import { Fragment, createElement } from "react";
 import type { ReactNode } from "react";
 
 import { useRaurusLocal } from "../hooks/use-raurus-local";
@@ -20,11 +21,11 @@ export const RaurusLocalProvider = ({
     children,
     fallback = null,
     ...options
-}: RaurusLocalProviderProps): ReactNode => {
+}: RaurusLocalProviderProps) => {
     const local = useRaurusLocal(options);
 
     if (!local.ready) {
-        return fallback;
+        return createElement(Fragment, null, fallback);
     }
 
     return (

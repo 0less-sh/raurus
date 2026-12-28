@@ -7,7 +7,7 @@ Private internal Playwright + Vitest E2E harness for Raurus examples. Shared wor
 - `src/server.ts` — resolves workspace binaries, allocates a localhost port, starts an example dev server in its own process group, waits for an HTTP readiness response, captures bounded logs for failures, and stops the whole process tree gracefully before escalating to `SIGKILL`.
 - `src/browser.ts` — launches headless Chromium once per suite and creates an isolated `BrowserContext`/`Page` per test with a stable viewport.
 - `src/raurus.ts` — shared Raurus and built-in Admin flows: edit mode enter/exit, direct/Drawer text edits, Drawer link edits, image uploads, publish, saved placeholder assertions, setup/login/logout, dialogs, and owner `storageState`.
-- `src/fixtures.ts` — `E2E_FIXTURES` and `e2eFixturePath(name)` resolving `fixtures/` (`cover.png`, `replacement.png`, `disallowed.svg`).
+- `src/assets.fixture.ts` — `E2E_FIXTURES` and `e2eFixturePath(name)` resolving `fixtures/` (`cover.png`, `replacement.png`, `disallowed.svg`).
 - `src/index.ts` — package entry re-exporting helpers and Playwright types.
 
 ## Conventions

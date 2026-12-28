@@ -1,6 +1,6 @@
 // oxlint-disable vitest/max-expects -- browser integration tests assert storage, Provider, DOM, and asset outcomes together.
 import "@raurus/core-ui";
-import type { Data, RaurusApi } from "@raurus/core-ui";
+import type { Data } from "@raurus/core-ui";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { LOCAL_ASSET_URL_PREFIX } from "@/assets/local-asset-url";
@@ -30,7 +30,7 @@ const PROVIDER_MARKUP = `
     </raurus-provider>
 `;
 
-const mountProvider = (): LocalRaurusProviderElement => {
+const mountProvider = () => {
     document.body.innerHTML = PROVIDER_MARKUP;
 
     const provider =
@@ -43,7 +43,7 @@ const mountProvider = (): LocalRaurusProviderElement => {
     return provider;
 };
 
-const getApi = (provider: LocalRaurusProviderElement): RaurusApi => {
+const getApi = (provider: LocalRaurusProviderElement) => {
     if (provider.api === undefined) {
         throw new Error("Provider API is not initialized.");
     }
@@ -51,7 +51,7 @@ const getApi = (provider: LocalRaurusProviderElement): RaurusApi => {
     return provider.api;
 };
 
-const deleteDatabase = async (databaseName: string): Promise<void> => {
+const deleteDatabase = async (databaseName: string) => {
     const { promise, resolve, reject } = Promise.withResolvers<undefined>();
     const request = indexedDB.deleteDatabase(databaseName);
     request.addEventListener("success", () => {
@@ -66,37 +66,40 @@ const deleteDatabase = async (databaseName: string): Promise<void> => {
     await promise;
 };
 
-const delay = async (): Promise<void> => {
+const waitForDom = async (predicate: () => boolean) => {
+    if (predicate()) {
+        return;
+    }
+
     const { promise, resolve } = Promise.withResolvers<undefined>();
-    setTimeout(() => {
-        resolve(undefined);
-    }, 5);
-    await promise;
-};
 
-const waitFor = async (
-    predicate: () => boolean,
-    message = "Timed out waiting for condition."
-): Promise<void> => {
-    const deadline = Date.now() + 1000;
-
-    while (!predicate()) {
-        if (Date.now() > deadline) {
-            throw new Error(message);
+    const observer = new MutationObserver(() => {
+        if (predicate()) {
+            observer.disconnect();
+            resolve(undefined);
         }
+    });
 
-        // oxlint-disable-next-line eslint/no-await-in-loop -- polls async browser state between ticks.
-        await delay();
+    observer.observe(document.body, {
+        attributes: true,
+        childList: true,
+        subtree: true,
+    });
+
+    try {
+        await promise;
+    } finally {
+        observer.disconnect();
     }
 };
 
-const readBlobBytes = async (url: string): Promise<Uint8Array> => {
+const readBlobBytes = async (url: string) => {
     const response = await fetch(url);
 
     return new Uint8Array(await response.arrayBuffer());
 };
 
-const emptyStore = (): LocalPageStore => ({
+const emptyStore = () => ({
     loadPage: async () => {
         await Promise.resolve();
 
@@ -128,19 +131,20 @@ const emptyStore = (): LocalPageStore => ({
     close: () => {},
 });
 
-const imageData = (url: string, alt: string): Data => ({
-    placeholder_id: "cover",
-    type: "image",
-    url,
-    alt,
-});
+const imageData = (url: string, alt: string) =>
+    ({
+        placeholder_id: "cover",
+        type: "image",
+        url,
+        alt,
+    }) satisfies Data;
 
 describe(connectLocalRaurus, () => {
     const sessions: LocalRaurusSession[] = [];
     const stores: LocalPageStore[] = [];
     const databaseNames: string[] = [];
 
-    const registerDatabase = (): string => {
+    const registerDatabase = () => {
         const name = `raurus-local-session-test-${crypto.randomUUID()}`;
         databaseNames.push(name);
 
@@ -149,12 +153,7 @@ describe(connectLocalRaurus, () => {
 
     const connectSession = async (
         overrides: Partial<Omit<ConnectLocalRaurusOptions, "provider">> = {}
-    ): Promise<{
-        provider: LocalRaurusProviderElement;
-        session: LocalRaurusSession;
-        errors: Error[];
-        databaseName: string | undefined;
-    }> => {
+    ) => {
         const provider = mountProvider();
         const errors: Error[] = [];
         let { databaseName } = overrides;
@@ -163,14 +162,21 @@ describe(connectLocalRaurus, () => {
             databaseName = registerDatabase();
         }
 
-        const session = await connectLocalRaurus({
+        const sessionOptions: ConnectLocalRaurusOptions = {
             provider,
             pageId: "/",
             debounceMs: 5,
             onError: (error) => {
                 errors.push(error);
             },
-            ...(databaseName === undefined ? {} : { databaseName }),
+        };
+
+        if (databaseName !== undefined) {
+            sessionOptions.databaseName = databaseName;
+        }
+
+        const session = await connectLocalRaurus({
+            ...sessionOptions,
             ...overrides,
         });
 
@@ -257,7 +263,7 @@ describe(connectLocalRaurus, () => {
 
         api.setEditMode(true);
         api.select("hero");
-        await waitFor(() => {
+        await waitForDom(() => {
             const drawer = document.querySelector<HTMLElement>("raurus-drawer");
 
             return drawer !== null && drawer.hidden === false;
@@ -305,8 +311,24 @@ describe(connectLocalRaurus, () => {
     });
 
     it("autosaves Draft content and restores it in Edit mode after reload", async () => {
-        const { provider, session, errors, databaseName } =
-            await connectSession();
+        const databaseName = registerDatabase();
+        const baseStore = createIndexedDbLocalStore({ databaseName });
+        const saveStarted = Promise.withResolvers<undefined>();
+
+        stores.push(baseStore);
+
+        const observedStore: LocalPageStore = {
+            ...baseStore,
+            saveDraft: async (pageId, draft) => {
+                await baseStore.saveDraft(pageId, draft);
+                saveStarted.resolve(undefined);
+            },
+        };
+
+        const { provider, session, errors } = await connectSession({
+            databaseName,
+            store: observedStore,
+        });
 
         const api = getApi(provider);
         api.upsertPlaceholder("hero", {
@@ -317,7 +339,10 @@ describe(connectLocalRaurus, () => {
 
         expect(provider.saveStatus).toBe("saving");
 
-        await waitFor(() => provider.saveStatus === "saved");
+        await saveStarted.promise;
+        await session.flush();
+
+        expect(provider.saveStatus).toBe("saved");
 
         await expect(session.store.loadPage("/")).resolves.toStrictEqual({
             pageId: "/",

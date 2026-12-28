@@ -2,16 +2,16 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { r2Storage, s3miniStorage, s3Storage } from "./s3mini";
 
-const requestUrl = (input: RequestInfo | URL): string => {
-    if (typeof input === "string") {
-        return input;
+const requestUrl = (input: RequestInfo | URL) => {
+    if (input instanceof Request) {
+        return input.url;
     }
 
     if (input instanceof URL) {
         return input.href;
     }
 
-    return input.url;
+    return input;
 };
 
 const uploadInput = (key = "assets/a.png") => ({

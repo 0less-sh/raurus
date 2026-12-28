@@ -1,4 +1,3 @@
-import type { RaurusPageSnapshot } from "@raurus/react";
 import { normalizePageId } from "@raurus/server";
 import type { Raurus } from "@raurus/server";
 import {
@@ -33,7 +32,7 @@ export interface RaurusStartSnapshotInput {
 export const loadRaurusStartSnapshot = async (
     raurus: Raurus,
     input: RaurusStartSnapshotInput = {}
-): Promise<RaurusPageSnapshot> => {
+) => {
     const request = input.request ?? getRequest();
     const pathname = input.pathname ?? getRequestUrl().pathname;
     const pageId = normalizePageId(pathname);

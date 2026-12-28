@@ -18,13 +18,13 @@ export interface TestPage {
     page: Page;
 }
 
-export const launchTestBrowser = async (headless = true): Promise<Browser> =>
+export const launchTestBrowser = async (headless = true) =>
     await chromium.launch({ headless });
 
 export const createTestPage = async (
     browser: Browser,
     options: BrowserContextOptions = {}
-): Promise<TestPage> => {
+) => {
     const context = await browser.newContext({
         viewport: { width: 1280, height: 900 },
         ...options,

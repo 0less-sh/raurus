@@ -26,9 +26,7 @@ export interface LocalRepository extends ContentRepository {
  * Node.js local SQLite repository backed by `node:sqlite`. Requires Node >= 22.5.
  * Uses WAL journaling for file-backed databases so dev-server reloads can read and write.
  */
-export const createLocalRepository = (
-    options: LocalRepositoryOptions = {}
-): LocalRepository => {
+export const createLocalRepository = (options: LocalRepositoryOptions = {}) => {
     const configuredPath = options.path ?? DEFAULT_DATABASE_PATH;
 
     const databasePath =
@@ -61,10 +59,10 @@ export const createLocalRepository = (
         },
     };
 
-    const repository = createSqlRepository(driver);
+    const sqlRepository = createSqlRepository(driver);
 
-    return {
-        ...repository,
+    const repository: LocalRepository = {
+        ...sqlRepository,
         database,
         close: () => {
             if (database.isOpen) {
@@ -72,4 +70,6 @@ export const createLocalRepository = (
             }
         },
     };
+
+    return repository;
 };

@@ -8,7 +8,7 @@ import type { ObjectStorage } from "./storage/types";
 
 const SECRET = "test-secret-value-that-is-long-enough-1234567890";
 
-const createStorage = (): ObjectStorage => ({
+const createStorage: () => ObjectStorage = () => ({
     createUploadUrl: async (input) => {
         await Promise.resolve();
 

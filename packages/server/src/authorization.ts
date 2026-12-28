@@ -54,7 +54,7 @@ export interface MatchedOperation {
     assetId?: string;
 }
 
-const isMutation = (operation: RaurusOperation): boolean =>
+const isMutation = (operation: RaurusOperation) =>
     operation !== RAURUS_OPERATION_ENUM.PAGE_READ &&
     operation !== RAURUS_OPERATION_ENUM.PAGE_DRAFT_READ &&
     operation !== RAURUS_OPERATION_ENUM.ASSET_READ &&
@@ -62,7 +62,7 @@ const isMutation = (operation: RaurusOperation): boolean =>
 
 export const normalizeTrustedOrigins = (
     origins: readonly string[] | undefined
-): readonly string[] => {
+) => {
     if (origins === undefined) {
         return [];
     }
@@ -74,8 +74,10 @@ export const normalizeTrustedOrigins = (
 
         try {
             parsed = new URL(origin);
-        } catch {
-            throw new TypeError(`Invalid trusted origin: ${origin}`);
+        } catch (error: unknown) {
+            throw new TypeError(`Invalid trusted origin: ${origin}`, {
+                cause: error,
+            });
         }
 
         if (parsed.origin === "null") {
@@ -90,7 +92,7 @@ export const normalizeTrustedOrigins = (
     return normalized;
 };
 
-export const isWithinBasePath = (pathname: string, basePath: string): boolean =>
+export const isWithinBasePath = (pathname: string, basePath: string) =>
     basePath === "/"
         ? pathname.startsWith("/")
         : pathname === basePath || pathname.startsWith(`${basePath}/`);
@@ -98,7 +100,7 @@ export const isWithinBasePath = (pathname: string, basePath: string): boolean =>
 export const isCrossOriginUnsafeRequest = (
     request: Request,
     trustedOrigins: readonly string[]
-): boolean => {
+) => {
     const method = request.method.toUpperCase();
 
     if (method === "GET" || method === "HEAD" || method === "OPTIONS") {
@@ -144,7 +146,7 @@ const resolveDocsOperation = (
     basePath: string,
     docs: DocsPathOptions | false,
     method: string
-): MatchedOperation | null | "not-docs" => {
+) => {
     if (docs === false) {
         return "not-docs";
     }
@@ -165,10 +167,7 @@ const resolveDocsOperation = (
         : null;
 };
 
-const resolvePagesOperation = (
-    segments: readonly string[],
-    method: string
-): MatchedOperation | null => {
+const resolvePagesOperation = (segments: readonly string[], method: string) => {
     const [first, pageId, third, placeholderId] = segments;
 
     if (first !== "pages" || pageId === undefined) {
@@ -217,7 +216,7 @@ const resolvePagesOperation = (
 const resolveAssetsOperation = (
     segments: readonly string[],
     method: string
-): MatchedOperation | null => {
+) => {
     const [first, assetId, action] = segments;
 
     if (first !== "assets") {
@@ -253,7 +252,7 @@ export const resolveOperation = (
     request: Request,
     basePath: string,
     docs: DocsPathOptions | false
-): MatchedOperation | null => {
+) => {
     const { pathname } = new URL(request.url);
 
     if (!isWithinBasePath(pathname, basePath)) {
@@ -308,9 +307,7 @@ export const resolveOperation = (
     return null;
 };
 
-export const authorizationResponse = (
-    result: AuthorizeResult
-): Response | null => {
+export const authorizationResponse = (result: AuthorizeResult) => {
     if (result.allowed) {
         return null;
     }
@@ -322,10 +319,10 @@ export const authorizationResponse = (
     return Response.json({ error: { code, message } }, { status });
 };
 
-export const defaultAuthorizationResult = (
+const defaultAuthorizationResult: (
     operation: RaurusOperation,
     allowAnonymousWrites: boolean
-): AuthorizeResult => {
+) => AuthorizeResult = (operation, allowAnonymousWrites) => {
     if (isMutation(operation) && !allowAnonymousWrites) {
         return { allowed: false, status: 401 };
     }
@@ -333,7 +330,9 @@ export const defaultAuthorizationResult = (
     return { allowed: true };
 };
 
-export const crossOriginResponse = (): Response =>
+export { defaultAuthorizationResult };
+
+export const crossOriginResponse = () =>
     Response.json(
         {
             error: {
@@ -344,7 +343,7 @@ export const crossOriginResponse = (): Response =>
         { status: 403 }
     );
 
-const normalizePath = (path: string): `/${string}` => {
+const normalizePath = (path: string) => {
     const trimmed = path.trim();
     const prefixed = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
     const normalized = prefixed.replace(/\/+$/u, "");
@@ -352,7 +351,7 @@ const normalizePath = (path: string): `/${string}` => {
     return `/${normalized.replace(/^\/+/u, "")}`;
 };
 
-const joinPath = (base: string, sub: string): string => {
+const joinPath = (base: string, sub: string) => {
     if (base === "/") {
         return sub;
     }

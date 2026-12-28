@@ -10,34 +10,28 @@ import {
     RaurusVinextSnapshotError,
 } from "./server";
 
-const fakeRaurus = (
-    result: RaurusPageSnapshotResult
-): {
-    raurus: Raurus;
-    calls: { url: string; cookie: string | null; origin: string }[];
-} => {
+const fakeRaurus = (result: RaurusPageSnapshotResult) => {
     const calls: { url: string; cookie: string | null; origin: string }[] = [];
 
-    return {
-        calls,
-        raurus: {
-            fetch: async () => {
-                await Promise.resolve();
+    const raurus: Raurus = {
+        fetch: async () => {
+            await Promise.resolve();
 
-                return new Response(null, { status: 204 });
-            },
-            getPageSnapshot: async (request, pageId) => {
-                await Promise.resolve();
-                calls.push({
-                    url: pageId,
-                    cookie: request.headers.get("cookie"),
-                    origin: new URL(request.url).origin,
-                });
+            return new Response(null, { status: 204 });
+        },
+        getPageSnapshot: async (request, pageId) => {
+            await Promise.resolve();
+            calls.push({
+                url: pageId,
+                cookie: request.headers.get("cookie"),
+                origin: new URL(request.url).origin,
+            });
 
-                return result;
-            },
+            return result;
         },
     };
+
+    return { calls, raurus };
 };
 
 describe("vinext adapter", () => {

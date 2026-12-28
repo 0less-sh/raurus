@@ -7,28 +7,24 @@ const INLINE_BUNDLE_PLUGIN_NAME = "raurus-inline-bundle";
 const INLINE_BUNDLE_SUFFIX = "?inline-bundle";
 const INLINE_BUNDLE_VIRTUAL_PREFIX = "\0inline-bundle:";
 
-const extractBundleCode = (result: unknown): string => {
-    const outputs: unknown[] = Array.isArray(result) ? result : [result];
+interface InlineBundleContext {
+    resolve: (
+        request: string,
+        importer: string,
+        options: { skipSelf: boolean }
+    ) => Promise<{ id: string } | null>;
+}
+
+const extractBundleCode = (result: Awaited<ReturnType<typeof build>>) => {
+    const outputs = Array.isArray(result) ? result : [result];
 
     for (const output of outputs) {
-        if (
-            typeof output !== "object" ||
-            output === null ||
-            !("output" in output) ||
-            !Array.isArray(output.output)
-        ) {
+        if (!("output" in output)) {
             continue;
         }
 
-        for (const item of output.output as unknown[]) {
-            if (
-                typeof item === "object" &&
-                item !== null &&
-                "type" in item &&
-                item.type === "chunk" &&
-                "code" in item &&
-                typeof item.code === "string"
-            ) {
+        for (const item of output.output) {
+            if (item.type === "chunk") {
                 return item.code;
             }
         }
@@ -42,10 +38,10 @@ const extractBundleCode = (result: unknown): string => {
  * string. Used during `vp pack` so server-rendered admin pages can serve a
  * browser bundle without filesystem access at runtime.
  */
-export const inlineBundlePlugin = (): Plugin => {
+export const inlineBundlePlugin = () => {
     const bundles = new Map<string, Promise<string>>();
 
-    const loadBundle = async (entry: string): Promise<string> => {
+    const loadBundle = async (entry: string) => {
         const existing = bundles.get(entry);
 
         if (existing !== undefined) {
@@ -89,10 +85,21 @@ export const inlineBundlePlugin = (): Plugin => {
         return await pending;
     };
 
+    const loadInlineBundle = async (id: string) => {
+        if (!id.startsWith(INLINE_BUNDLE_VIRTUAL_PREFIX)) {
+            return null;
+        }
+
+        const entry = id.slice(INLINE_BUNDLE_VIRTUAL_PREFIX.length);
+        const code = await loadBundle(entry);
+
+        return `export default ${JSON.stringify(code)};`;
+    };
+
     return {
         name: INLINE_BUNDLE_PLUGIN_NAME,
         enforce: "pre",
-        async resolveId(source, importer) {
+        async resolveId(this: InlineBundleContext, source, importer) {
             if (
                 !source.endsWith(INLINE_BUNDLE_SUFFIX) ||
                 importer === undefined
@@ -112,15 +119,6 @@ export const inlineBundlePlugin = (): Plugin => {
 
             return `${INLINE_BUNDLE_VIRTUAL_PREFIX}${resolved.id}`;
         },
-        async load(id) {
-            if (!id.startsWith(INLINE_BUNDLE_VIRTUAL_PREFIX)) {
-                return null;
-            }
-
-            const entry = id.slice(INLINE_BUNDLE_VIRTUAL_PREFIX.length);
-            const code = await loadBundle(entry);
-
-            return `export default ${JSON.stringify(code)};`;
-        },
-    };
+        load: loadInlineBundle,
+    } satisfies Plugin;
 };

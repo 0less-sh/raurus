@@ -16,7 +16,16 @@ export const DEFAULT_ALLOWED_TYPES = [
     "image/avif",
 ] as const;
 
-export const UPLOAD_EXTENSIONS: Record<string, string> = {
+export interface UploadExtensionsByContentType {
+    readonly "image/png": "png";
+    readonly "image/jpeg": "jpg";
+    readonly "image/webp": "webp";
+    readonly "image/gif": "gif";
+    readonly "image/avif": "avif";
+    readonly [contentType: string]: string | undefined;
+}
+
+export const UPLOAD_EXTENSIONS: UploadExtensionsByContentType = {
     "image/png": "png",
     "image/jpeg": "jpg",
     "image/webp": "webp",
@@ -24,7 +33,17 @@ export const UPLOAD_EXTENSIONS: Record<string, string> = {
     "image/avif": "avif",
 };
 
-export const CONTENT_TYPES_BY_EXTENSION: Record<string, string> = {
+export interface ContentTypesByExtension {
+    readonly ".avif": "image/avif";
+    readonly ".gif": "image/gif";
+    readonly ".jpeg": "image/jpeg";
+    readonly ".jpg": "image/jpeg";
+    readonly ".png": "image/png";
+    readonly ".webp": "image/webp";
+    readonly [extension: string]: string | undefined;
+}
+
+export const CONTENT_TYPES_BY_EXTENSION: ContentTypesByExtension = {
     ".avif": "image/avif",
     ".gif": "image/gif",
     ".jpeg": "image/jpeg",

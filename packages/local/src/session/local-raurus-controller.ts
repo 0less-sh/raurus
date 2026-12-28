@@ -11,34 +11,31 @@ import {
 } from "@/assets/local-asset-url";
 import { normalizeLocalPageId } from "@/page-id";
 import {
-    parsePlaceholderShape,
+    parsePlaceholderPayload,
     parseStoredPlaceholder,
     placeholderMapsEqual,
     samePlaceholderData,
     toPlaceholderMap,
 } from "@/placeholders/data";
+import type { PlaceholderInput } from "@/placeholders/data";
 import { LocalStorageError } from "@/store/errors";
 import { createIndexedDbLocalStore } from "@/store/indexeddb-store";
 import type { IndexedDbLocalStoreOptions } from "@/store/indexeddb-store";
-import type { LocalPageRecord, LocalPageStore } from "@/store/types";
+import type { LocalPageRecord } from "@/store/types";
 
 import {
     DEFAULT_LOCAL_ALLOWED_IMAGE_TYPES,
     DEFAULT_LOCAL_DEBOUNCE_MS,
     DEFAULT_LOCAL_MAX_ASSET_BYTES,
 } from "./constants";
-import type {
-    LocalRaurusController,
-    LocalRaurusControllerOptions,
-    LocalRaurusState,
-} from "./types";
+import type { LocalRaurusControllerOptions } from "./types";
 
-const toError = (error: unknown, fallback: string): Error =>
-    error instanceof Error && error.message.length > 0
-        ? error
+const toError = (cause: unknown, fallback: string) =>
+    cause instanceof Error && cause.message.length > 0
+        ? cause
         : new Error(fallback);
 
-const formatBytes = (bytes: number): string => {
+const formatBytes = (bytes: number) => {
     if (bytes >= 1024 * 1024) {
         const megabytes = bytes / (1024 * 1024);
 
@@ -52,7 +49,7 @@ const formatBytes = (bytes: number): string => {
     return `${bytes} B`;
 };
 
-const createStore = (options: LocalRaurusControllerOptions): LocalPageStore => {
+const createStore = (options: LocalRaurusControllerOptions) => {
     if (options.store !== undefined) {
         return options.store;
     }
@@ -72,7 +69,7 @@ const createStore = (options: LocalRaurusControllerOptions): LocalPageStore => {
 
 export const createLocalRaurusController = (
     options: LocalRaurusControllerOptions
-): LocalRaurusController => {
+) => {
     const pageId = normalizeLocalPageId(
         options.pageId ??
             (typeof window === "undefined" ? "/" : window.location.pathname)
@@ -91,8 +88,8 @@ export const createLocalRaurusController = (
     const allowedImageTypeSet = new Set(allowedImageTypes);
     const { onError, onPlaceholdersChange, onStateChange } = options;
 
-    const reportError = (error: unknown, fallback: string): Error => {
-        const normalized = toError(error, fallback);
+    const reportError = (cause: unknown, fallback: string) => {
+        const normalized = toError(cause, fallback);
 
         if (onError === undefined) {
             console.error("[raurus/local]", normalized);
@@ -129,9 +126,9 @@ export const createLocalRaurusController = (
     const assetUrlTasks = new Map<string, Promise<string | null>>();
     const uploadedAssetIds = new Set<string>();
 
-    const isDirty = (): boolean => changeVersion !== savedVersion;
+    const isDirty = () => changeVersion !== savedVersion;
 
-    const getState = (): LocalRaurusState => {
+    const getState = () => {
         const hasUnpublishedDraft =
             !isDirty() && !placeholderMapsEqual(draft, published);
 
@@ -142,16 +139,16 @@ export const createLocalRaurusController = (
         };
     };
 
-    const emitState = (): void => {
+    const emitState = () => {
         onStateChange?.(getState());
     };
 
-    const setSaveStatus = (next: SaveStatus): void => {
+    const setSaveStatus = (next: SaveStatus) => {
         saveStatus = next;
         emitState();
     };
 
-    const resolveAssetUrl = async (assetId: string): Promise<string | null> => {
+    const resolveAssetUrl = async (assetId: string) => {
         const cached = objectUrlByAssetId.get(assetId);
 
         if (cached !== undefined) {
@@ -164,7 +161,7 @@ export const createLocalRaurusController = (
             return await pending;
         }
 
-        const task = (async (): Promise<string | null> => {
+        const task = (async () => {
             const asset = await store.getAsset(assetId);
 
             if (asset === null) {
@@ -188,7 +185,7 @@ export const createLocalRaurusController = (
         return await task;
     };
 
-    const resolvePlaceholderData = async (data: Data): Promise<Data> => {
+    const resolvePlaceholderData = async (data: Data) => {
         if (data.type !== PLACEHOLDER_TYPE_ENUM.IMAGE) {
             return data;
         }
@@ -222,12 +219,10 @@ export const createLocalRaurusController = (
         }
     };
 
-    const resolvePlaceholders = async (
-        placeholders: readonly Data[]
-    ): Promise<Data[]> =>
+    const resolvePlaceholders = async (placeholders: readonly Data[]) =>
         await Promise.all(placeholders.map(resolvePlaceholderData));
 
-    const revokeAssetUrl = (assetId: string): void => {
+    const revokeAssetUrl = (assetId: string) => {
         const url = objectUrlByAssetId.get(assetId);
 
         if (url === undefined) {
@@ -239,7 +234,7 @@ export const createLocalRaurusController = (
         assetIdByObjectUrl.delete(url);
     };
 
-    const revokeAllObjectUrls = (): void => {
+    const revokeAllObjectUrls = () => {
         for (const url of objectUrlByAssetId.values()) {
             URL.revokeObjectURL(url);
         }
@@ -249,7 +244,7 @@ export const createLocalRaurusController = (
         assetUrlTasks.clear();
     };
 
-    const convertRenderedPlaceholder = (data: Data): Data => {
+    const convertRenderedPlaceholder = (data: Data) => {
         if (
             data.type !== PLACEHOLDER_TYPE_ENUM.IMAGE ||
             !data.url.startsWith("blob:")
@@ -268,9 +263,7 @@ export const createLocalRaurusController = (
         return { ...data, url: createLocalAssetUrl(assetId) };
     };
 
-    const toStoredPlaceholders = (
-        placeholders: ReadonlyMap<string, Data>
-    ): Data[] => {
+    const toStoredPlaceholders = (placeholders: ReadonlyMap<string, Data>) => {
         const stored: Data[] = [];
 
         for (const data of placeholders.values()) {
@@ -287,7 +280,7 @@ export const createLocalRaurusController = (
         return stored;
     };
 
-    const collectReferencedAssetIds = (): Set<string> => {
+    const collectReferencedAssetIds = () => {
         const assetIds = new Set<string>();
 
         for (const placeholders of [draft, published]) {
@@ -309,7 +302,7 @@ export const createLocalRaurusController = (
         return assetIds;
     };
 
-    const pruneUploadedAssets = async (): Promise<void> => {
+    const pruneUploadedAssets = async () => {
         const referenced = collectReferencedAssetIds();
 
         const unreferencedUploads = [...uploadedAssetIds].filter(
@@ -343,7 +336,7 @@ export const createLocalRaurusController = (
         }
     };
 
-    const scheduleSave = (): void => {
+    const scheduleSave = () => {
         if (saveTimer !== undefined) {
             clearTimeout(saveTimer);
         }
@@ -354,13 +347,13 @@ export const createLocalRaurusController = (
         }, debounceMs);
     };
 
-    const flushSave = async (): Promise<void> => {
+    const flushSave = async (reportFailure = true) => {
         if (saveTimer !== undefined) {
             clearTimeout(saveTimer);
             saveTimer = undefined;
         }
 
-        const run = async (): Promise<void> => {
+        const run = async () => {
             if (!isDirty()) {
                 return;
             }
@@ -375,13 +368,16 @@ export const createLocalRaurusController = (
                     // oxlint-disable-next-line eslint/no-await-in-loop -- Drain Draft changes serially until the saved version catches up.
                     await store.saveDraft(pageId, stored);
                 } catch (error: unknown) {
-                    const normalized = reportError(
-                        error,
-                        "Could not save local content."
-                    );
-
                     setSaveStatus(SAVE_STATUS_ENUM.ERROR);
-                    throw normalized;
+
+                    if (reportFailure) {
+                        throw reportError(
+                            error,
+                            "Could not save local content."
+                        );
+                    }
+
+                    throw toError(error, "Could not save local content.");
                 }
 
                 savedVersion = version;
@@ -401,7 +397,7 @@ export const createLocalRaurusController = (
         await task;
     };
 
-    const publish = async (): Promise<boolean> => {
+    const publish = async () => {
         await flushSave();
 
         if (placeholderMapsEqual(draft, published)) {
@@ -438,7 +434,7 @@ export const createLocalRaurusController = (
         return true;
     };
 
-    const scheduleOrphanPrune = (): void => {
+    const scheduleOrphanPrune = () => {
         if (orphanTimer !== undefined) {
             clearTimeout(orphanTimer);
         }
@@ -454,7 +450,7 @@ export const createLocalRaurusController = (
         }, 0);
     };
 
-    const resolveImage = async (file: File): Promise<string> => {
+    const resolveImage = async (file: File) => {
         if (!allowedImageTypeSet.has(file.type)) {
             throw new Error(
                 `Unsupported image type "${file.type.length > 0 ? file.type : "unknown"}". Use one of: ${allowedImageTypes.join(", ")}.`
@@ -484,12 +480,15 @@ export const createLocalRaurusController = (
         }
     };
 
-    const handlePlaceholderChange = (value: unknown, reason?: string): void => {
+    const handlePlaceholderChange = (
+        value: PlaceholderInput,
+        reason?: string
+    ) => {
         if (reason === PLACEHOLDER_CHANGE_REASON_ENUM.CAPTURE) {
             return;
         }
 
-        const parsed = parsePlaceholderShape(value);
+        const parsed = parsePlaceholderPayload(value);
 
         if (
             parsed === null ||
@@ -504,7 +503,7 @@ export const createLocalRaurusController = (
         scheduleSave();
     };
 
-    const handleEditModeChange = (editMode: boolean): void => {
+    const handleEditModeChange = (editMode: boolean) => {
         if (editMode) {
             onPlaceholdersChange?.(new Map(draft));
         } else {
@@ -518,25 +517,25 @@ export const createLocalRaurusController = (
         setSaveStatus(SAVE_STATUS_ENUM.IDLE);
     };
 
-    const onBeforeUnload = (event: BeforeUnloadEvent): void => {
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
         if (isDirty()) {
             event.preventDefault();
         }
     };
 
-    const onPageHide = (): void => {
+    const onPageHide = () => {
         if (isDirty()) {
             void flushSave().catch(() => false);
         }
     };
 
-    const onVisibilityChange = (): void => {
+    const onVisibilityChange = () => {
         if (document.visibilityState === "hidden" && isDirty()) {
             void flushSave().catch(() => false);
         }
     };
 
-    const attachBrowserListeners = (): void => {
+    const attachBrowserListeners = () => {
         if (
             typeof window === "undefined" ||
             typeof document === "undefined" ||
@@ -551,7 +550,7 @@ export const createLocalRaurusController = (
         document.addEventListener("visibilitychange", onVisibilityChange);
     };
 
-    const detachBrowserListeners = (): void => {
+    const detachBrowserListeners = () => {
         if (!listenersAttached) {
             return;
         }
@@ -562,7 +561,7 @@ export const createLocalRaurusController = (
         document.removeEventListener("visibilitychange", onVisibilityChange);
     };
 
-    const clear = async (): Promise<void> => {
+    const clear = async () => {
         if (saveTimer !== undefined) {
             clearTimeout(saveTimer);
             saveTimer = undefined;
@@ -575,7 +574,7 @@ export const createLocalRaurusController = (
 
         const clearTask = saveChain
             .catch(() => false)
-            .then(async (): Promise<boolean> => {
+            .then(async () => {
                 try {
                     await store.clearPage(pageId);
                     const assetIds = [...uploadedAssetIds];
@@ -617,7 +616,7 @@ export const createLocalRaurusController = (
         setSaveStatus(SAVE_STATUS_ENUM.IDLE);
     };
 
-    const initialize = async (): Promise<void> => {
+    const initialize = async () => {
         if (initialized) {
             return;
         }
@@ -645,7 +644,7 @@ export const createLocalRaurusController = (
         emitState();
     };
 
-    const dispose = async (): Promise<void> => {
+    const dispose = async () => {
         if (disposed) {
             return;
         }
@@ -665,9 +664,12 @@ export const createLocalRaurusController = (
         detachBrowserListeners();
 
         try {
-            await flushSave();
-        } catch {
-            // flushSave already reported the error.
+            await flushSave(false);
+        } catch (error: unknown) {
+            reportError(
+                error,
+                "Could not save local content before disposing."
+            );
         }
 
         await saveChain.catch(() => false);
@@ -679,6 +681,10 @@ export const createLocalRaurusController = (
         }
     };
 
+    const flush = async () => {
+        await flushSave();
+    };
+
     return {
         pageId,
         store,
@@ -687,7 +693,7 @@ export const createLocalRaurusController = (
         isDirty,
         handlePlaceholderChange,
         handleEditModeChange,
-        flush: flushSave,
+        flush,
         publish,
         resolveImage,
         clear,

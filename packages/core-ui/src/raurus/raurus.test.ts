@@ -39,13 +39,14 @@ const waitForFrame = async () => {
     await promise;
 };
 
-const readStoredJson = (key: string): unknown => {
+const readStoredJson = (key: string) => {
     const stored = localStorage.getItem(key);
 
+    // SAFETY: JSON.parse returns an arbitrary JSON value; tests only compare the parsed structure.
     return stored === null ? null : (JSON.parse(stored) as unknown);
 };
 
-const query = (selector: string): HTMLElement => {
+const query = (selector: string) => {
     const element = document.querySelector<HTMLElement>(selector);
 
     if (!element) {
@@ -55,7 +56,7 @@ const query = (selector: string): HTMLElement => {
     return element;
 };
 
-const queryProvider = (): ProviderElement => {
+const queryProvider = () => {
     const element = document.querySelector<ProviderElement>("raurus-provider");
 
     if (!element) {
@@ -76,7 +77,7 @@ const adjacentToTarget = (
     side: string | undefined,
     drawerRect: DOMRect,
     targetRect: DOMRect
-): boolean => {
+) => {
     if (side === "right") {
         return Math.abs(drawerRect.left - (targetRect.right + 12)) <= 1;
     }
@@ -96,20 +97,32 @@ const adjacentToTarget = (
     return false;
 };
 
-const overlapsTarget = (drawerRect: DOMRect, targetRect: DOMRect): boolean =>
+const overlapsTarget = (drawerRect: DOMRect, targetRect: DOMRect) =>
     drawerRect.left < targetRect.right &&
     drawerRect.right > targetRect.left &&
     drawerRect.top < targetRect.bottom &&
     drawerRect.bottom > targetRect.top;
 
-const eventValue = (event: Event): unknown => {
+interface EventDetailPayload {
+    readonly value: unknown;
+}
+
+const isEventDetailPayload = (value: unknown): value is EventDetailPayload => {
+    if (typeof value !== "object" || value === null) {
+        return false;
+    }
+
+    return "value" in value;
+};
+
+const eventValue = (event: Event) => {
     if (!(event instanceof CustomEvent)) {
         throw new TypeError("Expected a CustomEvent");
     }
 
     const detail: unknown = event.detail;
 
-    if (typeof detail !== "object" || detail === null || !("value" in detail)) {
+    if (!isEventDetailPayload(detail)) {
         throw new Error("Expected a detail.value payload");
     }
 

@@ -25,6 +25,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { isDev } from "../dev";
 import { flattenChildren } from "./children";
 import { RaurusDrawer } from "./drawer";
+import type { EditablePropsMap } from "./editable-shared";
 import { RaurusIdTooltip } from "./id-tooltip";
 import { RaurusLauncher } from "./launcher";
 
@@ -150,7 +151,7 @@ export const RaurusProvider = ({
     const latestPlaceholders = useRef(initialPlaceholders);
     const placeholderIdsRef = useRef<Map<string, number>>(new Map());
 
-    const registerPlaceholderId = useCallback((id: string): (() => void) => {
+    const registerPlaceholderId = useCallback((id: string) => {
         const counts = placeholderIdsRef.current;
         const count = (counts.get(id) ?? 0) + 1;
         counts.set(id, count);
@@ -183,8 +184,6 @@ export const RaurusProvider = ({
         }
 
         latestPlaceholders.current = initialPlaceholders;
-        // Apply Page/Draft swaps before paint so entering Edit mode never
-        // flashes authored defaults before stored content appears.
         handle.api.replacePlaceholders(
             initialPlaceholders === undefined
                 ? new Map<string, Data>()
@@ -225,32 +224,31 @@ export const RaurusProvider = ({
         (child) => isValidElement(child) && child.type === RaurusLauncher
     );
 
-    return usePart(
-        handle,
-        "root",
-        {},
-        {
-            ...props,
-            ...(className === undefined ? {} : { className }),
-            style: { display: "contents", ...style },
-            children: (
-                <RaurusPlaceholderRegistryContext.Provider
-                    value={placeholderRegistry}
-                >
-                    <RaurusContext.Provider value={contextValue}>
-                        {children}
-                        {hasTooltip ? null : <RaurusIdTooltip />}
-                        {hasLauncher ? null : <RaurusLauncher />}
-                        {hasDrawer ? null : <RaurusDrawer />}
-                    </RaurusContext.Provider>
-                </RaurusPlaceholderRegistryContext.Provider>
-            ),
-        },
-        "div"
-    );
+    const rootProps: EditablePropsMap = {
+        ...props,
+        style: { display: "contents", ...style },
+        children: (
+            <RaurusPlaceholderRegistryContext.Provider
+                value={placeholderRegistry}
+            >
+                <RaurusContext.Provider value={contextValue}>
+                    {children}
+                    {hasTooltip ? null : <RaurusIdTooltip />}
+                    {hasLauncher ? null : <RaurusLauncher />}
+                    {hasDrawer ? null : <RaurusDrawer />}
+                </RaurusContext.Provider>
+            </RaurusPlaceholderRegistryContext.Provider>
+        ),
+    };
+
+    if (className !== undefined) {
+        rootProps["className"] = className;
+    }
+
+    return usePart(handle, "root", {}, rootProps, "div");
 };
 
-export const useRaurus = (): RaurusContextValue => {
+export const useRaurus = () => {
     const context = useContext(RaurusContext);
 
     if (!context) {

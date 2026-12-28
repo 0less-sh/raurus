@@ -12,8 +12,8 @@ import {
     parseData,
     placeholdersEqual,
     samePlaceholderData,
-} from "./placeholders";
-import type { Data } from "./placeholders";
+} from "./index";
+import type { Data } from "./index";
 
 const text: Data = {
     placeholder_id: "hero",

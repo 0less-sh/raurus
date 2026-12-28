@@ -4,22 +4,22 @@ import { d1Repository } from "./d1";
 import type { D1DatabaseLike, D1PreparedStatementLike } from "./d1";
 import { createMemoryRepository } from "./memory";
 import { mongoRepository } from "./mongo";
-import type { MongoDatabaseLike } from "./mongo";
+import type { MongoDatabaseLike, MongoDocument, MongoFilter } from "./mongo";
 import { postgresRepository } from "./postgres";
 
 const selectSql = "SELECT data FROM raurus_placeholders WHERE page_id = ?";
 const deleteSql = "DELETE FROM raurus_assets WHERE id = ?";
 
-const matches = (
-    doc: Record<string, unknown>,
-    filter: Record<string, unknown>
-): boolean =>
+const isStringValue = (value: string | null): value is string =>
+    typeof value === "string";
+
+const matches = (doc: MongoDocument, filter: MongoFilter) =>
     Object.entries(filter).every(([key, value]) => doc[key] === value);
 
-const createFakeMongo = (): MongoDatabaseLike => {
-    const collections = new Map<string, Record<string, unknown>[]>();
+const createFakeMongo = () => {
+    const collections = new Map<string, MongoDocument[]>();
 
-    const getCollection = (name: string): Record<string, unknown>[] => {
+    const getCollection = (name: string) => {
         let collection = collections.get(name);
 
         if (collection === undefined) {
@@ -30,7 +30,7 @@ const createFakeMongo = (): MongoDatabaseLike => {
         return collection;
     };
 
-    return {
+    const database: MongoDatabaseLike = {
         collection: (name) => ({
             find: (filter) => ({
                 toArray: async () => {
@@ -52,12 +52,7 @@ const createFakeMongo = (): MongoDatabaseLike => {
             updateOne: async (filter, update, options) => {
                 await Promise.resolve();
                 const collection = getCollection(name);
-                const setValue = update["$set"];
-
-                const set =
-                    typeof setValue === "object" && setValue !== null
-                        ? Object.fromEntries(Object.entries(setValue))
-                        : {};
+                const set = update.$set;
 
                 const index = collection.findIndex((doc) =>
                     matches(doc, filter)
@@ -98,11 +93,11 @@ const createFakeMongo = (): MongoDatabaseLike => {
             },
         }),
     };
+
+    return database;
 };
 
-const collectD1Statements = async (): Promise<
-    { sql: string; values: unknown[]; mode: "all" | "run" }[]
-> => {
+const collectD1Statements = async () => {
     const recorded: {
         sql: string;
         values: unknown[];
@@ -128,6 +123,8 @@ const collectD1Statements = async (): Promise<
                 run: async () => {
                     await Promise.resolve();
                     recorded.push({ sql, values: bound, mode: "run" });
+
+                    return { success: true };
                 },
             };
 
@@ -213,7 +210,7 @@ describe(mongoRepository, () => {
 
         expect({
             ...firstRest,
-            publishedAtType: typeof publishedAt,
+            publishedAtType: isStringValue(publishedAt) ? "string" : "other",
         }).toStrictEqual({
             pageId: "home",
             placeholders: [
@@ -382,7 +379,7 @@ describe(createMemoryRepository, () => {
 
         expect({
             ...firstRest,
-            publishedAtType: typeof publishedAt,
+            publishedAtType: isStringValue(publishedAt) ? "string" : "other",
         }).toStrictEqual({
             pageId: "home",
             placeholders: [

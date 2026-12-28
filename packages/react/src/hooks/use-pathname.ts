@@ -7,13 +7,13 @@ type PathListener = () => void;
 const listeners = new Set<PathListener>();
 let installed = false;
 
-const notify = (): void => {
+const notify = () => {
     for (const listener of listeners) {
         listener();
     }
 };
 
-const install = (): void => {
+const install = () => {
     if (installed || typeof window === "undefined") {
         return;
     }
@@ -38,7 +38,7 @@ const install = (): void => {
     window.addEventListener("hashchange", notify);
 };
 
-const subscribe = (listener: PathListener): (() => void) => {
+const subscribe = (listener: PathListener) => {
     install();
     listeners.add(listener);
 
@@ -47,7 +47,7 @@ const subscribe = (listener: PathListener): (() => void) => {
     };
 };
 
-export const normalizePathname = (pathname: string): string => {
+export const normalizePathname = (pathname: string) => {
     let decoded = pathname;
 
     try {
@@ -62,15 +62,15 @@ export const normalizePathname = (pathname: string): string => {
     return trimmed.length === 0 ? "/" : trimmed;
 };
 
-const getSnapshot = (): string =>
+const getSnapshot = () =>
     normalizePathname(
         typeof window === "undefined" ? "/" : window.location.pathname
     );
 
-const getRootServerSnapshot = (): string => "/";
+const getRootServerSnapshot = () => "/";
 
 /** Returns the normalized browser pathname; an optional server pathname is used during SSR/hydration. */
-export const usePathname = (serverPathname?: string): string => {
+export const usePathname = (serverPathname?: string) => {
     const getServerSnapshot = useCallback(
         () =>
             serverPathname === undefined

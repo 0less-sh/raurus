@@ -5,7 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
     clonePlaceholderData,
-    parsePlaceholderShape,
+    parsePlaceholderPayload,
     parseStoredPlaceholder,
     placeholderListsEqual,
     placeholderMapsEqual,
@@ -35,19 +35,19 @@ const link: Data = {
 };
 
 describe("local placeholder data", () => {
-    describe(parsePlaceholderShape, () => {
+    describe(parsePlaceholderPayload, () => {
         it("parses valid text, image, and link placeholders", () => {
-            expect(parsePlaceholderShape(text)).toStrictEqual(text);
+            expect(parsePlaceholderPayload(text)).toStrictEqual(text);
             expect(
-                parsePlaceholderShape({
+                parsePlaceholderPayload({
                     placeholder_id: "cover",
                     type: "image",
                     url: "/cover.png",
                 })
             ).toStrictEqual({ ...image, alt: "" });
-            expect(parsePlaceholderShape(link)).toStrictEqual(link);
+            expect(parsePlaceholderPayload(link)).toStrictEqual(link);
             expect(
-                parsePlaceholderShape({
+                parsePlaceholderPayload({
                     placeholder_id: "cover",
                     type: "image",
                     url: "/cover.png",
@@ -55,7 +55,7 @@ describe("local placeholder data", () => {
                 })
             ).toStrictEqual({ ...image, alt: "" });
             expect(
-                parsePlaceholderShape({
+                parsePlaceholderPayload({
                     placeholder_id: "cover",
                     type: "image",
                     url: "/cover.png",
@@ -64,7 +64,7 @@ describe("local placeholder data", () => {
             ).toBeNull();
         });
 
-        it("rejects malformed shapes and invalid IDs", () => {
+        it("rejects malformed payloads and invalid IDs", () => {
             for (const value of [
                 null,
                 undefined,
@@ -85,7 +85,7 @@ describe("local placeholder data", () => {
                 { placeholder_id: "action", type: "link", link: "/a" },
                 { placeholder_id: "action", type: "link", text: "A" },
             ]) {
-                expect(parsePlaceholderShape(value)).toBeNull();
+                expect(parsePlaceholderPayload(value)).toBeNull();
             }
         });
 
@@ -93,7 +93,7 @@ describe("local placeholder data", () => {
             const id = "a".repeat(255);
 
             expect(
-                parsePlaceholderShape({
+                parsePlaceholderPayload({
                     placeholder_id: id,
                     type: "text",
                     content: "Max",
@@ -198,7 +198,7 @@ describe("local placeholder data", () => {
     });
 
     describe(parseStoredPlaceholder, () => {
-        it("returns data for valid shapes and stored local assets", () => {
+        it("returns data for valid payloads and stored local assets", () => {
             expect(parseStoredPlaceholder(text)).toStrictEqual({ data: text });
             expect(
                 parseStoredPlaceholder({ ...image, url: "local-asset:asset-1" })
@@ -207,7 +207,7 @@ describe("local placeholder data", () => {
             });
         });
 
-        it("returns errors for invalid shapes and unsafe stored URLs", () => {
+        it("returns errors for invalid payloads and unsafe stored URLs", () => {
             expect(parseStoredPlaceholder(null)).toStrictEqual({
                 error: "A stored Placeholder is not valid.",
             });

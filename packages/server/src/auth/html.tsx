@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -18,16 +19,18 @@ const Document = ({
     children: ReactNode;
 }) => (
     <html lang="en" className="dark">
-        <head>
-            <meta charSet="utf-8" />
+        {createElement(
+            "head",
+            null,
+            <meta charSet="utf-8" />,
             <meta
                 name="viewport"
                 content="width=device-width, initial-scale=1"
-            />
-            <meta name="referrer" content="same-origin" />
-            <title>{title}</title>
+            />,
+            <meta name="referrer" content="same-origin" />,
+            <title>{title}</title>,
             <link rel="stylesheet" href={`${path}/style.css`} />
-        </head>
+        )}
         <body>
             <main className={wide ? "wide" : undefined}>{children}</main>
             {dashboard ? <script defer src={`${path}/dashboard.js`} /> : null}
@@ -41,7 +44,7 @@ const renderPage = (
     children: ReactNode,
     dashboard = false,
     wide = false
-): string =>
+) =>
     `<!doctype html>${renderToStaticMarkup(
         <Document path={path} title={title} dashboard={dashboard} wide={wide}>
             {children}
@@ -133,7 +136,7 @@ export const renderSetupPage = ({
     token,
     email = "",
     error,
-}: SetupPageInput): string =>
+}: SetupPageInput) =>
     renderPage(
         path,
         "Set up Raurus",
@@ -190,7 +193,7 @@ export const renderLoginPage = ({
     error,
     notice,
     showForgotPassword = false,
-}: LoginPageInput): string =>
+}: LoginPageInput) =>
     renderPage(
         path,
         "Log in to Raurus",
@@ -240,7 +243,7 @@ export const renderForgotPasswordPage = ({
     path,
     email = "",
     error,
-}: ForgotPasswordPageInput): string =>
+}: ForgotPasswordPageInput) =>
     renderPage(
         path,
         "Recover your Raurus password",
@@ -280,7 +283,7 @@ export const renderResetPasswordPage = ({
     path,
     token,
     error,
-}: ResetPasswordPageInput): string =>
+}: ResetPasswordPageInput) =>
     renderPage(
         path,
         "Reset your Raurus password",
@@ -318,10 +321,7 @@ export interface DashboardPageInput {
     email: string;
 }
 
-export const renderDashboardPage = ({
-    path,
-    email,
-}: DashboardPageInput): string =>
+export const renderDashboardPage = ({ path, email }: DashboardPageInput) =>
     renderPage(
         path,
         "Raurus dashboard",
@@ -348,7 +348,7 @@ export const renderNoticePage = ({
     title,
     message,
     link,
-}: NoticePageInput): string =>
+}: NoticePageInput) =>
     renderPage(
         path,
         title,

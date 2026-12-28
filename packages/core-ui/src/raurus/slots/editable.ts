@@ -10,66 +10,46 @@ const clickPoints = new WeakMap<
     { readonly clientX: number; readonly clientY: number }
 >();
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-    typeof value === "object" && value !== null;
-
-const callCaretFromPoint = (
-    doc: Document,
-    name: "caretRangeFromPoint" | "caretPositionFromPoint",
-    x: number,
-    y: number
-): unknown => {
-    const candidate: unknown = Reflect.get(doc, name);
-
-    if (typeof candidate !== "function") {
-        return undefined;
-    }
-
-    return Reflect.apply(candidate, doc, [x, y]);
-};
+interface RangeCaretDocument {
+    readonly caretRangeFromPoint?: (x: number, y: number) => Range | null;
+}
 
 const rangeFromPoint = (
     el: HTMLElement,
     point: { readonly clientX: number; readonly clientY: number }
-): Range | null => {
+) => {
     const doc = el.ownerDocument;
+    // SAFETY: Document implementations that support caretRangeFromPoint expose it as a method; it is feature-detected before the call.
+    const caretDocument = doc as RangeCaretDocument;
 
-    const range = callCaretFromPoint(
-        doc,
-        "caretRangeFromPoint",
-        point.clientX,
-        point.clientY
-    );
+    if (caretDocument.caretRangeFromPoint !== undefined) {
+        const range = caretDocument.caretRangeFromPoint(
+            point.clientX,
+            point.clientY
+        );
 
-    if (
-        range instanceof Range &&
-        range.startContainer.ownerDocument === doc &&
-        el.contains(range.startContainer)
-    ) {
-        return range;
+        if (
+            range instanceof Range &&
+            range.startContainer.ownerDocument === doc &&
+            el.contains(range.startContainer)
+        ) {
+            return range;
+        }
     }
 
-    const position = callCaretFromPoint(
-        doc,
-        "caretPositionFromPoint",
-        point.clientX,
-        point.clientY
-    );
-
-    if (!isRecord(position)) {
+    if (!("caretPositionFromPoint" in doc)) {
         return null;
     }
 
-    const { offset, offsetNode } = position;
+    const position = doc.caretPositionFromPoint(point.clientX, point.clientY);
 
     if (
-        offsetNode instanceof Node &&
-        offsetNode.ownerDocument === doc &&
-        typeof offset === "number" &&
-        el.contains(offsetNode)
+        position !== null &&
+        position.offsetNode.ownerDocument === doc &&
+        el.contains(position.offsetNode)
     ) {
         const nextRange = doc.createRange();
-        nextRange.setStart(offsetNode, offset);
+        nextRange.setStart(position.offsetNode, position.offset);
         nextRange.collapse(true);
 
         return nextRange;
@@ -110,11 +90,11 @@ const focusEditable = (
     selection.addRange(range);
 };
 
-const nextFrame = async (): Promise<void> => {
+const nextFrame = async () => {
     const { promise, resolve } = Promise.withResolvers<undefined>();
     const view = typeof window === "undefined" ? null : window;
 
-    if (view !== null && typeof view.requestAnimationFrame === "function") {
+    if (view !== null && "requestAnimationFrame" in view) {
         view.requestAnimationFrame(() => {
             resolve(undefined);
         });
@@ -230,8 +210,6 @@ export const createEditableSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     return;
                 }
 
-                // The contenteditable attribute can land after the click microtask;
-                // wait for it so focus succeeds and the clicked caret range applies.
                 if (el.getAttribute("contenteditable") === null) {
                     if (attempts < 20) {
                         await nextFrame();

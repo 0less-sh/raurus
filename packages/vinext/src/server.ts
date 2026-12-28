@@ -44,7 +44,7 @@ export interface RaurusVinextSnapshotInput {
 export const createRaurusPathnameRequestHeaders = (
     pathname: string,
     requestHeaders?: HeadersInit
-): Headers => {
+) => {
     const headers = new Headers(requestHeaders);
     headers.set(RAURUS_PATHNAME_HEADER, normalizePageId(pathname));
 
@@ -69,7 +69,7 @@ export interface RaurusVinextSnapshotResult {
 export const loadRaurusVinextSnapshotResult = async (
     raurus: Raurus,
     input: RaurusVinextSnapshotInput
-): Promise<RaurusVinextSnapshotResult> => {
+) => {
     const rawPathname =
         input.pathname ??
         input.headers.get(RAURUS_PATHNAME_HEADER) ??
@@ -116,7 +116,7 @@ export const loadRaurusVinextSnapshotResult = async (
 export const loadRaurusVinextSnapshot = async (
     raurus: Raurus,
     input: RaurusVinextSnapshotInput
-): Promise<RaurusPageSnapshot> => {
+) => {
     const result = await loadRaurusVinextSnapshotResult(raurus, input);
 
     return result.snapshot;

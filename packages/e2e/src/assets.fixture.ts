@@ -9,7 +9,7 @@ export const E2E_FIXTURES = [
 
 export type E2EFixture = (typeof E2E_FIXTURES)[number];
 
-const findFixturesDirectory = (): string => {
+const findFixturesDirectory = () => {
     let directory = import.meta.dirname;
 
     while (!existsSync(path.join(directory, "fixtures", "cover.png"))) {
@@ -25,5 +25,5 @@ const findFixturesDirectory = (): string => {
     return path.join(directory, "fixtures");
 };
 
-export const e2eFixturePath = (name: E2EFixture): string =>
+export const e2eFixturePath = (name: E2EFixture) =>
     path.join(findFixturesDirectory(), name);

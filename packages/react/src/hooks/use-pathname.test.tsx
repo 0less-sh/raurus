@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { normalizePathname, usePathname } from "./use-pathname";
 
-const flush = async (): Promise<void> => {
+const flush = async () => {
     await Promise.resolve();
     await Promise.resolve();
 };

@@ -33,12 +33,8 @@ export default defineConfig({
             generator: "tsrs",
         },
         entry: ["./src/index.ts"],
-        // Entry chunks preserve `"use client"`; inner modules are bundled into them.
         checks: { moduleLevelDirective: false },
         deps: {
-            // tsdown <0.23 compatibility: resolve external dependency subpaths.
-            // Remove to preserve subpath imports as written (the new default).
-            // https://tsdown.dev/options/dependencies#deps-resolvedepsubpath
             resolveDepSubpath: true,
             neverBundle: [
                 "@raurus/core-ui",

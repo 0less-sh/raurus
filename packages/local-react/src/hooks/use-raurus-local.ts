@@ -92,9 +92,7 @@ const INITIAL_STATE: LocalRaurusLocalState = {
 
 const EMPTY_PLACEHOLDERS = new Map<string, Data>();
 
-export const useRaurusLocal = (
-    options: UseRaurusLocalOptions = {}
-): UseRaurusLocalResult => {
+export const useRaurusLocal = (options: UseRaurusLocalOptions = {}) => {
     const pathname = usePathname();
 
     const pageId =
@@ -197,7 +195,7 @@ export const useRaurusLocal = (
         controller = createLocalRaurusController(controllerOptions);
         controllerRef.current = controller;
 
-        const initialize = async (): Promise<void> => {
+        const initialize = async () => {
             try {
                 await controller.initialize();
             } catch (error: unknown) {
@@ -251,7 +249,7 @@ export const useRaurusLocal = (
         allowedImageTypes,
     ]);
 
-    const handleEditModeChange = useCallback((editMode: boolean): void => {
+    const handleEditModeChange = useCallback((editMode: boolean) => {
         controllerRef.current?.handleEditModeChange(editMode);
     }, []);
 
@@ -281,11 +279,11 @@ export const useRaurusLocal = (
         return await controller.resolveImage(file);
     }, []);
 
-    const flush = useCallback(async (): Promise<void> => {
+    const flush = useCallback(async () => {
         await controllerRef.current?.flush();
     }, []);
 
-    const clear = useCallback(async (): Promise<void> => {
+    const clear = useCallback(async () => {
         const controller = controllerRef.current;
 
         if (controller === null) {

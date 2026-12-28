@@ -1,4 +1,5 @@
 import { createIndexedDbLocalStore } from "@raurus/local";
+import type { LocalPageStore } from "@raurus/local";
 // oxlint-disable vitest/max-expects -- React local editing integration flows assert Provider, DOM, and IndexedDB outcomes together.
 import { RaurusEditableText, RaurusProvider, useRaurus } from "@raurus/react";
 import type { Data, RaurusContextValue } from "@raurus/react";
@@ -11,40 +12,16 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { RaurusLocalProvider, useRaurusLocal } from "../index";
 import type { UseRaurusLocalResult } from "../index";
 
-const flush = async (): Promise<void> => {
+const flush = async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();
 };
 
-const waitTick = async (): Promise<void> => {
-    const { promise, resolve } = Promise.withResolvers<undefined>();
-    setTimeout(() => {
-        resolve(undefined);
-    }, 5);
-    await promise;
-};
-
-const settle = async (): Promise<void> => {
-    await act(async () => {
-        await waitTick();
-        await flush();
-    });
-};
-
-const waitFor = async (predicate: () => boolean): Promise<void> => {
-    const deadline = Date.now() + 1500;
-
-    while (!predicate()) {
-        if (Date.now() > deadline) {
-            throw new Error("Timed out waiting for React local editing.");
-        }
-
-        // oxlint-disable-next-line eslint/no-await-in-loop -- polls async React and IndexedDB state between ticks.
-        await settle();
-    }
-};
-
-const deleteDatabase = async (databaseName: string): Promise<void> => {
+const deleteDatabase = async (databaseName: string) => {
     const { promise, resolve, reject } = Promise.withResolvers<undefined>();
     const request = indexedDB.deleteDatabase(databaseName);
     request.addEventListener("success", () => {
@@ -59,11 +36,51 @@ const deleteDatabase = async (databaseName: string): Promise<void> => {
     await promise;
 };
 
+const createWaitQueue = () => {
+    const waiters: (() => void)[] = [];
+
+    return {
+        notify: () => {
+            waiters.shift()?.();
+        },
+        wait: async () => {
+            const { promise, resolve } = Promise.withResolvers<undefined>();
+            waiters.push(() => {
+                resolve(undefined);
+            });
+            await promise;
+        },
+    };
+};
+
+const createObservedStore = (databaseName: string) => {
+    const base = createIndexedDbLocalStore({ databaseName });
+    const loads = createWaitQueue();
+    const saves = createWaitQueue();
+
+    const store: LocalPageStore = {
+        ...base,
+        loadPage: async (pageId) => {
+            const record = await base.loadPage(pageId);
+            loads.notify();
+
+            return record;
+        },
+        saveDraft: async (pageId, draft) => {
+            await base.saveDraft(pageId, draft);
+            saves.notify();
+        },
+    };
+
+    return { base, store, loads, saves };
+};
+
 describe("react local editing", () => {
     let root: Root | undefined;
     const databaseNames: string[] = [];
+    const stores: LocalPageStore[] = [];
 
-    const registerDatabase = (): string => {
+    const registerDatabase = () => {
         const name = `raurus-local-react-test-${crypto.randomUUID()}`;
         databaseNames.push(name);
 
@@ -87,6 +104,7 @@ describe("react local editing", () => {
         Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
         document.body.innerHTML = "";
         databaseNames.length = 0;
+        stores.length = 0;
     });
 
     afterEach(async () => {
@@ -95,10 +113,13 @@ describe("react local editing", () => {
         if (current) {
             await act(async () => {
                 current.unmount();
-                await waitTick();
                 await flush();
             });
             root = undefined;
+        }
+
+        for (const store of stores.splice(0)) {
+            store.close();
         }
 
         document.body.innerHTML = "";
@@ -107,6 +128,8 @@ describe("react local editing", () => {
 
     it("loads, autosaves, publishes, and reloads a Page through RaurusLocalProvider", async () => {
         const databaseName = registerDatabase();
+        const observed = createObservedStore(databaseName);
+        stores.push(observed.base);
         let context: RaurusContextValue | undefined;
 
         const Capture = () => {
@@ -117,10 +140,10 @@ describe("react local editing", () => {
 
         const tree = (
             <RaurusLocalProvider
-                databaseName={databaseName}
                 debounceMs={5}
                 fallback={<output>Loading local content…</output>}
                 pageId="/"
+                store={observed.store}
             >
                 <Capture />
                 <RaurusEditableText as="h1" id="hero">
@@ -129,15 +152,22 @@ describe("react local editing", () => {
             </RaurusLocalProvider>
         );
 
+        const load = observed.loads.wait();
         const container = await mount(tree);
 
         expect(container.textContent).toContain("Loading local content…");
 
-        await waitFor(() => context !== undefined);
+        await act(async () => {
+            await load;
+            await flush();
+        });
 
+        expect(context).toBeDefined();
         expect(container.querySelector("h1")?.textContent).toBe(
             "Authored heading"
         );
+
+        const save = observed.saves.wait();
 
         await act(async () => {
             context?.upsertPlaceholder("hero", {
@@ -147,7 +177,10 @@ describe("react local editing", () => {
             });
             await flush();
         });
-        await waitFor(() => context?.state.saveStatus === "saved");
+        await act(async () => {
+            await save;
+            await flush();
+        });
 
         expect({
             heading: container.querySelector("h1")?.textContent,
@@ -202,21 +235,27 @@ describe("react local editing", () => {
 
         await act(async () => {
             root?.unmount();
-            await waitTick();
             await flush();
         });
         root = undefined;
         document.body.innerHTML = "";
 
         context = undefined;
+        const reloadLoad = observed.loads.wait();
         const reloaded = await mount(tree);
-        await waitFor(() => context !== undefined);
+        await act(async () => {
+            await reloadLoad;
+            await flush();
+        });
 
+        expect(context).toBeDefined();
         expect(reloaded.querySelector("h1")?.textContent).toBe("Draft heading");
     });
 
     it("exposes useRaurusLocal clear and Provider props", async () => {
         const databaseName = registerDatabase();
+        const observed = createObservedStore(databaseName);
+        stores.push(observed.base);
         let local: UseRaurusLocalResult | undefined;
         let context: RaurusContextValue | undefined;
 
@@ -228,7 +267,7 @@ describe("react local editing", () => {
 
         const Harness = () => {
             const result = useRaurusLocal({
-                databaseName,
+                store: observed.store,
                 debounceMs: 5,
                 pageId: "/",
             });
@@ -252,8 +291,17 @@ describe("react local editing", () => {
             );
         };
 
+        const firstLoad = observed.loads.wait();
         const firstContainer = await mount(<Harness />);
-        await waitFor(() => local?.ready === true && context !== undefined);
+        await act(async () => {
+            await firstLoad;
+            await flush();
+        });
+
+        expect(local?.ready).toBeTruthy();
+        expect(context).toBeDefined();
+
+        const save = observed.saves.wait();
 
         await act(async () => {
             context?.upsertPlaceholder("hero", {
@@ -263,7 +311,13 @@ describe("react local editing", () => {
             });
             await flush();
         });
-        await waitFor(() => context?.state.saveStatus === "saved");
+        await act(async () => {
+            await save;
+            await flush();
+        });
+
+        expect(context?.state.saveStatus).toBe("saved");
+
         await act(async () => {
             await local?.flush();
             await flush();
@@ -285,21 +339,23 @@ describe("react local editing", () => {
 
         await act(async () => {
             root?.unmount();
-            await waitTick();
             await flush();
         });
         root = undefined;
         document.body.innerHTML = "";
 
+        context = undefined;
+        const reloadLoad = observed.loads.wait();
         const container = await mount(<Harness />);
-        await waitFor(
-            () =>
-                local !== undefined &&
-                local !== firstLocal &&
-                local.ready &&
-                context !== undefined
-        );
+        await act(async () => {
+            await reloadLoad;
+            await flush();
+        });
 
+        expect(local).toBeDefined();
+        expect(local).not.toBe(firstLocal);
+        expect(local?.ready).toBeTruthy();
+        expect(context).toBeDefined();
         expect(container.querySelector("h1")?.textContent).toBe(
             "Local heading"
         );

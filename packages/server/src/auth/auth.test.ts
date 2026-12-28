@@ -3,6 +3,8 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { PlaceholderData } from "../placeholders";
+import { getSetCookieValues } from "../type-guards";
+import type { JsonValue } from "../type-guards";
 import { createRaurusAuth } from "./admin";
 import type {
     RaurusAuth,
@@ -23,7 +25,7 @@ const formRequest = (
         origin?: string | null;
         fetchSite?: string;
     } = {}
-): Request => {
+) => {
     const headers = new Headers({
         "content-type": "application/x-www-form-urlencoded",
     });
@@ -47,7 +49,7 @@ const formRequest = (
     });
 };
 
-const jsonBody = async (response: Response): Promise<unknown> => {
+const jsonBody = async (response: Response) => {
     const body: unknown = await response.json();
 
     return body;
@@ -55,13 +57,13 @@ const jsonBody = async (response: Response): Promise<unknown> => {
 
 const jsonRequest = (
     path: string,
-    body: unknown,
+    body: JsonValue,
     options: {
         method?: string;
         cookie?: string;
         origin?: string | null;
     } = {}
-): Request => {
+) => {
     const headers = new Headers({
         "content-type": "application/json",
     });
@@ -81,7 +83,7 @@ const jsonRequest = (
     });
 };
 
-const getRequest = (path: string, cookie?: string): Request => {
+const getRequest = (path: string, cookie?: string) => {
     const headers = new Headers();
 
     if (cookie !== undefined) {
@@ -91,19 +93,8 @@ const getRequest = (path: string, cookie?: string): Request => {
     return new Request(`${BASE_URL}${path}`, { headers });
 };
 
-const cookiePair = (response: Response): string | undefined => {
-    const headers = response.headers as Headers & {
-        getSetCookie?: () => string[];
-    };
-
-    const cookies =
-        typeof headers.getSetCookie === "function"
-            ? headers.getSetCookie()
-            : (() => {
-                  const single = response.headers.get("set-cookie");
-
-                  return single === null ? [] : [single];
-              })();
+const cookiePair = (response: Response) => {
+    const cookies = getSetCookieValues(response.headers);
 
     const sessionCookie = cookies.find((cookie) =>
         cookie.startsWith("raurus.session_token=")
@@ -112,37 +103,22 @@ const cookiePair = (response: Response): string | undefined => {
     return sessionCookie?.split(";")[0];
 };
 
-const setCookies = (response: Response): string[] => {
-    const headers = response.headers as Headers & {
-        getSetCookie?: () => string[];
-    };
-
-    if (typeof headers.getSetCookie === "function") {
-        return headers.getSetCookie();
-    }
-
-    const single = response.headers.get("set-cookie");
-
-    return single === null ? [] : [single];
-};
+const setCookies = (response: Response) => getSetCookieValues(response.headers);
 
 const expectRedirect = (
     response: Response,
     status: number,
     location: string
-): void => {
+) => {
     expect(response.status).toBe(status);
     expect(response.headers.get("location")).toBe(location);
 };
 
-const expectStatus = (response: Response, status: number): void => {
+const expectStatus = (response: Response, status: number) => {
     expect(response.status).toBe(status);
 };
 
-const expectTextContains = async (
-    response: Response,
-    text: string
-): Promise<void> => {
+const expectTextContains = async (response: Response, text: string) => {
     const body = await response.text();
 
     expect(body).toContain(text);
@@ -151,12 +127,12 @@ const expectTextContains = async (
 const expectSession = async (
     response: Response,
     expected: { authenticated: boolean; canEdit: boolean }
-): Promise<void> => {
+) => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toStrictEqual(expected);
 };
 
-const expectSessionCookie = (response: Response): void => {
+const expectSessionCookie = (response: Response) => {
     const sessionCookie = setCookies(response).find((value) =>
         value.startsWith("raurus.session_token=")
     );
@@ -166,12 +142,7 @@ const expectSessionCookie = (response: Response): void => {
     expect(sessionCookie).toContain("SameSite=Lax");
 };
 
-const createTestAuth = async (
-    overrides: Partial<RaurusAuthOptions> = {}
-): Promise<{
-    instance: RaurusAuth;
-    database: DatabaseSync;
-}> => {
+const createTestAuth = async (overrides: Partial<RaurusAuthOptions> = {}) => {
     const database = new DatabaseSync(":memory:");
 
     const pages = new Map<string, PlaceholderData[]>([
@@ -241,10 +212,7 @@ const completeSetup = async (
     instance: RaurusAuth,
     overrides: Record<string, string> = {},
     path = "/_raurus"
-): Promise<{
-    response: Response;
-    cookie: string | undefined;
-}> => {
+) => {
     const response = await instance.fetch(
         formRequest(`${path}/setup`, {
             token: SETUP_TOKEN,
@@ -381,7 +349,6 @@ describe("createRaurusAuth routes", () => {
             throw new Error("Missing setup cookie");
         }
 
-        // Log out to exercise the login path with no session.
         const logout = await instance.fetch(
             formRequest("/_raurus/logout", {}, { cookie: setupCookie })
         );

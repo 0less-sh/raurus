@@ -7,33 +7,36 @@ import type { SqlDriver, SqlValue } from "./sql";
 import { tursoRepository } from "./turso";
 import type { ContentRepository } from "./types";
 
-const sqliteDriver = (): { driver: SqlDriver; close: () => void } => {
+const isStringValue = (value: string | null): value is string =>
+    typeof value === "string";
+
+const sqliteDriver = () => {
     const db = new DatabaseSync(":memory:");
 
-    return {
-        driver: {
-            dialect: "sqlite",
-            all: async (sql, params) => {
-                await Promise.resolve();
-                const statement = db.prepare(sql);
+    const driver: SqlDriver = {
+        dialect: "sqlite",
+        all: async (sql, params) => {
+            await Promise.resolve();
+            const statement = db.prepare(sql);
 
-                return statement.all(...params);
-            },
-            run: async (sql, params) => {
-                await Promise.resolve();
-                const statement = db.prepare(sql);
-                statement.run(...params);
-            },
+            return statement.all(...params);
         },
+        run: async (sql, params) => {
+            await Promise.resolve();
+            const statement = db.prepare(sql);
+            statement.run(...params);
+        },
+    };
+
+    return {
+        driver,
         close: () => {
             db.close();
         },
     };
 };
 
-const seedPlaceholders = async (
-    repository: ContentRepository
-): Promise<void> => {
+const seedPlaceholders = async (repository: ContentRepository) => {
     await repository.savePlaceholder("home", {
         placeholder_id: "hero",
         type: "text",
@@ -53,7 +56,7 @@ const seedPlaceholders = async (
     });
 };
 
-const seedAsset = async (repository: ContentRepository): Promise<void> => {
+const seedAsset = async (repository: ContentRepository) => {
     const now = new Date().toISOString();
     await repository.saveAsset({
         id: "asset-1",
@@ -70,9 +73,7 @@ const seedAsset = async (repository: ContentRepository): Promise<void> => {
     });
 };
 
-const exerciseRepository = async (
-    repository: ContentRepository
-): Promise<void> => {
+const exerciseRepository = async (repository: ContentRepository) => {
     await seedPlaceholders(repository);
     await seedAsset(repository);
 
@@ -195,7 +196,9 @@ describe("SQL repository", () => {
 
             expect({
                 ...firstRest,
-                publishedAtType: typeof publishedAt,
+                publishedAtType: isStringValue(publishedAt)
+                    ? "string"
+                    : "other",
             }).toStrictEqual({
                 pageId: "home",
                 placeholders: [

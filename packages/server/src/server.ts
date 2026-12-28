@@ -87,7 +87,10 @@ interface ResolvedDocsOptions {
     specPath: `/${string}`;
 }
 
-const normalizePath = (path: string, name: string): `/${string}` => {
+const normalizePath: (path: string, name: string) => `/${string}` = (
+    path,
+    name
+) => {
     const trimmed = path.trim();
 
     if (trimmed.length === 0) {
@@ -100,7 +103,10 @@ const normalizePath = (path: string, name: string): `/${string}` => {
     return `/${normalized.replace(/^\/+/u, "")}`;
 };
 
-const joinPath = (base: `/${string}`, sub: `/${string}`): `/${string}` => {
+const joinPath: (base: `/${string}`, sub: `/${string}`) => `/${string}` = (
+    base,
+    sub
+) => {
     if (base === "/") {
         return sub;
     }
@@ -115,10 +121,10 @@ interface ResolvedUploadOptions {
     path: `/${string}`;
 }
 
-const resolveUploadOptions = (
+const resolveUploadOptions: (
     basePath: `/${string}`,
     options: UploadOptions | undefined
-): ResolvedUploadOptions => {
+) => ResolvedUploadOptions = (basePath, options) => {
     const maxBytes = options?.maxBytes ?? DEFAULT_UPLOAD_MAX_BYTES;
     const expiresIn = options?.expiresIn ?? DEFAULT_UPLOAD_EXPIRES_IN;
 
@@ -147,9 +153,9 @@ const resolveUploadOptions = (
     return { maxBytes, allowedContentTypes, expiresIn, path: uploadPath };
 };
 
-const resolveDocsOptions = (
+const resolveDocsOptions: (
     options: DocsOptions | false | undefined
-): ResolvedDocsOptions | false => {
+) => false | ResolvedDocsOptions = (options) => {
     if (options === false) {
         return false;
     }
@@ -164,9 +170,7 @@ const resolveDocsOptions = (
     };
 };
 
-export const createRaurusServer = (
-    options: RaurusServerOptions
-): RaurusServer => {
+export const createRaurusServer = (options: RaurusServerOptions) => {
     const basePath = normalizePath(options.path ?? DEFAULT_API_PATH, "path");
     const upload = resolveUploadOptions(basePath, options.upload);
     const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
@@ -188,9 +192,6 @@ export const createRaurusServer = (
         uploadPath: upload.path,
     });
 
-    // JSON Schema comes from ArkType's Standard JSON Schema implementation so
-    // precompiled validators and runtime Types generate the same input/output
-    // schemas.
     const generator = new OpenAPIGenerator();
 
     const generateSpec = async () =>
@@ -228,7 +229,7 @@ export const createRaurusServer = (
         ? options.storage
         : null;
 
-    const fetch = async (request: Request): Promise<Response> => {
+    const fetch = async (request: Request) => {
         try {
             if (uploadHandlingStorage !== null) {
                 const uploadResponse =

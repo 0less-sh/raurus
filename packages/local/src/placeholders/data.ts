@@ -10,19 +10,47 @@ const URL_SCHEME_PATTERN = /^(?<scheme>[a-zA-Z][a-zA-Z0-9+.-]*):/u;
 const IMAGE_DATA_URL_PATTERN = /^data:image\/[a-z0-9.+-]+[,;]/iu;
 const ALLOWED_LINK_SCHEMES = new Set(["http", "https", "mailto", "tel"]);
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-    typeof value === "object" && value !== null;
+interface PlaceholderPayload {
+    placeholder_id?: PlaceholderInput;
+    type?: PlaceholderInput;
+    content?: PlaceholderInput;
+    url?: PlaceholderInput;
+    alt?: PlaceholderInput;
+    link?: PlaceholderInput;
+    text?: PlaceholderInput;
+}
 
-const readScheme = (value: string): string | null => {
+export type PlaceholderInput =
+    | PlaceholderPayload
+    | string
+    | number
+    | boolean
+    | null
+    | undefined
+    | readonly PlaceholderInput[];
+
+const isString = (value: PlaceholderInput): value is string =>
+    typeof value === "string";
+
+const isPlaceholderPayload = (
+    value: PlaceholderInput
+): value is PlaceholderPayload => typeof value === "object" && value !== null;
+
+export const isPlaceholderInput = (value: unknown): value is PlaceholderInput =>
+    value === null ||
+    value === undefined ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean" ||
+    typeof value === "object";
+
+const readScheme = (value: string) => {
     const match = URL_SCHEME_PATTERN.exec(value);
 
     return match?.groups?.["scheme"]?.toLowerCase() ?? null;
 };
 
-const imageUrlError = (
-    url: string,
-    allowLocalAsset: boolean
-): string | null => {
+const imageUrlError = (url: string, allowLocalAsset: boolean) => {
     if (url.length === 0) {
         return null;
     }
@@ -54,7 +82,7 @@ const imageUrlError = (
     return `Image URL scheme "${scheme}" is not supported. Use a relative URL, http(s), data:image, or a local image upload.`;
 };
 
-const linkUrlError = (url: string): string | null => {
+const linkUrlError = (url: string) => {
     if (url.length === 0) {
         return null;
     }
@@ -71,7 +99,7 @@ const linkUrlError = (url: string): string | null => {
 export const validatePlaceholderUrls = (
     data: Data,
     options: { allowLocalAsset?: boolean } = {}
-): string | null => {
+) => {
     if (data.type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return imageUrlError(data.url, options.allowLocalAsset === true);
     }
@@ -83,59 +111,62 @@ export const validatePlaceholderUrls = (
     return null;
 };
 
-export const parsePlaceholderShape = (value: unknown): Data | null => {
-    if (!isRecord(value)) {
+export const parsePlaceholderPayload = (value: PlaceholderInput) => {
+    if (!isPlaceholderPayload(value)) {
         return null;
     }
 
-    const id = value["placeholder_id"];
+    const id = value.placeholder_id;
 
-    if (typeof id !== "string" || id.length === 0 || id.length > 255) {
+    if (!isString(id) || id.length === 0 || id.length > 255) {
         return null;
     }
 
-    if (value["type"] === PLACEHOLDER_TYPE_ENUM.TEXT) {
-        return typeof value["content"] === "string"
-            ? {
+    if (value.type === PLACEHOLDER_TYPE_ENUM.TEXT) {
+        const { content } = value;
+
+        return isString(content)
+            ? ({
                   placeholder_id: id,
                   type: PLACEHOLDER_TYPE_ENUM.TEXT,
-                  content: value["content"],
-              }
+                  content,
+              } satisfies Data)
             : null;
     }
 
-    if (value["type"] === PLACEHOLDER_TYPE_ENUM.IMAGE) {
-        const alt = value["alt"] ?? "";
+    if (value.type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
+        const alt = value.alt ?? "";
+        const { url } = value;
 
-        return typeof value["url"] === "string" && typeof alt === "string"
-            ? {
+        return isString(url) && isString(alt)
+            ? ({
                   placeholder_id: id,
                   type: PLACEHOLDER_TYPE_ENUM.IMAGE,
-                  url: value["url"],
+                  url,
                   alt,
-              }
+              } satisfies Data)
             : null;
     }
 
-    if (value["type"] === PLACEHOLDER_TYPE_ENUM.LINK) {
-        return typeof value["link"] === "string" &&
-            typeof value["text"] === "string"
-            ? {
+    if (value.type === PLACEHOLDER_TYPE_ENUM.LINK) {
+        const { link } = value;
+        const { text } = value;
+
+        return isString(link) && isString(text)
+            ? ({
                   placeholder_id: id,
                   type: PLACEHOLDER_TYPE_ENUM.LINK,
-                  link: value["link"],
-                  text: value["text"],
-              }
+                  link,
+                  text,
+              } satisfies Data)
             : null;
     }
 
     return null;
 };
 
-export const parseStoredPlaceholder = (
-    value: unknown
-): { data: Data } | { error: string } => {
-    const data = parsePlaceholderShape(value);
+export const parseStoredPlaceholder = (value: PlaceholderInput) => {
+    const data = parsePlaceholderPayload(value);
 
     if (data === null) {
         return { error: "A stored Placeholder is not valid." };
@@ -146,10 +177,7 @@ export const parseStoredPlaceholder = (
     return error === null ? { data } : { error };
 };
 
-export const samePlaceholderData = (
-    left: Data | undefined,
-    right: Data
-): boolean => {
+export const samePlaceholderData = (left: Data | undefined, right: Data) => {
     if (
         left === undefined ||
         left.placeholder_id !== right.placeholder_id ||
@@ -185,7 +213,7 @@ export const samePlaceholderData = (
 export const placeholderMapsEqual = (
     left: ReadonlyMap<string, Data>,
     right: ReadonlyMap<string, Data>
-): boolean => {
+) => {
     if (left.size !== right.size) {
         return false;
     }
@@ -204,7 +232,7 @@ export const placeholderMapsEqual = (
 export const placeholderListsEqual = (
     left: readonly Data[],
     right: readonly Data[]
-): boolean => {
+) => {
     if (left.length !== right.length) {
         return false;
     }
@@ -216,9 +244,7 @@ export const placeholderListsEqual = (
     );
 };
 
-export const toPlaceholderMap = (
-    placeholders: readonly Data[]
-): Map<string, Data> =>
+export const toPlaceholderMap = (placeholders: readonly Data[]) =>
     new Map(
         placeholders.map((placeholder) => [
             placeholder.placeholder_id,
@@ -226,13 +252,13 @@ export const toPlaceholderMap = (
         ])
     );
 
-export const clonePlaceholderData = (data: Data): Data => {
+export const clonePlaceholderData = (data: Data) => {
     if (data.type === PLACEHOLDER_TYPE_ENUM.TEXT) {
         return {
             placeholder_id: data.placeholder_id,
             type: PLACEHOLDER_TYPE_ENUM.TEXT,
             content: data.content,
-        };
+        } satisfies Data;
     }
 
     if (data.type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
@@ -241,7 +267,7 @@ export const clonePlaceholderData = (data: Data): Data => {
             type: PLACEHOLDER_TYPE_ENUM.IMAGE,
             url: data.url,
             alt: data.alt,
-        };
+        } satisfies Data;
     }
 
     return {
@@ -249,5 +275,5 @@ export const clonePlaceholderData = (data: Data): Data => {
         type: PLACEHOLDER_TYPE_ENUM.LINK,
         link: data.link,
         text: data.text,
-    };
+    } satisfies Data;
 };

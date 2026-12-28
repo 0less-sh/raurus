@@ -9,10 +9,7 @@ interface StoredObject {
     contentType: string;
 }
 
-const createFakeBucket = (): {
-    bucket: R2BucketLike;
-    objects: Map<string, StoredObject>;
-} => {
+const createFakeBucket = () => {
     const objects = new Map<string, StoredObject>();
 
     const bucket: R2BucketLike = {
@@ -72,7 +69,7 @@ const uploadTo = async (
     key: string,
     bytes: Uint8Array<ArrayBuffer>,
     uploadPath = "/_raurus/api/uploads"
-): Promise<Response> => {
+) => {
     const upload = await storage.createUploadUrl({
         key,
         contentType: "image/png",

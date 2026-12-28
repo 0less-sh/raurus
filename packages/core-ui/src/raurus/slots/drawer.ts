@@ -52,10 +52,40 @@ interface DrawerSize {
     height: number;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-    typeof value === "object" && value !== null;
+const isFiniteNumber = (value: unknown): value is number =>
+    typeof value === "number" && Number.isFinite(value);
 
-const readStoredValue = (view: Window | null, key: string): unknown => {
+const isPositiveFiniteNumber = (value: unknown): value is number =>
+    typeof value === "number" && Number.isFinite(value) && value > 0;
+
+const isDrawerPosition = (value: unknown): value is DrawerPosition => {
+    if (typeof value !== "object" || value === null) {
+        return false;
+    }
+
+    if (!("left" in value) || !("top" in value)) {
+        return false;
+    }
+
+    return isFiniteNumber(value.left) && isFiniteNumber(value.top);
+};
+
+const isDrawerSize = (value: unknown): value is DrawerSize => {
+    if (typeof value !== "object" || value === null) {
+        return false;
+    }
+
+    if (!("width" in value) || !("height" in value)) {
+        return false;
+    }
+
+    return (
+        isPositiveFiniteNumber(value.width) &&
+        isPositiveFiniteNumber(value.height)
+    );
+};
+
+const readStoredValue = (view: Window | null, key: string) => {
     if (view === null) {
         return null;
     }
@@ -63,21 +93,28 @@ const readStoredValue = (view: Window | null, key: string): unknown => {
     try {
         const stored = view.localStorage.getItem(key);
 
+        // SAFETY: JSON.parse returns an arbitrary JSON value; the callers validate it with type predicates.
         return stored === null ? null : (JSON.parse(stored) as unknown);
     } catch {
         return null;
     }
 };
 
-const writeStoredValue = (view: Window | null, key: string, value: unknown) => {
+const writeStoredValue = (
+    view: Window | null,
+    key: string,
+    value: DrawerPosition | DrawerSize
+) => {
     if (view === null) {
         return;
     }
 
     try {
         view.localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-        // Storage can be unavailable in private or restricted contexts.
+    } catch (error: unknown) {
+        if (!(error instanceof DOMException)) {
+            throw error;
+        }
     }
 };
 
@@ -88,12 +125,14 @@ const removeStoredValue = (view: Window | null, key: string) => {
 
     try {
         view.localStorage.removeItem(key);
-    } catch {
-        // Storage can be unavailable in private or restricted contexts.
+    } catch (error: unknown) {
+        if (!(error instanceof DOMException)) {
+            throw error;
+        }
     }
 };
 
-const readStoredDrawerMode = (view: Window | null): DrawerMode => {
+const readStoredDrawerMode = (view: Window | null) => {
     if (view === null) {
         return DRAWER_MODE_ENUM.AUTO;
     }
@@ -116,32 +155,17 @@ const writeStoredDrawerMode = (view: Window | null, mode: DrawerMode) => {
 
     try {
         view.localStorage.setItem(DRAWER_MODE_STORAGE_KEY, mode);
-    } catch {
-        // Storage can be unavailable in private or restricted contexts.
+    } catch (error: unknown) {
+        if (!(error instanceof DOMException)) {
+            throw error;
+        }
     }
 };
 
-const readStoredDrawerPosition = (
-    view: Window | null
-): DrawerPosition | null => {
+const readStoredDrawerPosition = (view: Window | null) => {
     const stored = readStoredValue(view, DRAWER_POSITION_STORAGE_KEY);
 
-    if (!isRecord(stored)) {
-        return null;
-    }
-
-    const { left, top } = stored;
-
-    if (
-        typeof left !== "number" ||
-        !Number.isFinite(left) ||
-        typeof top !== "number" ||
-        !Number.isFinite(top)
-    ) {
-        return null;
-    }
-
-    return { left, top };
+    return isDrawerPosition(stored) ? stored : null;
 };
 
 const writeStoredDrawerPosition = (
@@ -155,34 +179,17 @@ const clearStoredDrawerPosition = (view: Window | null) => {
     removeStoredValue(view, DRAWER_POSITION_STORAGE_KEY);
 };
 
-const readStoredDrawerSize = (view: Window | null): DrawerSize | null => {
+const readStoredDrawerSize = (view: Window | null) => {
     const stored = readStoredValue(view, DRAWER_SIZE_STORAGE_KEY);
 
-    if (!isRecord(stored)) {
-        return null;
-    }
-
-    const { height, width } = stored;
-
-    if (
-        typeof width !== "number" ||
-        !Number.isFinite(width) ||
-        width <= 0 ||
-        typeof height !== "number" ||
-        !Number.isFinite(height) ||
-        height <= 0
-    ) {
-        return null;
-    }
-
-    return { width, height };
+    return isDrawerSize(stored) ? stored : null;
 };
 
 const writeStoredDrawerSize = (view: Window | null, size: DrawerSize) => {
     writeStoredValue(view, DRAWER_SIZE_STORAGE_KEY, size);
 };
 
-const createLogo = (doc: Document): SVGSVGElement => {
+const createLogo = (doc: Document) => {
     const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 56 56");
     svg.setAttribute("aria-hidden", "true");
@@ -210,7 +217,7 @@ const createLogo = (doc: Document): SVGSVGElement => {
     return svg;
 };
 
-const clamp = (value: number, min: number, max: number): number =>
+const clamp = (value: number, min: number, max: number) =>
     Math.min(Math.max(value, min), max);
 
 interface FormController {
@@ -218,10 +225,7 @@ interface FormController {
     sync: (data: Data) => void;
 }
 
-const drawerSide = (
-    target: HTMLElement | undefined,
-    view: Window | null
-): DrawerSide => {
+const drawerSide = (target: HTMLElement | undefined, view: Window | null) => {
     if (target === undefined || view === null) {
         return DRAWER_SIDE_ENUM.BOTTOM;
     }
@@ -262,7 +266,7 @@ const drawerSide = (
     return DRAWER_SIDE_ENUM.LEFT;
 };
 
-const typeIcon = (type: Data["type"] | null): RaurusIconName => {
+const typeIcon = (type: Data["type"] | null) => {
     if (type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return ICON_NAME_ENUM.IMAGE;
     }
@@ -283,7 +287,7 @@ const createField = (
     labelText: string,
     control: HTMLElement,
     icon?: RaurusIconName
-): HTMLLabelElement => {
+) => {
     const field = doc.createElement("label");
     field.dataset["raurusField"] = "";
 
@@ -638,9 +642,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 top: number;
             }
 
-            const computeAutoPlacement = (
-                targetRect: DOMRect | null
-            ): DrawerPlacement => {
+            const computeAutoPlacement = (targetRect: DOMRect | null) => {
                 if (view === null) {
                     return {
                         left: DRAWER_MARGIN,
@@ -754,7 +756,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     return fallback;
                 }
 
-                const scoreOf = (candidate: DrawerCandidate): number =>
+                const scoreOf = (candidate: DrawerCandidate) =>
                     fitting.length > 0
                         ? candidate.space - candidate.needed
                         : candidate.space;
@@ -924,8 +926,10 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
                 try {
                     handle.setPointerCapture(event.pointerId);
-                } catch {
-                    // Synthetic pointer events have no active pointer to capture.
+                } catch (error: unknown) {
+                    if (!(error instanceof DOMException)) {
+                        throw error;
+                    }
                 }
 
                 const onMove = (moveEvent: PointerEvent) => {
@@ -1013,8 +1017,10 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
                 try {
                     resize.setPointerCapture(event.pointerId);
-                } catch {
-                    // Synthetic pointer events have no active pointer to capture.
+                } catch (error: unknown) {
+                    if (!(error instanceof DOMException)) {
+                        throw error;
+                    }
                 }
 
                 const onMove = (moveEvent: PointerEvent) => {
@@ -1115,10 +1121,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     form === null || (publish.hidden && status.hidden);
             };
 
-            const setLocalStatus = (
-                kind: DrawerStatus,
-                message?: string
-            ): void => {
+            const setLocalStatus = (kind: DrawerStatus, message?: string) => {
                 if (localResetTimer !== undefined) {
                     clearTimeout(localResetTimer);
                     localResetTimer = undefined;
@@ -1216,7 +1219,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 }
             };
 
-            const syncForm = (id: string, data: Data): void => {
+            const syncForm = (id: string, data: Data) => {
                 if (
                     renderedId === id &&
                     renderedType === data.type &&
@@ -1226,7 +1229,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 }
             };
 
-            const commitPlaceholder = (id: string, data: Data): void => {
+            const commitPlaceholder = (id: string, data: Data) => {
                 committing = true;
 
                 try {
@@ -1246,10 +1249,10 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 }
             };
 
-            const buildTextForm = (
+            const buildTextForm: (
                 formId: string,
                 initial: TextData
-            ): FormController => {
+            ) => FormController = (formId, initial) => {
                 const root = doc.createElement("div");
                 root.dataset["raurusForm"] = PLACEHOLDER_TYPE_ENUM.TEXT;
 
@@ -1357,8 +1360,6 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                             return;
                         }
 
-                        // Do not reset a focused editor for a self-echo of its
-                        // last commit; replacing innerHTML would move the caret.
                         if (
                             doc.activeElement === editor &&
                             data.content === committedContent
@@ -1372,10 +1373,10 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 };
             };
 
-            const buildLinkForm = (
+            const buildLinkForm: (
                 formId: string,
                 initial: LinkData
-            ): FormController => {
+            ) => FormController = (formId, initial) => {
                 const root = doc.createElement("div");
                 root.dataset["raurusForm"] = PLACEHOLDER_TYPE_ENUM.LINK;
 
@@ -1427,10 +1428,10 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 };
             };
 
-            const buildImageForm = (
+            const buildImageForm: (
                 formId: string,
                 initial: ImageData
-            ): FormController => {
+            ) => FormController = (formId, initial) => {
                 const root = doc.createElement("div");
                 root.dataset["raurusForm"] = PLACEHOLDER_TYPE_ENUM.IMAGE;
 

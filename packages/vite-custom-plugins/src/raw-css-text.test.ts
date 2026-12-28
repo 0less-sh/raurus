@@ -7,21 +7,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { rawCssTextPlugin } from "./raw-css-text";
 
-const callHook = (
-    hook: unknown,
-    args: readonly unknown[],
-    thisArg?: unknown
-): unknown => {
-    if (typeof hook !== "function") {
-        throw new TypeError("Expected a function-valued plugin hook.");
-    }
-
-    return Reflect.apply(hook, thisArg, [...args]);
-};
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-    typeof value === "object" && value !== null;
-
 describe(rawCssTextPlugin, () => {
     let directory: string;
 
@@ -42,22 +27,19 @@ describe(rawCssTextPlugin, () => {
         const plugin = rawCssTextPlugin();
         const importer = path.join(directory, "entry.ts");
 
-        const relative = callHook(plugin.resolveId, [
-            "./sample.css?raw",
-            importer,
-        ]);
+        const relative = plugin.resolveId("./sample.css?raw", importer);
 
         expect(relative).toStrictEqual({
             id: `\0raw-css:${path.join(directory, "sample.css")}.js`,
             external: false,
         });
 
-        const absolute = callHook(plugin.resolveId, [
+        const absolute = plugin.resolveId(
             `${path.join(directory, "sample.css")}?raw`,
-            importer,
-        ]);
+            importer
+        );
 
-        expect(isRecord(absolute) ? absolute["id"] : null).toBe(
+        expect(absolute?.id).toBe(
             `\0raw-css:${path.join(directory, "sample.css")}.js`
         );
     });
@@ -72,7 +54,7 @@ describe(rawCssTextPlugin, () => {
             ["./sample.js?raw", importer],
             ["./sample.css?raw", undefined],
         ] as const) {
-            expect(callHook(plugin.resolveId, [source, from])).toBeNull();
+            expect(plugin.resolveId(source, from)).toBeNull();
         }
     });
 
@@ -81,7 +63,7 @@ describe(rawCssTextPlugin, () => {
         const vendor = path.join(directory, "vendor.css");
         const css = 'a { color: blue; } /* "quote" */';
         await writeFile(vendor, css, "utf-8");
-        const loaded = callHook(plugin.load, [`\0raw-css:${vendor}.js`]);
+        const loaded = plugin.load(`\0raw-css:${vendor}.js`);
 
         expect(loaded).toBe(`export default ${JSON.stringify(css)};`);
     });
@@ -90,16 +72,14 @@ describe(rawCssTextPlugin, () => {
         const plugin = rawCssTextPlugin();
 
         expect(() =>
-            callHook(plugin.load, [
-                `\0raw-css:${path.join(directory, "missing.css")}.js`,
-            ])
+            plugin.load(`\0raw-css:${path.join(directory, "missing.css")}.js`)
         ).toThrow("ENOENT");
     });
 
     it("returns null for unrelated module ids", () => {
         const plugin = rawCssTextPlugin();
 
-        expect(callHook(plugin.load, ["/some/module.js"])).toBeNull();
-        expect(callHook(plugin.load, ["css:styles.css"])).toBeNull();
+        expect(plugin.load("/some/module.js")).toBeNull();
+        expect(plugin.load("css:styles.css")).toBeNull();
     });
 });

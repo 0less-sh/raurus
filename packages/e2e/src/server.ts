@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
 import net from "node:net";
+import type { AddressInfo } from "node:net";
 import path from "node:path";
 
 const POLL_INTERVAL_MS = 150;
@@ -9,7 +10,11 @@ const STOP_TIMEOUT_MS = 5000;
 const KILL_TIMEOUT_MS = 2000;
 const MAX_LOG_LENGTH = 120_000;
 
-const sleep = async (milliseconds: number): Promise<void> => {
+const isAddressInfo = (
+    address: AddressInfo | string | null
+): address is AddressInfo => typeof address === "object" && address !== null;
+
+const sleep = async (milliseconds: number) => {
     const { promise, resolve } = Promise.withResolvers<undefined>();
     setTimeout(() => {
         resolve(undefined);
@@ -17,7 +22,7 @@ const sleep = async (milliseconds: number): Promise<void> => {
     await promise;
 };
 
-export const findWorkspaceRoot = (): string => {
+export const findWorkspaceRoot = () => {
     let directory = import.meta.dirname;
 
     while (!existsSync(path.join(directory, "pnpm-workspace.yaml"))) {
@@ -33,7 +38,7 @@ export const findWorkspaceRoot = (): string => {
     return directory;
 };
 
-export const resolveWorkspaceBin = (name: string): string => {
+export const resolveWorkspaceBin = (name: string) => {
     const executable = process.platform === "win32" ? `${name}.cmd` : name;
 
     const candidates = [
@@ -50,7 +55,7 @@ export const resolveWorkspaceBin = (name: string): string => {
     throw new Error(`Could not find installed binary "${name}".`);
 };
 
-export const getAvailablePort = async (): Promise<number> => {
+export const getAvailablePort = async () => {
     const server = net.createServer();
     server.unref();
     const listening = once(server, "listening");
@@ -61,7 +66,7 @@ export const getAvailablePort = async (): Promise<number> => {
     server.close();
     await closed;
 
-    if (address === null || typeof address === "string") {
+    if (!isAddressInfo(address)) {
         throw new Error("Could not allocate a local test port.");
     }
 
@@ -83,7 +88,7 @@ export interface AppServer {
     readonly stop: () => Promise<void>;
 }
 
-const probeServer = async (url: string): Promise<boolean> => {
+const probeServer = async (url: string) => {
     try {
         const response = await fetch(url, { redirect: "manual" });
         await response.body?.cancel();
@@ -99,35 +104,90 @@ const waitForReady = async (
     child: ReturnType<typeof spawn>,
     logs: () => string,
     timeoutMs: number
-): Promise<void> => {
-    const deadline = Date.now() + timeoutMs;
+) => {
+    const { promise, resolve, reject } = Promise.withResolvers<undefined>();
+    let settled = false;
+    const timers = new Set<ReturnType<typeof setTimeout>>();
 
-    while (Date.now() < deadline) {
-        if (child.exitCode !== null || child.signalCode !== null) {
-            throw new Error(
-                `App server exited before becoming ready.\n${logs()}`
-            );
-        }
-
-        // oxlint-disable-next-line eslint/no-await-in-loop -- polls process readiness until timeout.
-        if (await probeServer(url)) {
+    const finish = (error?: Error) => {
+        if (settled) {
             return;
         }
 
-        // oxlint-disable-next-line eslint/no-await-in-loop -- polls process readiness until timeout.
-        await sleep(POLL_INTERVAL_MS);
+        settled = true;
+
+        for (const timer of timers) {
+            clearTimeout(timer);
+        }
+
+        timers.clear();
+
+        if (error !== undefined) {
+            reject(error);
+
+            return;
+        }
+
+        resolve(undefined);
+    };
+
+    const onExit = () => {
+        finish(
+            new Error(`App server exited before becoming ready.\n${logs()}`)
+        );
+    };
+
+    const probe = async () => {
+        if (settled) {
+            return;
+        }
+
+        if (await probeServer(url)) {
+            finish();
+
+            return;
+        }
+
+        if (settled) {
+            return;
+        }
+
+        const retryTimer = setTimeout(() => {
+            timers.delete(retryTimer);
+            void probe();
+        }, POLL_INTERVAL_MS);
+
+        timers.add(retryTimer);
+    };
+
+    child.once("exit", onExit);
+
+    const timeoutTimer = setTimeout(() => {
+        finish(
+            new Error(`Timed out waiting for app server at ${url}.\n${logs()}`)
+        );
+    }, timeoutMs);
+
+    timers.add(timeoutTimer);
+
+    if (child.exitCode !== null || child.signalCode !== null) {
+        onExit();
+    } else {
+        void probe();
     }
 
-    throw new Error(`Timed out waiting for app server at ${url}.\n${logs()}`);
+    try {
+        await promise;
+    } finally {
+        child.off("exit", onExit);
+    }
 };
 
 /**
  * Starts an example dev server in its own process group, waits for an HTTP
  * readiness response, and guarantees child processes are stopped on cleanup.
  */
-export const startAppServer = async (
-    options: StartAppServerOptions
-): Promise<AppServer> => {
+export const startAppServer = async (options: StartAppServerOptions) => {
     const binary = resolveWorkspaceBin(options.command);
     const args = options.args ?? [];
 
@@ -145,7 +205,7 @@ export const startAppServer = async (
 
     let output = "";
 
-    const append = (chunk: Buffer): void => {
+    const append = (chunk: Buffer) => {
         output += chunk.toString();
 
         if (output.length > MAX_LOG_LENGTH) {
@@ -159,7 +219,7 @@ export const startAppServer = async (
     const exited = Promise.withResolvers<undefined>();
     let didExit = false;
 
-    const markExited = (): void => {
+    const markExited = () => {
         if (didExit) {
             return;
         }
@@ -174,7 +234,7 @@ export const startAppServer = async (
         markExited();
     }
 
-    const signal = (name: NodeJS.Signals): void => {
+    const signal = (name: NodeJS.Signals) => {
         if (didExit) {
             return;
         }
@@ -184,21 +244,25 @@ export const startAppServer = async (
                 process.kill(-child.pid, name);
 
                 return;
-            } catch {
-                // Fall back to signaling only the direct child below.
+            } catch (error: unknown) {
+                if (!(error instanceof Error)) {
+                    throw error;
+                }
             }
         }
 
         try {
             child.kill(name);
-        } catch {
-            // The process may have exited between checks.
+        } catch (error: unknown) {
+            if (!(error instanceof Error)) {
+                throw error;
+            }
         }
     };
 
     let stopped = false;
 
-    const stop = async (): Promise<void> => {
+    const stop = async () => {
         if (stopped) {
             return;
         }

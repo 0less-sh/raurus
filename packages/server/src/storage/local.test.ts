@@ -6,9 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { createLocalStorage } from "./local";
 
-const withTempDirectory = async (
-    run: (directory: string) => Promise<void>
-): Promise<void> => {
+const withTempDirectory = async (run: (directory: string) => Promise<void>) => {
     const directory = await mkdtemp(path.join(tmpdir(), "raurus-local-"));
 
     try {
@@ -23,7 +21,7 @@ const uploadTo = async (
     key: string,
     bytes: Uint8Array<ArrayBuffer>,
     uploadPath = "/_raurus/api/uploads"
-): Promise<Response> => {
+) => {
     const upload = await storage.createUploadUrl({
         key,
         contentType: "image/png",

@@ -1,22 +1,35 @@
 import { SAVE_STATUS_ENUM } from "@raurus/core-ui";
 import type { Data } from "@raurus/core-ui";
 
+import { isPlaceholderInput } from "@/placeholders/data";
+
 import { DEFAULT_LOCAL_DRAWER_HINT } from "./constants";
 import { createLocalRaurusController } from "./local-raurus-controller";
 import type {
     LocalRaurusControllerOptions,
     LocalRaurusProviderElement,
-    LocalRaurusSession,
     ConnectLocalRaurusOptions,
 } from "./types";
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+interface ProviderEventDetail {
+    value?: unknown;
+    reason?: unknown;
+}
+
+const isString = (value: unknown): value is string => typeof value === "string";
+
+const isBoolean = (value: unknown): value is boolean =>
+    typeof value === "boolean";
+
+const isProviderSelector = (
+    provider: ConnectLocalRaurusOptions["provider"]
+): provider is string => typeof provider === "string";
+
+const isProviderEventDetail = (value: unknown): value is ProviderEventDetail =>
     typeof value === "object" && value !== null;
 
-const resolveProvider = (
-    provider: ConnectLocalRaurusOptions["provider"]
-): LocalRaurusProviderElement => {
-    if (typeof provider !== "string") {
+const resolveProvider = (provider: ConnectLocalRaurusOptions["provider"]) => {
+    if (!isProviderSelector(provider)) {
         return provider;
     }
 
@@ -36,7 +49,7 @@ const resolveProvider = (
  */
 export const connectLocalRaurus = async (
     options: ConnectLocalRaurusOptions
-): Promise<LocalRaurusSession> => {
+) => {
     if (
         typeof window === "undefined" ||
         typeof document === "undefined" ||
@@ -111,35 +124,38 @@ export const connectLocalRaurus = async (
 
     const controller = createLocalRaurusController(controllerOptions);
 
-    const handlePlaceholderChange = (event: Event): void => {
+    const handlePlaceholderChange = (event: Event) => {
         if (!(event instanceof CustomEvent)) {
             return;
         }
 
         const detail: unknown = event.detail;
 
-        if (!isRecord(detail)) {
+        if (
+            !isProviderEventDetail(detail) ||
+            !isPlaceholderInput(detail.value)
+        ) {
             return;
         }
 
         controller.handlePlaceholderChange(
-            detail["value"],
-            typeof detail["reason"] === "string" ? detail["reason"] : undefined
+            detail.value,
+            isString(detail.reason) ? detail.reason : undefined
         );
     };
 
-    const handleEditModeChange = (event: Event): void => {
+    const handleEditModeChange = (event: Event) => {
         if (!(event instanceof CustomEvent)) {
             return;
         }
 
         const detail: unknown = event.detail;
 
-        if (!isRecord(detail) || typeof detail["value"] !== "boolean") {
+        if (!isProviderEventDetail(detail) || !isBoolean(detail.value)) {
             return;
         }
 
-        controller.handleEditModeChange(detail["value"]);
+        controller.handleEditModeChange(detail.value);
     };
 
     const canEdit = options.canEdit ?? true;
@@ -169,7 +185,7 @@ export const connectLocalRaurus = async (
         store: controller.store,
         flush: controller.flush,
         clear: controller.clear,
-        disconnect: async (): Promise<void> => {
+        disconnect: async () => {
             provider.removeEventListener(
                 "placeholderchange",
                 handlePlaceholderChange

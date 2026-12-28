@@ -8,13 +8,7 @@ import {
     SQL_DIALECT_ENUM,
 } from "./constants";
 import type { SqlDialect } from "./constants";
-import type {
-    AssetRecord,
-    ContentRepository,
-    PageSummary,
-    PublishPageResult,
-    PublishedPageSnapshot,
-} from "./types";
+import type { ContentRepository } from "./types";
 
 export { SQL_DIALECTS } from "./constants";
 
@@ -22,16 +16,20 @@ export type { SqlDialect } from "./constants";
 
 export type SqlValue = string | number | null;
 
+export type SqlRowValue = string | number | bigint | null | Uint8Array;
+
+export type SqlRow = Readonly<Record<string, SqlRowValue>>;
+
 export interface SqlDriver {
     dialect: SqlDialect;
     all: (
         sql: string,
         params: readonly SqlValue[]
-    ) => Promise<readonly Record<string, unknown>[]>;
+    ) => Promise<readonly SqlRow[]>;
     run: (sql: string, params: readonly SqlValue[]) => Promise<void>;
 }
 
-const schemaStatements = (dialect: SqlDialect): string[] => {
+const schemaStatements = (dialect: SqlDialect) => {
     const idType = dialect === SQL_DIALECT_ENUM.MYSQL ? "VARCHAR(255)" : "TEXT";
     const textType = dialect === SQL_DIALECT_ENUM.MYSQL ? "LONGTEXT" : "TEXT";
 
@@ -69,69 +67,72 @@ const schemaStatements = (dialect: SqlDialect): string[] => {
     ];
 };
 
-const readString = (row: Record<string, unknown>, column: string): string => {
+const isStringValue = (value: SqlRowValue | undefined): value is string =>
+    typeof value === "string";
+
+const isNumberValue = (value: SqlRowValue | undefined): value is number =>
+    typeof value === "number";
+
+const isBigintValue = (value: SqlRowValue | undefined): value is bigint =>
+    typeof value === "bigint";
+
+const readString = (row: SqlRow, column: string) => {
     const value = row[column];
 
-    if (typeof value !== "string") {
+    if (!isStringValue(value)) {
         throw new TypeError(`Stored ${column} is not a string.`);
     }
 
     return value;
 };
 
-const readNullableString = (
-    row: Record<string, unknown>,
-    column: string
-): string | null => {
+const readNullableString = (row: SqlRow, column: string) => {
     const value = row[column];
 
     if (value === null || value === undefined) {
         return null;
     }
 
-    if (typeof value !== "string") {
+    if (!isStringValue(value)) {
         throw new TypeError(`Stored ${column} is not a string.`);
     }
 
     return value;
 };
 
-const readCount = (row: Record<string, unknown>, column: string): number => {
+const readCount = (row: SqlRow, column: string) => {
     const value = row[column];
 
-    if (typeof value === "number") {
+    if (isNumberValue(value)) {
         return value;
     }
 
-    if (typeof value === "bigint") {
+    if (isBigintValue(value)) {
         return Number(value);
     }
 
-    if (typeof value === "string" && /^\d+$/u.test(value)) {
+    if (isStringValue(value) && /^\d+$/u.test(value)) {
         return Number(value);
     }
 
     throw new TypeError(`Stored ${column} is not a count.`);
 };
 
-const readNullableNumber = (
-    row: Record<string, unknown>,
-    column: string
-): number | null => {
+const readNullableNumber = (row: SqlRow, column: string) => {
     const value = row[column];
 
     if (value === null || value === undefined) {
         return null;
     }
 
-    if (typeof value !== "number") {
+    if (!isNumberValue(value)) {
         throw new TypeError(`Stored ${column} is not a number.`);
     }
 
     return value;
 };
 
-const parseAssetRow = (row: Record<string, unknown>): AssetRecord => ({
+const parseAssetRow = (row: SqlRow) => ({
     id: readString(row, "id"),
     objectKey: readString(row, "object_key"),
     status:
@@ -148,7 +149,7 @@ const parseAssetRow = (row: Record<string, unknown>): AssetRecord => ({
     updatedAt: readString(row, "updated_at"),
 });
 
-const parsePlaceholderRow = (row: Record<string, unknown>): Data => {
+const parsePlaceholderRow = (row: SqlRow) => {
     const parsed: unknown = JSON.parse(readString(row, "data"));
     const data = parseData(parsed);
 
@@ -159,9 +160,7 @@ const parsePlaceholderRow = (row: Record<string, unknown>): Data => {
     return cloneData(data);
 };
 
-const parsePublishedRow = (
-    row: Record<string, unknown>
-): PublishedPageSnapshot => {
+const parsePublishedRow = (row: SqlRow) => {
     const parsed: unknown = JSON.parse(readString(row, "snapshot"));
 
     if (!Array.isArray(parsed)) {
@@ -188,13 +187,13 @@ const parsePublishedRow = (
     };
 };
 
-export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
+export const createSqlRepository = (driver: SqlDriver) => {
     const { dialect } = driver;
 
-    const param = (index: number): string =>
+    const param = (index: number) =>
         dialect === SQL_DIALECT_ENUM.POSTGRES ? `$${index}` : "?";
 
-    const bindings = (count: number, offset = 0): string =>
+    const bindings = (count: number, offset = 0) =>
         Array.from({ length: count }, (_, index) =>
             param(offset + index + 1)
         ).join(", ");
@@ -202,7 +201,7 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
     const upsertClause = (
         conflictColumns: string[],
         updateColumns: string[]
-    ): string => {
+    ) => {
         if (dialect === SQL_DIALECT_ENUM.MYSQL) {
             const assignments = updateColumns
                 .map((column) => `${column} = VALUES(${column})`)
@@ -220,15 +219,13 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
 
     let schemaReady: Promise<void> | undefined;
 
-    const listPlaceholderRows = async (
-        pageId: string
-    ): Promise<readonly Record<string, unknown>[]> =>
+    const listPlaceholderRows = async (pageId: string) =>
         await driver.all(
             `SELECT data FROM raurus_placeholders WHERE page_id = ${param(1)}`,
             [pageId]
         );
 
-    const bootstrapPublished = async (): Promise<void> => {
+    const bootstrapPublished = async () => {
         const marker = await driver.all(
             `SELECT value FROM raurus_meta WHERE meta_key = ${param(1)}`,
             ["published_bootstrap_v1"]
@@ -287,7 +284,7 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
         );
     };
 
-    const initializeSchema = async (): Promise<void> => {
+    const initializeSchema = async () => {
         try {
             await Promise.all(
                 schemaStatements(dialect).map(async (statement) => {
@@ -301,13 +298,13 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
         }
     };
 
-    const ensureSchema = async (): Promise<void> => {
+    const ensureSchema = async () => {
         schemaReady ??= initializeSchema();
         await schemaReady;
     };
 
-    return {
-        listPages: async (): Promise<PageSummary[]> => {
+    const repository: ContentRepository = {
+        listPages: async () => {
             await ensureSchema();
 
             const rows = await driver.all(
@@ -397,7 +394,7 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
             return row === undefined ? null : parsePublishedRow(row);
         },
 
-        publishPage: async (pageId): Promise<PublishPageResult> => {
+        publishPage: async (pageId) => {
             await ensureSchema();
             const rows = await listPlaceholderRows(pageId);
             const draft = rows.map(parsePlaceholderRow);
@@ -508,4 +505,6 @@ export const createSqlRepository = (driver: SqlDriver): ContentRepository => {
             );
         },
     };
+
+    return repository;
 };

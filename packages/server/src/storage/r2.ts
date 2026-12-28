@@ -5,11 +5,8 @@ import {
 } from "./constants";
 import type {
     CreateUploadUrlInput,
-    ObjectHead,
-    StoredObject,
     UploadHandlingStorage,
     UploadRequestOptions,
-    UploadTarget,
 } from "./types";
 
 export interface R2ObjectBodyLike {
@@ -19,6 +16,10 @@ export interface R2ObjectBodyLike {
     httpMetadata?: { contentType?: string | undefined } | undefined;
 }
 
+export interface R2PutResultLike {
+    key: string;
+}
+
 export interface R2BucketLike {
     head: (key: string) => Promise<{ size: number } | null>;
     get: (key: string) => Promise<R2ObjectBodyLike | null>;
@@ -26,8 +27,8 @@ export interface R2BucketLike {
         key: string,
         value: Uint8Array<ArrayBuffer>,
         options?: { httpMetadata?: { contentType: string } }
-    ) => Promise<unknown>;
-    delete: (key: string) => Promise<unknown>;
+    ) => Promise<R2PutResultLike | null>;
+    delete: (key: string) => Promise<void>;
 }
 
 export interface R2BucketStorageOptions {
@@ -37,7 +38,7 @@ export interface R2BucketStorageOptions {
     signingSecret: string;
 }
 
-const normalizePath = (value: string): `/${string}` => {
+const normalizePath = (value: string) => {
     const trimmed = value.trim();
 
     if (trimmed.length === 0) {
@@ -50,10 +51,10 @@ const normalizePath = (value: string): `/${string}` => {
     return `/${normalized.replace(/^\/+/u, "")}`;
 };
 
-const encodeKey = (key: string): string =>
+const encodeKey = (key: string) =>
     key.split("/").map(encodeURIComponent).join("/");
 
-const isValidKey = (key: string): boolean => {
+const isValidKey = (key: string) => {
     if (key.length === 0) {
         return false;
     }
@@ -66,7 +67,7 @@ const isValidKey = (key: string): boolean => {
         );
 };
 
-const contentTypeForKey = (key: string): string => {
+const contentTypeForKey = (key: string) => {
     const dot = key.lastIndexOf(".");
     const extension = dot === -1 ? "" : key.slice(dot).toLowerCase();
 
@@ -77,21 +78,25 @@ const signaturePayload = (
     key: string,
     contentType: string,
     expiresAt: number
-): string => `${key}\n${contentType}\n${expiresAt}`;
+) => `${key}\n${contentType}\n${expiresAt}`;
 
 const encoder = new TextEncoder();
 
-const bytesToHex = (bytes: ArrayBuffer): string => {
+const HEX_DIGITS = "0123456789abcdef";
+
+const bytesToHex = (bytes: ArrayBuffer) => {
     let hex = "";
 
     for (const byte of new Uint8Array(bytes)) {
-        hex += byte.toString(16).padStart(2, "0");
+        hex +=
+            HEX_DIGITS.charAt(Math.floor(byte / 16)) +
+            HEX_DIGITS.charAt(byte % 16);
     }
 
     return hex;
 };
 
-const hexToBytes = (hex: string): Uint8Array<ArrayBuffer> | null => {
+const hexToBytes = (hex: string) => {
     if (hex.length % 2 !== 0 || !/^[0-9a-f]+$/iu.test(hex)) {
         return null;
     }
@@ -110,9 +115,7 @@ const hexToBytes = (hex: string): Uint8Array<ArrayBuffer> | null => {
  * under `uploadPath` using HMAC-signed short-lived URLs, so uploads stay
  * same-origin and need no R2 S3 credentials or bucket CORS rules.
  */
-export const r2BucketStorage = (
-    options: R2BucketStorageOptions
-): UploadHandlingStorage => {
+export const r2BucketStorage = (options: R2BucketStorageOptions) => {
     if (options.signingSecret.trim().length === 0) {
         throw new TypeError("signingSecret must not be empty.");
     }
@@ -121,7 +124,7 @@ export const r2BucketStorage = (
 
     let signingKey: Promise<CryptoKey> | undefined;
 
-    const getSigningKey = async (): Promise<CryptoKey> => {
+    const getSigningKey = async () => {
         signingKey ??= globalThis.crypto.subtle.importKey(
             "raw",
             encoder.encode(signingSecret),
@@ -133,7 +136,7 @@ export const r2BucketStorage = (
         return await signingKey;
     };
 
-    const sign = async (payload: string): Promise<string> => {
+    const sign = async (payload: string) => {
         const key = await getSigningKey();
 
         const signature = await globalThis.crypto.subtle.sign(
@@ -145,10 +148,8 @@ export const r2BucketStorage = (
         return bytesToHex(signature);
     };
 
-    return {
-        createUploadUrl: async (
-            input: CreateUploadUrlInput
-        ): Promise<UploadTarget> => {
+    const storage: UploadHandlingStorage = {
+        createUploadUrl: async (input: CreateUploadUrlInput) => {
             const expiresAt = Date.now() + input.expiresIn * 1000;
 
             const signature = await sign(
@@ -169,7 +170,7 @@ export const r2BucketStorage = (
             };
         },
 
-        headObject: async (key: string): Promise<ObjectHead | null> => {
+        headObject: async (key: string) => {
             if (!isValidKey(key)) {
                 return null;
             }
@@ -179,7 +180,7 @@ export const r2BucketStorage = (
             return object === null ? null : { size: object.size };
         },
 
-        getObject: async (key: string): Promise<StoredObject | null> => {
+        getObject: async (key: string) => {
             if (!isValidKey(key)) {
                 return null;
             }
@@ -199,7 +200,7 @@ export const r2BucketStorage = (
             };
         },
 
-        deleteObject: async (key: string): Promise<void> => {
+        deleteObject: async (key: string) => {
             if (!isValidKey(key)) {
                 return;
             }
@@ -210,7 +211,7 @@ export const r2BucketStorage = (
         handleUploadRequest: async (
             request: Request,
             uploadOptions: UploadRequestOptions
-        ): Promise<Response | null> => {
+        ) => {
             const url = new URL(request.url);
             const uploadPath = normalizePath(uploadOptions.uploadPath);
             const prefix = `${uploadPath}/`;
@@ -299,4 +300,6 @@ export const r2BucketStorage = (
             return new Response(null, { status: 204 });
         },
     };
+
+    return storage;
 };

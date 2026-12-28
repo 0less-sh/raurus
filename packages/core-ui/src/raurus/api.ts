@@ -38,12 +38,19 @@ import type {
 
 type RaurusContext = PrimitiveContext<RaurusOptions, RaurusState, string>;
 
-const readFileAsDataUrl = async (file: File): Promise<string> => {
+const isStringResult = (result: FileReader["result"]): result is string =>
+    typeof result === "string";
+
+const isHandlerFunction = (
+    value: SaveHandler | PublishHandler | undefined
+): value is SaveHandler | PublishHandler => typeof value === "function";
+
+const readFileAsDataUrl = async (file: File) => {
     const { promise, resolve, reject } = Promise.withResolvers<string>();
     const reader = new FileReader();
 
     reader.addEventListener("load", () => {
-        if (typeof reader.result === "string") {
+        if (isStringResult(reader.result)) {
             resolve(reader.result);
 
             return;
@@ -61,7 +68,9 @@ const readFileAsDataUrl = async (file: File): Promise<string> => {
     return await promise;
 };
 
-export const createRaurusApi = (context: RaurusContext): RaurusApi => {
+export const createRaurusApi: (context: RaurusContext) => RaurusApi = (
+    context
+) => {
     const { store } = context;
     const change = createChange(context);
     const { initialPlaceholders } = context.options();
@@ -182,23 +191,16 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
 
     function optionHandler(key: "onSave"): SaveHandler | undefined;
     function optionHandler(key: "onPublish"): PublishHandler | undefined;
-    function optionHandler(
-        key: "onSave" | "onPublish"
-    ): SaveHandler | PublishHandler | undefined {
+    function optionHandler(key: "onSave" | "onPublish") {
         const options = context.options();
+        const handler = Object.hasOwn(options, key) ? options[key] : undefined;
 
-        if (!Object.hasOwn(options, key)) {
-            return undefined;
-        }
-
-        const handler = options[key];
-
-        return typeof handler === "function" ? handler : undefined;
+        return isHandlerFunction(handler) ? handler : undefined;
     }
 
     const requestSave = async (
         reason: SaveRequestReason = SAVE_REQUEST_REASON_ENUM.BUTTON
-    ): Promise<void> => {
+    ) => {
         const handler = optionHandler("onSave");
 
         if (handler !== undefined) {
@@ -206,7 +208,7 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         }
     };
 
-    const requestPublish = async (): Promise<boolean> => {
+    const requestPublish = async () => {
         const handler = optionHandler("onPublish");
 
         if (handler === undefined) {
@@ -218,7 +220,7 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         return result !== false;
     };
 
-    const setEditMode = (value: boolean, event?: Event): boolean => {
+    const setEditMode = (value: boolean, event?: Event) => {
         if (context.options().enableEdit !== undefined) {
             return false;
         }
@@ -243,10 +245,14 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
             return;
         }
 
-        const canceled = dispatch(context, "onPlaceholderChange", data, {
-            reason,
-            ...(event === undefined ? {} : { event }),
-        });
+        const details = event === undefined ? { reason } : { reason, event };
+
+        const canceled = dispatch(
+            context,
+            "onPlaceholderChange",
+            data,
+            details
+        );
 
         if (canceled) {
             return;

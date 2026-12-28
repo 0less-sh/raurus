@@ -1,5 +1,5 @@
 /** Normalizes a URL pathname into a Page id using Raurus page identity rules. */
-export const normalizeLocalPageId = (pathname: string): string => {
+export const normalizeLocalPageId = (pathname: string) => {
     let decoded = pathname;
 
     try {

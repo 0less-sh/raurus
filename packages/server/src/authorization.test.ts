@@ -22,11 +22,15 @@ const request = (
     method = "GET",
     headers?: HeadersInit,
     origin = "https://app.example"
-): Request =>
-    new Request(`${origin}${path}`, {
-        method,
-        ...(headers === undefined ? {} : { headers }),
-    });
+) => {
+    const init: RequestInit = { method };
+
+    if (headers !== undefined) {
+        init.headers = headers;
+    }
+
+    return new Request(`${origin}${path}`, init);
+};
 
 describe("server authorization helpers", () => {
     describe("operation constants", () => {

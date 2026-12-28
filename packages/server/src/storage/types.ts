@@ -60,5 +60,5 @@ export interface UploadHandlingStorage extends ObjectStorage {
 export const isUploadHandlingStorage = (
     storage: ObjectStorage
 ): storage is UploadHandlingStorage =>
-    typeof (storage as Partial<UploadHandlingStorage>).handleUploadRequest ===
-    "function";
+    "handleUploadRequest" in storage &&
+    typeof storage.handleUploadRequest === "function";

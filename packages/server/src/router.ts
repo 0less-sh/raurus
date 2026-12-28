@@ -1,13 +1,9 @@
 import { openapi } from "@orpc/openapi";
-import type { AnyORPCError, AnyRouter } from "@orpc/server";
+import type { AnyORPCError } from "@orpc/server";
 import { ORPCError, os } from "@orpc/server";
 
 import { ASSET_STATUS_ENUM } from "./database/constants";
-import type {
-    AssetRecord,
-    AssetView,
-    ContentRepository,
-} from "./database/types";
+import type { AssetRecord, ContentRepository } from "./database/types";
 import type { Data } from "./placeholders";
 import {
     PLACEHOLDER_TYPE_ENUM,
@@ -53,7 +49,15 @@ export interface UploadSettings {
     expiresIn: number;
 }
 
-const extensionForType = (contentType: string): string => {
+interface AssetResponseHeaders {
+    "content-type": string;
+    "cache-control": string;
+    "x-content-type-options": string;
+    "content-length"?: string;
+    etag?: string;
+}
+
+const extensionForType = (contentType: string) => {
     const known = UPLOAD_EXTENSIONS[contentType];
 
     if (known !== undefined) {
@@ -66,7 +70,7 @@ const extensionForType = (contentType: string): string => {
     return sanitized.length > 0 ? sanitized.toLowerCase() : "bin";
 };
 
-const toAssetView = (asset: AssetRecord): AssetView => ({
+const toAssetView = (asset: AssetRecord) => ({
     id: asset.id,
     status: asset.status,
     contentType: asset.contentType,
@@ -87,7 +91,7 @@ const validateDraftForPublish = async ({
     database: ContentRepository;
     basePath: string;
     placeholders: Data[];
-}): Promise<void> => {
+}) => {
     const assetPrefix = `${basePath === "/" ? "" : basePath}/assets/`;
 
     for (const item of placeholders) {
@@ -157,8 +161,8 @@ export const createRaurusRouter = ({
     database,
     upload,
     uploadPath,
-}: RouterDependencies): AnyRouter => {
-    const assetPath = (assetId: string): string =>
+}: RouterDependencies) => {
+    const assetPath = (assetId: string) =>
         `${basePath === "/" ? "" : basePath}/assets/${encodeURIComponent(assetId)}`;
 
     const routerBase = os.errors(ROUTER_ERRORS);
@@ -512,13 +516,7 @@ export const createRaurusRouter = ({
                 });
             }
 
-            const headers: {
-                "content-type": string;
-                "cache-control": string;
-                "x-content-type-options": string;
-                "content-length"?: string;
-                etag?: string;
-            } = {
+            const headers: AssetResponseHeaders = {
                 "content-type": object.contentType ?? record.contentType,
                 "cache-control": "public, max-age=31536000, immutable",
                 "x-content-type-options": "nosniff",
@@ -579,16 +577,12 @@ export const createRaurusRouter = ({
     };
 };
 
-// `@ark/aot` analyzes the type-stripped package build, where a direct
-// `error.message` read on a callback parameter looks like an ArkType Type
-// method read. Indexing by a key variable keeps the callback precompilable
-// while preserving ORPC error handling.
 const getErrorField = <K extends "code" | "data" | "message">(
     error: AnyORPCError,
     key: K
-): AnyORPCError[K] => error[key];
+) => error[key];
 
-export const errorResponseBodyEncoder = (error: AnyORPCError): unknown => {
+export const errorResponseBodyEncoder = (error: AnyORPCError) => {
     const code = String(getErrorField(error, "code"));
 
     const message =

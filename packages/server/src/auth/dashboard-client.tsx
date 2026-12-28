@@ -6,7 +6,7 @@ import {
     useQuery,
     useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { createElement, useEffect, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -45,35 +45,50 @@ class HttpError extends Error {
     }
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-    typeof value === "object" && value !== null;
+interface ErrorBody {
+    error: { message: string };
+}
 
-const errorMessageFromBody = (body: unknown, status: number): string => {
-    if (
-        isRecord(body) &&
-        isRecord(body["error"]) &&
-        typeof body["error"]["message"] === "string"
-    ) {
-        return body["error"]["message"];
+const hasErrorMessageBody = (body: unknown): body is ErrorBody => {
+    if (typeof body !== "object" || body === null) {
+        return false;
     }
 
-    return `Request failed (${status}).`;
+    if (!("error" in body)) {
+        return false;
+    }
+
+    const { error } = body;
+
+    return (
+        typeof error === "object" &&
+        error !== null &&
+        "message" in error &&
+        typeof error.message === "string"
+    );
 };
 
 const fetchJson = async <T,>(
     path: string,
     url: string,
     options: FetchJsonOptions = {}
-): Promise<T> => {
+) => {
     const requestInit: RequestInit = {
         credentials: "same-origin",
-        ...(options.method === undefined ? {} : { method: options.method }),
-        ...(options.body === undefined ? {} : { body: options.body }),
-        ...(options.signal === undefined ? {} : { signal: options.signal }),
-        ...(options.body === undefined
-            ? {}
-            : { headers: { "content-type": "application/json" } }),
     };
+
+    if (options.method !== undefined) {
+        requestInit.method = options.method;
+    }
+
+    if (options.signal !== undefined) {
+        requestInit.signal = options.signal;
+    }
+
+    if (options.body !== undefined) {
+        requestInit.body = options.body;
+        requestInit.headers = { "content-type": "application/json" };
+    }
 
     const response = await fetch(url, requestInit);
 
@@ -85,36 +100,36 @@ const fetchJson = async <T,>(
     }
 
     if (!response.ok) {
-        let body: unknown = null;
+        const fallbackMessage = `Request failed (${response.status}).`;
+        let message = fallbackMessage;
 
         try {
-            body = await response.json();
+            const body: unknown = await response.json();
+
+            if (hasErrorMessageBody(body)) {
+                const { message: errorMessage } = body.error;
+                message = errorMessage;
+            }
         } catch {
-            body = null;
+            message = fallbackMessage;
         }
 
-        throw new HttpError(
-            errorMessageFromBody(body, response.status),
-            response.status
-        );
+        throw new HttpError(message, response.status);
     }
 
     const data: unknown = await response.json();
 
+    // SAFETY: dashboard API responses are produced by this package's admin handler with the generic response T requested by the caller.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- dashboard API responses are owned by this package and structurally typed by callers
     return data as T;
 };
 
-const pagesUrl = (path: string): string => `${path}/dashboard/api/pages`;
+const pagesUrl = (path: string) => `${path}/dashboard/api/pages`;
 
-const placeholdersUrl = (path: string, pageId: string): string =>
+const placeholdersUrl = (path: string, pageId: string) =>
     `${pagesUrl(path)}/${encodeURIComponent(pageId)}/placeholders`;
 
-const placeholderUrl = (
-    path: string,
-    pageId: string,
-    placeholderId: string
-): string =>
+const placeholderUrl = (path: string, pageId: string, placeholderId: string) =>
     `${placeholdersUrl(path, pageId)}/${encodeURIComponent(placeholderId)}`;
 
 const dashboardQueryKey = (path: string) =>
@@ -152,7 +167,7 @@ const savePlaceholder = async (
     path: string,
     pageId: string,
     data: PlaceholderData
-): Promise<PlaceholderData> =>
+) =>
     await fetchJson<PlaceholderData>(
         path,
         placeholderUrl(path, pageId, data.placeholder_id),
@@ -162,7 +177,7 @@ const savePlaceholder = async (
         }
     );
 
-const readUrlState = (): { page: string | null; q: string } => {
+const readUrlState = () => {
     if (typeof window === "undefined") {
         return { page: null, q: "" };
     }
@@ -224,11 +239,7 @@ const useDashboardUrlState = () => {
     return { ...urlState, updateUrl };
 };
 
-const dashboardHref = (
-    path: string,
-    pageId: string | null,
-    search: string
-): string => {
+const dashboardHref = (path: string, pageId: string | null, search: string) => {
     const params = new URLSearchParams();
 
     if (pageId !== null) {
@@ -244,7 +255,7 @@ const dashboardHref = (
     return `${path}/dashboard${query.length > 0 ? `?${query}` : ""}`;
 };
 
-const placeholderTypeLabel = (type: string): string => {
+const placeholderTypeLabel = (type: string) => {
     if (type === PLACEHOLDER_TYPE_ENUM.TEXT) {
         return "Text";
     }
@@ -260,7 +271,7 @@ const placeholderTypeLabel = (type: string): string => {
     return type;
 };
 
-const summarizePlaceholder = (data: PlaceholderData): string => {
+const summarizePlaceholder = (data: PlaceholderData) => {
     if (data.type === PLACEHOLDER_TYPE_ENUM.TEXT) {
         const text = data.content
             .replaceAll(/<[^>]*>/gu, " ")
@@ -285,7 +296,7 @@ interface PlaceholderDraft {
     link: string;
 }
 
-const initialDraft = (data: PlaceholderData): PlaceholderDraft => ({
+const initialDraft = (data: PlaceholderData) => ({
     content: data.type === PLACEHOLDER_TYPE_ENUM.TEXT ? data.content : "",
     url: data.type === PLACEHOLDER_TYPE_ENUM.IMAGE ? data.url : "",
     alt: data.type === PLACEHOLDER_TYPE_ENUM.IMAGE ? data.alt : "",
@@ -297,7 +308,7 @@ const draftToPlaceholder = (
     placeholderId: string,
     type: PlaceholderData["type"],
     draft: PlaceholderDraft
-): PlaceholderData => {
+) => {
     if (type === PLACEHOLDER_TYPE_ENUM.TEXT) {
         return {
             placeholder_id: placeholderId,
@@ -322,6 +333,13 @@ const draftToPlaceholder = (
         link: draft.link,
     };
 };
+
+const PlaceholderPreviewImage = ({ url, alt }: { url: string; alt: string }) =>
+    createElement("img", {
+        className: "placeholder-preview",
+        src: url,
+        alt,
+    });
 
 const PlaceholderCard = ({
     path,
@@ -453,9 +471,8 @@ const PlaceholderCard = ({
                                 />
                             </label>
                             {draft.url.trim().length === 0 ? null : (
-                                <img
-                                    className="placeholder-preview"
-                                    src={draft.url}
+                                <PlaceholderPreviewImage
+                                    url={draft.url}
                                     alt={draft.alt}
                                 />
                             )}
@@ -797,12 +814,14 @@ const Dashboard = ({ path, email }: { path: string; email: string }) => {
                         </p>
                     </div>
                     <div className="topnav">
-                        <a
-                            className={`button ${ADMIN_BUTTON_VARIANT_ENUM.SECONDARY}`}
-                            href="/"
-                        >
-                            View site
-                        </a>
+                        {createElement(
+                            "a",
+                            {
+                                className: `button ${ADMIN_BUTTON_VARIANT_ENUM.SECONDARY}`,
+                                href: "/",
+                            },
+                            "View site"
+                        )}
                     </div>
                 </header>
                 <section className="dashboard-grid" aria-label="Overview">

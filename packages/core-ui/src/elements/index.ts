@@ -2,7 +2,7 @@ import { createParts } from "@ui-sdk/web";
 
 import { raurus } from "@/raurus";
 
-const editableTarget = (el: HTMLElement): HTMLElement => {
+const editableTarget = (el: HTMLElement) => {
     const child = el.firstElementChild;
 
     return child instanceof HTMLElement ? child : el;

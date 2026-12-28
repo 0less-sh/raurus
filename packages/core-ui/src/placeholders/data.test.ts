@@ -9,20 +9,20 @@ import {
 } from "./data";
 import type { Data } from "./types";
 
-const text = (content: string): Data => ({
+const text: (content: string) => Data = (content) => ({
     placeholder_id: "hero",
     type: "text",
     content,
 });
 
-const image = (url: string, alt: string): Data => ({
+const image: (url: string, alt: string) => Data = (url, alt) => ({
     placeholder_id: "cover",
     type: "image",
     url,
     alt,
 });
 
-const link = (href: string, label: string): Data => ({
+const link: (href: string, label: string) => Data = (href, label) => ({
     placeholder_id: "action",
     type: "link",
     link: href,

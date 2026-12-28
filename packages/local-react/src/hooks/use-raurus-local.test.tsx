@@ -6,7 +6,7 @@ import type {
     LocalPageRecord,
     LocalPageStore,
 } from "@raurus/local";
-import { StrictMode, act } from "react";
+import { StrictMode, act, useEffect } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
@@ -18,52 +18,28 @@ import type {
     UseRaurusLocalResult,
 } from "./use-raurus-local";
 
-const flush = async (): Promise<void> => {
+const flush = async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();
 };
 
-const waitTick = async (): Promise<void> => {
-    const { promise, resolve } = Promise.withResolvers<undefined>();
-    setTimeout(() => {
-        resolve(undefined);
-    }, 5);
-    await promise;
-};
-
-const settle = async (): Promise<void> => {
-    await act(async () => {
-        await waitTick();
-        await flush();
-    });
-};
-
-const waitFor = async (
-    predicate: () => boolean,
-    message = "Timed out waiting for React local state."
-): Promise<void> => {
-    const deadline = Date.now() + 2000;
-
-    while (!predicate()) {
-        if (Date.now() > deadline) {
-            throw new Error(message);
-        }
-
-        // oxlint-disable-next-line eslint/no-await-in-loop -- polls async React local controller state between ticks.
-        await settle();
-    }
-};
-
-const text = (id: string, content: string): Data => ({
-    placeholder_id: id,
-    type: "text",
-    content,
-});
+const text = (id: string, content: string) =>
+    ({
+        placeholder_id: id,
+        type: "text",
+        content,
+    }) satisfies Data;
 
 interface MemoryStoreOptions {
     initial?: Readonly<Record<string, LocalPageRecord>>;
     loadError?: Error;
     publishError?: Error;
+    onLoadPage?: (pageId: string) => void;
+    onSaveDraft?: (pageId: string, draft: readonly Data[]) => void;
 }
 
 const createMemoryStore = (options: MemoryStoreOptions = {}) => {
@@ -81,13 +57,23 @@ const createMemoryStore = (options: MemoryStoreOptions = {}) => {
     const assets = new Map<string, LocalAsset>();
     let nextAsset = 1;
 
-    const calls = {
-        loadPage: [] as string[],
-        saveDraft: [] as { pageId: string; draft: Data[] }[],
-        publishPage: [] as string[],
-        clearPage: [] as string[],
-        createAsset: [] as string[],
-        deleteAsset: [] as string[],
+    interface StoreCallLog {
+        loadPage: string[];
+        saveDraft: { pageId: string; draft: Data[] }[];
+        publishPage: string[];
+        clearPage: string[];
+        createAsset: string[];
+        deleteAsset: string[];
+        close: number;
+    }
+
+    const calls: StoreCallLog = {
+        loadPage: [],
+        saveDraft: [],
+        publishPage: [],
+        clearPage: [],
+        createAsset: [],
+        deleteAsset: [],
         close: 0,
     };
 
@@ -102,11 +88,15 @@ const createMemoryStore = (options: MemoryStoreOptions = {}) => {
 
             const record = pages.get(pageId);
 
-            return {
+            const loaded = {
                 pageId,
                 draft: record?.draft.map((item) => ({ ...item })) ?? [],
                 published: record?.published.map((item) => ({ ...item })) ?? [],
             };
+
+            options.onLoadPage?.(pageId);
+
+            return loaded;
         },
         saveDraft: async (pageId, draft) => {
             calls.saveDraft.push({
@@ -121,6 +111,7 @@ const createMemoryStore = (options: MemoryStoreOptions = {}) => {
                 published:
                     existing?.published.map((item) => ({ ...item })) ?? [],
             });
+            options.onSaveDraft?.(pageId, draft);
         },
         publishPage: async (pageId) => {
             calls.publishPage.push(pageId);
@@ -223,7 +214,6 @@ describe(useRaurusLocal, () => {
         if (current !== undefined) {
             await act(async () => {
                 current.unmount();
-                await waitTick();
                 await flush();
             });
             root = undefined;
@@ -236,22 +226,33 @@ describe(useRaurusLocal, () => {
     const renderHook = async (
         options: UseRaurusLocalOptions,
         wrapper?: (element: ReactNode) => ReactNode
-    ): Promise<{ latest: () => UseRaurusLocalResult }> => {
+    ) => {
         let latest: UseRaurusLocalResult | undefined;
+        const ready = Promise.withResolvers<undefined>();
 
         const Harness = ({
             options: current,
         }: {
             options: UseRaurusLocalOptions;
         }) => {
-            latest = useRaurusLocal(current);
+            const result = useRaurusLocal(current);
+            latest = result;
 
-            return <output>{latest.ready ? "ready" : "loading"}</output>;
+            useEffect(() => {
+                if (result.ready) {
+                    ready.resolve(undefined);
+                }
+            }, [result.ready]);
+
+            return <output>{result.ready ? "ready" : "loading"}</output>;
         };
 
         const element = <Harness options={options} />;
         await mount(wrapper === undefined ? element : wrapper(element));
-        await waitFor(() => latest?.ready === true);
+        await act(async () => {
+            await flush();
+        });
+        await ready.promise;
 
         return {
             latest: () => {
@@ -332,24 +333,37 @@ describe(useRaurusLocal, () => {
     });
 
     it("wires Draft edits, save flushing, image resolution, publish, and clear", async () => {
-        const { store, calls, pages, assets } = createMemoryStore();
+        const saveStarted = Promise.withResolvers<undefined>();
+
+        const { store, calls, pages, assets } = createMemoryStore({
+            onSaveDraft: () => {
+                saveStarted.resolve(undefined);
+            },
+        });
+
         const hook = await renderHook({ store, debounceMs: 5 });
         const providerProps = () => hook.latest().providerProps;
 
-        providerProps().onPlaceholderChange(text("hero", "Edited hero"), {
-            ...changeDetails,
-            reason: "editable",
+        await act(async () => {
+            providerProps().onPlaceholderChange(text("hero", "Edited hero"), {
+                ...changeDetails,
+                reason: "editable",
+            });
+            await flush();
         });
-        await waitFor(() => hook.latest().saveStatus === "saved");
+
+        expect(hook.latest().saveStatus).toBe("saving");
+
+        await act(async () => {
+            await saveStarted.promise;
+            await flush();
+        });
 
         expect(calls.saveDraft[0]?.draft).toStrictEqual([
             text("hero", "Edited hero"),
         ]);
-
-        await waitFor(
-            () => hook.latest().hasUnpublishedDraft && hook.latest().publishable
-        );
-
+        expect(hook.latest().hasUnpublishedDraft).toBeTruthy();
+        expect(hook.latest().publishable).toBeTruthy();
         expect(providerProps().publishable).toBeTruthy();
         expect(providerProps().hasUnpublishedDraft).toBeTruthy();
 
@@ -362,11 +376,14 @@ describe(useRaurusLocal, () => {
         expect(uploaded).toMatch(/^blob:/u);
         expect(calls.createAsset).toStrictEqual(["cover.png"]);
 
-        await expect(providerProps().onPublish()).resolves.toBeTruthy();
+        await act(async () => {
+            await expect(providerProps().onPublish()).resolves.toBeTruthy();
 
-        await waitFor(() => hook.latest().saveStatus === "published");
+            await flush();
+        });
 
         expect(calls.publishPage).toStrictEqual(["/"]);
+        expect(hook.latest().saveStatus).toBe("published");
         expect(hook.latest().hasUnpublishedDraft).toBeFalsy();
         expect(hook.latest().publishable).toBeFalsy();
         expect(pages.get("/")?.published).toStrictEqual([
@@ -395,6 +412,8 @@ describe(useRaurusLocal, () => {
     });
 
     it("reloads when the pathname changes and cleans up controllers", async () => {
+        const aboutLoaded = Promise.withResolvers<undefined>();
+
         const { store, calls } = createMemoryStore({
             initial: {
                 "/": {
@@ -408,6 +427,11 @@ describe(useRaurusLocal, () => {
                     published: [text("hero", "About")],
                 },
             },
+            onLoadPage: (pageId) => {
+                if (pageId === "/about") {
+                    aboutLoaded.resolve(undefined);
+                }
+            },
         });
 
         const hook = await renderHook({ store });
@@ -420,12 +444,14 @@ describe(useRaurusLocal, () => {
             window.history.pushState(null, "", "/about/");
             await flush();
         });
-        await waitFor(() => {
-            const hero = hook.latest().placeholders?.get("hero");
-
-            return hero?.type === "text" && hero.content === "About";
+        await act(async () => {
+            await aboutLoaded.promise;
+            await flush();
         });
 
+        expect(hook.latest().placeholders?.get("hero")).toStrictEqual(
+            text("hero", "About")
+        );
         expect(hook.latest().providerKey.startsWith("/about:")).toBeTruthy();
         expect(calls.loadPage).toStrictEqual(["/", "/about"]);
         expect(calls.close).toBe(0);
@@ -453,7 +479,6 @@ describe(useRaurusLocal, () => {
 
         await act(async () => {
             root?.unmount();
-            await waitTick();
             await flush();
         });
         root = undefined;
@@ -492,11 +517,19 @@ describe(useRaurusLocal, () => {
         });
 
         let latest: UseRaurusLocalResult | undefined;
+        const ready = Promise.withResolvers<undefined>();
 
         const Harness = ({ onError }: { onError: (error: Error) => void }) => {
-            latest = useRaurusLocal({ store, onError });
+            const result = useRaurusLocal({ store, onError });
+            latest = result;
 
-            return <output>{latest.ready ? "ready" : "loading"}</output>;
+            useEffect(() => {
+                if (result.ready) {
+                    ready.resolve(undefined);
+                }
+            }, [result.ready]);
+
+            return <output>{result.ready ? "ready" : "loading"}</output>;
         };
 
         const container = document.createElement("div");
@@ -513,7 +546,10 @@ describe(useRaurusLocal, () => {
             );
             await flush();
         });
-        await waitFor(() => latest?.ready === true);
+        await act(async () => {
+            await flush();
+        });
+        await ready.promise;
         await act(async () => {
             current.render(
                 <Harness
@@ -529,16 +565,23 @@ describe(useRaurusLocal, () => {
             throw new Error("Hook result is not available.");
         }
 
-        await expect(latest.providerProps.onPublish()).rejects.toThrow(
-            "publish failed"
-        );
+        const publishHandler = latest.providerProps.onPublish;
 
-        await waitFor(() => latest?.saveStatus === "error");
+        await act(async () => {
+            await expect(publishHandler()).rejects.toThrow("publish failed");
+
+            await flush();
+        });
+
+        if (latest === undefined) {
+            throw new Error("Hook result is not available.");
+        }
 
         expect(firstErrors).toStrictEqual([]);
         expect(secondErrors.map((error) => error.message)).toStrictEqual([
             "publish failed",
         ]);
+        expect(latest.saveStatus).toBe("error");
         expect(latest.hasUnpublishedDraft).toBeTruthy();
         expect(latest.publishable).toBeTruthy();
     });
