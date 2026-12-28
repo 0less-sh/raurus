@@ -2,14 +2,14 @@
 
 Unscheduled future recommendations for Raurus. Items here are not v1 commitments; move them into an ADR and implementation plan only when scheduled. Groups are ordered from foundational dependencies to later follow-ups; work top to bottom. Last updated: 2026-12-28.
 
-Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-browser-password-recovery.md), [ADR-0005](adr/0005-draft-published-page-snapshots.md), [ADR-0006](adr/0006-drawer-position-modes-and-controls.md), [ADR-0007](adr/0007-client-side-dashboard-editing.md), [ADR-0008](adr/0008-browser-editing-without-server.md), [ADR-0009](adr/0009-separate-browser-framework-adapters.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md), [browser editing research](research/browser-editing-without-server.md), [integrations](integrations/README.md).
+Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-browser-password-recovery.md), [ADR-0005](adr/0005-draft-published-page-snapshots.md), [ADR-0006](adr/0006-drawer-position-modes-and-controls.md), [ADR-0007](adr/0007-client-side-dashboard-editing.md), [ADR-0008](adr/0008-browser-editing-without-server.md), [ADR-0009](adr/0009-separate-browser-framework-adapters.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md), [browser editing research](research/browser-editing-without-server.md), [dynamic paths and i18n research](research/dynamic-paths-and-i18n.md), [integrations](integrations/README.md).
 
 ## 1. Shared foundations
 
 Extract seams, extend adapters, and close integration and deployment gaps that later work depends on.
 
-- [ ] Research dynamic path support and Page identity: how parameterized routes, i18n locale paths, and path rewrites map to normalized Page ids consistently across the server, framework adapters, Browser editing, and admin links.
-- [ ] Research and define an i18n integration interface for existing libraries such as Paraglide, next-intl, i18next, and similar, covering locale detection, localized path/URL resolution and link generation, and UI copy localization while staying compatible with Page identity, path rewrites, Browser editing, admin routes, and framework/meta-framework adapters.
+- [x] Research dynamic path support and Page identity: how parameterized routes, i18n locale paths, and path rewrites map to normalized Page ids consistently across the server, framework adapters, Browser editing, and admin links. See [research](research/dynamic-paths-and-i18n.md#dynamic-paths-and-page-identity).
+- [x] Research and define an i18n integration interface for existing libraries such as Paraglide, next-intl, i18next, and similar, covering locale detection, localized path/URL resolution and link generation, and UI copy localization while staying compatible with Page identity, path rewrites, Browser editing, admin routes, and framework/meta-framework adapters. See [research](research/dynamic-paths-and-i18n.md#i18n-integration-interface).
 - [ ] Extract the shared `PageStore` seam for HTTP and browser adapters.
 - [ ] Share placeholder shape/URL validation rules with `@raurus/server`.
 - [ ] Support custom `basePath`, i18n, and path rewrite handling in Page id normalization when needed.
