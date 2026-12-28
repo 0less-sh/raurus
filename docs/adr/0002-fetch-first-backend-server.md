@@ -4,7 +4,7 @@
 >
 > Update 2026-12-23: the repository seam and HTTP API gained Draft/Published page methods and routes (`getPublishedPage`, `publishPage`, `GET {path}/pages/{pageId}/draft`, `POST {path}/pages/{pageId}/publish`), and SQL/Mongo storage gained published-page snapshots plus the bootstrap marker; see [ADR-0005](0005-draft-published-page-snapshots.md). The `ContentRepository` and HTTP API tables below describe the original v1 surface.
 >
-> Update 2026-12-26: the repository seam gained `listPages` for the session-protected client-side Dashboard endpoints in [ADR-0007](0007-client-side-dashboard-editing.md), and [ADR-0008](0008-local-editing-without-server.md) adds Local editing without a server. The seam design below still stands.
+> Update 2026-12-26: the repository seam gained `listPages` for the session-protected client-side Dashboard endpoints in [ADR-0007](0007-client-side-dashboard-editing.md), and [ADR-0008](0008-browser-editing-without-server.md) adds Browser editing without a server. The seam design below still stands.
 >
 > Update 2026-12-27: ArkType definitions are precompiled with `@ark/aot`. OpenAPI JSON Schema conversion uses ArkType's Standard JSON Schema implementation (`~standard.jsonSchema`) instead of `@orpc/arktype` so precompiled validators and runtime Types generate identical input/output schemas, with `ReadableStream` bodies configured as binary. `@raurus/server` opts into host-app precompilation through `"ark": { "aot": true }` and peers on `arktype`.
 
@@ -130,7 +130,7 @@ export const isUploadHandlingStorage: (
 - `r2Storage({ accountId, bucket, accessKeyId, secretAccessKey, publicBaseUrl? })` — endpoint `https://{accountId}.r2.cloudflarestorage.com/{bucket}`, region `auto`.
 - `s3Storage({ bucket, region, accessKeyId, secretAccessKey, publicBaseUrl? })` — virtual-hosted bucket endpoint, region explicit.
 
-`@raurus/server/storage/local` (`createLocalStorage(options?)`, Node-only) implements `UploadHandlingStorage` for local development. Defaults: directory `.data/uploads` from `process.cwd()`, HMAC-signed relative PUT URLs under the server-resolved `uploadPath` (never configured separately), `RAURUS_SIGNING_SECRET` or a random secret persisted in `<directory>/.signing-secret` so upload URLs survive dev-server reloads, path-traversal guard on object keys, `Content-Length` + actual byte-size enforcement against `options.maxBytes`, `headObject`/`getObject`/`deleteObject`. Unrelated requests return `null` and fall through to the API handler. Future providers implement `ObjectStorage` directly; tests use an in-memory fake.
+`@raurus/server/storage/local` (`createLocalStorage(options?)`, Node-only) implements `UploadHandlingStorage` for local development. Defaults: directory `.data/uploads` from `process.cwd()`, HMAC-signed relative PUT URLs under the server-resolved `uploadPath` (never configured separately), `signingSecret` or a random secret persisted in `<directory>/.signing-secret` so upload URLs survive dev-server reloads, path-traversal guard on object keys, `Content-Length` + actual byte-size enforcement against `options.maxBytes`, `headObject`/`getObject`/`deleteObject`. Unrelated requests return `null` and fall through to the API handler. Future providers implement `ObjectStorage` directly; tests use an in-memory fake.
 
 ### Content repository seam and database adapters
 
@@ -183,7 +183,7 @@ const server = createRaurusServer({
 export const fetch = server.fetch;
 ```
 
-Defaults keep local dev zero-config: uploads in `.data/uploads` (`RAURUS_STORAGE_DIR` overrides), metadata in `.data/raurus.sqlite` (`RAURUS_DATABASE_PATH` overrides), signing secret in `RAURUS_SIGNING_SECRET` or the storage directory, uploads handled by `server.fetch` at `/_raurus/api/uploads` without a separate wrapper. Delete `.data` to reset local state; incomplete pending assets persist there until removed.
+Defaults keep local dev zero-config: uploads in `.data/uploads`, metadata in `.data/raurus.sqlite`, signing secret from `signingSecret` or the storage directory, uploads handled by `server.fetch` at `/_raurus/api/uploads` without a separate wrapper. Applications supply overrides through their own env validation (the examples map `RAURUS_STORAGE_DIR`, `RAURUS_DATABASE_PATH`, and `RAURUS_SIGNING_SECRET`); packages read no environment variables. Delete `.data` to reset local state; incomplete pending assets persist there until removed.
 
 ### Framework mounting
 

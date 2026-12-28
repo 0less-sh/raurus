@@ -1,51 +1,60 @@
-// oxlint-disable vitest/prefer-import-in-mock -- mock returns a narrow test facade over the real peer module.
 // oxlint-disable vitest/max-expects -- unit and integration tests assert related positive, negative, and edge outcomes together.
 import type { Raurus, RaurusPageSnapshotResult } from "@raurus/server";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+    createServerEntry,
+    getResponseHeaders,
+} from "@tanstack/react-start/server";
+import { describe, expect, it } from "vite-plus/test";
 
 import { loadRaurusStartSnapshot, RaurusStartSnapshotError } from "./server";
 
-const startServer = vi.hoisted(() => ({
-    appendResponseHeader: vi.fn<(name: string, value: string) => void>(),
-    getRequest: vi.fn<() => Request>(),
-    getRequestUrl: vi.fn<() => URL>(),
-}));
-
-vi.mock("@tanstack/react-start/server", () => startServer);
-
-const fakeRaurus = (
-    result: RaurusPageSnapshotResult
-): {
-    raurus: Raurus;
-    calls: { url: string; cookie: string | null }[];
-} => {
+const fakeRaurus = (result: RaurusPageSnapshotResult) => {
     const calls: { url: string; cookie: string | null }[] = [];
-    return {
-        calls,
-        raurus: {
-            fetch: async () => {
-                await Promise.resolve();
-                return new Response(null, { status: 204 });
-            },
-            getPageSnapshot: async (request, pageId) => {
-                await Promise.resolve();
-                calls.push({
-                    url: pageId,
-                    cookie: request.headers.get("cookie"),
-                });
-                return result;
-            },
+
+    const raurus: Raurus = {
+        fetch: async () => {
+            await Promise.resolve();
+
+            return new Response(null, { status: 204 });
+        },
+        getPageSnapshot: async (request, pageId) => {
+            await Promise.resolve();
+            calls.push({
+                url: pageId,
+                cookie: request.headers.get("cookie"),
+            });
+
+            return result;
         },
     };
+
+    return { calls, raurus };
+};
+
+const runInStartRequest = async <T>(
+    request: Request,
+    run: () => Promise<T>
+) => {
+    const { promise, reject, resolve } = Promise.withResolvers<T>();
+
+    const entry = createServerEntry({
+        fetch: async () => {
+            try {
+                resolve(await run());
+            } catch (error: unknown) {
+                reject(error);
+            }
+
+            return new Response(null, { status: 204 });
+        },
+    });
+
+    await entry.fetch(request);
+
+    return await promise;
 };
 
 describe("tstart-react adapter", () => {
-    beforeEach(() => {
-        startServer.appendResponseHeader.mockReset();
-        startServer.getRequest.mockReset();
-        startServer.getRequestUrl.mockReset();
-    });
-
     it("loads a snapshot from the supplied request and normalized pathname", async () => {
         const snapshot = {
             pageId: "/about",
@@ -59,17 +68,20 @@ describe("tstart-react adapter", () => {
             canEdit: false,
             hasUnpublishedDraft: false,
         };
+
         const { raurus, calls } = fakeRaurus({
             ok: true,
             snapshot,
             setCookies: [],
         });
+
         const loaded = await loadRaurusStartSnapshot(raurus, {
             request: new Request("https://example.com/about/", {
                 headers: { cookie: "session=abc" },
             }),
             pathname: "/about/",
         });
+
         expect(loaded).toStrictEqual(snapshot);
         expect(calls).toStrictEqual([{ url: "/about", cookie: "session=abc" }]);
     });
@@ -79,6 +91,7 @@ describe("tstart-react adapter", () => {
             ok: false,
             error: { status: 401, message: "Authentication required." },
         });
+
         await expect(
             loadRaurusStartSnapshot(raurus, {
                 request: new Request("https://example.com/"),
@@ -96,6 +109,7 @@ describe("tstart-react adapter", () => {
             ok: false,
             error: { status: 403, message: "Forbidden." },
         });
+
         await expect(
             loadRaurusStartSnapshot(raurus, {
                 request: new Request("https://example.com/secret"),
@@ -121,23 +135,23 @@ describe("tstart-react adapter", () => {
             canEdit: false,
             hasUnpublishedDraft: false,
         };
+
         const { raurus, calls } = fakeRaurus({
             ok: true,
             snapshot,
             setCookies: [],
         });
-        startServer.getRequest.mockReturnValue(
-            new Request("https://example.com/docs/intro/", {
-                headers: { cookie: "session=active" },
-            })
-        );
-        startServer.getRequestUrl.mockReturnValue(
-            new URL("https://example.com/docs/intro/?tab=1")
+
+        const activeRequest = new Request("https://example.com/docs/intro/", {
+            headers: { cookie: "session=active" },
+        });
+
+        const loaded = await runInStartRequest(
+            activeRequest,
+            async () => await loadRaurusStartSnapshot(raurus)
         );
 
-        await expect(loadRaurusStartSnapshot(raurus)).resolves.toStrictEqual(
-            snapshot
-        );
+        expect(loaded).toStrictEqual(snapshot);
         expect(calls).toStrictEqual([
             { url: "/docs/intro", cookie: "session=active" },
         ]);
@@ -154,14 +168,18 @@ describe("tstart-react adapter", () => {
             },
             setCookies: [],
         });
-        startServer.getRequestUrl.mockReturnValue(
-            new URL("https://example.com/active/")
+
+        const activeRequest = new Request("https://example.com/active/");
+        await runInStartRequest(
+            activeRequest,
+            async () =>
+                await loadRaurusStartSnapshot(raurus, {
+                    request: new Request("https://example.com/expl", {
+                        headers: { cookie: "session=supplied" },
+                    }),
+                })
         );
-        await loadRaurusStartSnapshot(raurus, {
-            request: new Request("https://example.com/expl", {
-                headers: { cookie: "session=supplied" },
-            }),
-        });
+
         expect(calls).toStrictEqual([
             { url: "/active", cookie: "session=supplied" },
         ]);
@@ -176,15 +194,29 @@ describe("tstart-react adapter", () => {
                 canEdit: true,
                 hasUnpublishedDraft: false,
             },
-            setCookies: ["session=one; Path=/", "session=two; Path=/"],
+            setCookies: ["session=one; Path=/", "session=two; Path=/login"],
         });
-        await loadRaurusStartSnapshot(raurus, {
-            request: new Request("https://example.com/"),
-            pathname: "/",
+
+        const activeRequest = new Request("https://example.com/");
+        let forwardedCookies: string[] = [];
+
+        const entry = createServerEntry({
+            fetch: async () => {
+                await loadRaurusStartSnapshot(raurus, {
+                    request: new Request("https://example.com/"),
+                    pathname: "/",
+                });
+                forwardedCookies = getResponseHeaders().getSetCookie();
+
+                return new Response(null, { status: 204 });
+            },
         });
-        expect(startServer.appendResponseHeader.mock.calls).toStrictEqual([
-            ["set-cookie", "session=one; Path=/"],
-            ["set-cookie", "session=two; Path=/"],
+
+        await entry.fetch(activeRequest);
+
+        expect(forwardedCookies).toStrictEqual([
+            "session=one; Path=/",
+            "session=two; Path=/login",
         ]);
     });
 });

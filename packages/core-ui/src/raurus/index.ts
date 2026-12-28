@@ -31,8 +31,23 @@ export type {
 const isSaveStatus = (value: string | undefined): value is SaveStatus =>
     SAVE_STATUSES.some((status) => status === value);
 
-const normalizeSaveStatus = (value: string | undefined): SaveStatus =>
+const normalizeSaveStatus = (value: string | undefined) =>
     isSaveStatus(value) ? value : SAVE_STATUS_ENUM.IDLE;
+
+const createRaurusState: (options: RaurusOptions) => RaurusState = (
+    options
+) => ({
+    editMode: options.enableEdit ?? false,
+    selected: [],
+    editing: null,
+    hoveredId: null,
+    canEdit: options.canEdit ?? false,
+    hasAdminSurface: options.hasAdminSurface ?? true,
+    drawerHint: options.drawerHint ?? DEFAULT_DRAWER_HINT,
+    saveStatus: normalizeSaveStatus(options.saveStatus),
+    publishable: options.publishable ?? true,
+    hasUnpublishedDraft: options.hasUnpublishedDraft ?? false,
+});
 
 export const raurus = definePrimitive({
     name: "raurus",
@@ -54,29 +69,23 @@ export const raurus = definePrimitive({
         onPlaceholderChange: "callback",
         resolveImage: "value",
     },
-    state: (options: RaurusOptions): RaurusState => ({
-        editMode: options.enableEdit ?? false,
-        selected: [],
-        editing: null,
-        hoveredId: null,
-        canEdit: options.canEdit ?? false,
-        hasAdminSurface: options.hasAdminSurface ?? true,
-        drawerHint: options.drawerHint ?? DEFAULT_DRAWER_HINT,
-        saveStatus: normalizeSaveStatus(options.saveStatus),
-        publishable: options.publishable ?? true,
-        hasUnpublishedDraft: options.hasUnpublishedDraft ?? false,
-    }),
-    sync: (options) => ({
-        ...(options.enableEdit === undefined
-            ? {}
-            : { editMode: options.enableEdit }),
-        canEdit: options.canEdit ?? false,
-        hasAdminSurface: options.hasAdminSurface ?? true,
-        drawerHint: options.drawerHint ?? DEFAULT_DRAWER_HINT,
-        saveStatus: normalizeSaveStatus(options.saveStatus),
-        publishable: options.publishable ?? true,
-        hasUnpublishedDraft: options.hasUnpublishedDraft ?? false,
-    }),
+    state: createRaurusState,
+    sync: (options) => {
+        const synced = {
+            canEdit: options.canEdit ?? false,
+            hasAdminSurface: options.hasAdminSurface ?? true,
+            drawerHint: options.drawerHint ?? DEFAULT_DRAWER_HINT,
+            saveStatus: normalizeSaveStatus(options.saveStatus),
+            publishable: options.publishable ?? true,
+            hasUnpublishedDraft: options.hasUnpublishedDraft ?? false,
+        };
+
+        if (options.enableEdit === undefined) {
+            return synced;
+        }
+
+        return { editMode: options.enableEdit, ...synced };
+    },
     api: (context) => createRaurusApi(context),
     slots: (slot) => createSlots(slot),
 });

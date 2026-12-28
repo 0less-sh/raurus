@@ -2,22 +2,22 @@
 
 Unscheduled future recommendations for Raurus. Items here are not v1 commitments; move them into an ADR and implementation plan only when scheduled. Groups are ordered from foundational dependencies to later follow-ups; work top to bottom. Last updated: 2026-12-28.
 
-Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-browser-password-recovery.md), [ADR-0005](adr/0005-draft-published-page-snapshots.md), [ADR-0006](adr/0006-drawer-position-modes-and-controls.md), [ADR-0007](adr/0007-client-side-dashboard-editing.md), [ADR-0008](adr/0008-local-editing-without-server.md), [ADR-0009](adr/0009-separate-local-framework-adapters.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md), [local editing research](research/local-editing-without-server.md), [integrations](integrations/README.md).
+Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-browser-password-recovery.md), [ADR-0005](adr/0005-draft-published-page-snapshots.md), [ADR-0006](adr/0006-drawer-position-modes-and-controls.md), [ADR-0007](adr/0007-client-side-dashboard-editing.md), [ADR-0008](adr/0008-browser-editing-without-server.md), [ADR-0009](adr/0009-separate-browser-framework-adapters.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md), [browser editing research](research/browser-editing-without-server.md), [integrations](integrations/README.md).
 
 ## 1. Shared foundations
 
 Extract seams, extend adapters, and close integration and deployment gaps that later work depends on.
 
-- [ ] Research dynamic path support and Page identity: how parameterized routes, i18n locale paths, and path rewrites map to normalized Page ids consistently across the server, framework adapters, Local editing, and admin links.
-- [ ] Research and define an i18n integration interface for existing libraries such as Paraglide, next-intl, i18next, and similar, covering locale detection, localized path/URL resolution and link generation, and UI copy localization while staying compatible with Page identity, path rewrites, Local editing, admin routes, and framework/meta-framework adapters.
-- [ ] Extract the shared `PageStore` seam for HTTP and local adapters.
+- [ ] Research dynamic path support and Page identity: how parameterized routes, i18n locale paths, and path rewrites map to normalized Page ids consistently across the server, framework adapters, Browser editing, and admin links.
+- [ ] Research and define an i18n integration interface for existing libraries such as Paraglide, next-intl, i18next, and similar, covering locale detection, localized path/URL resolution and link generation, and UI copy localization while staying compatible with Page identity, path rewrites, Browser editing, admin routes, and framework/meta-framework adapters.
+- [ ] Extract the shared `PageStore` seam for HTTP and browser adapters.
 - [ ] Share placeholder shape/URL validation rules with `@raurus/server`.
 - [ ] Support custom `basePath`, i18n, and path rewrite handling in Page id normalization when needed.
 - [ ] Adopt `better-auth/minimal` exports and replace Kysely with a Drizzle client for all SQL-based storage, including schema migrations; research how non-SQL drivers such as MongoDB fit (`better-auth/minimal` ships Better Auth without the Kysely client or code).
 - [ ] Expand database/storage adapter coverage and automated schema migration helpers.
 - [ ] Add admin route mounting helpers for frameworks where the configured admin prefix collides with file-system routing conventions.
-- [ ] Add non-React server-backed page client and session-binding parity with `useRaurusPage`/`RaurusPageProvider` (core-ui already ships custom-element launcher, editable, and Drawer elements, and `@raurus/local` covers Local editing DOM wiring).
-- [ ] Research support for additional framework bindings beyond React: Vue, Svelte, and Solid, including shared binding structure and Local editing adapters.
+- [ ] Add non-React server-backed page client and session-binding parity with `useRaurusPage`/`RaurusPageProvider` (core-ui already ships custom-element launcher, editable, and Drawer elements, and `@raurus/browser` covers Browser editing DOM wiring).
+- [ ] Research support for additional framework bindings beyond React: Vue, Svelte, and Solid, including shared binding structure and Browser editing adapters.
 - [ ] Research meta-framework integrations for those bindings and other frameworks: Nuxt, SvelteKit, SolidStart, Astro, and similar, including Page snapshot loaders and admin route integration.
 - [ ] Lazy-load editor overlays and their bundles only for owner sessions to reduce visitor payload.
 - [ ] Add static/ISR deployment guidance and helpers for session-aware launchers without leaking owner chrome into shared caches.
@@ -37,7 +37,7 @@ Build on the shared seams, validation, Page id normalization, and adapter covera
   - **Dashboard:** create, edit, list, and delete sessions; set the session/event name and date/time period; choose affected Pages/Placeholders and edit their session content; show active, upcoming, and past state.
   - **Drawer:** pick which session or current/default content is being edited and persist changes to that target, with a clear target indicator; define how Edit mode previews a running or selected session.
   - **Override semantics:** editing current/default content while a scheduled session is running overrides the displayed scheduled content; make that behavior explicit (for example, a warning or confirmation) and resolve precedence/conflict handling before implementation.
-  - **Open questions:** decide session scope (per-Page vs multi-Page), whether session content needs its own Draft/Published or activates directly when saved, and whether any Local editing or non-React framework adapter support is in scope.
+  - **Open questions:** decide session scope (per-Page vs multi-Page), whether session content needs its own Draft/Published or activates directly when saved, and whether any Browser editing or non-React framework adapter support is in scope.
 
 ## 3. On-page editing UX
 
@@ -49,16 +49,16 @@ Extend the editing experience after the content operations and history work abov
 - [ ] Add explicit-only Save mode (edits currently autosave).
 - [ ] Add undo/redo or change history.
 - [ ] Research multifield list editable content: a container component whose list items have developer-defined fields (for example, a User card item with text `username`, text `email`, and link `linkedinUrl` fields), with a Standard Schema-compatible validation library specifying fields for type safety and add-item validation.
-  - **Backend:** storage and validation shape for item lists, Draft/Published page and Publish behavior, Local editing support, and SSR/Page snapshot data.
+  - **Backend:** storage and validation shape for item lists, Draft/Published page and Publish behavior, Browser editing support, and SSR/Page snapshot data.
   - **Client:** core-ui and framework binding APIs for defining item fields, rendering items, mirroring edits, and handling validation errors.
   - **Drawer and Dashboard UX:** item list controls (adding, removing, reordering, and selecting items) and item field forms and validation errors in both surfaces.
 - [ ] Add more on-page workflows that are not simple Placeholder replacement, once Dashboard scope grows.
 
-## 4. Local editing follow-ups (`@raurus/local`)
+## 4. Browser editing follow-ups (`@raurus/browser`)
 
-Build on the shared persistence and validation seams, conflict handling, and asset lifecycle work above (see [ADR-0008](adr/0008-local-editing-without-server.md) and [research](research/local-editing-without-server.md)).
+Build on the shared persistence and validation seams, conflict handling, and asset lifecycle work above (see [ADR-0008](adr/0008-browser-editing-without-server.md) and [research](research/browser-editing-without-server.md)).
 
-- [ ] Add export/import of Local content and Local assets.
+- [ ] Add export/import of Browser content and Browser assets.
 - [ ] Add storage persistence requests (`navigator.storage.persist`).
 - [ ] Add dev-time persistence into project files.
 - [ ] Add multi-tab conflict/sync handling.

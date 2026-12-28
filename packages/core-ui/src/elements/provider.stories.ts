@@ -13,6 +13,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const readEditMode = async (
@@ -21,6 +22,7 @@ const readEditMode = async (
 ) => {
     const provider =
         canvasElement.querySelector<RaurusProviderElement>("raurus-provider");
+
     if (!provider) {
         throw new Error("Missing raurus-provider in story");
     }

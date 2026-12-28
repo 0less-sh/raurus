@@ -2,8 +2,9 @@ import { createParts } from "@ui-sdk/web";
 
 import { raurus } from "@/raurus";
 
-const editableTarget = (el: HTMLElement): HTMLElement => {
+const editableTarget = (el: HTMLElement) => {
     const child = el.firstElementChild;
+
     return child instanceof HTMLElement ? child : el;
 };
 
@@ -11,6 +12,7 @@ const ensureOverlay = (el: HTMLElement, tag: string) => {
     const hasOverlay = [...el.children].some(
         (child) => child.localName === tag
     );
+
     if (hasOverlay) {
         return;
     }
@@ -73,8 +75,10 @@ export const {
                 set: (api, value) => {
                     if (value === null || value === undefined) {
                         api.deselect();
+
                         return;
                     }
+
                     api.select(String(value));
                 },
             },
@@ -83,8 +87,10 @@ export const {
                 set: (api, value) => {
                     if (value === null || value === undefined) {
                         api.stopEditing();
+
                         return;
                     }
+
                     api.startEditing(String(value));
                 },
             },

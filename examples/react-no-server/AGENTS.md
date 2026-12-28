@@ -1,15 +1,15 @@
 # React without Server Example
 
-`react-no-server` is a Vite+ React 19 example using `@raurus/react` components with `@raurus/local-react` and `@raurus/local` for Local editing Draft/Published page persistence in IndexedDB. Shared workspace conventions live in [AGENTS.md](../../AGENTS.md).
+`react-no-server` is a Vite+ React 19 example using `@raurus/react` components with `@raurus/browser-react` and `@raurus/browser` for Browser editing Draft/Published page persistence in IndexedDB. Shared workspace conventions live in [AGENTS.md](../../AGENTS.md).
 
 ## Local Patterns
 
-- `src/main.tsx` imports `@raurus/react/style.css`, the example stylesheet, and mounts `<App />` with React `StrictMode`; keep StrictMode working so local controller setup/cleanup stays idempotent.
-- `src/App.tsx` calls `useRaurusLocal({ onError })` from `@raurus/local-react`, spreads `local.providerProps` onto `<RaurusProvider key={local.providerKey}>` from `@raurus/react`, and renders categorized `RaurusEditableText`/`RaurusEditableImage`/`RaurusEditableLink` components. Keep the `providerKey` so **Clear local content** remounts authored React JSX. Keep persistence, Local asset blobs/object URLs, validation, Drawer admin-control hiding, and local Drawer copy in `@raurus/local`, and the React Local editing adapter in `@raurus/local-react`, not in the example.
-- `useRaurusLocal` supplies `ready`, `providerProps`, `flush`, `clear`, and state; `RaurusLocalProvider` wraps the same setup for apps that only need a Provider wrapper. The example uses the hook directly so **Clear local content** can call `local.clear()`. Local editing defaults to `canEdit: true` because there is no auth boundary here; that all-visitors demo shortcut must not be copied to a production site without deciding who may edit. Local content is per browser/origin and IndexedDB can be cleared or evicted.
+- `src/main.tsx` imports `@raurus/react/style.css`, the example stylesheet, and mounts `<App />` with React `StrictMode`; keep StrictMode working so browser controller setup/cleanup stays idempotent.
+- `src/App.tsx` calls `useRaurusBrowser({ onError })` from `@raurus/browser-react`, spreads `browser.providerProps` onto `<RaurusProvider key={browser.providerKey}>` from `@raurus/react`, and renders categorized `RaurusEditableText`/`RaurusEditableImage`/`RaurusEditableLink` components. Keep the `providerKey` so **Clear browser content** remounts authored React JSX. Keep persistence, Browser asset blobs/object URLs, validation, Drawer admin-control hiding, and browser Drawer copy in `@raurus/browser`, and the React Browser editing adapter in `@raurus/browser-react`, not in the example.
+- `useRaurusBrowser` supplies `ready`, `providerProps`, `flush`, `clear`, and state; `RaurusBrowserProvider` wraps the same setup for apps that only need a Provider wrapper. The example uses the hook directly so **Clear browser content** can call `browser.clear()`. Browser editing defaults to `canEdit: true` because there is no auth boundary here; that all-visitors demo shortcut must not be copied to a production site without deciding who may edit. Browser content is per browser/origin and IndexedDB can be cleared or evicted.
 - Scripts: `pnpm dev` (`vp dev --port 3004`), `pnpm build`, `pnpm preview`, `pnpm test`, `pnpm typecheck`.
 
 ## Verification
 
 - Build with `pnpm --filter react-no-server-example build`, typecheck with `pnpm --filter react-no-server-example typecheck`, and run the Playwright + Vitest Node E2E suite with `pnpm --filter react-no-server-example test`.
-- `e2e/local-editing.test.ts` starts an ephemeral `vp dev` server per suite, creates a fresh Playwright context per test, and covers Drawer-to-React text sync, Draft privacy/reload/Publish, `providerKey` remount after Clear restores authored React JSX, IndexedDB image uploads, and Drawer link edits.
+- `e2e/browser-editing.test.ts` starts an ephemeral `vp dev` server per suite, creates a fresh Playwright context per test, and covers Drawer-to-React text sync, Draft privacy/reload/Publish, `providerKey` remount after Clear restores authored React JSX, IndexedDB image uploads, and Drawer link edits.

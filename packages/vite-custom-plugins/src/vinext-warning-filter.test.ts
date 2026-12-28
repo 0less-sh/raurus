@@ -3,48 +3,36 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { vinextWarningFilterPlugin } from "./vinext-warning-filter";
 
-const callHook = (
-    hook: unknown,
-    args: readonly unknown[],
-    thisArg?: unknown
-): unknown => {
-    if (typeof hook !== "function") {
-        throw new TypeError("Expected a function-valued plugin hook.");
-    }
-    return Reflect.apply(hook, thisArg, [...args]);
-};
+type VinextPlugin = ReturnType<typeof vinextWarningFilterPlugin>;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-    typeof value === "object" && value !== null;
+type OnWarn = ReturnType<
+    VinextPlugin["config"]
+>["build"]["rolldownOptions"]["onwarn"];
 
-const getOnWarn = (): ((warning: unknown, defaultHandler: unknown) => void) => {
+type Warning = Parameters<OnWarn>[0];
+
+type DefaultHandler = Parameters<OnWarn>[1];
+
+type ForwardedWarning = Parameters<DefaultHandler>[0];
+
+const getOnWarn = () => {
     const plugin = vinextWarningFilterPlugin();
+
     expect(plugin.name).toBe("raurus-vinext-warning-filter");
-    const config = callHook(plugin.config, [
-        {},
-        { command: "build", mode: "production" },
-    ]);
-    if (!isRecord(config) || !isRecord(config["build"])) {
-        throw new TypeError("Expected build config from plugin.config.");
-    }
-    const { build } = config;
-    if (!isRecord(build["rolldownOptions"])) {
-        throw new TypeError("Expected rolldownOptions from plugin.config.");
-    }
-    const onWarnHook = build["rolldownOptions"]["onwarn"];
-    if (typeof onWarnHook !== "function") {
-        throw new TypeError("Expected rolldownOptions.onwarn.");
-    }
-    return (warning, defaultHandler) => {
-        Reflect.apply(onWarnHook, undefined, [warning, defaultHandler]);
+
+    const config = plugin.config();
+
+    return (warning: Warning, defaultHandler: DefaultHandler) => {
+        config.build.rolldownOptions.onwarn(warning, defaultHandler);
     };
 };
 
 describe(vinextWarningFilterPlugin, () => {
     it("filters generated virtual RSC warnings and missing debug names", () => {
         const onWarn = getOnWarn();
-        const handled: unknown[] = [];
-        const defaultHandler = (warning: unknown): void => {
+        const handled: ForwardedWarning[] = [];
+
+        const defaultHandler: DefaultHandler = (warning) => {
             handled.push(warning);
         };
 
@@ -63,7 +51,7 @@ describe(vinextWarningFilterPlugin, () => {
                 code: "MISSING_CODE_SPLITTING_GROUP_DEBUG_NAME",
                 message: "Missing debug name.",
             },
-        ]) {
+        ] satisfies Warning[]) {
             onWarn(warning, defaultHandler);
         }
 
@@ -72,18 +60,21 @@ describe(vinextWarningFilterPlugin, () => {
 
     it("forwards unrelated warnings to the default handler", () => {
         const onWarn = getOnWarn();
-        const handled: unknown[] = [];
-        const defaultHandler = (warning: unknown): void => {
+        const handled: ForwardedWarning[] = [];
+
+        const defaultHandler: DefaultHandler = (warning) => {
             handled.push(warning);
         };
+
         const unrelatedDynamic = {
             code: "INEFFECTIVE_DYNAMIC_IMPORT",
             message: 'Import "some-other-virtual" is not effective.',
-        };
+        } satisfies Warning;
+
         const unrelatedCode = {
             code: "UNUSED_EXTERNAL_IMPORT",
             message: "Unused external import.",
-        };
+        } satisfies Warning;
 
         onWarn(unrelatedDynamic, defaultHandler);
         onWarn(unrelatedCode, defaultHandler);

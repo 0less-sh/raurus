@@ -1,13 +1,9 @@
 import { openapi } from "@orpc/openapi";
-import type { AnyORPCError, AnyRouter } from "@orpc/server";
+import type { AnyORPCError } from "@orpc/server";
 import { ORPCError, os } from "@orpc/server";
 
 import { ASSET_STATUS_ENUM } from "./database/constants";
-import type {
-    AssetRecord,
-    AssetView,
-    ContentRepository,
-} from "./database/types";
+import type { AssetRecord, ContentRepository } from "./database/types";
 import type { Data } from "./placeholders";
 import {
     PLACEHOLDER_TYPE_ENUM,
@@ -53,18 +49,28 @@ export interface UploadSettings {
     expiresIn: number;
 }
 
-const extensionForType = (contentType: string): string => {
+interface AssetResponseHeaders {
+    "content-type": string;
+    "cache-control": string;
+    "x-content-type-options": string;
+    "content-length"?: string;
+    etag?: string;
+}
+
+const extensionForType = (contentType: string) => {
     const known = UPLOAD_EXTENSIONS[contentType];
+
     if (known !== undefined) {
         return known;
     }
 
     const subtype = contentType.split("/")[1] ?? "bin";
     const sanitized = subtype.replaceAll(/[^a-z0-9]+/giu, "");
+
     return sanitized.length > 0 ? sanitized.toLowerCase() : "bin";
 };
 
-const toAssetView = (asset: AssetRecord): AssetView => ({
+const toAssetView = (asset: AssetRecord) => ({
     id: asset.id,
     status: asset.status,
     contentType: asset.contentType,
@@ -85,8 +91,9 @@ const validateDraftForPublish = async ({
     database: ContentRepository;
     basePath: string;
     placeholders: Data[];
-}): Promise<void> => {
+}) => {
     const assetPrefix = `${basePath === "/" ? "" : basePath}/assets/`;
+
     for (const item of placeholders) {
         if (item.type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
             if (!isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.IMAGE, item.url)) {
@@ -94,14 +101,17 @@ const validateDraftForPublish = async ({
                     message: "Draft contains an image URL that is not allowed.",
                 });
             }
+
             if (item.url.startsWith(assetPrefix)) {
                 const encodedId = item.url.slice(assetPrefix.length);
+
                 if (
                     encodedId.length > 0 &&
                     !encodedId.includes("/") &&
                     !encodedId.includes("?")
                 ) {
                     let assetId: string;
+
                     try {
                         assetId = decodeURIComponent(encodedId);
                     } catch {
@@ -109,8 +119,10 @@ const validateDraftForPublish = async ({
                             message: "Draft references an invalid asset URL.",
                         });
                     }
+
                     // oxlint-disable-next-line eslint/no-await-in-loop -- stop at the first invalid draft item
                     const asset = await database.getAsset(assetId);
+
                     if (
                         asset === null ||
                         asset.status !== ASSET_STATUS_ENUM.READY
@@ -123,6 +135,7 @@ const validateDraftForPublish = async ({
                 }
             }
         }
+
         if (
             item.type === PLACEHOLDER_TYPE_ENUM.LINK &&
             !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.LINK, item.link)
@@ -148,8 +161,8 @@ export const createRaurusRouter = ({
     database,
     upload,
     uploadPath,
-}: RouterDependencies): AnyRouter => {
-    const assetPath = (assetId: string): string =>
+}: RouterDependencies) => {
+    const assetPath = (assetId: string) =>
         `${basePath === "/" ? "" : basePath}/assets/${encodeURIComponent(assetId)}`;
 
     const routerBase = os.errors(ROUTER_ERRORS);
@@ -173,6 +186,7 @@ export const createRaurusRouter = ({
             const { pageId } = input.params;
             const published = await database.getPublishedPage(pageId);
             const placeholders = published?.placeholders ?? [];
+
             return {
                 status: 200,
                 body: {
@@ -200,6 +214,7 @@ export const createRaurusRouter = ({
         .handler(async ({ input }) => {
             const { pageId } = input.params;
             const placeholders = await database.listPlaceholders(pageId);
+
             return {
                 status: 200,
                 body: {
@@ -228,10 +243,12 @@ export const createRaurusRouter = ({
             const { pageId } = input.params;
             const placeholders = await database.listPlaceholders(pageId);
             const published = await database.getPublishedPage(pageId);
+
             const unchanged =
                 published === null
                     ? placeholders.length === 0
                     : placeholdersEqual(published.placeholders, placeholders);
+
             if (!unchanged) {
                 await validateDraftForPublish({
                     database,
@@ -239,7 +256,9 @@ export const createRaurusRouter = ({
                     placeholders,
                 });
             }
+
             const snapshot = await database.publishPage(pageId);
+
             return {
                 status: 200,
                 body: {
@@ -272,11 +291,13 @@ export const createRaurusRouter = ({
         .handler(async ({ input }) => {
             const { pageId, placeholderId } = input.params;
             const data = input.body;
+
             if (data.placeholder_id !== placeholderId) {
                 throw new ORPCError("BAD_REQUEST", {
                     message: "placeholder_id must match the URL.",
                 });
             }
+
             if (
                 data.type === PLACEHOLDER_TYPE_ENUM.IMAGE &&
                 !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.IMAGE, data.url)
@@ -285,6 +306,7 @@ export const createRaurusRouter = ({
                     message: "Image URL is not allowed.",
                 });
             }
+
             if (
                 data.type === PLACEHOLDER_TYPE_ENUM.LINK &&
                 !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.LINK, data.link)
@@ -295,6 +317,7 @@ export const createRaurusRouter = ({
             }
 
             await database.savePlaceholder(pageId, cloneData(data));
+
             return { status: 200, body: data };
         });
 
@@ -318,6 +341,7 @@ export const createRaurusRouter = ({
                 input.params.pageId,
                 input.params.placeholderId
             );
+
             return { status: 204 };
         });
 
@@ -411,6 +435,7 @@ export const createRaurusRouter = ({
         .handler(async ({ input }) => {
             const { assetId } = input.params;
             const record = await database.getAsset(assetId);
+
             if (record === null) {
                 throw new ORPCError("NOT_FOUND", {
                     message: "Asset not found.",
@@ -422,6 +447,7 @@ export const createRaurusRouter = ({
             }
 
             const head = await storage.headObject(record.objectKey);
+
             if (head === null) {
                 throw new ORPCError("CONFLICT", {
                     message: "Uploaded object was not found.",
@@ -437,6 +463,7 @@ export const createRaurusRouter = ({
             }
 
             const publicUrl = storage.publicUrl?.(record.objectKey) ?? null;
+
             const ready: AssetRecord = {
                 ...record,
                 status: ASSET_STATUS_ENUM.READY,
@@ -446,6 +473,7 @@ export const createRaurusRouter = ({
             };
 
             await database.saveAsset(ready);
+
             return { status: 200, body: { asset: toAssetView(ready) } };
         });
 
@@ -467,6 +495,7 @@ export const createRaurusRouter = ({
         .handler(async ({ input }) => {
             const { assetId } = input.params;
             const record = await database.getAsset(assetId);
+
             if (record === null || record.status !== ASSET_STATUS_ENUM.READY) {
                 throw new ORPCError("NOT_FOUND", {
                     message: "Asset not found.",
@@ -474,24 +503,20 @@ export const createRaurusRouter = ({
             }
 
             const publicUrl = storage.publicUrl?.(record.objectKey) ?? null;
+
             if (publicUrl !== null) {
                 return { status: 302, headers: { location: publicUrl } };
             }
 
             const object = await storage.getObject(record.objectKey);
+
             if (object === null || object.body === null) {
                 throw new ORPCError("NOT_FOUND", {
                     message: "Asset not found.",
                 });
             }
 
-            const headers: {
-                "content-type": string;
-                "cache-control": string;
-                "x-content-type-options": string;
-                "content-length"?: string;
-                etag?: string;
-            } = {
+            const headers: AssetResponseHeaders = {
                 "content-type": object.contentType ?? record.contentType,
                 "cache-control": "public, max-age=31536000, immutable",
                 "x-content-type-options": "nosniff",
@@ -526,6 +551,7 @@ export const createRaurusRouter = ({
         .handler(async ({ input }) => {
             const { assetId } = input.params;
             const record = await database.getAsset(assetId);
+
             if (record === null) {
                 throw new ORPCError("NOT_FOUND", {
                     message: "Asset not found.",
@@ -534,6 +560,7 @@ export const createRaurusRouter = ({
 
             await storage.deleteObject(record.objectKey);
             await database.deleteAsset(record.id);
+
             return { status: 204 };
         });
 
@@ -550,22 +577,21 @@ export const createRaurusRouter = ({
     };
 };
 
-// `@ark/aot` analyzes the type-stripped package build, where a direct
-// `error.message` read on a callback parameter looks like an ArkType Type
-// method read. Indexing by a key variable keeps the callback precompilable
-// while preserving ORPC error handling.
 const getErrorField = <K extends "code" | "data" | "message">(
     error: AnyORPCError,
     key: K
-): AnyORPCError[K] => error[key];
+) => error[key];
 
-export const errorResponseBodyEncoder = (error: AnyORPCError): unknown => {
+export const errorResponseBodyEncoder = (error: AnyORPCError) => {
     const code = String(getErrorField(error, "code"));
+
     const message =
         code === "INTERNAL_SERVER_ERROR"
             ? "Internal server error."
             : getErrorField(error, "message");
+
     const data: unknown = getErrorField(error, "data");
+
     if (isRecord(data) && Array.isArray(data["issues"])) {
         return {
             error: {

@@ -1,6 +1,6 @@
 # Raurus Monorepo
 
-Raurus is a TypeScript monorepo for a framework-agnostic visual editing library on UI SDK Web Components. `@raurus/core-ui` renders editable HTML elements backed by page-local placeholder metadata; `examples/plain-html-no-server` and `examples/react-no-server` demonstrate Local editing (browser storage, no server or framework backend), while `examples/vinext`, `examples/tstart`, and `examples/tstart-cf` demonstrate server-backed framework integrations. Shared conventions live here; package and example `AGENTS.md` files hold local context only and reference this file.
+Raurus is a TypeScript monorepo for a framework-agnostic visual editing library on UI SDK Web Components. `@raurus/core-ui` renders editable HTML elements backed by page-local placeholder metadata; `examples/plain-html-no-server` and `examples/react-no-server` demonstrate Browser editing (browser storage, no server or framework backend), while `examples/vinext`, `examples/tstart`, and `examples/tstart-cf` demonstrate server-backed framework integrations. Shared conventions live here; package and example `AGENTS.md` files hold local context only and reference this file.
 
 ## Commands
 
@@ -13,7 +13,7 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 ## Standards
 
 - Workspaces, catalogs, overrides, and build approvals live in `pnpm-workspace.yaml`; workspace dependencies use `workspace:*`; shared versions use `catalog:`. Storybook packages use the named `catalog:typescript6` for the TypeScript 6 compiler API while `@typescript/native` keeps `tsc` on the default-catalog TypeScript 7.
-- Lint and format come from Ultracite via root `vite.config.ts` (`ultracite/oxfmt`, `ultracite/oxlint/{core,react,vitest}`). Keep overrides at root unless a rule cannot express package needs; ignored paths live there (no `oxcignore.json`). `oxlint` and `oxfmt` resolve through `publicHoistPattern`.
+- Lint and format come from Ultracite via root `vite.config.ts` (`ultracite/oxfmt`, `ultracite/oxlint/{core,react,tanstack,vitest,astro,next,storybook,drizzle,playwright,anti-slop,landmines}`). `@interfere/landmines` is a root dev dependency paired with `ultracite`; keep `ultracite` and `@interfere/landmines` versions aligned because the landmines preset must match the plugin's export layout. Prefer fixing landmines/anti-slop findings in code: remove explicit return types and pin contracts with `satisfies` or typed variables, use named type-predicate helpers for runtime checks, and avoid new lint-disable comments. Keep overrides at root unless a rule cannot express package needs; ignored paths live there (no `oxcignore.json`). `oxlint` and `oxfmt` resolve through `publicHoistPattern`.
 - TypeScript extends `@tsconfig/strictest`; keep compiler options local per package.
 - Package names follow `@raurus/<name>` and packages use ESM (`"type": "module"`).
 - Package builds use the `pack` block in each package's `vite.config.ts` via `vp pack`; artifacts go to `dist/`.
@@ -21,14 +21,14 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 - Keep constants scoped to the folder or module that owns them (for example `src/raurus/constants.ts`, `src/auth/constants.ts`, or directly in the owning module when only that module needs them); do not create a package-global `src/constants.ts`. Define string-literal sets as an `as const` enum object (`FOO_ENUM`), derive the literal union type from the enum values, and build the list from the enum values with `as const satisfies readonly Foo[]`; use `*_ENUM` members directly instead of aliasing individual enum values. Export user-facing constants from the package entry.
 - Use Changesets (`pnpm changeset`) for feature or breaking changes. Releases are automated by `.github/workflows/release.yml`: merging a Version Packages PR publishes public `@raurus/*` packages via npm trusted publishing (`id-token: write`, no `NPM_TOKEN`). Configure a trusted publisher for `release.yml` on each package's npmjs.com settings; the package must exist on npm first. Workspace-only tooling packages set `"private": true` and are never published or versioned by Changesets.
 - Agent skills live globally under `~/.agents/skills`; do not vendor them.
-- Tests import Vitest APIs from `vite-plus/test` and browser providers from `vite-plus/test/browser-*`, never `vitest`. Example E2E tests run in Vitest Node against a dev server using Playwright from `@raurus/e2e`; run them through each example's `test` script and keep server/browser/storage lifecycles isolated per suite and per test.
+- Tests import Vitest APIs from `vite-plus/test` and browser providers from `vite-plus/test/browser-*`, never `vitest`. Example E2E tests run in Vitest Node against a dev server using Playwright from `@raurus/e2e`; run them through each example's `test` script and keep server/browser/storage lifecycles isolated per suite and per test. Use real implementations and observable signals (deferred promises, `MutationObserver`, fake timers) instead of module mocks, fixed sleeps, or clock-deadline polling, and add `// SAFETY: ...` before assertions whose invariant is checked by the surrounding validation.
 
 ## Workspace
 
 - `packages/core-ui/` — `@raurus/core-ui`, framework-agnostic UI SDK Web Components; no React imports or dependencies (`packages/core-ui/AGENTS.md`).
 - `packages/react/` — `@raurus/react`, React 19 components and server-backed page hooks derived from the `@raurus/core-ui` primitive with `@ui-sdk/react/primitive`, plus Storybook (`packages/react/AGENTS.md`).
-- `packages/local/` — `@raurus/local`, Local editing Draft/Published page persistence using IndexedDB and object-URL Local assets, headless controller plus `<raurus-provider>` wiring with `connectLocalRaurus` (`packages/local/AGENTS.md`).
-- `packages/local-react/` — `@raurus/local-react`, optional React 19 Local editing bindings (`useRaurusLocal`, `RaurusLocalProvider`) composing `@raurus/local` with `@raurus/react` (`packages/local-react/AGENTS.md`).
+- `packages/browser/` — `@raurus/browser`, Browser editing Draft/Published page persistence using IndexedDB and object-URL Browser assets, headless controller plus `<raurus-provider>` wiring with `connectBrowserRaurus` (`packages/browser/AGENTS.md`).
+- `packages/browser-react/` — `@raurus/browser-react`, optional React 19 Browser editing bindings (`useRaurusBrowser`, `RaurusBrowserProvider`) composing `@raurus/browser` with `@raurus/react` (`packages/browser-react/AGENTS.md`).
 - `packages/server/` — `@raurus/server`, fetch-first backend with object storage/content adapters, integrated Better Auth owner setup/admin surface, and the `createRaurus` entry (`packages/server/AGENTS.md`).
 - `packages/tstart-react/` — `@raurus/tstart-react`, TanStack Start (React) server snapshot loader, provider wiring, and `@raurus/react` client API re-exports (`packages/tstart-react/AGENTS.md`).
 - `packages/vinext/` — `@raurus/vinext`, Vinext / Next App Router server snapshot loader, pathname middleware helper, provider wiring, and `@raurus/react` client API re-exports (`packages/vinext/AGENTS.md`).
@@ -37,8 +37,8 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 - `examples/vinext/` — vinext App Router integration on Vite+ deployed on Cloudflare Workers with `@cloudflare/vite-plugin`, D1, and R2 (`examples/vinext/AGENTS.md`).
 - `examples/tstart/` — TanStack Start + React integration on Vite+ (`examples/tstart/AGENTS.md`).
 - `examples/tstart-cf/` — TanStack Start on Cloudflare Workers with D1/R2 bindings (`examples/tstart-cf/AGENTS.md`).
-- `examples/plain-html-no-server/` — plain HTML + `@raurus/core-ui` + `@raurus/local` with Local editing IndexedDB Draft/Published page persistence and Local assets, no server (`examples/plain-html-no-server/AGENTS.md`).
-- `examples/react-no-server/` — Vite+ React 19 + `@raurus/react` + `@raurus/local-react` + `@raurus/local` with Local editing IndexedDB Draft/Published page persistence and Local assets, no server (`examples/react-no-server/AGENTS.md`).
+- `examples/plain-html-no-server/` — plain HTML + `@raurus/core-ui` + `@raurus/browser` with Browser editing IndexedDB Draft/Published page persistence and Browser assets, no server (`examples/plain-html-no-server/AGENTS.md`).
+- `examples/react-no-server/` — Vite+ React 19 + `@raurus/react` + `@raurus/browser-react` + `@raurus/browser` with Browser editing IndexedDB Draft/Published page persistence and Browser assets, no server (`examples/react-no-server/AGENTS.md`).
 - `docs/agents/` — issue tracker, triage, and domain workflow docs; `CONTEXT.md` — domain language.
 
 ## Agent Docs

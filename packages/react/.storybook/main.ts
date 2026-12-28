@@ -1,14 +1,9 @@
-// This file has been automatically migrated to valid ESM format by Storybook.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { StorybookConfig } from "@storybook/react-vite";
 import tailwindcss from "@tailwindcss/vite";
 
-/**
- * This function is used to resolve the absolute path of a package.
- * It is needed in projects that use Yarn PnP or are set up within a monorepo.
- */
 const __dirname = import.meta.dirname;
 
 const getAbsolutePath = (value: string) =>
@@ -29,7 +24,9 @@ const config: StorybookConfig = {
         };
         viteConfig.plugins ??= [];
         viteConfig.plugins.push(tailwindcss());
+
         return viteConfig;
     },
 };
+
 export default config;

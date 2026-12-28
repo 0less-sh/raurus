@@ -38,13 +38,21 @@ import type {
 
 type RaurusContext = PrimitiveContext<RaurusOptions, RaurusState, string>;
 
-const readFileAsDataUrl = async (file: File): Promise<string> => {
+const isStringResult = (result: FileReader["result"]): result is string =>
+    typeof result === "string";
+
+const isHandlerFunction = (
+    value: SaveHandler | PublishHandler | undefined
+): value is SaveHandler | PublishHandler => typeof value === "function";
+
+const readFileAsDataUrl = async (file: File) => {
     const { promise, resolve, reject } = Promise.withResolvers<string>();
     const reader = new FileReader();
 
     reader.addEventListener("load", () => {
-        if (typeof reader.result === "string") {
+        if (isStringResult(reader.result)) {
             resolve(reader.result);
+
             return;
         }
 
@@ -56,21 +64,27 @@ const readFileAsDataUrl = async (file: File): Promise<string> => {
     });
 
     reader.readAsDataURL(file);
+
     return await promise;
 };
 
-export const createRaurusApi = (context: RaurusContext): RaurusApi => {
+export const createRaurusApi: (context: RaurusContext) => RaurusApi = (
+    context
+) => {
     const { store } = context;
     const change = createChange(context);
     const { initialPlaceholders } = context.options();
+
     const initialPlaceholdersMap: ReadonlyMap<string, Data> | undefined =
         initialPlaceholders === undefined
             ? undefined
             : new Map(initialPlaceholders);
+
     const placeholders: Map<string, Data> =
         initialPlaceholdersMap === undefined
             ? new Map<string, Data>()
             : new Map(initialPlaceholdersMap);
+
     const authoredPlaceholders = new Map<string, Data>();
     const placeholderListeners = new Set<PlaceholderListener>();
     let lastEnableEdit = context.options().enableEdit;
@@ -80,9 +94,11 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         if (lastEnableEdit !== undefined && options.enableEdit === undefined) {
             store.set({ editMode: false });
         }
+
         lastEnableEdit = options.enableEdit;
 
         const canEdit = options.canEdit === true;
+
         if (lastCanEdit && !canEdit) {
             store.set({
                 editMode: false,
@@ -91,6 +107,7 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
                 hoveredId: null,
             });
         }
+
         lastCanEdit = canEdit;
     });
 
@@ -125,6 +142,7 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         const reason: SelectedChangeReason = event
             ? SELECTED_CHANGE_REASON_ENUM.ITEM_PRESS
             : SELECTED_CHANGE_REASON_ENUM.IMPERATIVE;
+
         selection.choose(id, event ? { reason, event } : { reason });
         setEditing(null, reason, event);
     };
@@ -157,12 +175,14 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         const reason: EditingChangeReason = event
             ? EDITING_CHANGE_REASON_ENUM.FOCUS_OUT
             : EDITING_CHANGE_REASON_ENUM.IMPERATIVE;
+
         setEditing(null, reason, event);
     };
 
     const syncElements = (id: string, data: Data) => {
         for (const part of elements<EditableProps>(context, "editable")) {
             const partId = part.props.placeholderId ?? part.key;
+
             if (partId === id && part.el !== undefined) {
                 applyPlaceholderData(part.el, data);
             }
@@ -171,34 +191,36 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
 
     function optionHandler(key: "onSave"): SaveHandler | undefined;
     function optionHandler(key: "onPublish"): PublishHandler | undefined;
-    function optionHandler(
-        key: "onSave" | "onPublish"
-    ): SaveHandler | PublishHandler | undefined {
+    function optionHandler(key: "onSave" | "onPublish") {
         const options = context.options();
-        if (!Object.hasOwn(options, key)) {
-            return undefined;
-        }
-        const handler = options[key];
-        return typeof handler === "function" ? handler : undefined;
+        const handler = Object.hasOwn(options, key) ? options[key] : undefined;
+
+        return isHandlerFunction(handler) ? handler : undefined;
     }
+
     const requestSave = async (
         reason: SaveRequestReason = SAVE_REQUEST_REASON_ENUM.BUTTON
-    ): Promise<void> => {
+    ) => {
         const handler = optionHandler("onSave");
+
         if (handler !== undefined) {
             await handler({ reason });
         }
     };
-    const requestPublish = async (): Promise<boolean> => {
+
+    const requestPublish = async () => {
         const handler = optionHandler("onPublish");
+
         if (handler === undefined) {
             return false;
         }
+
         const result = await handler();
+
         return result !== false;
     };
 
-    const setEditMode = (value: boolean, event?: Event): boolean => {
+    const setEditMode = (value: boolean, event?: Event) => {
         if (context.options().enableEdit !== undefined) {
             return false;
         }
@@ -218,14 +240,20 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         event?: Event
     ) => {
         const previous = placeholders.get(id);
+
         if (samePlaceholderData(previous, data)) {
             return;
         }
 
-        const canceled = dispatch(context, "onPlaceholderChange", data, {
-            reason,
-            ...(event === undefined ? {} : { event }),
-        });
+        const details = event === undefined ? { reason } : { reason, event };
+
+        const canceled = dispatch(
+            context,
+            "onPlaceholderChange",
+            data,
+            details
+        );
+
         if (canceled) {
             return;
         }
@@ -236,6 +264,7 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         ) {
             authoredPlaceholders.set(id, data);
         }
+
         placeholders.set(id, data);
         syncElements(id, data);
 
@@ -250,6 +279,7 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         getCanEdit: () => store.get().canEdit,
         getDashboardUrl: () => {
             const configured = context.options().dashboardUrl?.trim();
+
             return configured !== undefined && configured.length > 0
                 ? configured
                 : DEFAULT_DASHBOARD_URL;
@@ -263,6 +293,7 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
             await requestSave(SAVE_REQUEST_REASON_ENUM.EXIT);
             stopEditing(event);
             deselect(event);
+
             return setEditMode(false, event);
         },
         getSelectedId: () => store.get().selected[0] ?? null,
@@ -302,6 +333,7 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         },
         subscribePlaceholders: (listener: PlaceholderListener) => {
             placeholderListeners.add(listener);
+
             return () => {
                 placeholderListeners.delete(listener);
             };
@@ -309,29 +341,39 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         replacePlaceholders: (next) => {
             const changedIds = new Set(placeholders.keys());
             placeholders.clear();
+
             for (const [id, data] of next) {
                 placeholders.set(id, data);
                 changedIds.add(id);
             }
+
             for (const part of elements<EditableProps>(context, "editable")) {
                 const id = part.props.placeholderId ?? part.key;
+
                 if (part.el === undefined) {
                     continue;
                 }
+
                 const data = placeholders.get(id);
+
                 if (data === undefined) {
                     const authored = authoredPlaceholders.get(id);
+
                     const fallback =
                         authored ?? readPlaceholderData(part.el, id);
+
                     placeholders.set(id, fallback);
                     applyPlaceholderData(part.el, fallback);
                     changedIds.add(id);
                     continue;
                 }
+
                 applyPlaceholderData(part.el, data);
             }
+
             for (const id of changedIds) {
                 const data = placeholders.get(id);
+
                 for (const listener of placeholderListeners) {
                     listener(id, data);
                 }
@@ -339,6 +381,7 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         },
         resolveImage: async (file: File) => {
             const resolver = context.options().resolveImage;
+
             if (resolver) {
                 return await resolver(file);
             }
@@ -347,6 +390,7 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         },
         handleClick: (id: string, event: Event, el?: HTMLElement) => {
             const state = store.get();
+
             if (!state.editMode) {
                 return;
             }
@@ -357,6 +401,7 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
 
             if (state.selected[0] !== id) {
                 select(id, event);
+
                 return;
             }
 
@@ -371,6 +416,7 @@ export const createRaurusApi = (context: RaurusContext): RaurusApi => {
         },
         handleMouseEnter: (id: string) => {
             const state = store.get();
+
             if (!state.editMode || state.hoveredId === id) {
                 return;
             }

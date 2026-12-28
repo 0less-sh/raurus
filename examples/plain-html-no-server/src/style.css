@@ -35,7 +35,7 @@ html.dark body {
     padding: 40px 24px;
 }
 
-#page-provider[data-local-loading] {
+#page-provider[data-browser-loading] {
     visibility: hidden;
 }
 

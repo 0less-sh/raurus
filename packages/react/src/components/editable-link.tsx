@@ -6,6 +6,7 @@ import { usePart } from "@ui-sdk/react/primitive";
 import { Fragment } from "react";
 
 import { useRaurusEditable, withEditableProps } from "./editable-shared";
+import type { EditablePropsMap } from "./editable-shared";
 
 export type RaurusEditableLinkProps = Omit<
     PartProps<"a">,
@@ -35,16 +36,18 @@ export const RaurusEditableLink = ({
             plainText,
             displayName: "RaurusEditableLink",
         });
-    const editableProps = withEditableProps(
-        "a",
-        {
-            ...props,
-            href,
-            id: elementId,
-            ...(children === undefined ? {} : { children }),
-        },
-        initialData
-    );
+
+    const editableBase: EditablePropsMap = {
+        ...props,
+        href,
+        id: elementId,
+    };
+
+    if (children !== undefined) {
+        editableBase["children"] = children;
+    }
+
+    const editableProps = withEditableProps("a", editableBase, initialData);
 
     const editable = usePart(raurus, "editable", slotProps, editableProps, "a");
 

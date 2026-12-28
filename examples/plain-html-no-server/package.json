@@ -11,8 +11,8 @@
         "typecheck": "vp run @raurus/e2e#build && tsc --noEmit"
     },
     "dependencies": {
-        "@raurus/core-ui": "workspace:*",
-        "@raurus/local": "workspace:*"
+        "@raurus/browser": "workspace:*",
+        "@raurus/core-ui": "workspace:*"
     },
     "devDependencies": {
         "@raurus/e2e": "workspace:*",

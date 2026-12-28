@@ -29,6 +29,7 @@ export const createIdTooltipSlot = (
             const stop = position(
                 () => {
                     const id = tooltipTargetId(part.store.get());
+
                     return id === null ? null : part.api.elementOf(id);
                 },
                 el,

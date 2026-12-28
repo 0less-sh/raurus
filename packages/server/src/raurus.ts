@@ -9,6 +9,7 @@ import { cloneData, placeholdersEqual } from "./placeholders";
 import type { PlaceholderData } from "./placeholders";
 import { createRaurusServer } from "./server";
 import type { RaurusServerOptions } from "./server";
+import { getSetCookieValues } from "./type-guards";
 
 /** Public base URL, or a resolver for per-request origins (e.g. Cloudflare Workers). */
 export type RaurusBaseURL = string | ((request: Request) => string);
@@ -75,77 +76,94 @@ export interface Raurus {
     ) => Promise<RaurusPageSnapshotResult>;
 }
 
-const getSetCookies = (headers: Headers | null): string[] => {
-    if (headers === null) {
-        return [];
-    }
-    const withAccessor = headers as Headers & {
-        getSetCookie?: () => string[];
-    };
-    if (typeof withAccessor.getSetCookie === "function") {
-        return withAccessor.getSetCookie();
-    }
-    const combined = headers.get("set-cookie");
-    return combined === null ? [] : [combined];
-};
-
-const createBackend = (options: RaurusOptions, baseURL: string): Raurus => {
-    const admin = createRaurusAuth({
-        // Better Auth's database union is not resolved by oxlint's type-aware pass.
+const createBackend: (options: RaurusOptions, baseURL: string) => Raurus = (
+    options,
+    baseURL
+) => {
+    const authOptions: RaurusAuthOptions = {
         // oxlint-disable-next-line typescript/no-unsafe-assignment
         database: options.authDatabase,
         content: options.content,
         path: options.adminPath ?? DEFAULT_ADMIN_PATH,
         baseURL,
         secret: options.secret,
-        ...(options.appName === undefined ? {} : { appName: options.appName }),
-        ...(options.cookiePrefix === undefined
-            ? {}
-            : { cookiePrefix: options.cookiePrefix }),
-        ...(options.publicDocs === undefined
-            ? {}
-            : { publicDocs: options.publicDocs }),
-        ...(options.publicReads === undefined
-            ? {}
-            : { publicReads: options.publicReads }),
-        ...(options.sendResetPassword === undefined
-            ? {}
-            : { sendResetPassword: options.sendResetPassword }),
-        ...(options.setupToken === undefined
-            ? {}
-            : { setupToken: options.setupToken }),
-        ...(options.trustedOrigins === undefined
-            ? {}
-            : { trustedOrigins: options.trustedOrigins }),
-    });
-    const server = createRaurusServer({
+    };
+
+    if (options.appName !== undefined) {
+        authOptions.appName = options.appName;
+    }
+
+    if (options.cookiePrefix !== undefined) {
+        authOptions.cookiePrefix = options.cookiePrefix;
+    }
+
+    if (options.publicDocs !== undefined) {
+        authOptions.publicDocs = options.publicDocs;
+    }
+
+    if (options.publicReads !== undefined) {
+        authOptions.publicReads = options.publicReads;
+    }
+
+    if (options.sendResetPassword !== undefined) {
+        authOptions.sendResetPassword = options.sendResetPassword;
+    }
+
+    if (options.setupToken !== undefined) {
+        authOptions.setupToken = options.setupToken;
+    }
+
+    if (options.trustedOrigins !== undefined) {
+        authOptions.trustedOrigins = options.trustedOrigins;
+    }
+
+    const admin = createRaurusAuth(authOptions);
+
+    const serverOptions: RaurusServerOptions = {
         storage: options.storage,
         database: options.content,
         authorize: admin.authorize,
-        ...(options.path === undefined ? {} : { path: options.path }),
-        ...(options.upload === undefined ? {} : { upload: options.upload }),
-        ...(options.maxBodyBytes === undefined
-            ? {}
-            : { maxBodyBytes: options.maxBodyBytes }),
-        ...(options.docs === undefined ? {} : { docs: options.docs }),
-        ...(options.trustedOrigins === undefined
-            ? {}
-            : { trustedOrigins: options.trustedOrigins }),
-    });
+    };
+
+    if (options.path !== undefined) {
+        serverOptions.path = options.path;
+    }
+
+    if (options.upload !== undefined) {
+        serverOptions.upload = options.upload;
+    }
+
+    if (options.maxBodyBytes !== undefined) {
+        serverOptions.maxBodyBytes = options.maxBodyBytes;
+    }
+
+    if (options.docs !== undefined) {
+        serverOptions.docs = options.docs;
+    }
+
+    if (options.trustedOrigins !== undefined) {
+        serverOptions.trustedOrigins = options.trustedOrigins;
+    }
+
+    const server = createRaurusServer(serverOptions);
+
     const apiPath = server.path;
     const { adminPath } = admin;
 
-    const getPageSnapshot = async (
-        request: Request,
-        rawPageId: string
-    ): Promise<RaurusPageSnapshotResult> => {
+    const getPageSnapshot: Raurus["getPageSnapshot"] = async (
+        request,
+        rawPageId
+    ) => {
         const pageId = normalizePageId(rawPageId);
+
         const authorization = admin.authorize({
             request,
             operation: RAURUS_OPERATION_ENUM.PAGE_READ,
             pageId,
         });
+
         const resolvedAuthorization = await authorization;
+
         if (!resolvedAuthorization.allowed) {
             return {
                 ok: false,
@@ -160,23 +178,27 @@ const createBackend = (options: RaurusOptions, baseURL: string): Raurus => {
         }
 
         const published = await options.content.getPublishedPage(pageId);
+
         const placeholders = (published?.placeholders ?? []).map((item) =>
             cloneData(item)
         );
 
         let canEdit = false;
         let setCookies: string[] = [];
+
         try {
             const { canEdit: editable, headers } =
                 await admin.getSession(request);
+
             canEdit = editable;
-            setCookies = getSetCookies(headers);
+            setCookies = getSetCookieValues(headers);
         } catch {
             canEdit = false;
             setCookies = [];
         }
 
         let hasUnpublishedDraft = false;
+
         if (canEdit) {
             try {
                 const draft = await options.content.listPlaceholders(pageId);
@@ -197,48 +219,58 @@ const createBackend = (options: RaurusOptions, baseURL: string): Raurus => {
     };
 
     return {
-        fetch: async (request: Request): Promise<Response> => {
+        fetch: async (request: Request) => {
             const { pathname } = new URL(request.url);
+
             if (isWithinBasePath(pathname, apiPath)) {
                 return await server.fetch(request);
             }
+
             if (isWithinBasePath(pathname, adminPath)) {
                 return await admin.fetch(request);
             }
+
             return await server.fetch(request);
         },
         getPageSnapshot,
     };
 };
 
+const isStringBaseURL = (value: RaurusBaseURL): value is string =>
+    typeof value === "string";
+
 /**
  * Creates one fetch handler for the content API (`path`) and the built-in
  * admin surface (`adminPath`), composed from `createRaurusServer` and
  * `createRaurusAuth`.
  */
-export const createRaurus = (options: RaurusOptions): Raurus => {
+export const createRaurus: (options: RaurusOptions) => Raurus = (options) => {
     const resolveBaseURL = options.baseURL;
-    if (typeof resolveBaseURL === "string") {
+
+    if (isStringBaseURL(resolveBaseURL)) {
         return createBackend(options, resolveBaseURL);
     }
 
     const backends = new Map<string, Raurus>();
-    const backendFor = (request: Request): Raurus => {
+
+    const backendFor = (request: Request) => {
         const baseURL = resolveBaseURL(request);
-        let backend = backends.get(baseURL);
-        if (backend === undefined) {
-            backend = createBackend(options, baseURL);
-            backends.set(baseURL, backend);
+        const cached = backends.get(baseURL);
+
+        if (cached !== undefined) {
+            return cached;
         }
+
+        const backend = createBackend(options, baseURL);
+        backends.set(baseURL, backend);
+
         return backend;
     };
+
     return {
-        fetch: async (request: Request): Promise<Response> =>
+        fetch: async (request: Request) =>
             await backendFor(request).fetch(request),
-        getPageSnapshot: async (
-            request: Request,
-            pageId: string
-        ): Promise<RaurusPageSnapshotResult> =>
+        getPageSnapshot: async (request: Request, pageId: string) =>
             await backendFor(request).getPageSnapshot(request, pageId),
     };
 };

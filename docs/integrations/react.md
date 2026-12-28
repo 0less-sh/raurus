@@ -7,11 +7,11 @@ Framework integration for Raurus. Last updated: 2026-12-28.
 | Package | Description |
 | --- | --- |
 | `@raurus/react` | React 19 components and server-backed page hooks over `@raurus/core-ui` |
-| `@raurus/local-react` | Optional React 19 Local editing bindings over `@raurus/local` and `@raurus/react` |
+| `@raurus/browser-react` | Optional React 19 Browser editing bindings over `@raurus/browser` and `@raurus/react` |
 
 ## Examples
 
-- [`examples/react-no-server`](../../examples/react-no-server) — Vite+ React 19 Local editing with IndexedDB and no server.
+- [`examples/react-no-server`](../../examples/react-no-server) — Vite+ React 19 Browser editing with IndexedDB and no server.
 - Server-backed React usage is exercised through the [Vinext / Next App Router](vinext.md) and [TanStack Start (React)](tanstack-start-react.md) examples.
 
 ## Capabilities
@@ -21,7 +21,7 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 | Capability | Status | Evidence | Notes |
 | --- | --- | --- | --- |
 | Framework binding | Implemented | `@raurus/react` | React 19 components and hooks over `@raurus/core-ui` |
-| Local editing | Implemented | `@raurus/local-react`; [`examples/react-no-server`](../../examples/react-no-server) | Separate opt-in adapter package per [ADR-0009](../adr/0009-separate-local-framework-adapters.md) |
+| Browser editing | Implemented | `@raurus/browser-react`; [`examples/react-no-server`](../../examples/react-no-server) | Separate opt-in adapter package per [ADR-0009](../adr/0009-separate-browser-framework-adapters.md) |
 | Server-backed page client | Implemented | `useRaurusPage`, `RaurusPageProvider` | Exercised through the Vinext and TanStack Start examples |
 
 ## Meta-framework integrations
@@ -36,5 +36,5 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 - [ADR-0002](../adr/0002-fetch-first-backend-server.md)
 - [ADR-0005](../adr/0005-draft-published-page-snapshots.md)
 - [ADR-0007](../adr/0007-client-side-dashboard-editing.md)
-- [ADR-0008](../adr/0008-local-editing-without-server.md)
-- [ADR-0009](../adr/0009-separate-local-framework-adapters.md)
+- [ADR-0008](../adr/0008-browser-editing-without-server.md)
+- [ADR-0009](../adr/0009-separate-browser-framework-adapters.md)

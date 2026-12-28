@@ -32,6 +32,7 @@ export const RaurusEditableImage = ({
             placeholderId,
             displayName: "RaurusEditableImage",
         });
+
     const editableProps = withEditableProps(
         "img",
         {

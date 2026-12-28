@@ -44,9 +44,10 @@ export interface RaurusVinextSnapshotInput {
 export const createRaurusPathnameRequestHeaders = (
     pathname: string,
     requestHeaders?: HeadersInit
-): Headers => {
+) => {
     const headers = new Headers(requestHeaders);
     headers.set(RAURUS_PATHNAME_HEADER, normalizePageId(pathname));
+
     return headers;
 };
 
@@ -68,34 +69,41 @@ export interface RaurusVinextSnapshotResult {
 export const loadRaurusVinextSnapshotResult = async (
     raurus: Raurus,
     input: RaurusVinextSnapshotInput
-): Promise<RaurusVinextSnapshotResult> => {
+) => {
     const rawPathname =
         input.pathname ??
         input.headers.get(RAURUS_PATHNAME_HEADER) ??
         input.headers.get(VINEXT_INVOKE_PATH_HEADER) ??
         "/";
+
     const pageId = normalizePageId(rawPathname);
     const forwardedHeaders = new Headers();
+
     const cookieHeader =
         input.cookies === undefined
             ? input.headers.get("cookie")
             : input.cookies
                   .map(({ name, value }) => `${name}=${value}`)
                   .join("; ");
+
     if (cookieHeader !== null && cookieHeader.length > 0) {
         forwardedHeaders.set("cookie", cookieHeader);
     }
+
     const request = new Request(
         new URL(pageId, input.origin ?? DEFAULT_SNAPSHOT_ORIGIN).toString(),
         { headers: forwardedHeaders }
     );
+
     const result = await raurus.getPageSnapshot(request, pageId);
+
     if (!result.ok) {
         throw new RaurusVinextSnapshotError(
             result.error.message,
             result.error.status
         );
     }
+
     return { snapshot: result.snapshot, setCookies: result.setCookies };
 };
 
@@ -108,7 +116,8 @@ export const loadRaurusVinextSnapshotResult = async (
 export const loadRaurusVinextSnapshot = async (
     raurus: Raurus,
     input: RaurusVinextSnapshotInput
-): Promise<RaurusPageSnapshot> => {
+) => {
     const result = await loadRaurusVinextSnapshotResult(raurus, input);
+
     return result.snapshot;
 };

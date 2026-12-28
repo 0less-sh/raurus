@@ -2,16 +2,16 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { r2Storage, s3miniStorage, s3Storage } from "./s3mini";
 
-const requestUrl = (input: RequestInfo | URL): string => {
-    if (typeof input === "string") {
-        return input;
+const requestUrl = (input: RequestInfo | URL) => {
+    if (input instanceof Request) {
+        return input.url;
     }
 
     if (input instanceof URL) {
         return input.href;
     }
 
-    return input.url;
+    return input;
 };
 
 const uploadInput = (key = "assets/a.png") => ({
@@ -36,6 +36,7 @@ describe(s3miniStorage, () => {
         });
 
         const url = new URL(upload.url);
+
         expect(upload).toMatchObject({
             method: "PUT",
             headers: { "Content-Type": "image/png" },
@@ -53,6 +54,7 @@ describe(s3miniStorage, () => {
     it("checks object existence and size with HEAD requests", async () => {
         const requests: { method: string; url: string }[] = [];
         let exists = true;
+
         const storage = s3miniStorage({
             accessKeyId: "key",
             secretAccessKey: "secret",
@@ -63,12 +65,15 @@ describe(s3miniStorage, () => {
                     method: init?.method ?? "GET",
                     url: requestUrl(input),
                 });
+
                 if (!exists) {
                     await Promise.resolve();
+
                     return new Response(null, { status: 404 });
                 }
 
                 await Promise.resolve();
+
                 return new Response(null, {
                     status: 200,
                     headers: {
@@ -87,6 +92,7 @@ describe(s3miniStorage, () => {
         expect(requests.every((entry) => entry.method === "HEAD")).toBeTruthy();
 
         exists = false;
+
         await expect(
             storage.headObject("assets/missing.png")
         ).resolves.toBeNull();
@@ -95,6 +101,7 @@ describe(s3miniStorage, () => {
     it("streams objects and returns null for missing keys", async () => {
         const bytes = new TextEncoder().encode("hello");
         let found = true;
+
         const storage = s3miniStorage({
             accessKeyId: "key",
             secretAccessKey: "secret",
@@ -102,6 +109,7 @@ describe(s3miniStorage, () => {
             region: "auto",
             fetch: async () => {
                 await Promise.resolve();
+
                 if (!found) {
                     return new Response(null, { status: 404 });
                 }
@@ -118,17 +126,23 @@ describe(s3miniStorage, () => {
         });
 
         const object = await storage.getObject("assets/a.png");
+
         expect(object).toMatchObject({
             contentType: "image/png",
             contentLength: 5,
             etag: '"etag"',
         });
+
         const body = object?.body ?? null;
+
         expect(body).not.toBeNull();
+
         const text = body === null ? "" : await new Response(body).text();
+
         expect(text).toBe("hello");
 
         found = false;
+
         await expect(
             storage.getObject("assets/missing.png")
         ).resolves.toBeNull();
@@ -136,6 +150,7 @@ describe(s3miniStorage, () => {
 
     it("deletes objects and exposes public URLs when configured", async () => {
         let deletedUrl = "";
+
         const storage = s3miniStorage({
             accessKeyId: "key",
             secretAccessKey: "secret",
@@ -145,11 +160,13 @@ describe(s3miniStorage, () => {
             fetch: async (input, init) => {
                 await Promise.resolve();
                 deletedUrl = `${requestUrl(input)} ${init?.method ?? ""}`;
+
                 return new Response(null, { status: 204 });
             },
         });
 
         await storage.deleteObject("assets/a.png");
+
         expect(deletedUrl).toContain("DELETE");
         expect(storage.publicUrl?.("assets/a.png")).toBe(
             "https://cdn.example.com/assets/a.png"
@@ -179,6 +196,7 @@ describe("storage presets", () => {
 
         const upload = await storage.createUploadUrl(uploadInput());
         const url = new URL(upload.url);
+
         expect(url.host).toBe("account.r2.cloudflarestorage.com");
         expect(url.pathname).toBe("/bucket/assets/a.png");
         expect(url.searchParams.get("X-Amz-Credential")).toContain("/auto/s3/");
@@ -196,6 +214,7 @@ describe("storage presets", () => {
         });
 
         const presetUpload = await preset.createUploadUrl(uploadInput());
+
         expect(new URL(presetUpload.url).host).toBe(
             "bucket.s3.us-east-1.amazonaws.com"
         );
@@ -207,7 +226,9 @@ describe("storage presets", () => {
             secretAccessKey: "secret",
             endpoint: "https://storage.example.com/bucket",
         });
+
         const customUpload = await custom.createUploadUrl(uploadInput());
+
         expect(new URL(customUpload.url).host).toBe("storage.example.com");
     });
 });

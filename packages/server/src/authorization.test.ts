@@ -22,16 +22,21 @@ const request = (
     method = "GET",
     headers?: HeadersInit,
     origin = "https://app.example"
-): Request =>
-    new Request(`${origin}${path}`, {
-        method,
-        ...(headers === undefined ? {} : { headers }),
-    });
+) => {
+    const init: RequestInit = { method };
+
+    if (headers !== undefined) {
+        init.headers = headers;
+    }
+
+    return new Request(`${origin}${path}`, init);
+};
 
 describe("server authorization helpers", () => {
     describe("operation constants", () => {
         it("lists every operation and authorize status once", () => {
             const enumValues = Object.values(RAURUS_OPERATION_ENUM);
+
             expect(RAURUS_OPERATIONS).toStrictEqual(enumValues);
             expect(new Set(RAURUS_OPERATIONS).size).toBe(enumValues.length);
             expect(AUTHORIZE_STATUSES).toStrictEqual([401, 403]);
@@ -322,7 +327,9 @@ describe("server authorization helpers", () => {
     describe("authorization responses and default policy", () => {
         it("returns null for allowed results and JSON errors for denied results", async () => {
             expect(authorizationResponse({ allowed: true })).toBeNull();
+
             const unauthorized = authorizationResponse({ allowed: false });
+
             expect(unauthorized?.status).toBe(401);
             await expect(unauthorized?.json()).resolves.toStrictEqual({
                 error: {
@@ -330,10 +337,12 @@ describe("server authorization helpers", () => {
                     message: "Authentication required.",
                 },
             });
+
             const forbidden = authorizationResponse({
                 allowed: false,
                 status: 403,
             });
+
             expect(forbidden?.status).toBe(403);
             await expect(forbidden?.json()).resolves.toStrictEqual({
                 error: { code: "FORBIDDEN", message: "Forbidden." },
@@ -349,12 +358,14 @@ describe("server authorization helpers", () => {
                 "asset:complete",
                 "asset:delete",
             ];
+
             const reads: RaurusOperation[] = [
                 "page:read",
                 "page:draft:read",
                 "asset:read",
                 "docs:read",
             ];
+
             for (const operation of mutations) {
                 expect(
                     defaultAuthorizationResult(operation, false)
@@ -363,6 +374,7 @@ describe("server authorization helpers", () => {
                     defaultAuthorizationResult(operation, true)
                 ).toStrictEqual({ allowed: true });
             }
+
             for (const operation of reads) {
                 expect(
                     defaultAuthorizationResult(operation, false)
@@ -372,6 +384,7 @@ describe("server authorization helpers", () => {
 
         it("builds a 403 cross-origin response", async () => {
             const response = crossOriginResponse();
+
             expect(response.status).toBe(403);
             await expect(response.json()).resolves.toStrictEqual({
                 error: {

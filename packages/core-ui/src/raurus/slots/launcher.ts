@@ -37,8 +37,10 @@ export const createLauncherSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     : "";
                 status.hidden = !show;
             };
+
             const unsubscribe = part.store.subscribe(sync);
             sync();
+
             return () => {
                 unsubscribe();
             };

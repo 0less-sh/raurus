@@ -12,6 +12,7 @@ import {
 describe("E2E server helpers", () => {
     it("finds the workspace root and installed workspace binaries", () => {
         const root = findWorkspaceRoot();
+
         expect(existsSync(`${root}/pnpm-workspace.yaml`)).toBeTruthy();
         expect(existsSync(resolveWorkspaceBin("vp"))).toBeTruthy();
         expect(existsSync(resolveWorkspaceBin("tsc"))).toBeTruthy();
@@ -20,6 +21,7 @@ describe("E2E server helpers", () => {
     it("allocates distinct localhost ports", async () => {
         const first = await getAvailablePort();
         const second = await getAvailablePort();
+
         expect(Number.isInteger(first)).toBeTruthy();
         expect(first).toBeGreaterThan(0);
         expect(first).toBeLessThan(65_536);

@@ -3,6 +3,8 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { PlaceholderData } from "../placeholders";
+import { getSetCookieValues } from "../type-guards";
+import type { JsonValue } from "../type-guards";
 import { createRaurusAuth } from "./admin";
 import type {
     RaurusAuth,
@@ -23,19 +25,23 @@ const formRequest = (
         origin?: string | null;
         fetchSite?: string;
     } = {}
-): Request => {
+) => {
     const headers = new Headers({
         "content-type": "application/x-www-form-urlencoded",
     });
+
     if (options.cookie !== undefined) {
         headers.set("cookie", options.cookie);
     }
+
     if (options.origin !== null) {
         headers.set("origin", options.origin ?? ORIGIN);
     }
+
     if (options.fetchSite !== undefined) {
         headers.set("sec-fetch-site", options.fetchSite);
     }
+
     return new Request(`${BASE_URL}${path}`, {
         method: "POST",
         headers,
@@ -43,29 +49,33 @@ const formRequest = (
     });
 };
 
-const jsonBody = async (response: Response): Promise<unknown> => {
+const jsonBody = async (response: Response) => {
     const body: unknown = await response.json();
+
     return body;
 };
 
 const jsonRequest = (
     path: string,
-    body: unknown,
+    body: JsonValue,
     options: {
         method?: string;
         cookie?: string;
         origin?: string | null;
     } = {}
-): Request => {
+) => {
     const headers = new Headers({
         "content-type": "application/json",
     });
+
     if (options.cookie !== undefined) {
         headers.set("cookie", options.cookie);
     }
+
     if (options.origin !== null) {
         headers.set("origin", options.origin ?? ORIGIN);
     }
+
     return new Request(`${BASE_URL}${path}`, {
         method: options.method ?? "PUT",
         headers,
@@ -73,87 +83,68 @@ const jsonRequest = (
     });
 };
 
-const getRequest = (path: string, cookie?: string): Request => {
+const getRequest = (path: string, cookie?: string) => {
     const headers = new Headers();
+
     if (cookie !== undefined) {
         headers.set("cookie", cookie);
     }
+
     return new Request(`${BASE_URL}${path}`, { headers });
 };
 
-const cookiePair = (response: Response): string | undefined => {
-    const headers = response.headers as Headers & {
-        getSetCookie?: () => string[];
-    };
-    const cookies =
-        typeof headers.getSetCookie === "function"
-            ? headers.getSetCookie()
-            : (() => {
-                  const single = response.headers.get("set-cookie");
-                  return single === null ? [] : [single];
-              })();
+const cookiePair = (response: Response) => {
+    const cookies = getSetCookieValues(response.headers);
+
     const sessionCookie = cookies.find((cookie) =>
         cookie.startsWith("raurus.session_token=")
     );
+
     return sessionCookie?.split(";")[0];
 };
 
-const setCookies = (response: Response): string[] => {
-    const headers = response.headers as Headers & {
-        getSetCookie?: () => string[];
-    };
-    if (typeof headers.getSetCookie === "function") {
-        return headers.getSetCookie();
-    }
-    const single = response.headers.get("set-cookie");
-    return single === null ? [] : [single];
-};
+const setCookies = (response: Response) => getSetCookieValues(response.headers);
 
 const expectRedirect = (
     response: Response,
     status: number,
     location: string
-): void => {
+) => {
     expect(response.status).toBe(status);
     expect(response.headers.get("location")).toBe(location);
 };
 
-const expectStatus = (response: Response, status: number): void => {
+const expectStatus = (response: Response, status: number) => {
     expect(response.status).toBe(status);
 };
 
-const expectTextContains = async (
-    response: Response,
-    text: string
-): Promise<void> => {
+const expectTextContains = async (response: Response, text: string) => {
     const body = await response.text();
+
     expect(body).toContain(text);
 };
 
 const expectSession = async (
     response: Response,
     expected: { authenticated: boolean; canEdit: boolean }
-): Promise<void> => {
+) => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toStrictEqual(expected);
 };
 
-const expectSessionCookie = (response: Response): void => {
+const expectSessionCookie = (response: Response) => {
     const sessionCookie = setCookies(response).find((value) =>
         value.startsWith("raurus.session_token=")
     );
+
     expect(sessionCookie).toMatch(/raurus\.session_token=[^;]+/u);
     expect(sessionCookie).toContain("HttpOnly");
     expect(sessionCookie).toContain("SameSite=Lax");
 };
 
-const createTestAuth = async (
-    overrides: Partial<RaurusAuthOptions> = {}
-): Promise<{
-    instance: RaurusAuth;
-    database: DatabaseSync;
-}> => {
+const createTestAuth = async (overrides: Partial<RaurusAuthOptions> = {}) => {
     const database = new DatabaseSync(":memory:");
+
     const pages = new Map<string, PlaceholderData[]>([
         [
             "home",
@@ -177,6 +168,7 @@ const createTestAuth = async (
             ],
         ],
     ]);
+
     const content = {
         listPages: () =>
             [...pages.entries()]
@@ -199,6 +191,7 @@ const createTestAuth = async (
             ]);
         },
     };
+
     const instance = createRaurusAuth({
         database,
         content,
@@ -209,7 +202,9 @@ const createTestAuth = async (
         setupToken: SETUP_TOKEN,
         ...overrides,
     });
+
     await instance.ensureSchema();
+
     return { instance, database };
 };
 
@@ -217,10 +212,7 @@ const completeSetup = async (
     instance: RaurusAuth,
     overrides: Record<string, string> = {},
     path = "/_raurus"
-): Promise<{
-    response: Response;
-    cookie: string | undefined;
-}> => {
+) => {
     const response = await instance.fetch(
         formRequest(`${path}/setup`, {
             token: SETUP_TOKEN,
@@ -229,6 +221,7 @@ const completeSetup = async (
             ...overrides,
         })
     );
+
     return { response, cookie: cookiePair(response) };
 };
 
@@ -255,8 +248,10 @@ describe("createRaurusAuth routes", () => {
         const setup = await instance.fetch(
             getRequest("/_raurus/setup?token=test-setup-token")
         );
+
         expectStatus(setup, 200);
         const setupHtml = await setup.clone().text();
+
         expect({
             token: setupHtml.includes('name="token"'),
             email: setupHtml.includes('name="email"'),
@@ -268,7 +263,9 @@ describe("createRaurusAuth routes", () => {
             password: true,
             name: false,
         });
+
         await expectTextContains(setup, "test-setup-token");
+
         expect({
             cache: setup.headers.get("cache-control"),
             csp: setup.headers
@@ -287,11 +284,13 @@ describe("createRaurusAuth routes", () => {
                 password: "password123",
             })
         );
+
         expectStatus(rejected, 400);
 
         const { response, cookie } = await completeSetup(instance);
         expectRedirect(response, 303, "/_raurus/dashboard");
         expectSessionCookie(response);
+
         expect(cookie).toMatch(/^raurus\.session_token=/u);
 
         await expectSession(
@@ -319,6 +318,7 @@ describe("createRaurusAuth routes", () => {
 
     it("allows only one concurrent first-user claim", async () => {
         const { instance } = await createTestAuth();
+
         const [first, second] = await Promise.all([
             instance.fetch(
                 formRequest("/_raurus/setup", {
@@ -344,15 +344,17 @@ describe("createRaurusAuth routes", () => {
     it("logs in, renders the dashboard, and logs out", async () => {
         const { instance } = await createTestAuth();
         const { cookie: setupCookie } = await completeSetup(instance);
+
         if (setupCookie === undefined) {
             throw new Error("Missing setup cookie");
         }
 
-        // Log out to exercise the login path with no session.
         const logout = await instance.fetch(
             formRequest("/_raurus/logout", {}, { cookie: setupCookie })
         );
+
         expectRedirect(logout, 303, "/_raurus/login");
+
         expect(setCookies(logout).join(";")).toContain("Max-Age=0");
 
         expectRedirect(
@@ -373,6 +375,7 @@ describe("createRaurusAuth routes", () => {
                 next: "/_raurus/dashboard",
             })
         );
+
         expectStatus(wrongLogin, 401);
         await expectTextContains(wrongLogin, "Invalid email or password.");
 
@@ -383,8 +386,10 @@ describe("createRaurusAuth routes", () => {
                 next: "/_raurus/dashboard?page=about",
             })
         );
+
         expectRedirect(login, 303, "/_raurus/dashboard?page=about");
         const loginCookie = cookiePair(login);
+
         if (loginCookie === undefined) {
             throw new Error("Missing login cookie");
         }
@@ -392,9 +397,11 @@ describe("createRaurusAuth routes", () => {
         const dashboard = await instance.fetch(
             getRequest("/_raurus/dashboard?page=about", loginCookie)
         );
+
         expectStatus(dashboard, 200);
         const dashboardHtml = await dashboard.text();
         const csp = dashboard.headers.get("content-security-policy") ?? "";
+
         expect({
             root: dashboardHtml.includes('id="raurus-dashboard-root"'),
             adminPath: dashboardHtml.includes('data-admin-path="/_raurus"'),
@@ -423,11 +430,14 @@ describe("createRaurusAuth routes", () => {
 
     it("serves the dashboard client bundle", async () => {
         const { instance } = await createTestAuth();
+
         const response = await instance.fetch(
             getRequest("/_raurus/dashboard.js")
         );
+
         expectStatus(response, 200);
         const script = await response.text();
+
         expect({
             contentType: response.headers.get("content-type"),
             cache: response.headers.get("cache-control"),
@@ -450,6 +460,7 @@ describe("createRaurusAuth routes", () => {
     it("serves dashboard page and placeholder data through the dashboard API", async () => {
         const { instance } = await createTestAuth();
         const { cookie } = await completeSetup(instance);
+
         if (cookie === undefined) {
             throw new Error("Missing setup cookie");
         }
@@ -457,6 +468,7 @@ describe("createRaurusAuth routes", () => {
         const unauthorized = await instance.fetch(
             getRequest("/_raurus/dashboard/api/pages")
         );
+
         expect({
             status: unauthorized.status,
             body: await jsonBody(unauthorized),
@@ -473,6 +485,7 @@ describe("createRaurusAuth routes", () => {
         const pages = await instance.fetch(
             getRequest("/_raurus/dashboard/api/pages", cookie)
         );
+
         expect({
             status: pages.status,
             body: await jsonBody(pages),
@@ -489,6 +502,7 @@ describe("createRaurusAuth routes", () => {
         const placeholders = await instance.fetch(
             getRequest("/_raurus/dashboard/api/pages/home/placeholders", cookie)
         );
+
         expect({
             status: placeholders.status,
             body: await jsonBody(placeholders),
@@ -512,6 +526,7 @@ describe("createRaurusAuth routes", () => {
                 headers: { cookie },
             })
         );
+
         expect({
             status: wrongMethod.status,
             body: await jsonBody(wrongMethod),
@@ -528,6 +543,7 @@ describe("createRaurusAuth routes", () => {
         const missing = await instance.fetch(
             getRequest("/_raurus/dashboard/api/unknown", cookie)
         );
+
         expect({
             status: missing.status,
             body: await jsonBody(missing),
@@ -542,6 +558,7 @@ describe("createRaurusAuth routes", () => {
     it("saves edited placeholders through the dashboard API", async () => {
         const { instance } = await createTestAuth();
         const { cookie } = await completeSetup(instance);
+
         if (cookie === undefined) {
             throw new Error("Missing setup cookie");
         }
@@ -557,6 +574,7 @@ describe("createRaurusAuth routes", () => {
                 { cookie }
             )
         );
+
         expect({
             status: saved.status,
             body: await jsonBody(saved),
@@ -572,6 +590,7 @@ describe("createRaurusAuth routes", () => {
         const updated = await instance.fetch(
             getRequest("/_raurus/dashboard/api/pages/home/placeholders", cookie)
         );
+
         expect({
             status: updated.status,
             body: await jsonBody(updated),
@@ -600,6 +619,7 @@ describe("createRaurusAuth routes", () => {
                 { cookie, origin: "https://evil.example" }
             )
         );
+
         expect({
             status: crossSite.status,
             body: await jsonBody(crossSite),
@@ -625,6 +645,7 @@ describe("createRaurusAuth routes", () => {
                 { cookie }
             )
         );
+
         expect({
             status: unsafeImage.status,
             body: await jsonBody(unsafeImage),
@@ -649,6 +670,7 @@ describe("createRaurusAuth routes", () => {
                 { cookie }
             )
         );
+
         expect({
             status: mismatch.status,
             body: await jsonBody(mismatch),
@@ -666,6 +688,7 @@ describe("createRaurusAuth routes", () => {
     it("saves image alt text through the dashboard API", async () => {
         const { instance } = await createTestAuth();
         const { cookie } = await completeSetup(instance);
+
         if (cookie === undefined) {
             throw new Error("Missing setup cookie");
         }
@@ -682,9 +705,11 @@ describe("createRaurusAuth routes", () => {
                 { cookie }
             )
         );
+
         const listed = await instance.fetch(
             getRequest("/_raurus/dashboard/api/pages/home/placeholders", cookie)
         );
+
         expect({
             saved: {
                 status: saved.status,
@@ -729,6 +754,7 @@ describe("createRaurusAuth routes", () => {
     it("validates dashboard API request bodies and origins", async () => {
         const { instance } = await createTestAuth();
         const { cookie } = await completeSetup(instance);
+
         if (cookie === undefined) {
             throw new Error("Missing setup cookie");
         }
@@ -744,6 +770,7 @@ describe("createRaurusAuth routes", () => {
                 { cookie, origin: null }
             )
         );
+
         expect({
             status: missingOrigin.status,
             body: await jsonBody(missingOrigin),
@@ -771,6 +798,7 @@ describe("createRaurusAuth routes", () => {
                 }
             )
         );
+
         expect({
             status: wrongContentType.status,
             body: await jsonBody(wrongContentType),
@@ -798,6 +826,7 @@ describe("createRaurusAuth routes", () => {
                 }
             )
         );
+
         expect({
             status: invalidJson.status,
             body: await jsonBody(invalidJson),
@@ -822,6 +851,7 @@ describe("createRaurusAuth routes", () => {
                 { cookie }
             )
         );
+
         expect({
             status: invalidData.status,
             body: await jsonBody(invalidData),
@@ -839,6 +869,7 @@ describe("createRaurusAuth routes", () => {
     it("decodes encoded page and placeholder IDs in the dashboard API", async () => {
         const pageId = "/docs/getting started";
         const placeholderId = "hero/banner";
+
         let stored: PlaceholderData[] = [
             {
                 placeholder_id: placeholderId,
@@ -846,6 +877,7 @@ describe("createRaurusAuth routes", () => {
                 content: "Original",
             },
         ];
+
         const { instance } = await createTestAuth({
             content: {
                 listPages: () => [{ pageId, placeholderCount: 1 }],
@@ -858,10 +890,13 @@ describe("createRaurusAuth routes", () => {
                 },
             },
         });
+
         const { cookie } = await completeSetup(instance);
+
         if (cookie === undefined) {
             throw new Error("Missing setup cookie");
         }
+
         const encodedPageId = encodeURIComponent(pageId);
         const encodedPlaceholderId = encodeURIComponent(placeholderId);
 
@@ -876,6 +911,7 @@ describe("createRaurusAuth routes", () => {
                 { cookie }
             )
         );
+
         expect({
             status: saved.status,
             body: await jsonBody(saved),
@@ -894,6 +930,7 @@ describe("createRaurusAuth routes", () => {
                 cookie
             )
         );
+
         expect({
             status: listed.status,
             body: await jsonBody(listed),
@@ -914,6 +951,7 @@ describe("createRaurusAuth routes", () => {
 
     it("rejects cross-site admin form posts", async () => {
         const { instance } = await createTestAuth();
+
         const evilSetup = await instance.fetch(
             formRequest(
                 "/_raurus/setup",
@@ -925,6 +963,7 @@ describe("createRaurusAuth routes", () => {
                 { origin: "https://evil.example" }
             )
         );
+
         expect(evilSetup.status).toBe(403);
 
         const missingOrigin = await instance.fetch(
@@ -938,12 +977,15 @@ describe("createRaurusAuth routes", () => {
                 { origin: null }
             )
         );
+
         expect(missingOrigin.status).toBe(403);
 
         const { cookie } = await completeSetup(instance);
+
         if (cookie === undefined) {
             throw new Error("Missing setup cookie");
         }
+
         const crossSiteLogout = await instance.fetch(
             formRequest(
                 "/_raurus/logout",
@@ -951,21 +993,26 @@ describe("createRaurusAuth routes", () => {
                 { cookie, origin: "https://evil.example" }
             )
         );
+
         expect(crossSiteLogout.status).toBe(403);
     });
 
     it("shows recovery pages and sends reset links without revealing unknown emails", async () => {
         const sent: RaurusPasswordResetEmail[] = [];
+
         const { instance } = await createTestAuth({
             sendResetPassword: (message) => {
                 sent.push(message);
             },
         });
+
         const { response: setupResponse } = await completeSetup(instance);
         const setupCookie = cookiePair(setupResponse);
+
         if (setupCookie === undefined) {
             throw new Error("Missing setup cookie");
         }
+
         await instance.fetch(
             formRequest("/_raurus/logout", {}, { cookie: setupCookie })
         );
@@ -973,6 +1020,7 @@ describe("createRaurusAuth routes", () => {
         const loginForm = await instance.fetch(getRequest("/_raurus/login"));
         expectStatus(loginForm, 200);
         const loginHtml = await loginForm.text();
+
         expect({
             forgot: loginHtml.includes("Forgot password?"),
             href: loginHtml.includes("/_raurus/forgot-password"),
@@ -981,6 +1029,7 @@ describe("createRaurusAuth routes", () => {
         const forgotForm = await instance.fetch(
             getRequest("/_raurus/forgot-password")
         );
+
         expectStatus(forgotForm, 200);
         await expectTextContains(forgotForm, "Send reset link");
 
@@ -989,8 +1038,10 @@ describe("createRaurusAuth routes", () => {
                 email: "owner@example.com",
             })
         );
+
         expectStatus(requested, 200);
         await expectTextContains(requested, "Check your email");
+
         expect(sent).toHaveLength(1);
 
         const unknown = await instance.fetch(
@@ -998,23 +1049,29 @@ describe("createRaurusAuth routes", () => {
                 email: "other@example.com",
             })
         );
+
         expectStatus(unknown, 200);
         await expectTextContains(unknown, "Check your email");
+
         expect(sent).toHaveLength(1);
     });
 
     it("resets the password with a one-time token and revokes sessions", async () => {
         const sent: RaurusPasswordResetEmail[] = [];
+
         const { instance } = await createTestAuth({
             sendResetPassword: (message) => {
                 sent.push(message);
             },
         });
+
         const { response: setupResponse } = await completeSetup(instance);
         const setupCookie = cookiePair(setupResponse);
+
         if (setupCookie === undefined) {
             throw new Error("Missing setup cookie");
         }
+
         await instance.fetch(
             formRequest("/_raurus/logout", {}, { cookie: setupCookie })
         );
@@ -1024,14 +1081,20 @@ describe("createRaurusAuth routes", () => {
                 email: "owner@example.com",
             })
         );
+
         expectStatus(requested, 200);
+
         expect(sent).toHaveLength(1);
+
         const [message] = sent;
+
         if (message === undefined) {
             throw new Error("Missing password reset message");
         }
+
         const resetUrl = new URL(message.url);
         const resetToken = resetUrl.searchParams.get("token");
+
         expect({
             to: message.to,
             name: message.name,
@@ -1047,6 +1110,7 @@ describe("createRaurusAuth routes", () => {
             pathname: "/_raurus/reset-password",
             tokenMatches: true,
         });
+
         if (resetToken === null) {
             throw new Error("Missing password reset token");
         }
@@ -1058,7 +1122,9 @@ describe("createRaurusAuth routes", () => {
                 next: "/_raurus/dashboard",
             })
         );
+
         const activeCookie = cookiePair(login);
+
         if (activeCookie === undefined) {
             throw new Error("Missing login cookie");
         }
@@ -1068,6 +1134,7 @@ describe("createRaurusAuth routes", () => {
                 `/_raurus/reset-password?token=${encodeURIComponent(resetToken)}`
             )
         );
+
         expectStatus(resetForm, 200);
         await expectTextContains(resetForm, "Update password");
 
@@ -1077,11 +1144,13 @@ describe("createRaurusAuth routes", () => {
                 password: "new-password-123",
             })
         );
+
         expectRedirect(reset, 303, "/_raurus/login?reset=1");
 
         const loginAfterReset = await instance.fetch(
             getRequest("/_raurus/login?reset=1")
         );
+
         expectStatus(loginAfterReset, 200);
         await expectTextContains(
             loginAfterReset,
@@ -1094,6 +1163,7 @@ describe("createRaurusAuth routes", () => {
                 password: "another-password-123",
             })
         );
+
         expectStatus(reused, 400);
         await expectTextContains(reused, "invalid or expired");
 
@@ -1109,6 +1179,7 @@ describe("createRaurusAuth routes", () => {
                 next: "/_raurus/dashboard",
             })
         );
+
         expectStatus(oldLogin, 401);
 
         const newLogin = await instance.fetch(
@@ -1118,25 +1189,30 @@ describe("createRaurusAuth routes", () => {
                 next: "/_raurus/dashboard",
             })
         );
+
         expectRedirect(newLogin, 303, "/_raurus/dashboard");
     });
 
     it("uses the configured admin path for recovery routes and validates forms", async () => {
         const sent: RaurusPasswordResetEmail[] = [];
+
         const { instance } = await createTestAuth({
             path: "/admin",
             sendResetPassword: (message) => {
                 sent.push(message);
             },
         });
+
         const { cookie: setupCookie } = await completeSetup(
             instance,
             {},
             "/admin"
         );
+
         if (setupCookie === undefined) {
             throw new Error("Missing setup cookie");
         }
+
         await instance.fetch(
             formRequest("/admin/logout", {}, { cookie: setupCookie })
         );
@@ -1148,6 +1224,7 @@ describe("createRaurusAuth routes", () => {
         const malformed = await instance.fetch(
             formRequest("/admin/forgot-password", { email: "not-an-email" })
         );
+
         expectStatus(malformed, 400);
 
         const crossSite = await instance.fetch(
@@ -1157,6 +1234,7 @@ describe("createRaurusAuth routes", () => {
                 { origin: "https://evil.example" }
             )
         );
+
         expectStatus(crossSite, 403);
 
         const missingOrigin = await instance.fetch(
@@ -1166,6 +1244,7 @@ describe("createRaurusAuth routes", () => {
                 { origin: null }
             )
         );
+
         expectStatus(missingOrigin, 403);
 
         const requested = await instance.fetch(
@@ -1173,15 +1252,23 @@ describe("createRaurusAuth routes", () => {
                 email: "owner@example.com",
             })
         );
+
         expectStatus(requested, 200);
+
         expect(sent).toHaveLength(1);
+
         const [message] = sent;
+
         if (message === undefined) {
             throw new Error("Missing password reset message");
         }
+
         const resetUrl = new URL(message.url);
+
         expect(resetUrl.pathname).toBe("/admin/reset-password");
+
         const resetToken = resetUrl.searchParams.get("token");
+
         if (resetToken === null) {
             throw new Error("Missing password reset token");
         }
@@ -1192,6 +1279,7 @@ describe("createRaurusAuth routes", () => {
                 password: "short",
             })
         );
+
         expectStatus(shortPassword, 400);
 
         const badToken = await instance.fetch(
@@ -1200,6 +1288,7 @@ describe("createRaurusAuth routes", () => {
                 password: "password123",
             })
         );
+
         expectStatus(badToken, 400);
 
         const crossSiteReset = await instance.fetch(
@@ -1209,6 +1298,7 @@ describe("createRaurusAuth routes", () => {
                 { origin: "https://evil.example" }
             )
         );
+
         expectStatus(crossSiteReset, 403);
 
         const reset = await instance.fetch(
@@ -1217,21 +1307,25 @@ describe("createRaurusAuth routes", () => {
                 password: "new-password-123",
             })
         );
+
         expectRedirect(reset, 303, "/admin/login?reset=1");
     });
 
     it("disables password recovery when no sender is configured", async () => {
         const { instance } = await createTestAuth();
         const { cookie: setupCookie } = await completeSetup(instance);
+
         if (setupCookie === undefined) {
             throw new Error("Missing setup cookie");
         }
+
         await instance.fetch(
             formRequest("/_raurus/logout", {}, { cookie: setupCookie })
         );
 
         const loginForm = await instance.fetch(getRequest("/_raurus/login"));
         expectStatus(loginForm, 200);
+
         await expect(loginForm.text()).resolves.not.toContain(
             "/forgot-password"
         );
@@ -1239,6 +1333,7 @@ describe("createRaurusAuth routes", () => {
         const forgotGet = await instance.fetch(
             getRequest("/_raurus/forgot-password")
         );
+
         expectStatus(forgotGet, 503);
         await expectTextContains(forgotGet, "not configured");
 
@@ -1247,6 +1342,7 @@ describe("createRaurusAuth routes", () => {
                 email: "owner@example.com",
             })
         );
+
         expectStatus(forgotPost, 503);
     });
 
@@ -1254,10 +1350,13 @@ describe("createRaurusAuth routes", () => {
         const { instance } = await createTestAuth({
             sendResetPassword: () => {},
         });
+
         const { cookie: setupCookie } = await completeSetup(instance);
+
         if (setupCookie === undefined) {
             throw new Error("Missing setup cookie");
         }
+
         await instance.fetch(
             formRequest("/_raurus/logout", {}, { cookie: setupCookie })
         );
@@ -1266,6 +1365,7 @@ describe("createRaurusAuth routes", () => {
             formRequest("/_raurus/forgot-password", {
                 email: "missing@example.com",
             });
+
         const responses = await Promise.all([
             instance.fetch(forgotRequest()),
             instance.fetch(forgotRequest()),
@@ -1274,6 +1374,7 @@ describe("createRaurusAuth routes", () => {
             instance.fetch(forgotRequest()),
             instance.fetch(forgotRequest()),
         ]);
+
         expect(
             responses
                 .map((result) => result.status)
@@ -1284,6 +1385,7 @@ describe("createRaurusAuth routes", () => {
     it("recovers an expired first-user setup claim", async () => {
         const { instance } = await createTestAuth();
         const context = await instance.auth.$context;
+
         const reserved = await context.internalAdapter.reserveVerificationValue(
             {
                 identifier: "raurus:setup-claim",
@@ -1291,6 +1393,7 @@ describe("createRaurusAuth routes", () => {
                 expiresAt: new Date(Date.now() - 1000),
             }
         );
+
         expect(reserved).toBeTruthy();
 
         const { response } = await completeSetup(instance);
@@ -1300,9 +1403,11 @@ describe("createRaurusAuth routes", () => {
     it("redirects unsafe next values back to the dashboard", async () => {
         const { instance } = await createTestAuth();
         const { cookie } = await completeSetup(instance);
+
         if (cookie === undefined) {
             throw new Error("Missing setup cookie");
         }
+
         await instance.fetch(formRequest("/_raurus/logout", {}, { cookie }));
 
         const login = await instance.fetch(
@@ -1312,12 +1417,14 @@ describe("createRaurusAuth routes", () => {
                 next: "//evil.example/phish",
             })
         );
+
         expect(login.status).toBe(303);
         expect(login.headers.get("location")).toBe("/_raurus/dashboard");
     });
 
     it("does not expose an auth sign-up route", async () => {
         const { instance } = await createTestAuth();
+
         const response = await instance.fetch(
             new Request(`${BASE_URL}/_raurus/api/auth/sign-up/email`, {
                 method: "POST",
@@ -1329,6 +1436,7 @@ describe("createRaurusAuth routes", () => {
                 }),
             })
         );
+
         expect(response.status).toBe(404);
     });
 });
@@ -1341,6 +1449,7 @@ describe("createRaurusAuth authorize adapter", () => {
             request: getRequest("/_raurus/api/pages/home"),
             operation: "page:read",
         });
+
         expect(pageRead.allowed).toBeTruthy();
 
         const write = await instance.authorize({
@@ -1352,19 +1461,23 @@ describe("createRaurusAuth authorize adapter", () => {
             ),
             operation: "placeholder:write",
         });
+
         expect(write).toStrictEqual({ allowed: false, status: 401 });
 
         const docs = await instance.authorize({
             request: getRequest("/_raurus/api/docs"),
             operation: "docs:read",
         });
+
         expect(docs).toStrictEqual({ allowed: false, status: 401 });
 
         const { response } = await completeSetup(instance);
         const cookie = cookiePair(response);
+
         if (cookie === undefined) {
             throw new Error("Missing setup cookie");
         }
+
         const authedWrite = await instance.authorize({
             request: new Request(
                 `${BASE_URL}/_raurus/api/pages/home/placeholders/hero`,
@@ -1372,11 +1485,14 @@ describe("createRaurusAuth authorize adapter", () => {
             ),
             operation: "placeholder:write",
         });
+
         expect(authedWrite.allowed).toBeTruthy();
+
         const authedDocs = await instance.authorize({
             request: getRequest("/_raurus/api/docs", cookie),
             operation: "docs:read",
         });
+
         expect(authedDocs.allowed).toBeTruthy();
     });
 });

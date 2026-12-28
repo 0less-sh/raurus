@@ -33,6 +33,7 @@ export const fetch = raurus.fetch;
 
 - `src/raurus.ts` — `createRaurus` composition, `Raurus`/`RaurusOptions`/`RaurusBaseURL`, `RaurusPageSnapshot*` types, and `getPageSnapshot`; dynamic base URLs lazily create one backend per origin.
 - `src/page-id.ts` — `normalizePageId` (`decodeURI`, leading `/`, trailing slash removal), shared by the snapshot loader and framework adapters.
+- `src/type-guards.ts` — shared `JsonValue`/`JsonObject` contracts, named type predicates, and `getSetCookieValues` helper for `Set-Cookie` extraction across server/auth adapters.
 - `src/index.ts` — public entry; exports `createRaurus`, server/auth/authorizer helpers and types, user-facing constants, placeholder types/cloning, repository/storage seams, and memory/SQL repository factories.
 - `src/auth/constants.ts` — default admin path, auth/session/recovery limits, CSP, admin button variant and history mode enums/lists/types, redirect statuses, and the dashboard query key prefix.
 - `src/database/constants.ts` — default/in-memory database paths, SQL/Mongo collection and column identifiers, asset status and SQL dialect enums/lists/types.
@@ -64,7 +65,7 @@ export const fetch = raurus.fetch;
 
 ## Standards
 
-- Keep `createRaurusServer` auth-free; Better Auth integration lives in `src/auth/` inside this package and is composed by `createRaurus`. Keep the core runtime framework-agnostic (`Request`/`Response` only) and free of env-variable reads; the Node-only local storage adapter reads `RAURUS_SIGNING_SECRET` as a fallback (`src/env.ts`), and adapters accept structural clients.
+- Keep `createRaurusServer` auth-free; Better Auth integration lives in `src/auth/` inside this package and is composed by `createRaurus`. Keep the core runtime framework-agnostic (`Request`/`Response` only) and free of env-variable reads; adapters accept structural clients and explicit options only, including `signingSecret` for local storage, with no package env parsing (applications validate and pass environment configuration).
 - Keep core entry free of `s3mini` imports; storage/database adapters are subpath exports (`@raurus/server/storage/{s3mini,r2,local}`, `@raurus/server/database/{memory,d1,turso,postgres,mongo,sql,local}`). Add new entries to `vite.config.ts` `pack.entry` and `package.json` `exports`.
 - Schema validation lives in `src/schemas.ts` and `src/placeholders/` with ArkType; use `openapi()` metadata on procedures and oRPC `ORPCError` statuses mapped from `COMMON_ERROR_STATUSES`. Keep `@orpc/*` pinned together on the beta line.
 - Reuse existing `*_ENUM` members for placeholder types, asset statuses, authorization operations, dashboard variants/placeholders, and client/core enum values instead of repeating their string literals.
@@ -74,5 +75,5 @@ export const fetch = raurus.fetch;
 
 ## Testing
 
-- `pnpm --filter @raurus/server test` runs Node unit tests (in-memory SQLite, temp directories, fake D1/Postgres/Mongo/R2 clients, injected fetch for s3mini) through `precompile.vite()` so validators are precompiled during tests, covering content routes, upload lifecycle, authorization/origin checks, docs/spec, adapters, admin/auth routes, dashboard client bundle/API data and save validation/encoded IDs, and `createRaurus` dispatch/dynamic base URL; `authorization.test.ts`, `placeholders.test.ts`, and `page-id.test.ts` cover pure operation/CORS/URL/equality/page-id edge cases.
+- `pnpm --filter @raurus/server test` runs Node unit tests (in-memory SQLite, temp directories, fake D1/Postgres/Mongo/R2 clients, injected fetch for s3mini) through `precompile.vite()` so validators are precompiled during tests, covering content routes, upload lifecycle, authorization/origin checks, docs/spec, adapters, admin/auth routes, dashboard client bundle/API data and save validation/encoded IDs, and `createRaurus` dispatch/dynamic base URL; `authorization.test.ts`, `placeholders/index.test.ts`, and `page-id.test.ts` cover pure operation/CORS/URL/equality/page-id edge cases.
 - `pnpm --filter @raurus/server typecheck` checks types; root `pnpm check` covers formatting, lint, and types. Build with `pnpm --filter @raurus/server build` (`vp pack`).

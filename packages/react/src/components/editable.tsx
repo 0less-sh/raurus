@@ -7,24 +7,25 @@ import { usePart } from "@ui-sdk/react/primitive";
 import { Fragment, isValidElement } from "react";
 import type { ReactElement, ReactNode } from "react";
 
+import { isString } from "../type-guards";
 import { flattenChildren } from "./children";
 import { useRaurusEditable, withEditableProps } from "./editable-shared";
-import type { IntrinsicTag } from "./editable-shared";
+import type { EditablePropsMap, IntrinsicTag } from "./editable-shared";
 
-type NativeElement = ReactElement<Record<string, unknown>, IntrinsicTag>;
+type NativeElement = ReactElement<EditablePropsMap, IntrinsicTag>;
 
 const isNativeElement = (value: unknown): value is NativeElement =>
     isValidElement(value) && typeof value.type === "string";
 
 const composeProps = (
     tag: IntrinsicTag,
-    props: Record<string, unknown>,
-    targetProps: Record<string, unknown> | undefined,
+    props: EditablePropsMap,
+    targetProps: EditablePropsMap | undefined,
     elementId: string,
     children: ReactNode,
     initialData: Data | undefined
-): PartProps<IntrinsicTag> => {
-    const base: Record<string, unknown> =
+) => {
+    const base: EditablePropsMap =
         targetProps === undefined
             ? {
                   ...props,
@@ -37,6 +38,7 @@ const composeProps = (
                   id: elementId,
                   children: targetProps["children"],
               };
+
     return withEditableProps(tag, base, initialData);
 };
 
@@ -56,6 +58,7 @@ export const RaurusEditable = ({
 }: RaurusEditableProps) => {
     const items = flattenChildren(children);
     let target: NativeElement | undefined;
+
     for (const item of items) {
         if (isNativeElement(item)) {
             target = item;
@@ -64,8 +67,11 @@ export const RaurusEditable = ({
     }
 
     const targetProps = target?.props;
-    const targetId =
-        typeof targetProps?.["id"] === "string" ? targetProps["id"] : undefined;
+
+    const targetId = isString(targetProps?.["id"])
+        ? targetProps["id"]
+        : undefined;
+
     const { elementId, initialData, placeholderKey, slotProps } =
         useRaurusEditable({
             id,
@@ -76,8 +82,10 @@ export const RaurusEditable = ({
         });
 
     const tag: IntrinsicTag = target && targetProps ? target.type : "div";
+
     const others =
         target === undefined ? [] : items.filter((item) => item !== target);
+
     const editableProps = composeProps(
         tag,
         props,

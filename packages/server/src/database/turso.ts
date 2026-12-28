@@ -1,10 +1,9 @@
 import { SQL_DIALECT_ENUM } from "./constants";
-import type { SqlDriver, SqlValue } from "./sql";
+import type { SqlDriver, SqlRow, SqlValue } from "./sql";
 import { createSqlRepository } from "./sql";
-import type { ContentRepository } from "./types";
 
 export interface TursoResultSetLike {
-    rows: readonly Record<string, unknown>[];
+    rows: readonly SqlRow[];
 }
 
 export interface TursoClientLike {
@@ -14,12 +13,10 @@ export interface TursoClientLike {
     }) => Promise<TursoResultSetLike>;
 }
 
-export const tursoRepository = (client: TursoClientLike): ContentRepository => {
-    const runStatement = async (
-        sql: string,
-        params: readonly SqlValue[]
-    ): Promise<readonly Record<string, unknown>[]> => {
+export const tursoRepository = (client: TursoClientLike) => {
+    const runStatement = async (sql: string, params: readonly SqlValue[]) => {
         const result = await client.execute({ sql, args: [...params] });
+
         return result.rows;
     };
 

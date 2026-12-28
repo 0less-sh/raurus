@@ -5,11 +5,11 @@ import { createMemoryRepository } from "./database/memory";
 import { createRaurusServer } from "./server";
 import type {
     ObjectStorage,
-    StoredObject,
     UploadHandlingStorage,
     UploadRequestOptions,
 } from "./storage/types";
-import { isRecord } from "./type-guards";
+import { isRecord, isString } from "./type-guards";
+import type { JsonObject } from "./type-guards";
 
 class MemoryStorage implements ObjectStorage {
     readonly objects = new Map<
@@ -33,18 +33,22 @@ class MemoryStorage implements ObjectStorage {
         uploadPath?: string;
     }) {
         await Promise.resolve();
+
         if (this.failUpload) {
             throw new Error("storage unavailable");
         }
 
-        this.uploads.push({
+        const upload = {
             key: input.key,
             contentType: input.contentType,
             expiresIn: input.expiresIn,
-            ...(input.uploadPath === undefined
-                ? {}
-                : { uploadPath: input.uploadPath }),
-        });
+        };
+
+        if (input.uploadPath === undefined) {
+            this.uploads.push(upload);
+        } else {
+            this.uploads.push({ ...upload, uploadPath: input.uploadPath });
+        }
 
         return {
             method: "PUT" as const,
@@ -56,15 +60,17 @@ class MemoryStorage implements ObjectStorage {
         };
     }
 
-    async headObject(key: string): Promise<{ size: number } | null> {
+    async headObject(key: string) {
         await Promise.resolve();
         const object = this.objects.get(key);
+
         return object === undefined ? null : { size: object.data.byteLength };
     }
 
-    async getObject(key: string): Promise<StoredObject | null> {
+    async getObject(key: string) {
         await Promise.resolve();
         const object = this.objects.get(key);
+
         if (object === undefined) {
             return null;
         }
@@ -77,7 +83,7 @@ class MemoryStorage implements ObjectStorage {
         };
     }
 
-    async deleteObject(key: string): Promise<void> {
+    async deleteObject(key: string) {
         await Promise.resolve();
         this.deleted.push(key);
         this.objects.delete(key);
@@ -87,8 +93,9 @@ class MemoryStorage implements ObjectStorage {
         this.objects.set(key, { data, contentType, etag: `"${key}"` });
     }
 
-    lastKey(): string {
+    lastKey() {
         const upload = this.uploads.at(-1);
+
         if (upload === undefined) {
             throw new Error("No upload recorded");
         }
@@ -102,31 +109,38 @@ const setup = (
 ) => {
     const storage = new MemoryStorage();
     const database = createMemoryRepository();
+
     const server = createRaurusServer({
         storage,
         database,
         allowAnonymousWrites: true,
         ...overrides,
     });
+
     return { storage, database, server };
 };
 
-const jsonRequest = (url: string, init: { method: string; body?: unknown }) =>
-    new Request(url, {
+const jsonRequest = (url: string, init: { method: string; body?: unknown }) => {
+    const requestInit: RequestInit = {
         method: init.method,
         headers: { "content-type": "application/json" },
-        ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
-    });
+    };
+
+    if (init.body !== undefined) {
+        requestInit.body = JSON.stringify(init.body);
+    }
+
+    return new Request(url, requestInit);
+};
 
 const request = (path: string, init?: RequestInit) =>
     new Request(`https://example.com${path}`, init);
 
 const pngBytes = new Uint8Array([1, 2, 3, 4]);
 
-const readObject = async (
-    response: Response
-): Promise<Record<string, unknown>> => {
+const readObject = async (response: Response) => {
     const body: unknown = await response.json();
+
     if (!isRecord(body)) {
         throw new Error("Expected JSON object");
     }
@@ -134,9 +148,10 @@ const readObject = async (
     return body;
 };
 
-const assetIdOf = (body: Record<string, unknown>): string => {
+const assetIdOf = (body: JsonObject) => {
     const { asset } = body;
-    if (!isRecord(asset) || typeof asset["id"] !== "string") {
+
+    if (!isRecord(asset) || !isString(asset["id"])) {
         throw new Error("Expected asset id");
     }
 
@@ -160,9 +175,11 @@ describe("createRaurusServer placeholders", () => {
         const { server } = setup({ path: "/custom/editor/" });
 
         const outside = await server.fetch(request("/_raurus/api/pages/home"));
+
         expect(outside.status).toBe(404);
 
         const empty = await server.fetch(request("/custom/editor/pages/home"));
+
         expect(empty.status).toBe(200);
         await expect(empty.json()).resolves.toStrictEqual({
             pageId: "home",
@@ -172,14 +189,17 @@ describe("createRaurusServer placeholders", () => {
 
     it("saves and loads placeholders with slash page ids", async () => {
         const { server } = setup();
+
         const saved = await server.fetch(
             saveText("about/team", "hero", "Welcome")
         );
+
         expect(saved.status).toBe(200);
 
         const draft = await server.fetch(
             request(`${pagePath("about/team")}/draft`)
         );
+
         expect(draft.status).toBe(200);
         await expect(draft.json()).resolves.toStrictEqual({
             pageId: "about/team",
@@ -195,10 +215,12 @@ describe("createRaurusServer placeholders", () => {
         const published = await server.fetch(
             request(`${pagePath("about/team")}/publish`, { method: "POST" })
         );
+
         expect(published.status).toBe(200);
 
         const loaded = await server.fetch(request(pagePath("about/team")));
         const loadedBody: unknown = JSON.parse(await loaded.text());
+
         expect({
             status: loaded.status,
             body: loadedBody,
@@ -223,27 +245,33 @@ describe("createRaurusServer placeholders", () => {
         const empty = await server.fetch(
             request(`${pagePath("home")}/publish`, { method: "POST" })
         );
+
         const emptyBody: unknown = await empty.json();
         const storedBefore = await database.getPublishedPage("home");
 
         await server.fetch(saveText("home", "hero", "Hello"));
+
         const first = await server.fetch(
             request(`${pagePath("home")}/publish`, { method: "POST" })
         );
+
         const firstBody = await readObject(first);
         const { publishedAt: firstPublishedAt, ...firstRest } = firstBody;
 
         const repeat = await server.fetch(
             request(`${pagePath("home")}/publish`, { method: "POST" })
         );
+
         const repeatBody = await readObject(repeat);
         const { publishedAt: repeatPublishedAt, ...repeatRest } = repeatBody;
         const storedAfterRepeat = await database.getPublishedPage("home");
 
         await server.fetch(saveText("home", "hero", "Updated"));
+
         const next = await server.fetch(
             request(`${pagePath("home")}/publish`, { method: "POST" })
         );
+
         const nextBody = await readObject(next);
         const { publishedAt: nextPublishedAt, ...nextRest } = nextBody;
         const storedAfterNext = await database.getPublishedPage("home");
@@ -252,7 +280,9 @@ describe("createRaurusServer placeholders", () => {
             empty: { status: empty.status, body: emptyBody },
             storedBefore,
             first: firstRest,
-            firstPublishedAtType: typeof firstPublishedAt,
+            firstPublishedAtType: isString(firstPublishedAt)
+                ? "string"
+                : "other",
             repeat: repeatRest,
             repeatSamePublishedAt: repeatPublishedAt === firstPublishedAt,
             storedAfterRepeat: {
@@ -260,7 +290,7 @@ describe("createRaurusServer placeholders", () => {
                 publishedAt: storedAfterRepeat?.publishedAt,
             },
             next: nextRest,
-            nextPublishedAtType: typeof nextPublishedAt,
+            nextPublishedAtType: isString(nextPublishedAt) ? "string" : "other",
             storedAfterNext: {
                 revision: storedAfterNext?.revision,
                 publishedAt: storedAfterNext?.publishedAt,
@@ -343,6 +373,7 @@ describe("createRaurusServer placeholders", () => {
             createdAt: now,
             updatedAt: now,
         });
+
         const image = await server.fetch(
             jsonRequest(
                 `https://example.com${pagePath("home")}/placeholders/cover`,
@@ -357,22 +388,29 @@ describe("createRaurusServer placeholders", () => {
                 }
             )
         );
+
         expect(image.status).toBe(200);
+
         const first = await server.fetch(
             request(`${pagePath("home")}/publish`, { method: "POST" })
         );
+
         expect(first.status).toBe(200);
 
         await database.deleteAsset("asset-1");
+
         const repeat = await server.fetch(
             request(`${pagePath("home")}/publish`, { method: "POST" })
         );
+
         const repeatBody = await readObject(repeat);
 
         await server.fetch(saveText("home", "hero", "Changed"));
+
         const changed = await server.fetch(
             request(`${pagePath("home")}/publish`, { method: "POST" })
         );
+
         const changedBody = await readObject(changed);
 
         expect({
@@ -395,18 +433,22 @@ describe("createRaurusServer placeholders", () => {
 
     it("keeps drafts private until publish", async () => {
         const { server } = setup();
+
         const saved = await server.fetch(
             saveText("about", "hero", "Draft title")
         );
+
         expect(saved.status).toBe(200);
 
         const published = await server.fetch(request(pagePath("about")));
+
         await expect(published.json()).resolves.toStrictEqual({
             pageId: "about",
             placeholders: [],
         });
 
         const draft = await server.fetch(request(`${pagePath("about")}/draft`));
+
         await expect(draft.json()).resolves.toStrictEqual({
             pageId: "about",
             placeholders: [
@@ -421,8 +463,11 @@ describe("createRaurusServer placeholders", () => {
         const publish = await server.fetch(
             request(`${pagePath("about")}/publish`, { method: "POST" })
         );
+
         expect(publish.status).toBe(200);
+
         const publishedAfter = await server.fetch(request(pagePath("about")));
+
         await expect(publishedAfter.json()).resolves.toStrictEqual({
             pageId: "about",
             placeholders: [
@@ -437,6 +482,7 @@ describe("createRaurusServer placeholders", () => {
 
     it("rejects unsafe placeholder URLs", async () => {
         const { server } = setup();
+
         const response = await server.fetch(
             jsonRequest(
                 `https://example.com${pagePath("about")}/placeholders/link`,
@@ -451,6 +497,7 @@ describe("createRaurusServer placeholders", () => {
                 }
             )
         );
+
         expect(response.status).toBe(400);
     });
 
@@ -466,6 +513,7 @@ describe("createRaurusServer placeholders", () => {
                 }
             )
         );
+
         expect(mismatch.status).toBe(400);
 
         const invalid = await server.fetch(
@@ -477,14 +525,17 @@ describe("createRaurusServer placeholders", () => {
                 }
             )
         );
+
         expect(invalid.status).toBe(400);
     });
 
     it("enforces configured body size", async () => {
         const { server } = setup({ maxBodyBytes: 50 });
+
         const response = await server.fetch(
             saveText("home", "hero", "x".repeat(100))
         );
+
         expect(response.status).toBe(413);
     });
 });
@@ -505,8 +556,11 @@ describe("createRaurusServer assets", () => {
                 },
             })
         );
+
         expect(created.status).toBe(201);
+
         const createdBody = await readObject(created);
+
         expect(createdBody["asset"]).toMatchObject({
             status: "pending",
             contentType: "image/png",
@@ -525,6 +579,7 @@ describe("createRaurusServer assets", () => {
                 method: "POST",
             })
         );
+
         await expect(completed.json()).resolves.toMatchObject({
             asset: {
                 id: assetId,
@@ -537,6 +592,7 @@ describe("createRaurusServer assets", () => {
         const fetched = await server.fetch(
             request(`/_raurus/api/assets/${assetId}`)
         );
+
         expect(fetched.headers.get("content-type")).toBe("image/png");
         await expect(fetched.arrayBuffer()).resolves.toHaveProperty(
             "byteLength",
@@ -546,31 +602,38 @@ describe("createRaurusServer assets", () => {
 
     it("requires the uploaded object before completion", async () => {
         const { server } = setup();
+
         const created = await server.fetch(
             jsonRequest("https://example.com/_raurus/api/assets", {
                 method: "POST",
                 body: { filename: "a.png", contentType: "image/png" },
             })
         );
+
         const createdBody = await readObject(created);
         const assetId = assetIdOf(createdBody);
+
         const response = await server.fetch(
             request(`/_raurus/api/assets/${assetId}/complete`, {
                 method: "POST",
             })
         );
+
         expect(response.status).toBe(409);
     });
 
     it("rejects disallowed content types and oversized declarations", async () => {
         const { server } = setup();
+
         const svg = await server.fetch(
             jsonRequest("https://example.com/_raurus/api/assets", {
                 method: "POST",
                 body: { filename: "x.svg", contentType: "image/svg+xml" },
             })
         );
+
         expect(svg.status).toBe(415);
+
         const tooBig = await server.fetch(
             jsonRequest("https://example.com/_raurus/api/assets", {
                 method: "POST",
@@ -581,35 +644,44 @@ describe("createRaurusServer assets", () => {
                 },
             })
         );
+
         expect(tooBig.status).toBe(413);
     });
 
     it("uses a public URL and redirects when storage exposes one", async () => {
         const { server, storage } = setup();
         storage.publicUrl = (key: string) => `https://cdn.test/${key}`;
+
         const created = await server.fetch(
             jsonRequest("https://example.com/_raurus/api/assets", {
                 method: "POST",
                 body: { filename: "a.webp", contentType: "image/webp" },
             })
         );
+
         const createdBody = await readObject(created);
         const assetId = assetIdOf(createdBody);
         storage.put(storage.lastKey(), pngBytes, "image/webp");
+
         const completed = await server.fetch(
             request(`/_raurus/api/assets/${assetId}/complete`, {
                 method: "POST",
             })
         );
+
         const completedBody = await readObject(completed);
         const { asset } = completedBody;
+
         if (!isRecord(asset)) {
             throw new Error("Expected asset");
         }
+
         expect(asset["url"]).toBe(`https://cdn.test/${storage.lastKey()}`);
+
         const fetched = await server.fetch(
             request(`/_raurus/api/assets/${assetId}`)
         );
+
         expect(fetched.status).toBe(302);
     });
 });
@@ -618,6 +690,7 @@ describe("createRaurusServer upload handling", () => {
     it("lets a handling storage answer upload requests before routing", async () => {
         const storage = new MemoryStorage();
         const calls: UploadRequestOptions[] = [];
+
         const handling: UploadHandlingStorage = {
             createUploadUrl: async (input) =>
                 await storage.createUploadUrl(input),
@@ -629,6 +702,7 @@ describe("createRaurusServer upload handling", () => {
             handleUploadRequest: async (incoming, options) => {
                 await Promise.resolve();
                 calls.push(options);
+
                 if (
                     new URL(incoming.url).pathname.startsWith(
                         options.uploadPath
@@ -640,6 +714,7 @@ describe("createRaurusServer upload handling", () => {
                 return null;
             },
         };
+
         const server = createRaurusServer({
             storage: handling,
             database: createMemoryRepository(),
@@ -651,6 +726,7 @@ describe("createRaurusServer upload handling", () => {
         const upload = await server.fetch(
             request("/custom/raurus-upload", { method: "PUT" })
         );
+
         expect(upload.status).toBe(404);
         expect(calls.at(-1)).toStrictEqual({
             uploadPath: "/custom/direct",
@@ -660,6 +736,7 @@ describe("createRaurusServer upload handling", () => {
         const handled = await server.fetch(
             request("/custom/direct/assets/a.png", { method: "PUT" })
         );
+
         expect(handled.status).toBe(204);
 
         const created = await server.fetch(
@@ -668,6 +745,7 @@ describe("createRaurusServer upload handling", () => {
                 body: { filename: "a.png", contentType: "image/png" },
             })
         );
+
         expect(created.status).toBe(201);
         expect(storage.uploads.at(-1)?.uploadPath).toBe("/custom/direct");
     });
@@ -678,6 +756,7 @@ describe("createRaurusServer docs and spec", () => {
         const { server } = setup();
 
         const docs = await server.fetch(request("/_raurus/api/docs"));
+
         expect(docs.status).toBe(200);
         expect(docs.headers.get("content-type")).toContain("text/html");
         await expect(docs.text()).resolves.toContain(
@@ -689,12 +768,16 @@ describe("createRaurusServer docs and spec", () => {
         const { server } = setup();
 
         const spec = await server.fetch(request("/_raurus/api/spec.json"));
+
         expect(spec.status).toBe(200);
+
         const specBody = await readObject(spec);
         const { paths } = specBody;
+
         if (!isRecord(paths)) {
             throw new Error("Expected paths object");
         }
+
         expect(Object.keys(paths)).toStrictEqual(
             expect.arrayContaining([
                 "/pages/{pageId}",
@@ -711,32 +794,41 @@ describe("createRaurusServer docs and spec", () => {
         });
 
         const docs = await server.fetch(request("/custom/editor/reference"));
+
         expect(docs.status).toBe(200);
 
         const spec = await server.fetch(request("/custom/editor/openapi.json"));
+
         expect(spec.status).toBe(200);
 
         const disabled = setup({ docs: false });
+
         const disabledDocs = await disabled.server.fetch(
             request("/_raurus/api/docs")
         );
+
         expect(disabledDocs.status).toBe(404);
     });
 
     it("maps ArkType validation issues into the error response", async () => {
         const { server } = setup();
+
         const response = await server.fetch(
             jsonRequest("https://example.com/_raurus/api/assets", {
                 method: "POST",
                 body: { filename: "a.png", contentType: 123 },
             })
         );
+
         expect(response.status).toBe(400);
+
         const body = await readObject(response);
         const { error } = body;
+
         if (!isRecord(error)) {
             throw new Error("Expected error object");
         }
+
         expect(error["issues"]).toStrictEqual(
             expect.arrayContaining([
                 expect.objectContaining({ path: ["body", "contentType"] }),
@@ -753,9 +845,11 @@ describe("createRaurusServer authorization", () => {
         });
 
         const read = await server.fetch(request(pagePath("home")));
+
         expect(read.status).toBe(200);
 
         const write = await server.fetch(saveText("home", "hero", "Hello"));
+
         expect(write.status).toBe(401);
         await expect(write.json()).resolves.toStrictEqual({
             error: {
@@ -770,26 +864,32 @@ describe("createRaurusServer authorization", () => {
                 body: { filename: "a.png", contentType: "image/png" },
             })
         );
+
         expect(assetCreate.status).toBe(401);
     });
 
     it("calls the authorizer with operation and decoded params", async () => {
         const calls: AuthorizeInput[] = [];
+
         const { server } = setup({
             allowAnonymousWrites: false,
             authorize: (input) => {
                 calls.push(input);
+
                 if (input.operation === "page:read") {
                     return { allowed: false, status: 403 };
                 }
+
                 if (input.operation === "placeholder:write") {
                     return { allowed: true };
                 }
+
                 return { allowed: false, status: 401 };
             },
         });
 
         const forbidden = await server.fetch(request(pagePath("about/team")));
+
         expect(forbidden.status).toBe(403);
         await expect(forbidden.json()).resolves.toStrictEqual({
             error: { code: "FORBIDDEN", message: "Forbidden." },
@@ -819,6 +919,7 @@ describe("createRaurusServer authorization", () => {
                 body: { filename: "a.png", contentType: "image/png" },
             })
         );
+
         expect({
             saved: saved.status,
             asset: assetCreate.status,
@@ -832,10 +933,12 @@ describe("createRaurusServer authorization", () => {
 
     it("gates docs through docs:read when an authorizer is present", async () => {
         const calls: AuthorizeInput[] = [];
+
         const { server } = setup({
             allowAnonymousWrites: false,
             authorize: (input) => {
                 calls.push(input);
+
                 return {
                     allowed: input.operation !== "docs:read",
                     status: 403,
@@ -844,8 +947,11 @@ describe("createRaurusServer authorization", () => {
         });
 
         const docs = await server.fetch(request("/_raurus/api/docs"));
+
         expect(docs.status).toBe(403);
+
         const spec = await server.fetch(request("/_raurus/api/spec.json"));
+
         expect(spec.status).toBe(403);
         expect(calls.map((call) => call.operation)).toStrictEqual([
             "docs:read",
@@ -857,13 +963,13 @@ describe("createRaurusServer authorization", () => {
         const { server } = setup({
             trustedOrigins: ["https://trusted.test"],
         });
+
         const body = JSON.stringify({
             filename: "a.png",
             contentType: "image/png",
         });
-        const createWith = async (
-            headers: Record<string, string>
-        ): Promise<Response> =>
+
+        const createWith = async (headers: Record<string, string>) =>
             await server.fetch(
                 new Request("https://example.com/_raurus/api/assets", {
                     method: "POST",
@@ -878,20 +984,25 @@ describe("createRaurusServer authorization", () => {
         const crossOrigin = await createWith({
             origin: "https://evil.test",
         });
+
         await expect(crossOrigin.json()).resolves.toMatchObject({
             error: { code: "FORBIDDEN" },
         });
 
         const trusted = await createWith({ origin: "https://trusted.test" });
+
         const sameOrigin = await createWith({
             origin: "https://example.com",
         });
+
         const fetchMetadata = await createWith({
             "sec-fetch-site": "cross-site",
         });
+
         const sameOriginMetadata = await createWith({
             "sec-fetch-site": "same-origin",
         });
+
         expect({
             crossOrigin: crossOrigin.status,
             trusted: trusted.status,

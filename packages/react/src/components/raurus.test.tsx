@@ -1,9 +1,16 @@
-import { act } from "react";
+import { act, createElement } from "react";
 import type { ReactNode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { renderToString } from "react-dom/server.browser";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from "vite-plus/test";
 
 import {
     RaurusEditable,
@@ -19,6 +26,8 @@ const flush = async () => {
     await Promise.resolve();
     await Promise.resolve();
 };
+
+const formatWarnArgs = (args: readonly unknown[]) => args.map(String).join(" ");
 
 describe("raurus react", () => {
     let root: Root | undefined;
@@ -52,6 +61,7 @@ describe("raurus react", () => {
             });
             root = undefined;
         }
+
         document.body.innerHTML = "";
     });
 
@@ -65,6 +75,7 @@ describe("raurus react", () => {
         );
 
         const heading = container.querySelector<HTMLElement>("h1");
+
         if (!heading) {
             throw new Error("Missing editable heading");
         }
@@ -76,12 +87,14 @@ describe("raurus react", () => {
             heading.click();
             await flush();
         });
+
         expect(Object.hasOwn(heading.dataset, "raurusSelected")).toBeTruthy();
 
         await act(async () => {
             heading.click();
             await flush();
         });
+
         expect(heading.getAttribute("contenteditable")).toBe("true");
     });
 
@@ -90,6 +103,7 @@ describe("raurus react", () => {
 
         const Capture = () => {
             api = useRaurus();
+
             return null;
         };
 
@@ -126,6 +140,7 @@ describe("raurus react", () => {
         const paragraph = container.querySelector<HTMLElement>("p");
         const image = container.querySelector<HTMLImageElement>("img");
         const link = container.querySelector<HTMLAnchorElement>("a");
+
         if (!heading || !paragraph || !image || !link) {
             throw new Error("Missing categorized editable elements");
         }
@@ -215,6 +230,7 @@ describe("raurus react", () => {
             heading.click();
             await flush();
         });
+
         expect(heading.getAttribute("contenteditable")).toBe("true");
     });
 
@@ -247,6 +263,7 @@ describe("raurus react", () => {
                 },
             ],
         ]);
+
         const tree = (
             <RaurusProvider initialPlaceholders={placeholders}>
                 <RaurusEditableText as="h1" className="hero-title" id="hero">
@@ -267,7 +284,9 @@ describe("raurus react", () => {
                 </RaurusEditableLink>
             </RaurusProvider>
         );
+
         const markup = renderToString(tree);
+
         expect({
             hasClassName: markup.includes('class="hero-title"'),
             hasStoredHeading: markup.includes("<em>Stored heading</em>"),
@@ -301,6 +320,7 @@ describe("raurus react", () => {
         await act(async () => {
             await flush();
         });
+
         expect({
             heading: container.querySelector("h1")?.innerHTML,
             headingClass: container.querySelector("h1")?.className,
@@ -341,6 +361,7 @@ describe("raurus react", () => {
         );
 
         const status = container.querySelector("[data-testid='mode']");
+
         expect(status?.textContent).toBe("OFF");
         expect(api?.getEditMode()).toBeFalsy();
 
@@ -358,9 +379,11 @@ describe("raurus react", () => {
             content: "Welcome",
         });
         const placeholder = api?.getById("hero");
+
         if (!placeholder || placeholder.type !== "text") {
             throw new Error("Missing text placeholder");
         }
+
         expect(placeholder.content).toBe("Welcome");
     });
 
@@ -369,6 +392,7 @@ describe("raurus react", () => {
 
         const Capture = () => {
             api = useRaurus();
+
             return null;
         };
 
@@ -398,6 +422,7 @@ describe("raurus react", () => {
         );
 
         const heading = container.querySelector<HTMLElement>("h1");
+
         if (!heading) {
             throw new Error("Missing editable heading");
         }
@@ -410,9 +435,11 @@ describe("raurus react", () => {
         const drawer = container.querySelector<HTMLElement>(
             "[data-raurus-drawer]"
         );
+
         const editor = drawer?.querySelector<HTMLElement>(
             "[data-raurus-rich-text]"
         );
+
         if (!editor) {
             throw new Error("Missing drawer rich text editor");
         }
@@ -440,7 +467,9 @@ describe("raurus react", () => {
                 </RaurusEditable>
             </RaurusProvider>
         );
+
         const heading = container.querySelector<HTMLElement>("h1");
+
         if (!heading) {
             throw new Error("Missing editable heading");
         }
@@ -453,15 +482,19 @@ describe("raurus react", () => {
         const drawer = container.querySelector<HTMLElement>(
             "[data-raurus-drawer]"
         );
+
         const dashboard = drawer?.querySelector<HTMLElement>(
             "[data-raurus-drawer-dashboard]"
         );
+
         const logout = drawer?.querySelector<HTMLElement>(
             "[data-raurus-drawer-logout-form]"
         );
+
         const hint = drawer?.querySelector<HTMLElement>(
             "[data-raurus-drawer-hint]"
         );
+
         expect({
             dashboardHidden: dashboard?.hidden,
             logoutHidden: logout?.hidden,
@@ -487,6 +520,7 @@ describe("raurus react", () => {
 
         const heading = container.querySelector<HTMLElement>("h1");
         const link = container.querySelector<HTMLElement>("a");
+
         if (!heading || !link) {
             throw new Error("Missing editable elements");
         }
@@ -500,6 +534,7 @@ describe("raurus react", () => {
         const editor = container.querySelector<HTMLElement>(
             "[data-raurus-rich-text]"
         );
+
         if (!editor) {
             throw new Error("Missing drawer rich text editor");
         }
@@ -522,6 +557,7 @@ describe("raurus react", () => {
                 '[data-raurus-form="link"] input[type="text"]'
             ),
         ];
+
         if (inputs.length !== 2) {
             throw new Error("Missing link inputs");
         }
@@ -567,20 +603,26 @@ describe("raurus react", () => {
                 },
             ],
         ]);
+
         const tree = (
             <RaurusProvider initialPlaceholders={placeholders}>
                 <RaurusEditable id="hero">
                     <h1>Authored heading</h1>
                 </RaurusEditable>
                 <RaurusEditable id="cover">
-                    <img alt="Cover" src="https://cdn.example/authored.png" />
+                    {createElement("img", {
+                        alt: "Cover",
+                        src: "https://cdn.example/authored.png",
+                    })}
                 </RaurusEditable>
                 <RaurusEditable id="link">
                     <a href="https://example.com">Authored link</a>
                 </RaurusEditable>
             </RaurusProvider>
         );
+
         const markup = renderToString(tree);
+
         expect({
             hasStoredHeading: markup.includes("<em>Stored heading</em>"),
             hasAuthoredHeading: markup.includes("Authored heading"),
@@ -610,6 +652,7 @@ describe("raurus react", () => {
         await act(async () => {
             await flush();
         });
+
         expect({
             heading: container.querySelector("h1")?.innerHTML,
             image: container.querySelector("img")?.getAttribute("src"),
@@ -631,6 +674,7 @@ describe("raurus react", () => {
 
         const Capture = () => {
             api = useRaurus();
+
             return null;
         };
 
@@ -659,23 +703,26 @@ describe("raurus react", () => {
         }
 
         const file = new File(["image"], "cover.png", { type: "image/png" });
+
         await expect(api.resolveImage(file)).resolves.toBe(
             "https://cdn.example/cover.png"
         );
     });
 
     it("warns in development for missing and duplicate placeholder ids", async () => {
-        const originalWarn = console.warn;
-        const warnings: string[] = [];
-        console.warn = (...args: unknown[]) => {
-            warnings.push(args.map(String).join(" "));
-        };
+        const warnSpy = vi.spyOn(console, "warn");
+        let warnings: string[] = [];
+
         let api: RaurusContextValue | undefined;
+
         const Capture = () => {
             api = useRaurus();
+
             return null;
         };
+
         let container: HTMLElement | undefined;
+
         try {
             container = await mount(
                 <RaurusProvider enableEdit>
@@ -691,18 +738,22 @@ describe("raurus react", () => {
                     </RaurusEditable>
                 </RaurusProvider>
             );
+            warnings = warnSpy.mock.calls.map((args) => formatWarnArgs(args));
         } finally {
-            console.warn = originalWarn;
+            warnSpy.mockRestore();
         }
 
         const heading = container?.querySelector<HTMLElement>("h1");
+
         const duplicates = [
             ...(container?.querySelectorAll<HTMLElement>("p[data-raurus-id]") ??
                 []),
         ];
+
         if (!heading || duplicates.length !== 2) {
             throw new Error("Missing editable elements");
         }
+
         expect({
             missingWarning: warnings.some((warning) =>
                 warning.includes("missing a stable id")
@@ -739,15 +790,20 @@ describe("raurus react", () => {
     });
 
     it("suppresses development-only id and duplicate warnings in production", async () => {
-        const originalWarn = console.warn;
-        const originalProcess = Reflect.get(globalThis, "process");
-        const warnings: string[] = [];
-        console.warn = (...args: unknown[]) => {
-            warnings.push(args.map(String).join(" "));
+        const warnSpy = vi.spyOn(console, "warn");
+
+        // SAFETY: globalThis is always present; process is optional in browser bundles.
+        const runtime = globalThis as {
+            process?: { env?: { NODE_ENV?: string } };
         };
-        Reflect.set(globalThis, "process", {
+
+        const originalProcess = runtime.process;
+        let warnings: string[] = [];
+
+        runtime.process = {
             env: { NODE_ENV: "production" },
-        });
+        };
+
         try {
             await mount(
                 <RaurusProvider enableEdit>
@@ -762,13 +818,15 @@ describe("raurus react", () => {
                     </RaurusEditable>
                 </RaurusProvider>
             );
+            warnings = warnSpy.mock.calls.map((args) => formatWarnArgs(args));
         } finally {
-            console.warn = originalWarn;
             if (originalProcess === undefined) {
-                Reflect.deleteProperty(globalThis, "process");
+                delete runtime.process;
             } else {
-                Reflect.set(globalThis, "process", originalProcess);
+                runtime.process = originalProcess;
             }
+
+            warnSpy.mockRestore();
         }
 
         expect(
@@ -777,14 +835,18 @@ describe("raurus react", () => {
     });
 
     it("normalizes empty placeholder ids across React and core-ui identity", async () => {
-        const originalWarn = console.warn;
-        console.warn = () => {};
+        const warnSpy = vi.spyOn(console, "warn");
+
         let api: RaurusContextValue | undefined;
+
         const Capture = () => {
             api = useRaurus();
+
             return null;
         };
+
         let container: HTMLElement | undefined;
+
         try {
             container = await mount(
                 <RaurusProvider enableEdit>
@@ -798,14 +860,16 @@ describe("raurus react", () => {
                 </RaurusProvider>
             );
         } finally {
-            console.warn = originalWarn;
+            warnSpy.mockRestore();
         }
 
         const heading = container?.querySelector<HTMLElement>("h1");
         const paragraph = container?.querySelector<HTMLElement>("p");
+
         if (!heading || !paragraph) {
             throw new Error("Missing editable elements");
         }
+
         expect({
             generatedIdMatches:
                 heading.dataset["raurusId"] === heading.id &&
@@ -835,10 +899,13 @@ describe("raurus react", () => {
 
     it("gives placeholderId precedence over id", async () => {
         let api: RaurusContextValue | undefined;
+
         const Capture = () => {
             api = useRaurus();
+
             return null;
         };
+
         const container = await mount(
             <RaurusProvider enableEdit>
                 <Capture />
@@ -847,10 +914,13 @@ describe("raurus react", () => {
                 </RaurusEditable>
             </RaurusProvider>
         );
+
         const heading = container.querySelector<HTMLElement>("h1");
+
         if (!heading) {
             throw new Error("Missing editable element");
         }
+
         expect({
             dataId: heading.dataset["raurusId"],
             domId: heading.id,
@@ -881,11 +951,15 @@ describe("raurus react", () => {
                 },
             ],
         ]);
+
         let api: RaurusContextValue | undefined;
+
         const Capture = () => {
             api = useRaurus();
+
             return null;
         };
+
         const tree = (id: string, authored: string) => (
             <RaurusProvider initialPlaceholders={initialPlaceholders}>
                 <Capture />
@@ -894,13 +968,16 @@ describe("raurus react", () => {
                 </RaurusEditable>
             </RaurusProvider>
         );
+
         const container = await mount(tree("first", "First authored"));
+
         expect(container.querySelector("h1")?.textContent).toBe("Stored first");
 
         await act(async () => {
             root?.render(tree("second", "Second authored"));
             await flush();
         });
+
         expect({
             content: container.querySelector("h1")?.textContent,
             first: api?.getById("first"),
@@ -922,10 +999,13 @@ describe("raurus react", () => {
 
     it("remounts the editable element when the placeholder id changes in place", async () => {
         let api: RaurusContextValue | undefined;
+
         const Capture = () => {
             api = useRaurus();
+
             return null;
         };
+
         // oxlint-disable-next-line unicorn/consistent-function-scoping -- JSX capture component from the test scope
         const tree = (id: string) => (
             <RaurusProvider enableEdit>
@@ -935,17 +1015,21 @@ describe("raurus react", () => {
                 </RaurusEditable>
             </RaurusProvider>
         );
+
         const container = await mount(tree("first"));
         const heading = container.querySelector<HTMLElement>("h1");
+
         if (!heading) {
             throw new Error("Missing editable element");
         }
+
         await act(async () => {
             heading.textContent = "Edited first";
             heading.dispatchEvent(new Event("input", { bubbles: true }));
             await flush();
         });
         const first = api?.getById("first");
+
         expect(first).toMatchObject({
             content: "Edited first",
         });
@@ -954,6 +1038,7 @@ describe("raurus react", () => {
             root?.render(tree("second"));
             await flush();
         });
+
         expect({
             content: container.querySelector("h1")?.textContent,
             first: api?.getById("first"),

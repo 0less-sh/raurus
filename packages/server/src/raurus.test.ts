@@ -8,9 +8,10 @@ import type { ObjectStorage } from "./storage/types";
 
 const SECRET = "test-secret-value-that-is-long-enough-1234567890";
 
-const createStorage = (): ObjectStorage => ({
+const createStorage: () => ObjectStorage = () => ({
     createUploadUrl: async (input) => {
         await Promise.resolve();
+
         return {
             method: "PUT",
             url: `https://storage.test/${input.key}`,
@@ -22,10 +23,12 @@ const createStorage = (): ObjectStorage => ({
     },
     headObject: async () => {
         await Promise.resolve();
+
         return null;
     },
     getObject: async () => {
         await Promise.resolve();
+
         return null;
     },
     deleteObject: async () => {
@@ -36,6 +39,7 @@ const createStorage = (): ObjectStorage => ({
 describe(createRaurus, () => {
     it("routes admin and content API requests through one fetch handler", async () => {
         const database = new DatabaseSync(":memory:");
+
         try {
             const raurus = createRaurus({
                 content: createMemoryRepository(),
@@ -51,6 +55,7 @@ describe(createRaurus, () => {
             const adminResponse = await raurus.fetch(
                 new Request("http://localhost:3000/admin")
             );
+
             expect({
                 status: adminResponse.status,
                 location: adminResponse.headers.get("location"),
@@ -60,6 +65,7 @@ describe(createRaurus, () => {
                 new Request("http://localhost:3000/api/content/pages/home"),
                 "/home"
             );
+
             expect(snapshot).toStrictEqual({
                 ok: true,
                 snapshot: {
@@ -84,10 +90,13 @@ describe(createRaurus, () => {
             const pageResponse = await raurus.fetch(
                 new Request("http://localhost:3000/api/content/pages/home")
             );
+
             const docsResponse = await raurus.fetch(
                 new Request("http://localhost:3000/api/content/spec.json")
             );
+
             const pageBody: unknown = JSON.parse(await pageResponse.text());
+
             expect({
                 pageStatus: pageResponse.status,
                 pageBody,
@@ -104,8 +113,10 @@ describe(createRaurus, () => {
 
     it("returns canEdit true for an authenticated owner session", async () => {
         const database = new DatabaseSync(":memory:");
+
         try {
             const content = createMemoryRepository();
+
             const raurus = createRaurus({
                 content,
                 authDatabase: database,
@@ -114,6 +125,7 @@ describe(createRaurus, () => {
                 secret: SECRET,
                 setupToken: "test-setup-token",
             });
+
             await content.savePlaceholder("/home", {
                 placeholder_id: "hero",
                 type: "text",
@@ -135,18 +147,23 @@ describe(createRaurus, () => {
                     }),
                 })
             );
+
             expect(setupResponse.status).toBe(303);
+
             const setCookies =
                 setupResponse.headers.getSetCookie?.() ??
                 [setupResponse.headers.get("set-cookie")].filter(
                     (value): value is string => value !== null
                 );
+
             const sessionCookie = setCookies.find((value) =>
                 value.startsWith("raurus.session_token=")
             );
+
             if (sessionCookie === undefined) {
                 throw new Error("Missing session cookie");
             }
+
             const cookie = sessionCookie.split(";")[0] ?? "";
 
             const snapshot = await raurus.getPageSnapshot(
@@ -155,6 +172,7 @@ describe(createRaurus, () => {
                 }),
                 "/home"
             );
+
             expect(snapshot).toMatchObject({
                 ok: true,
                 snapshot: {
@@ -176,12 +194,14 @@ describe(createRaurus, () => {
                 type: "text",
                 content: "Draft change",
             });
+
             const ownerSnapshot = await raurus.getPageSnapshot(
                 new Request("http://localhost:3000/", {
                     headers: { cookie },
                 }),
                 "/home"
             );
+
             expect(ownerSnapshot).toMatchObject({
                 ok: true,
                 snapshot: {
@@ -201,6 +221,7 @@ describe(createRaurus, () => {
                 new Request("http://localhost:3000/"),
                 "/home"
             );
+
             expect(publicSnapshot).toMatchObject({
                 ok: true,
                 snapshot: {
@@ -222,6 +243,7 @@ describe(createRaurus, () => {
 
     it("resolves a dynamic base URL per request origin", async () => {
         const database = new DatabaseSync(":memory:");
+
         try {
             const raurus = createRaurus({
                 content: createMemoryRepository(),
@@ -235,9 +257,11 @@ describe(createRaurus, () => {
             const first = await raurus.fetch(
                 new Request("https://first.example/_raurus")
             );
+
             const second = await raurus.fetch(
                 new Request("https://second.example/_raurus")
             );
+
             expect([
                 first.status,
                 first.headers.get("location"),

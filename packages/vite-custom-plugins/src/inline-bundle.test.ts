@@ -3,24 +3,27 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import {
+    afterEach,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    it,
+} from "vite-plus/test";
 
 import { inlineBundlePlugin } from "./inline-bundle";
 
-const callHook = (
-    hook: unknown,
-    args: readonly unknown[],
-    thisArg?: unknown
-): unknown => {
-    if (typeof hook !== "function") {
-        throw new TypeError("Expected a function-valued plugin hook.");
-    }
-    return Reflect.apply(hook, thisArg, [...args]);
-};
+const isString = (value: unknown): value is string => typeof value === "string";
 
 describe(inlineBundlePlugin, () => {
     let directory: string;
     let entry: string;
+    let plugin!: ReturnType<typeof inlineBundlePlugin>;
+
+    beforeAll(() => {
+        plugin = inlineBundlePlugin();
+    });
 
     beforeEach(async () => {
         directory = await mkdtemp(
@@ -39,19 +42,19 @@ describe(inlineBundlePlugin, () => {
     });
 
     it("uses an enforce-pre plugin identity", () => {
-        const plugin = inlineBundlePlugin();
         expect(plugin.name).toBe("raurus-inline-bundle");
         expect(plugin.enforce).toBe("pre");
     });
 
     it("resolves ?inline-bundle imports through the host resolver and caches virtual ids", async () => {
-        const plugin = inlineBundlePlugin();
         const importer = path.join(directory, "entry.ts");
+
         const resolveCalls: {
             request: string;
             importer: string;
             options: unknown;
         }[] = [];
+
         const resolve = async (
             request: string,
             from: string,
@@ -59,16 +62,18 @@ describe(inlineBundlePlugin, () => {
         ) => {
             await Promise.resolve();
             resolveCalls.push({ request, importer: from, options });
+
             return request === "./missing"
                 ? null
                 : { id: entry, external: false };
         };
 
-        const resolved = await callHook(
-            plugin.resolveId,
-            ["./client?inline-bundle", importer],
-            { resolve }
+        const resolved = await plugin.resolveId.call(
+            { resolve },
+            "./client?inline-bundle",
+            importer
         );
+
         expect(resolved).toBe(`\0inline-bundle:${entry}`);
         expect(resolveCalls).toStrictEqual([
             {
@@ -79,48 +84,56 @@ describe(inlineBundlePlugin, () => {
         ]);
 
         await expect(
-            callHook(plugin.resolveId, ["./client", importer], {
-                resolve,
-            })
+            plugin.resolveId.call({ resolve }, "./client", importer)
         ).resolves.toBeNull();
         await expect(
-            callHook(plugin.resolveId, ["./client?inline-bundle", undefined])
+            plugin.resolveId.call(
+                { resolve },
+                "./client?inline-bundle",
+                undefined
+            )
         ).resolves.toBeNull();
         await expect(
-            callHook(plugin.resolveId, ["./missing?inline-bundle", importer], {
-                resolve,
-            })
+            plugin.resolveId.call(
+                { resolve },
+                "./missing?inline-bundle",
+                importer
+            )
         ).resolves.toBeNull();
     });
 
     it("bundles the resolved entry as a self-contained IIFE string", async () => {
-        const plugin = inlineBundlePlugin();
         const id = `\0inline-bundle:${entry}`;
-        const loaded = await callHook(plugin.load, [id]);
+        const loaded = await plugin.load(id);
+
         expect(loaded).toBeTypeOf("string");
-        if (typeof loaded !== "string") {
+
+        if (!isString(loaded)) {
             throw new TypeError("Expected inline bundle module source.");
         }
+
         expect(loaded.startsWith("export default ")).toBeTruthy();
         expect(loaded.endsWith(";")).toBeTruthy();
+
         const bundleSource = loaded.slice("export default ".length, -1);
         const bundle: unknown = JSON.parse(bundleSource);
+
         expect(bundle).toBeTypeOf("string");
-        if (typeof bundle !== "string") {
+
+        if (!isString(bundle)) {
             throw new TypeError("Expected bundle code string.");
         }
+
         expect(bundle).toContain("INLINE_BUNDLE_MARKER");
         expect(bundle).toContain("console.log");
         expect(bundle).not.toContain("jsxDEV");
 
-        const cached = await callHook(plugin.load, [id]);
+        const cached = await plugin.load(id);
+
         expect(cached).toBe(loaded);
     });
 
     it("ignores non-virtual module ids", async () => {
-        const plugin = inlineBundlePlugin();
-        await expect(
-            callHook(plugin.load, ["/some/module.js"])
-        ).resolves.toBeNull();
+        await expect(plugin.load("/some/module.js")).resolves.toBeNull();
     });
 });

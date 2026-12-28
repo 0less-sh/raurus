@@ -4,35 +4,38 @@ import { d1Repository } from "./d1";
 import type { D1DatabaseLike, D1PreparedStatementLike } from "./d1";
 import { createMemoryRepository } from "./memory";
 import { mongoRepository } from "./mongo";
-import type { MongoDatabaseLike } from "./mongo";
+import type { MongoDatabaseLike, MongoDocument, MongoFilter } from "./mongo";
 import { postgresRepository } from "./postgres";
 
 const selectSql = "SELECT data FROM raurus_placeholders WHERE page_id = ?";
 const deleteSql = "DELETE FROM raurus_assets WHERE id = ?";
 
-const matches = (
-    doc: Record<string, unknown>,
-    filter: Record<string, unknown>
-): boolean =>
+const isStringValue = (value: string | null): value is string =>
+    typeof value === "string";
+
+const matches = (doc: MongoDocument, filter: MongoFilter) =>
     Object.entries(filter).every(([key, value]) => doc[key] === value);
 
-const createFakeMongo = (): MongoDatabaseLike => {
-    const collections = new Map<string, Record<string, unknown>[]>();
+const createFakeMongo = () => {
+    const collections = new Map<string, MongoDocument[]>();
 
-    const getCollection = (name: string): Record<string, unknown>[] => {
+    const getCollection = (name: string) => {
         let collection = collections.get(name);
+
         if (collection === undefined) {
             collection = [];
             collections.set(name, collection);
         }
+
         return collection;
     };
 
-    return {
+    const database: MongoDatabaseLike = {
         collection: (name) => ({
             find: (filter) => ({
                 toArray: async () => {
                     await Promise.resolve();
+
                     return getCollection(name).filter((doc) =>
                         matches(doc, filter)
                     );
@@ -40,6 +43,7 @@ const createFakeMongo = (): MongoDatabaseLike => {
             }),
             findOne: async (filter) => {
                 await Promise.resolve();
+
                 return (
                     getCollection(name).find((doc) => matches(doc, filter)) ??
                     null
@@ -48,11 +52,8 @@ const createFakeMongo = (): MongoDatabaseLike => {
             updateOne: async (filter, update, options) => {
                 await Promise.resolve();
                 const collection = getCollection(name);
-                const setValue = update["$set"];
-                const set =
-                    typeof setValue === "object" && setValue !== null
-                        ? Object.fromEntries(Object.entries(setValue))
-                        : {};
+                const set = update.$set;
+
                 const index = collection.findIndex((doc) =>
                     matches(doc, filter)
                 );
@@ -63,6 +64,7 @@ const createFakeMongo = (): MongoDatabaseLike => {
                     }
                 } else {
                     const existing = collection[index];
+
                     if (existing !== undefined) {
                         collection[index] = { ...existing, ...set };
                     }
@@ -73,48 +75,59 @@ const createFakeMongo = (): MongoDatabaseLike => {
             deleteOne: async (filter) => {
                 await Promise.resolve();
                 const collection = getCollection(name);
+
                 const index = collection.findIndex((doc) =>
                     matches(doc, filter)
                 );
+
                 if (index !== -1) {
                     collection.splice(index, 1);
                 }
+
                 return { acknowledged: true };
             },
             createIndex: async () => {
                 await Promise.resolve();
+
                 return "index";
             },
         }),
     };
+
+    return database;
 };
 
-const collectD1Statements = async (): Promise<
-    { sql: string; values: unknown[]; mode: "all" | "run" }[]
-> => {
+const collectD1Statements = async () => {
     const recorded: {
         sql: string;
         values: unknown[];
         mode: "all" | "run";
     }[] = [];
+
     const db: D1DatabaseLike = {
         prepare: (sql) => {
             let bound: unknown[] = [];
+
             const statement: D1PreparedStatementLike = {
                 bind: (...values) => {
                     bound = [...values];
+
                     return statement;
                 },
                 all: async () => {
                     await Promise.resolve();
                     recorded.push({ sql, values: bound, mode: "all" });
+
                     return { results: [] };
                 },
                 run: async () => {
                     await Promise.resolve();
                     recorded.push({ sql, values: bound, mode: "run" });
+
+                    return { success: true };
                 },
             };
+
             return statement;
         },
     };
@@ -122,6 +135,7 @@ const collectD1Statements = async (): Promise<
     const repository = d1Repository(db);
     await repository.listPlaceholders("p1");
     await repository.deleteAsset("a1");
+
     return recorded;
 };
 
@@ -147,10 +161,12 @@ describe(d1Repository, () => {
 describe(postgresRepository, () => {
     it("runs statements through the pool", async () => {
         const statements: { sql: string; params: readonly unknown[] }[] = [];
+
         const pool = {
             query: async (sql: string, params?: readonly unknown[]) => {
                 await Promise.resolve();
                 statements.push({ sql, params: params ?? [] });
+
                 return { rows: [] };
             },
         };
@@ -165,6 +181,7 @@ describe(postgresRepository, () => {
         const insert = statements.find((entry) =>
             entry.sql.includes("INSERT INTO raurus_placeholders")
         );
+
         expect(insert?.sql).toContain("ON CONFLICT");
         expect(insert?.sql).toContain("VALUES ($1, $2, $3, $4)");
         expect(insert?.params).toHaveLength(4);
@@ -190,9 +207,10 @@ describe(mongoRepository, () => {
         });
         const first = await repository.publishPage("home");
         const { publishedAt, ...firstRest } = first;
+
         expect({
             ...firstRest,
-            publishedAtType: typeof publishedAt,
+            publishedAtType: isStringValue(publishedAt) ? "string" : "other",
         }).toStrictEqual({
             pageId: "home",
             placeholders: [
@@ -272,6 +290,7 @@ describe(mongoRepository, () => {
         ]);
 
         await repository.deletePlaceholder("home", "hero");
+
         await expect(
             repository.listPlaceholders("home")
         ).resolves.toStrictEqual([]);
@@ -281,6 +300,7 @@ describe(mongoRepository, () => {
     it("saves and deletes assets", async () => {
         const repository = mongoRepository(createFakeMongo());
         const now = new Date().toISOString();
+
         const asset = {
             id: "a1",
             objectKey: "assets/a1.png",
@@ -296,9 +316,11 @@ describe(mongoRepository, () => {
         };
 
         await repository.saveAsset(asset);
+
         await expect(repository.getAsset("a1")).resolves.toStrictEqual(asset);
 
         await repository.deleteAsset("a1");
+
         await expect(repository.getAsset("a1")).resolves.toBeNull();
     });
 });
@@ -354,9 +376,10 @@ describe(createMemoryRepository, () => {
         });
         const first = await repository.publishPage("home");
         const { publishedAt, ...firstRest } = first;
+
         expect({
             ...firstRest,
-            publishedAtType: typeof publishedAt,
+            publishedAtType: isStringValue(publishedAt) ? "string" : "other",
         }).toStrictEqual({
             pageId: "home",
             placeholders: [
@@ -384,11 +407,13 @@ describe(createMemoryRepository, () => {
 
     it("keeps pages isolated and clones stored values", async () => {
         const repository = createMemoryRepository();
+
         const data = {
             placeholder_id: "hero",
             type: "text" as const,
             content: "Hello",
         };
+
         await repository.savePlaceholder("home", data);
         data.content = "Mutated";
 
@@ -405,6 +430,7 @@ describe(createMemoryRepository, () => {
         ]);
 
         await repository.deletePlaceholder("home", "hero");
+
         await expect(repository.listPages()).resolves.toStrictEqual([]);
         await expect(
             repository.listPlaceholders("home")

@@ -10,12 +10,12 @@ import { RaurusEditableText } from "./editable-text";
 import { useRaurus } from "./provider";
 import { RaurusPageProvider } from "./raurus-page-provider";
 
-const flush = async (): Promise<void> => {
+const flush = async () => {
     await Promise.resolve();
     await Promise.resolve();
 };
 
-const waitTick = async (): Promise<void> => {
+const waitTick = async () => {
     const { promise, resolve } = Promise.withResolvers<undefined>();
     setTimeout(() => {
         resolve(undefined);
@@ -23,30 +23,37 @@ const waitTick = async (): Promise<void> => {
     await promise;
 };
 
-const settle = async (): Promise<void> => {
+const settle = async () => {
     await act(async () => {
         await waitTick();
         await flush();
     });
 };
 
-const waitFor = async (
-    predicate: () => boolean,
-    message = "Timed out waiting for page provider state."
-): Promise<void> => {
-    const deadline = Date.now() + 1500;
-    while (!predicate()) {
-        if (Date.now() > deadline) {
-            throw new Error(message);
-        }
-        // oxlint-disable-next-line eslint/no-await-in-loop -- polls async React snapshot loading between ticks.
-        await settle();
+const waitForElement = async (container: HTMLElement, selector: string) => {
+    const existing = container.querySelector(selector);
+
+    if (existing !== null) {
+        return existing;
     }
+
+    const { promise, resolve } = Promise.withResolvers<Element>();
+
+    const observer = new MutationObserver(() => {
+        const element = container.querySelector(selector);
+
+        if (element !== null) {
+            observer.disconnect();
+            resolve(element);
+        }
+    });
+
+    observer.observe(container, { childList: true, subtree: true });
+
+    return await promise;
 };
 
-const snapshot = (
-    overrides: Partial<RaurusPageSnapshot> = {}
-): RaurusPageSnapshot => ({
+const snapshot: () => RaurusPageSnapshot = (overrides = {}) => ({
     pageId: "/",
     placeholders: [
         {
@@ -60,11 +67,19 @@ const snapshot = (
     ...overrides,
 });
 
-const pendingFetcher = async (): Promise<Response> =>
+const pendingFetcher = async () =>
     await Promise.withResolvers<Response>().promise;
 
-const errorFetcher = async (): Promise<Response> =>
-    await Promise.resolve(new Response("Server error", { status: 500 }));
+const createErrorFetcher = () => {
+    const response = Promise.withResolvers<Response>();
+
+    return {
+        fetcher: async () => await response.promise,
+        fail: () => {
+            response.resolve(new Response("Server error", { status: 500 }));
+        },
+    };
+};
 
 describe(RaurusPageProvider, () => {
     let root: Root | undefined;
@@ -77,6 +92,7 @@ describe(RaurusPageProvider, () => {
 
     afterEach(async () => {
         const current = root;
+
         if (current !== undefined) {
             await act(async () => {
                 current.unmount();
@@ -84,11 +100,12 @@ describe(RaurusPageProvider, () => {
             });
             root = undefined;
         }
+
         document.body.innerHTML = "";
         window.history.replaceState(null, "", "/");
     });
 
-    const mount = async (element: ReactNode): Promise<HTMLDivElement> => {
+    const mount = async (element: ReactNode) => {
         const container = document.createElement("div");
         document.body.append(container);
         const current = createRoot(container);
@@ -97,15 +114,19 @@ describe(RaurusPageProvider, () => {
             current.render(element);
             await flush();
         });
+
         return container;
     };
 
     it("renders children from an initial snapshot without a loading flash", async () => {
         let context: RaurusContextValue | undefined;
+
         const Capture = () => {
             context = useRaurus();
+
             return null;
         };
+
         const container = await mount(
             <RaurusPageProvider
                 fallback={<output>Loading page…</output>}
@@ -117,6 +138,7 @@ describe(RaurusPageProvider, () => {
                 </RaurusEditableText>
             </RaurusPageProvider>
         );
+
         expect(container.querySelector("h1")?.textContent).toBe(
             "Published hero"
         );
@@ -140,38 +162,51 @@ describe(RaurusPageProvider, () => {
                 </RaurusEditableText>
             </RaurusPageProvider>
         );
+
         await settle();
+
         expect(container.textContent).toBe("Loading page…");
         expect(container.querySelector("h1")).toBeNull();
     });
 
     it("renders the default or custom error fallback when loading fails", async () => {
+        const firstErrors = createErrorFetcher();
+
         const first = await mount(
-            <RaurusPageProvider fetcher={errorFetcher}>
+            <RaurusPageProvider fetcher={firstErrors.fetcher}>
                 <p>Should not render</p>
             </RaurusPageProvider>
         );
-        await waitFor(() => first.querySelector('[role="alert"]') !== null);
+
+        firstErrors.fail();
+        await waitForElement(first, '[role="alert"]');
+
         expect(first.querySelector('[role="alert"]')?.textContent).toBe(
             "Unable to load page (500)."
         );
+
         await act(async () => {
             root?.unmount();
             await flush();
         });
         root = undefined;
 
+        const secondErrors = createErrorFetcher();
+
         const second = await mount(
             <RaurusPageProvider
                 errorFallback={(message) => (
                     <aside data-error={message}>Failed: {message}</aside>
                 )}
-                fetcher={errorFetcher}
+                fetcher={secondErrors.fetcher}
             >
                 <p>Should not render</p>
             </RaurusPageProvider>
         );
-        await waitFor(() => second.querySelector("aside") !== null);
+
+        secondErrors.fail();
+        await waitForElement(second, "aside");
+
         expect(second.querySelector("aside")?.textContent).toBe(
             "Failed: Unable to load page (500)."
         );

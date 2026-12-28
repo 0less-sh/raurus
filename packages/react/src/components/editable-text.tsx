@@ -40,6 +40,7 @@ export const RaurusEditableText = ({
             plainText,
             displayName: "RaurusEditableText",
         });
+
     const editableProps = withEditableProps(
         as,
         {

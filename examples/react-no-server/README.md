@@ -1,8 +1,8 @@
 # React without Server Example
 
-A Vite+ React 19 app that uses `@raurus/react` components with `useRaurusLocal`/`RaurusLocalProvider` from `@raurus/local-react` and Local editing persistence from `@raurus/local`, with no Raurus server. Local content (Draft and Published page values) and Local assets (imported images) are stored per Page path in browser IndexedDB, so the full edit → autosave Draft → Publish flow works in one browser without a backend.
+A Vite+ React 19 app that uses `@raurus/react` components with `useRaurusBrowser`/`RaurusBrowserProvider` from `@raurus/browser-react` and Browser editing persistence from `@raurus/browser`, with no Raurus server. Browser content (Draft and Published page values) and Browser assets (imported images) are stored per Page path in browser IndexedDB, so the full edit → autosave Draft → Publish flow works in one browser without a backend.
 
-No authentication is configured, so `canEdit` is enabled for every visitor as a demo shortcut. Local content is per browser and origin, and browser storage can be cleared or evicted; this is local authoring/preview, not a replacement for the server-backed Owner/Draft/Published page model. The local Provider configuration hides the Drawer's server-only Dashboard and logout controls and supplies local Drawer hint copy; **Clear local content** deletes the Page's Local content and Local assets.
+No authentication is configured, so `canEdit` is enabled for every visitor as a demo shortcut. Browser content is per browser and origin, and browser storage can be cleared or evicted; this is per-browser authoring/preview, not a replacement for the server-backed Owner/Draft/Published page model. The browser Provider configuration hides the Drawer's server-only Dashboard and logout controls and supplies browser Drawer hint copy; **Clear browser content** deletes the Page's Browser content and Browser assets.
 
 ## Setup
 
@@ -14,20 +14,20 @@ Open `http://localhost:3004/`.
 
 ## What it shows
 
-- `src/App.tsx` uses `useRaurusLocal()` from `@raurus/local-react` to get `providerProps`, `providerKey`, and `clear()`, then renders `RaurusProvider` from `@raurus/react` with `key={local.providerKey}` and `RaurusEditableText`, `RaurusEditableImage`, and `RaurusEditableLink` components. No Draft, Publish, storage, or Local asset handling code lives in the example.
-- `useRaurusLocal` loads the stored Published page through IndexedDB via `@raurus/local`, resolves Local assets to cached object URLs, wires debounced Draft autosave, Publish/no-op, validation, image blobs, admin-control hiding, and Drawer hint copy, and cleans up on unmount (`src/main.tsx` runs under React `StrictMode`). `providerKey` remounts the Provider after `clear()` so authored React children are restored.
-- For apps that do not need `clear()` or session state, `RaurusLocalProvider` from `@raurus/local-react` wraps `RaurusProvider` with the same local editing setup:
+- `src/App.tsx` uses `useRaurusBrowser()` from `@raurus/browser-react` to get `providerProps`, `providerKey`, and `clear()`, then renders `RaurusProvider` from `@raurus/react` with `key={browser.providerKey}` and `RaurusEditableText`, `RaurusEditableImage`, and `RaurusEditableLink` components. No Draft, Publish, storage, or Browser asset handling code lives in the example.
+- `useRaurusBrowser` loads the stored Published page through IndexedDB via `@raurus/browser`, resolves Browser assets to cached object URLs, wires debounced Draft autosave, Publish/no-op, validation, image blobs, admin-control hiding, and Drawer hint copy, and cleans up on unmount (`src/main.tsx` runs under React `StrictMode`). `providerKey` remounts the Provider after `clear()` so authored React children are restored.
+- For apps that do not need `clear()` or session state, `RaurusBrowserProvider` from `@raurus/browser-react` wraps `RaurusProvider` with the same browser editing setup:
 
     ```tsx
-    import { RaurusLocalProvider } from "@raurus/local-react";
+    import { RaurusBrowserProvider } from "@raurus/browser-react";
     import { RaurusEditableText } from "@raurus/react";
 
     export const Page = () => (
-        <RaurusLocalProvider>
+        <RaurusBrowserProvider>
             <RaurusEditableText as="h1" id="hero-title">
                 Edit this page
             </RaurusEditableText>
-        </RaurusLocalProvider>
+        </RaurusBrowserProvider>
     );
     ```
 

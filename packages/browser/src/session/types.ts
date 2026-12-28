@@ -1,0 +1,105 @@
+import type {
+    Data,
+    ImageResolver,
+    PublishHandler,
+    RaurusApi,
+    SaveHandler,
+    SaveStatus,
+} from "@raurus/core-ui";
+
+import type { PlaceholderInput } from "../placeholders/data";
+import type { BrowserPageStore } from "../store/types";
+
+export interface BrowserRaurusProviderElement extends HTMLElement {
+    api?: RaurusApi;
+    canEdit?: boolean;
+    onSave?: SaveHandler | undefined;
+    onPublish?: PublishHandler | undefined;
+    resolveImage?: ImageResolver | undefined;
+    saveStatus?: SaveStatus;
+    hasUnpublishedDraft?: boolean;
+    hasAdminSurface?: boolean;
+    drawerHint?: string | undefined;
+}
+
+export interface ConnectBrowserRaurusOptions {
+    /** Provider element, or a CSS selector matching one. */
+    provider: BrowserRaurusProviderElement | string;
+    /** Normalized Page id. Defaults to the current pathname. */
+    pageId?: string;
+    /** Whether this viewer may edit in this browser. Defaults to true. */
+    canEdit?: boolean;
+    /** Debounce before autosaving Draft changes. Defaults to 400 ms. */
+    debounceMs?: number;
+    /** Custom store. Defaults to IndexedDB created with `databaseName`/`indexedDB`. */
+    store?: BrowserPageStore;
+    /** IndexedDB database name. Defaults to `raurus-browser`. */
+    databaseName?: string;
+    /** IndexedDB factory override for tests or custom runtimes. */
+    indexedDB?: IDBFactory;
+    /** Maximum imported image size in bytes. Defaults to 10 MiB. */
+    maxAssetBytes?: number;
+    /** Accepted image MIME types. Defaults to png, jpeg, webp, gif, and avif. */
+    allowedImageTypes?: readonly string[];
+    /** Whether the Drawer exposes Dashboard/logout controls. Defaults to false. */
+    hasAdminSurface?: boolean;
+    /** Drawer hint copy. Defaults to browser storage copy. */
+    drawerHint?: string;
+    /** Receives load, save, publish, clear, and Browser asset lifecycle errors. */
+    onError?: (error: Error) => void;
+}
+
+export interface BrowserRaurusState {
+    saveStatus: SaveStatus;
+    hasUnpublishedDraft: boolean;
+    publishable: boolean;
+}
+
+export interface BrowserRaurusControllerOptions {
+    /** Normalized Page id. Defaults to the current pathname. */
+    pageId?: string;
+    /** Debounce before autosaving Draft changes. Defaults to 400 ms. */
+    debounceMs?: number;
+    /** Custom store. Defaults to IndexedDB created with `databaseName`/`indexedDB`. */
+    store?: BrowserPageStore;
+    /** IndexedDB database name. Defaults to `raurus-browser`. */
+    databaseName?: string;
+    /** IndexedDB factory override for tests or custom runtimes. */
+    indexedDB?: IDBFactory;
+    /** Maximum imported image size in bytes. Defaults to 10 MiB. */
+    maxAssetBytes?: number;
+    /** Accepted image MIME types. Defaults to png, jpeg, webp, gif, and avif. */
+    allowedImageTypes?: readonly string[];
+    /** Receives load, save, publish, clear, and Browser asset lifecycle errors. */
+    onError?: (error: Error) => void;
+    /** Called with the Placeholder map the Provider should display. */
+    onPlaceholdersChange?: (placeholders: Map<string, Data>) => void;
+    /** Called whenever save status or saved/unpublished flags change. */
+    onStateChange?: (state: BrowserRaurusState) => void;
+}
+
+export interface BrowserRaurusController {
+    readonly pageId: string;
+    readonly store: BrowserPageStore;
+    initialize: () => Promise<void>;
+    getState: () => BrowserRaurusState;
+    isDirty: () => boolean;
+    handlePlaceholderChange: (value: PlaceholderInput, reason?: string) => void;
+    handleEditModeChange: (editMode: boolean) => void;
+    flush: () => Promise<void>;
+    publish: () => Promise<boolean>;
+    resolveImage: (file: File) => Promise<string>;
+    clear: () => Promise<void>;
+    dispose: () => Promise<void>;
+}
+
+export interface BrowserRaurusSession {
+    readonly pageId: string;
+    readonly store: BrowserPageStore;
+    /** Persists pending Draft changes immediately. */
+    flush: () => Promise<void>;
+    /** Clears the Page's Draft/Published values and stored Browser assets. */
+    clear: () => Promise<void>;
+    /** Flushes, cleans up listeners, revokes object URLs, and closes an owned store. */
+    disconnect: () => Promise<void>;
+}

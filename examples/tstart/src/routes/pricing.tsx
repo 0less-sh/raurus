@@ -38,7 +38,7 @@ const PricingPage = () => (
                 className="text-base text-zinc-600 dark:text-zinc-300"
                 id="tanstack-pricing-starter-text"
             >
-                For personal sites and prototypes. Includes local editing,
+                For personal sites and prototypes. Includes browser editing,
                 drafts, and publishing.
             </RaurusEditableText>
         </section>

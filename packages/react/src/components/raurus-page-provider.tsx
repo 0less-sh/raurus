@@ -1,5 +1,6 @@
 "use client";
 
+import { createElement, Fragment } from "react";
 import type { ReactNode } from "react";
 
 import { useRaurusPage } from "../hooks/use-raurus-page";
@@ -17,18 +18,21 @@ export const RaurusPageProvider = ({
     fallback = null,
     errorFallback,
     ...options
-}: RaurusPageProviderProps): ReactNode => {
+}: RaurusPageProviderProps) => {
     const page = useRaurusPage(options);
 
     if (page.loading) {
-        return fallback;
+        return createElement(Fragment, null, fallback);
     }
+
     if (page.error !== null || page.initialPlaceholders === null) {
         const message = page.error ?? "Unable to load page content.";
+
         if (errorFallback === undefined) {
             return <p role="alert">{message}</p>;
         }
-        return errorFallback(message);
+
+        return createElement(Fragment, null, errorFallback(message));
     }
 
     return (

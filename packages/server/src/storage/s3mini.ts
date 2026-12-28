@@ -2,34 +2,27 @@ import { S3mini } from "s3mini";
 import type { S3Config } from "s3mini";
 
 import { UPLOAD_METHOD_ENUM } from "./constants";
-import type {
-    CreateUploadUrlInput,
-    ObjectHead,
-    ObjectStorage,
-    StoredObject,
-    UploadTarget,
-} from "./types";
+import type { CreateUploadUrlInput, ObjectStorage } from "./types";
 
 export interface S3miniStorageConfig extends S3Config {
     /** Base URL serving objects directly, e.g. an R2 custom domain or CloudFront. */
     publicBaseUrl?: string;
 }
 
-const normalizeBaseUrl = (value: string): string => value.replace(/\/+$/u, "");
+const normalizeBaseUrl = (value: string) => value.replace(/\/+$/u, "");
 
-const joinPublicUrl = (base: string, key: string): string =>
+const joinPublicUrl = (base: string, key: string) =>
     `${base}/${key.replace(/^\/+/u, "")}`;
 
-export const s3miniStorage = (config: S3miniStorageConfig): ObjectStorage => {
+export const s3miniStorage = (config: S3miniStorageConfig) => {
     const { publicBaseUrl, ...s3Config } = config;
     const client = new S3mini(s3Config);
+
     const publicBase =
         publicBaseUrl === undefined ? null : normalizeBaseUrl(publicBaseUrl);
 
     const storage: ObjectStorage = {
-        createUploadUrl: async (
-            input: CreateUploadUrlInput
-        ): Promise<UploadTarget> => {
+        createUploadUrl: async (input: CreateUploadUrlInput) => {
             const url = await client.getPresignedUrl(
                 UPLOAD_METHOD_ENUM.PUT,
                 input.key,
@@ -48,23 +41,27 @@ export const s3miniStorage = (config: S3miniStorageConfig): ObjectStorage => {
             };
         },
 
-        headObject: async (key: string): Promise<ObjectHead | null> => {
+        headObject: async (key: string) => {
             const exists = await client.objectExists(key);
+
             if (exists !== true) {
                 return null;
             }
 
             const size = await client.getContentLength(key);
+
             return { size };
         },
 
-        getObject: async (key: string): Promise<StoredObject | null> => {
+        getObject: async (key: string) => {
             const response = await client.getObjectResponse(key);
+
             if (response === null) {
                 return null;
             }
 
             const contentLengthHeader = response.headers.get("content-length");
+
             const contentLength =
                 contentLengthHeader === null
                     ? null
@@ -81,7 +78,7 @@ export const s3miniStorage = (config: S3miniStorageConfig): ObjectStorage => {
             };
         },
 
-        deleteObject: async (key: string): Promise<void> => {
+        deleteObject: async (key: string) => {
             await client.deleteObject(key);
         },
     };
@@ -92,7 +89,7 @@ export const s3miniStorage = (config: S3miniStorageConfig): ObjectStorage => {
 
     return {
         ...storage,
-        publicUrl: (key: string): string => joinPublicUrl(publicBase, key),
+        publicUrl: (key: string) => joinPublicUrl(publicBase, key),
     };
 };
 
@@ -109,16 +106,21 @@ export interface R2StorageConfig {
  * Cloudflare R2 preset for `s3miniStorage`. R2 uses region `auto` and a
  * bucket-scoped endpoint.
  */
-export const r2Storage = (config: R2StorageConfig): ObjectStorage => {
+export const r2Storage = (config: R2StorageConfig) => {
     const { accountId, bucket, publicBaseUrl, ...credentials } = config;
     const endpoint = `https://${accountId}.r2.cloudflarestorage.com/${bucket}`;
 
-    return s3miniStorage({
+    const storageConfig: S3miniStorageConfig = {
         ...credentials,
         endpoint,
         region: "auto",
-        ...(publicBaseUrl === undefined ? {} : { publicBaseUrl }),
-    });
+    };
+
+    if (publicBaseUrl !== undefined) {
+        storageConfig.publicBaseUrl = publicBaseUrl;
+    }
+
+    return s3miniStorage(storageConfig);
 };
 
 export interface S3StorageConfig {
@@ -136,15 +138,21 @@ export interface S3StorageConfig {
  * Amazon S3 preset for `s3miniStorage`. Uses the virtual-hosted bucket endpoint
  * unless `endpoint` is provided.
  */
-export const s3Storage = (config: S3StorageConfig): ObjectStorage => {
+export const s3Storage = (config: S3StorageConfig) => {
     const { bucket, region, endpoint, publicBaseUrl, ...credentials } = config;
+
     const resolvedEndpoint =
         endpoint ?? `https://${bucket}.s3.${region}.amazonaws.com`;
 
-    return s3miniStorage({
+    const storageConfig: S3miniStorageConfig = {
         ...credentials,
         endpoint: resolvedEndpoint,
         region,
-        ...(publicBaseUrl === undefined ? {} : { publicBaseUrl }),
-    });
+    };
+
+    if (publicBaseUrl !== undefined) {
+        storageConfig.publicBaseUrl = publicBaseUrl;
+    }
+
+    return s3miniStorage(storageConfig);
 };

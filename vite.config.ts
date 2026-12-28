@@ -1,6 +1,14 @@
 import oxfmt from "ultracite/oxfmt";
+import antislop from "ultracite/oxlint/anti-slop";
+import astro from "ultracite/oxlint/astro";
 import core from "ultracite/oxlint/core";
+import drizzle from "ultracite/oxlint/drizzle";
+import landmines from "ultracite/oxlint/landmines";
+import next from "ultracite/oxlint/next";
+import playwright from "ultracite/oxlint/playwright";
 import react from "ultracite/oxlint/react";
+import storybook from "ultracite/oxlint/storybook";
+import tanstack from "ultracite/oxlint/tanstack";
 import vitest from "ultracite/oxlint/vitest";
 import { defineConfig } from "vite-plus";
 
@@ -39,15 +47,15 @@ export default defineConfig({
     },
     fmt: {
         ...oxfmt,
+        tabWidth: 4,
         ignorePatterns: [
             ...new Set([...oxfmt.ignorePatterns, ...ignorePatterns]),
         ],
-        tabWidth: 4,
         overrides: [
             {
                 files: [
                     "packages/react/**/*.{jsx,tsx}",
-                    "packages/local-react/**/*.{jsx,tsx}",
+                    "packages/browser-react/**/*.{jsx,tsx}",
                 ],
                 options: {
                     bracketSameLine: false,
@@ -60,32 +68,49 @@ export default defineConfig({
         env: core.env,
         ignorePatterns: [
             ...new Set([...core.ignorePatterns, ...ignorePatterns]),
-            // Type-aware lint follows `@raurus/core-ui/*` into its `dist/` exports,
-            // which do not exist on a fresh clone. Examples are type-checked by
-            // their own framework build instead.
             "**/examples",
         ],
-        extends: [core, react, vitest],
+        extends: [
+            core,
+            react,
+            tanstack,
+            vitest,
+            astro,
+            next,
+            storybook,
+            drizzle,
+            playwright,
+            antislop,
+            landmines,
+        ],
         jsPlugins: [
-            { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
+            {
+                name: "vite-plus",
+                specifier: "vite-plus/oxlint-plugin",
+            },
         ],
         rules: {
             "vite-plus/prefer-vite-plus-imports": "error",
+        },
+        options: {
+            typeAware: true,
+            typeCheck: true,
         },
         overrides: [
             {
                 files: [
                     "packages/react/**/*.{ts,tsx}",
-                    "packages/local-react/**/*.{ts,tsx}",
+                    "packages/browser-react/**/*.{ts,tsx}",
                 ],
                 rules: {
                     "react/jsx-filename-extension": [
                         "error",
-                        { extensions: [".tsx"] },
+                        {
+                            extensions: [".tsx"],
+                        },
                     ],
                 },
             },
         ],
-        options: { typeAware: true, typeCheck: true },
     },
 });

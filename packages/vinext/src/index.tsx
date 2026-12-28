@@ -1,20 +1,18 @@
 "use client";
 
 import { normalizePathname, RaurusPageProvider } from "@raurus/react";
-import type { RaurusPageSnapshot, UseRaurusPageOptions } from "@raurus/react";
+import type { RaurusPageSnapshot } from "@raurus/react";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
-export interface RaurusVinextProviderProps extends Omit<
-    UseRaurusPageOptions,
-    "initialSnapshot" | "pageId" | "onDirtyChange" | "blocker"
-> {
+import { buildVinextPageProviderProps } from "./provider-helpers";
+import type { VinextProviderOptions } from "./provider-helpers";
+
+export interface RaurusVinextProviderProps extends VinextProviderOptions {
     /** Serializable snapshot loaded in a Server Component; omit for client-fetch mode. */
     snapshot?: RaurusPageSnapshot | null;
     children?: ReactNode;
-    fallback?: ReactNode;
-    errorFallback?: (message: string) => ReactNode;
 }
 
 /**
@@ -28,12 +26,15 @@ export const RaurusVinextProvider = ({
     snapshot = null,
     children,
     ...options
-}: RaurusVinextProviderProps): ReactNode => {
+}: RaurusVinextProviderProps) => {
     const snapshotPageId =
         snapshot === null ? null : normalizePathname(snapshot.pageId);
+
     const livePageId = normalizePathname(usePathname());
+
     const [discardedSnapshot, setDiscardedSnapshot] =
         useState<RaurusPageSnapshot | null>(null);
+
     if (
         snapshot !== null &&
         livePageId !== snapshotPageId &&
@@ -41,21 +42,22 @@ export const RaurusVinextProvider = ({
     ) {
         setDiscardedSnapshot(snapshot);
     }
+
     const snapshotForPage =
         snapshot !== null &&
         discardedSnapshot !== snapshot &&
         snapshotPageId === livePageId
             ? snapshot
             : null;
+
+    const pageProviderProps = buildVinextPageProviderProps(
+        options,
+        livePageId,
+        snapshotForPage
+    );
+
     return (
-        <RaurusPageProvider
-            {...options}
-            key={livePageId}
-            pageId={livePageId}
-            {...(snapshotForPage === null
-                ? {}
-                : { initialSnapshot: snapshotForPage })}
-        >
+        <RaurusPageProvider key={livePageId} {...pageProviderProps}>
             {children}
         </RaurusPageProvider>
     );

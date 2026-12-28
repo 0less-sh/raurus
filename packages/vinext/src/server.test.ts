@@ -10,31 +10,28 @@ import {
     RaurusVinextSnapshotError,
 } from "./server";
 
-const fakeRaurus = (
-    result: RaurusPageSnapshotResult
-): {
-    raurus: Raurus;
-    calls: { url: string; cookie: string | null; origin: string }[];
-} => {
+const fakeRaurus = (result: RaurusPageSnapshotResult) => {
     const calls: { url: string; cookie: string | null; origin: string }[] = [];
-    return {
-        calls,
-        raurus: {
-            fetch: async () => {
-                await Promise.resolve();
-                return new Response(null, { status: 204 });
-            },
-            getPageSnapshot: async (request, pageId) => {
-                await Promise.resolve();
-                calls.push({
-                    url: pageId,
-                    cookie: request.headers.get("cookie"),
-                    origin: new URL(request.url).origin,
-                });
-                return result;
-            },
+
+    const raurus: Raurus = {
+        fetch: async () => {
+            await Promise.resolve();
+
+            return new Response(null, { status: 204 });
+        },
+        getPageSnapshot: async (request, pageId) => {
+            await Promise.resolve();
+            calls.push({
+                url: pageId,
+                cookie: request.headers.get("cookie"),
+                origin: new URL(request.url).origin,
+            });
+
+            return result;
         },
     };
+
+    return { calls, raurus };
 };
 
 describe("vinext adapter", () => {
@@ -42,6 +39,7 @@ describe("vinext adapter", () => {
         const headers = createRaurusPathnameRequestHeaders("/about/", {
             cookie: "session=abc",
         });
+
         expect(headers.get("cookie")).toBe("session=abc");
         expect(headers.get(RAURUS_PATHNAME_HEADER)).toBe("/about");
         expect(
@@ -54,10 +52,12 @@ describe("vinext adapter", () => {
             [RAURUS_PATHNAME_HEADER]: "/stale",
             cookie: "session=abc",
         });
+
         const encoded = createRaurusPathnameRequestHeaders(
             "/hello%20world///",
             source
         );
+
         expect(encoded.get(RAURUS_PATHNAME_HEADER)).toBe("/hello world");
         expect(encoded.get("cookie")).toBe("session=abc");
         expect(source.get(RAURUS_PATHNAME_HEADER)).toBe("/stale");
@@ -92,25 +92,30 @@ describe("vinext adapter", () => {
             canEdit: true,
             hasUnpublishedDraft: false,
         };
+
         const { raurus, calls } = fakeRaurus({
             ok: true,
             snapshot,
             setCookies: ["session=fresh"],
         });
+
         const inputHeaders = new Headers({
             [RAURUS_PATHNAME_HEADER]: "/about/",
             cookie: "fallback=1",
         });
+
         const loaded = await loadRaurusVinextSnapshot(raurus, {
             headers: inputHeaders,
             cookies: [{ name: "session", value: "token" }],
             origin: "https://preview.example",
         });
+
         const result = await loadRaurusVinextSnapshotResult(raurus, {
             headers: inputHeaders,
             cookies: [{ name: "session", value: "token" }],
             origin: "https://preview.example",
         });
+
         expect({
             loaded,
             calls,
@@ -140,11 +145,13 @@ describe("vinext adapter", () => {
             canEdit: false,
             hasUnpublishedDraft: false,
         };
+
         const { raurus, calls } = fakeRaurus({
             ok: true,
             snapshot,
             setCookies: [],
         });
+
         await loadRaurusVinextSnapshotResult(raurus, {
             headers: new Headers({ [RAURUS_PATHNAME_HEADER]: "/about" }),
             pathname: "/explicit/",
@@ -155,6 +162,7 @@ describe("vinext adapter", () => {
         await loadRaurusVinextSnapshotResult(raurus, {
             headers: new Headers(),
         });
+
         expect(calls).toStrictEqual([
             { url: "/explicit", cookie: null, origin: "http://raurus.local" },
             { url: "/invoked", cookie: null, origin: "http://raurus.local" },
@@ -173,6 +181,7 @@ describe("vinext adapter", () => {
             },
             setCookies: [],
         });
+
         await loadRaurusVinextSnapshotResult(raurus, {
             headers: new Headers({
                 [RAURUS_PATHNAME_HEADER]: "/about",
@@ -180,6 +189,7 @@ describe("vinext adapter", () => {
             }),
             cookies: [],
         });
+
         expect(calls).toStrictEqual([
             { url: "/about", cookie: null, origin: "http://raurus.local" },
         ]);
@@ -196,12 +206,14 @@ describe("vinext adapter", () => {
             },
             setCookies: [],
         });
+
         await loadRaurusVinextSnapshotResult(raurus, {
             headers: new Headers({
                 [RAURUS_PATHNAME_HEADER]: "/",
                 cookie: "session=header",
             }),
         });
+
         expect(calls).toStrictEqual([
             {
                 url: "/",
@@ -216,6 +228,7 @@ describe("vinext adapter", () => {
             ok: false,
             error: { status: 401, message: "Authentication required." },
         });
+
         await expect(
             loadRaurusVinextSnapshot(raurus, {
                 headers: new Headers({ [RAURUS_PATHNAME_HEADER]: "/" }),
@@ -232,9 +245,11 @@ describe("vinext adapter", () => {
             ok: false,
             error: { status: 403, message: "Forbidden." },
         });
+
         const promise = loadRaurusVinextSnapshotResult(raurus, {
             headers: new Headers({ "x-invoke-path": "/secret/" }),
         });
+
         await expect(promise).rejects.toBeInstanceOf(RaurusVinextSnapshotError);
         await expect(promise).rejects.toMatchObject({
             status: 403,

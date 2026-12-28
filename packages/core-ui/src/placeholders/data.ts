@@ -15,10 +15,10 @@ export interface PlaceholderRender {
  * instructions for a target tag. DOM binding and framework SSR adapters share
  * this so initial markup never flashes authored defaults.
  */
-export const resolvePlaceholderRender = (
+export const resolvePlaceholderRender: (
     data: Data,
     tagName: string
-): PlaceholderRender => {
+) => PlaceholderRender = (data, tagName) => {
     const tag = tagName.toLowerCase();
 
     if (data.type === PLACEHOLDER_TYPE_ENUM.TEXT) {
@@ -36,13 +36,23 @@ export const resolvePlaceholderRender = (
             : {};
     }
 
-    return {
-        ...(tag === "a" ? { attributes: { href: data.link } } : {}),
-        ...(tag === "img" ? {} : { text: data.text }),
-    };
+    const rendered: PlaceholderRender = {};
+
+    if (tag === "a") {
+        rendered.attributes = { href: data.link };
+    }
+
+    if (tag !== "img") {
+        rendered.text = data.text;
+    }
+
+    return rendered;
 };
 
-export const readPlaceholderData = (el: HTMLElement, id: string): Data => {
+export const readPlaceholderData: (el: HTMLElement, id: string) => Data = (
+    el,
+    id
+) => {
     if (el.tagName === "IMG") {
         return {
             placeholder_id: id,
@@ -68,7 +78,7 @@ export const readPlaceholderData = (el: HTMLElement, id: string): Data => {
     };
 };
 
-export const applyPlaceholderData = (el: HTMLElement, data: Data): void => {
+export const applyPlaceholderData = (el: HTMLElement, data: Data) => {
     const rendered = resolvePlaceholderRender(data, el.tagName);
 
     if (rendered.html !== undefined && el.innerHTML !== rendered.html) {
@@ -93,10 +103,7 @@ export const applyPlaceholderData = (el: HTMLElement, data: Data): void => {
     }
 };
 
-export const samePlaceholderData = (
-    left: Data | undefined,
-    right: Data
-): boolean => {
+export const samePlaceholderData = (left: Data | undefined, right: Data) => {
     if (
         !left ||
         left.placeholder_id !== right.placeholder_id ||

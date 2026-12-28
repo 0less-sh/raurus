@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 const isNodeArray = (value: ReactNode): value is ReactNode[] =>
     Array.isArray(value);
 
-export const flattenChildren = (children: ReactNode): ReactNode[] => {
+export const flattenChildren = (children: ReactNode) => {
     const result: ReactNode[] = [];
 
     const visit = (node: ReactNode) => {
@@ -11,6 +11,7 @@ export const flattenChildren = (children: ReactNode): ReactNode[] => {
             for (const child of node) {
                 visit(child);
             }
+
             return;
         }
 

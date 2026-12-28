@@ -114,7 +114,7 @@ export const createIcon = (
     doc: Document,
     name: RaurusIconName,
     size = DEFAULT_ICON_SIZE
-): SVGSVGElement => {
+) => {
     const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
     svg.setAttribute("width", String(size));

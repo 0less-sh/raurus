@@ -9,20 +9,20 @@ import {
 } from "./data";
 import type { Data } from "./types";
 
-const text = (content: string): Data => ({
+const text: (content: string) => Data = (content) => ({
     placeholder_id: "hero",
     type: "text",
     content,
 });
 
-const image = (url: string, alt: string): Data => ({
+const image: (url: string, alt: string) => Data = (url, alt) => ({
     placeholder_id: "cover",
     type: "image",
     url,
     alt,
 });
 
-const link = (href: string, label: string): Data => ({
+const link: (href: string, label: string) => Data = (href, label) => ({
     placeholder_id: "action",
     type: "link",
     link: href,
@@ -98,6 +98,7 @@ describe("placeholder data helpers", () => {
             const withAttrs = document.createElement("img");
             withAttrs.setAttribute("src", "/cover.png");
             withAttrs.setAttribute("alt", "Cover");
+
             expect(readPlaceholderData(withAttrs, "cover")).toStrictEqual({
                 placeholder_id: "cover",
                 type: "image",
@@ -119,6 +120,7 @@ describe("placeholder data helpers", () => {
             const anchor = document.createElement("a");
             anchor.setAttribute("href", "/docs");
             anchor.textContent = "Docs";
+
             expect(readPlaceholderData(anchor, "action")).toStrictEqual({
                 placeholder_id: "action",
                 type: "link",
@@ -139,6 +141,7 @@ describe("placeholder data helpers", () => {
         it("reads text placeholders from inner HTML", () => {
             const element = document.createElement("div");
             element.innerHTML = "<strong>Bold</strong> text";
+
             expect(readPlaceholderData(element, "hero")).toStrictEqual({
                 placeholder_id: "hero",
                 type: "text",
@@ -152,11 +155,13 @@ describe("placeholder data helpers", () => {
             const heading = document.createElement("h1");
             heading.textContent = "Authored";
             applyPlaceholderData(heading, text("Updated"));
+
             expect(heading.innerHTML).toBe("Updated");
 
             const img = document.createElement("img");
             img.setAttribute("src", "/keep.png");
             applyPlaceholderData(img, text("Ignored"));
+
             expect(img.getAttribute("src")).toBe("/keep.png");
         });
 
@@ -164,6 +169,7 @@ describe("placeholder data helpers", () => {
             const img = document.createElement("img");
             img.dataset["keep"] = "true";
             applyPlaceholderData(img, image("/one.png", "One"));
+
             expect({
                 src: img.getAttribute("src"),
                 alt: img.getAttribute("alt"),
@@ -171,6 +177,7 @@ describe("placeholder data helpers", () => {
             }).toStrictEqual({ src: "/one.png", alt: "One", keep: "true" });
 
             applyPlaceholderData(img, image("", "No source"));
+
             expect({
                 src: img.getAttribute("src"),
                 alt: img.getAttribute("alt"),
@@ -181,6 +188,7 @@ describe("placeholder data helpers", () => {
             const anchor = document.createElement("a");
             anchor.className = "button";
             applyPlaceholderData(anchor, link("/guide", "Read guide"));
+
             expect({
                 href: anchor.getAttribute("href"),
                 text: anchor.textContent,

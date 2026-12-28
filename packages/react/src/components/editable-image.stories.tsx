@@ -19,6 +19,7 @@ const meta = {
 } satisfies Meta<typeof RaurusEditableImage>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 export const Image: Story = {

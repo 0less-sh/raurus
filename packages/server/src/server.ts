@@ -87,18 +87,26 @@ interface ResolvedDocsOptions {
     specPath: `/${string}`;
 }
 
-const normalizePath = (path: string, name: string): `/${string}` => {
+const normalizePath: (path: string, name: string) => `/${string}` = (
+    path,
+    name
+) => {
     const trimmed = path.trim();
+
     if (trimmed.length === 0) {
         throw new TypeError(`${name} must not be empty.`);
     }
 
     const prefixed = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
     const normalized = prefixed.replace(/\/+$/u, "");
+
     return `/${normalized.replace(/^\/+/u, "")}`;
 };
 
-const joinPath = (base: `/${string}`, sub: `/${string}`): `/${string}` => {
+const joinPath: (base: `/${string}`, sub: `/${string}`) => `/${string}` = (
+    base,
+    sub
+) => {
     if (base === "/") {
         return sub;
     }
@@ -113,14 +121,16 @@ interface ResolvedUploadOptions {
     path: `/${string}`;
 }
 
-const resolveUploadOptions = (
+const resolveUploadOptions: (
     basePath: `/${string}`,
     options: UploadOptions | undefined
-): ResolvedUploadOptions => {
+) => ResolvedUploadOptions = (basePath, options) => {
     const maxBytes = options?.maxBytes ?? DEFAULT_UPLOAD_MAX_BYTES;
     const expiresIn = options?.expiresIn ?? DEFAULT_UPLOAD_EXPIRES_IN;
+
     const allowedContentTypes =
         options?.allowedContentTypes ?? DEFAULT_ALLOWED_TYPES;
+
     const uploadPath = joinPath(
         basePath,
         normalizePath(options?.path ?? "/uploads", "upload.path")
@@ -143,9 +153,9 @@ const resolveUploadOptions = (
     return { maxBytes, allowedContentTypes, expiresIn, path: uploadPath };
 };
 
-const resolveDocsOptions = (
+const resolveDocsOptions: (
     options: DocsOptions | false | undefined
-): ResolvedDocsOptions | false => {
+) => false | ResolvedDocsOptions = (options) => {
     if (options === false) {
         return false;
     }
@@ -160,12 +170,11 @@ const resolveDocsOptions = (
     };
 };
 
-export const createRaurusServer = (
-    options: RaurusServerOptions
-): RaurusServer => {
+export const createRaurusServer = (options: RaurusServerOptions) => {
     const basePath = normalizePath(options.path ?? DEFAULT_API_PATH, "path");
     const upload = resolveUploadOptions(basePath, options.upload);
     const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
+
     if (!Number.isSafeInteger(maxBodyBytes) || maxBodyBytes <= 0) {
         throw new TypeError("maxBodyBytes must be a positive integer.");
     }
@@ -174,6 +183,7 @@ export const createRaurusServer = (
     const { authorize } = options;
     const allowAnonymousWrites = options.allowAnonymousWrites === true;
     const trustedOrigins = normalizeTrustedOrigins(options.trustedOrigins);
+
     const router = createRaurusRouter({
         basePath,
         storage: options.storage,
@@ -182,10 +192,8 @@ export const createRaurusServer = (
         uploadPath: upload.path,
     });
 
-    // JSON Schema comes from ArkType's Standard JSON Schema implementation so
-    // precompiled validators and runtime Types generate the same input/output
-    // schemas.
     const generator = new OpenAPIGenerator();
+
     const generateSpec = async () =>
         await generator.generate(router, {
             version: "3.1.0",
@@ -221,7 +229,7 @@ export const createRaurusServer = (
         ? options.storage
         : null;
 
-    const fetch = async (request: Request): Promise<Response> => {
+    const fetch = async (request: Request) => {
         try {
             if (uploadHandlingStorage !== null) {
                 const uploadResponse =
@@ -229,12 +237,14 @@ export const createRaurusServer = (
                         uploadPath: upload.path,
                         maxBytes: upload.maxBytes,
                     });
+
                 if (uploadResponse !== null) {
                     return uploadResponse;
                 }
             }
 
             const { pathname } = new URL(request.url);
+
             if (
                 isWithinBasePath(pathname, basePath) &&
                 isCrossOriginUnsafeRequest(request, trustedOrigins)
@@ -243,6 +253,7 @@ export const createRaurusServer = (
             }
 
             const matchedOperation = resolveOperation(request, basePath, docs);
+
             if (matchedOperation !== null) {
                 const authorization = authorize
                     ? await authorize({
@@ -253,13 +264,16 @@ export const createRaurusServer = (
                           matchedOperation.operation,
                           allowAnonymousWrites
                       );
+
                 const denied = authorizationResponse(authorization);
+
                 if (denied !== null) {
                     return denied;
                 }
             }
 
             const result = await handler.handle(request, { prefix: basePath });
+
             if (result.matched) {
                 return result.response;
             }

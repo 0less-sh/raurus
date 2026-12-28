@@ -1,0 +1,36 @@
+# @raurus/browser-react
+
+React 19 Browser editing bindings for Raurus: `useRaurusBrowser` and `RaurusBrowserProvider`, composing `@raurus/browser` with `@raurus/react`. Shared workspace conventions live in [AGENTS.md](../../AGENTS.md).
+
+## Usage
+
+Import React components and the Provider from `@raurus/react`, and Browser editing bindings from `@raurus/browser-react`:
+
+```tsx
+import { useRaurusBrowser } from "@raurus/browser-react";
+import { RaurusEditableText, RaurusProvider } from "@raurus/react";
+
+export const Page = () => {
+    const browser = useRaurusBrowser();
+
+    if (!browser.ready) {
+        return null;
+    }
+
+    return (
+        <RaurusProvider key={browser.providerKey} {...browser.providerProps}>
+            <RaurusEditableText as="h1" id="hero-title">
+                Edit this page
+            </RaurusEditableText>
+        </RaurusProvider>
+    );
+};
+```
+
+For apps that do not need `clear()`, `flush()`, or session state, `RaurusBrowserProvider` wraps the same setup and shows `fallback` while Browser content loads. Both wrap `createBrowserRaurusController` from `@raurus/browser`; Browser editing defaults set `canEdit: true` (there is no auth boundary), hide the Drawer's Dashboard/logout controls, and supply browser Drawer hint copy. **Browser content** is per browser and origin, and IndexedDB can be cleared or evicted.
+
+## Scripts
+
+- `pnpm --filter @raurus/browser-react test` — run Chromium browser tests (workspace packages resolved from source)
+- `pnpm --filter @raurus/browser-react typecheck` — build `@raurus/core-ui`/`@raurus/browser` and run TypeScript check
+- `pnpm --filter @raurus/browser-react build` — build `dist/`
