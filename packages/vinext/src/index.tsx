@@ -1,13 +1,16 @@
 "use client";
 
-import { normalizePathname, RaurusPageProvider } from "@raurus/react";
+import { RaurusPageProvider } from "@raurus/react";
 import type { RaurusPageSnapshot } from "@raurus/react";
+import { createRaurusPagePaths, normalizePageId } from "@raurus/shared";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { buildVinextPageProviderProps } from "./provider-helpers";
 import type { VinextProviderOptions } from "./provider-helpers";
+
+const DEFAULT_PAGE_PATHS = createRaurusPagePaths();
 
 export interface RaurusVinextProviderProps extends VinextProviderOptions {
     /** Serializable snapshot loaded in a Server Component; omit for client-fetch mode. */
@@ -28,9 +31,16 @@ export const RaurusVinextProvider = ({
     ...options
 }: RaurusVinextProviderProps) => {
     const snapshotPageId =
-        snapshot === null ? null : normalizePathname(snapshot.pageId);
+        snapshot === null ? null : normalizePageId(snapshot.pageId);
 
-    const livePageId = normalizePathname(usePathname());
+    const rawPathname = usePathname();
+    const pagePaths = options.pagePaths ?? DEFAULT_PAGE_PATHS;
+
+    const livePageId = pagePaths.resolvePageId(
+        options.locale === undefined
+            ? { pathname: rawPathname }
+            : { locale: options.locale, pathname: rawPathname }
+    );
 
     const [discardedSnapshot, setDiscardedSnapshot] =
         useState<RaurusPageSnapshot | null>(null);

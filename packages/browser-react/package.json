@@ -34,7 +34,8 @@
     "dependencies": {
         "@raurus/browser": "workspace:*",
         "@raurus/core-ui": "workspace:*",
-        "@raurus/react": "workspace:*"
+        "@raurus/react": "workspace:*",
+        "@raurus/shared": "workspace:*"
     },
     "devDependencies": {
         "@tsconfig/strictest": "^2.0.9",

@@ -21,7 +21,8 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 
 | Capability | Status | Evidence | Notes |
 | --- | --- | --- | --- |
-| Browser editing | Implemented | `@raurus/browser` DOM wiring (`connectBrowserRaurus`); [`examples/plain-html-no-server`](../../examples/plain-html-no-server) | Browser storage per origin; no Owner or Admin surface |
+| Browser editing | Implemented | `@raurus/browser` DOM wiring (`connectBrowserRaurus`); [`examples/plain-html-no-server`](../../examples/plain-html-no-server) | Browser storage per origin; no Owner or Admin surface; `pagePaths`/`locale`/`translator` supported |
+| Dynamic paths and i18n copy | Implemented | `connectBrowserRaurus` `pagePaths`, `locale`, `translator`; `@raurus/shared` | Same Page path policy and locale-bound Raurus UI copy as server/React integrations |
 | Server-backed page client | Planned | — | Non-React server-backed page client and session-binding parity with `useRaurusPage`/`RaurusPageProvider` in [Shared foundations](../roadmap.md#1-shared-foundations) |
 
 ## Related
@@ -29,4 +30,5 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 - [Roadmap](../roadmap.md)
 - [ADR-0008](../adr/0008-browser-editing-without-server.md)
 - [ADR-0009](../adr/0009-separate-browser-framework-adapters.md)
+- [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md)
 - [`@raurus/browser` README](../../packages/browser/README.md)

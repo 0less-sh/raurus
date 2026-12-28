@@ -25,6 +25,7 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 
 ## Workspace
 
+- `packages/shared/` — `@raurus/shared`, pure isomorphic Page path contracts/factories (`RaurusPagePaths`, `normalizePageId`) and Raurus UI copy i18n contracts/catalog (`RaurusTranslator`, `raurus.*` keys) shared by all packages (`packages/shared/AGENTS.md`).
 - `packages/core-ui/` — `@raurus/core-ui`, framework-agnostic UI SDK Web Components; no React imports or dependencies (`packages/core-ui/AGENTS.md`).
 - `packages/react/` — `@raurus/react`, React 19 components and server-backed page hooks derived from the `@raurus/core-ui` primitive with `@ui-sdk/react/primitive`, plus Storybook (`packages/react/AGENTS.md`).
 - `packages/browser/` — `@raurus/browser`, Browser editing Draft/Published page persistence using IndexedDB and object-URL Browser assets, headless controller plus `<raurus-provider>` wiring with `connectBrowserRaurus` (`packages/browser/AGENTS.md`).

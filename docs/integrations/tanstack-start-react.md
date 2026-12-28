@@ -21,6 +21,7 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 | --- | --- | --- | --- |
 | Server Page snapshot loader | Implemented | `@raurus/tstart-react/server` (`loadRaurusStartSnapshot`, `RaurusStartSnapshotError`), `RaurusStartProvider` | Root-route/server-function snapshot loading forwards session `Set-Cookie`; provider remounts by pathname and flushes drafts before client navigation with `useBlocker` |
 | Admin route mounting | Implemented | [`examples/tstart`](../../examples/tstart), [`examples/tstart-cf`](../../examples/tstart-cf) `[_]raurus` routes | Routes `/_raurus` and nested admin/API paths; shared mounting helpers remain roadmap work |
+| Dynamic paths and i18n copy | Implemented | `@raurus/tstart-react/server` and `RaurusStartProvider` `pagePaths`/`locale`; `@raurus/server` translator and `viewSiteHref` | Server loader resolves public request pathname and locale; client uses browser-facing `location.publicHref` instead of internal rewritten pathname; Admin/API paths stay unlocalized |
 
 React framework binding, Browser editing via `@raurus/browser-react`, and the server-backed page client are inherited from [React](react.md); there is no dedicated TanStack Start Browser editing example yet.
 
@@ -28,7 +29,7 @@ TanStack Start (Solid) is a separate future integration covered by the meta-fram
 
 ## Known follow-ups
 
-- Shared admin route mounting helpers and custom `basePath`/rewrites/i18n Page id handling are tracked in [Shared foundations](../roadmap.md#1-shared-foundations).
+- Shared admin route mounting helpers remain tracked in [Shared foundations](../roadmap.md#1-shared-foundations).
 - Add a dedicated Browser editing example or guidance for this meta-framework if needed.
 
 ## Related
@@ -37,4 +38,6 @@ TanStack Start (Solid) is a separate future integration covered by the meta-fram
 - [ADR-0002](../adr/0002-fetch-first-backend-server.md)
 - [ADR-0005](../adr/0005-draft-published-page-snapshots.md)
 - [Server-side data fetch research](../research/server-side-data-fetch.md)
+- [Dynamic paths and i18n research](../research/dynamic-paths-and-i18n.md)
+- [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md)
 - [`@raurus/tstart-react` README](../../packages/tstart-react/README.md)

@@ -1,6 +1,7 @@
+import type { Data } from "@raurus/core-ui";
 // oxlint-disable vitest/max-expects -- unit and integration tests assert related positive, negative, and edge outcomes together.
 // oxlint-disable eslint/no-script-url -- validates rejection of unsafe URL schemes.
-import type { Data } from "@raurus/core-ui";
+import { createLocaleQualifiedRaurusPagePaths } from "@raurus/shared";
 import {
     afterEach,
     beforeEach,
@@ -240,6 +241,31 @@ describe(createBrowserRaurusController, () => {
         expect(calls.loadPage).toStrictEqual(["/docs", "/about"]);
 
         await explicit.dispose();
+    });
+
+    it("resolves custom Page path policies and locale for the default Page", async () => {
+        window.history.replaceState(null, "", "/docs/de/ueber-uns/");
+        const { store, calls } = createStoreDouble();
+
+        const pagePaths = createLocaleQualifiedRaurusPagePaths({
+            basePath: "/docs",
+            locales: ["en", "de"],
+            rewrites: { "/ueber-uns": "/about" },
+        });
+
+        const controller = createBrowserRaurusController({
+            store,
+            pagePaths,
+            locale: "de",
+        });
+
+        expect(controller.pageId).toBe("/de/about");
+
+        await controller.initialize();
+
+        expect(calls.loadPage).toStrictEqual(["/de/about"]);
+
+        await controller.dispose();
     });
 
     it("resolves stored browser asset references and reports missing assets", async () => {

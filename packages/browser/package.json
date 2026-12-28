@@ -33,7 +33,8 @@
         "prepublishOnly": "vp run build"
     },
     "dependencies": {
-        "@raurus/core-ui": "workspace:*"
+        "@raurus/core-ui": "workspace:*",
+        "@raurus/shared": "workspace:*"
     },
     "devDependencies": {
         "@tsconfig/strictest": "^2.0.9",

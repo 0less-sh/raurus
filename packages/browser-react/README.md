@@ -27,7 +27,7 @@ export const Page = () => {
 };
 ```
 
-For apps that do not need `clear()`, `flush()`, or session state, `RaurusBrowserProvider` wraps the same setup and shows `fallback` while Browser content loads. Both wrap `createBrowserRaurusController` from `@raurus/browser`; Browser editing defaults set `canEdit: true` (there is no auth boundary), hide the Drawer's Dashboard/logout controls, and supply browser Drawer hint copy. **Browser content** is per browser and origin, and IndexedDB can be cleared or evicted.
+For apps that do not need `clear()`, `flush()`, or session state, `RaurusBrowserProvider` wraps the same setup and shows `fallback` while Browser content loads. Both wrap `createBrowserRaurusController` from `@raurus/browser` and accept `pageId`, `pagePaths`, `locale`, `translator`, `drawerHint`, and the shared Browser editing options; defaults set `canEdit: true` (there is no auth boundary), hide the Drawer's Dashboard/logout controls, and supply translated browser Drawer hint copy. Pass `@raurus/shared` path policies and a locale-bound `RaurusTranslator` to align Page identity and UI copy with your app i18n setup. **Browser content** is per browser and origin, and IndexedDB can be cleared or evicted.
 
 ## Scripts
 

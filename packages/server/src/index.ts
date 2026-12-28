@@ -46,10 +46,31 @@ export type {
     RaurusOptions,
     RaurusPageSnapshot,
     RaurusPageSnapshotError,
+    RaurusPageSnapshotOptions,
     RaurusPageSnapshotResult,
 } from "./raurus";
 
 export { normalizePageId } from "./page-id";
+
+export {
+    createCookieLocaleRaurusPagePaths,
+    createLocaleQualifiedRaurusPagePaths,
+    createRaurusPagePaths,
+    createRaurusTranslator,
+    createSharedLocaleRaurusPagePaths,
+    RAURUS_MESSAGES_EN,
+    RAURUS_MESSAGE_KEYS,
+    RAURUS_MESSAGE_KEY_ENUM,
+    translateRaurusMessage,
+} from "@raurus/shared";
+
+export type {
+    RaurusHrefContext,
+    RaurusPagePaths,
+    RaurusPagePathsOptions,
+    RaurusTranslator,
+    RaurusUrlContext,
+} from "@raurus/shared";
 
 export {
     DEFAULT_ADMIN_PATH,

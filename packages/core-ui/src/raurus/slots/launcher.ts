@@ -1,3 +1,8 @@
+import {
+    RAURUS_MESSAGE_KEY_ENUM,
+    translateRaurusMessage,
+} from "@raurus/shared";
+import type { RaurusMessageKey } from "@raurus/shared";
 import type { SlotFactory } from "@ui-sdk/core";
 
 import { ICON_NAME_ENUM, createIcon } from "../icons";
@@ -6,12 +11,19 @@ import type { RaurusApi, RaurusState } from "../types";
 export const createLauncherSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
     slot({
         present: (state) => state.canEdit && !state.editMode,
-        attrs: () => ({
+        attrs: (state) => ({
             "data-raurus-launcher": "",
-            "aria-label": "Raurus editing controls",
+            "aria-label": translateRaurusMessage(
+                state.translator,
+                RAURUS_MESSAGE_KEY_ENUM.LAUNCHER_CONTROLS
+            ),
         }),
         bind: (el, part) => {
             const doc = el.ownerDocument;
+
+            const t = (key: RaurusMessageKey) =>
+                translateRaurusMessage(part.store.get().translator, key);
+
             const status = doc.createElement("span");
             status.dataset["raurusLauncherStatus"] = "";
             status.setAttribute("role", "status");
@@ -19,21 +31,38 @@ export const createLauncherSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             const button = doc.createElement("button");
             button.type = "button";
             button.dataset["raurusLauncherButton"] = "";
+
+            const buttonLabel = doc.createTextNode(
+                t(RAURUS_MESSAGE_KEY_ENUM.LAUNCHER_EDIT_PAGE)
+            );
+
             button.append(
                 createIcon(doc, ICON_NAME_ENUM.PENCIL, 14),
-                "Edit page"
+                buttonLabel
             );
-            button.setAttribute("aria-label", "Edit page");
-            button.title = "Edit page";
+            button.setAttribute(
+                "aria-label",
+                t(RAURUS_MESSAGE_KEY_ENUM.LAUNCHER_EDIT_PAGE)
+            );
+            button.title = t(RAURUS_MESSAGE_KEY_ENUM.LAUNCHER_EDIT_PAGE);
             button.addEventListener("click", (event) => {
                 part.api.setEditMode(true, event);
             });
             el.replaceChildren(status, button);
 
             const sync = () => {
-                const show = part.store.get().hasUnpublishedDraft;
+                const state = part.store.get();
+                const editLabel = t(RAURUS_MESSAGE_KEY_ENUM.LAUNCHER_EDIT_PAGE);
+                el.setAttribute(
+                    "aria-label",
+                    t(RAURUS_MESSAGE_KEY_ENUM.LAUNCHER_CONTROLS)
+                );
+                buttonLabel.textContent = editLabel;
+                button.setAttribute("aria-label", editLabel);
+                button.title = editLabel;
+                const show = state.hasUnpublishedDraft;
                 status.textContent = show
-                    ? "Draft saved — publish to go live"
+                    ? t(RAURUS_MESSAGE_KEY_ENUM.LAUNCHER_DRAFT_SAVED)
                     : "";
                 status.hidden = !show;
             };

@@ -1,7 +1,12 @@
 "use client";
 
-import { normalizePathname, RaurusPageProvider } from "@raurus/react";
+import { RaurusPageProvider } from "@raurus/react";
 import type { RaurusPageSnapshot } from "@raurus/react";
+import {
+    createRaurusPagePaths,
+    getRaurusPathname,
+    normalizePageId,
+} from "@raurus/shared";
 import { useBlocker, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useCallback, useRef, useState } from "react";
@@ -12,6 +17,11 @@ import {
     registerFlushRef,
 } from "./provider-helpers";
 import type { FlushRef, StartProviderOptions } from "./provider-helpers";
+
+const DEFAULT_PAGE_PATHS = createRaurusPagePaths();
+
+const isStringValue = (value: unknown): value is string =>
+    typeof value === "string";
 
 export interface RaurusStartProviderProps extends StartProviderOptions {
     /** Serializable snapshot loaded from the TanStack Start root route loader. */
@@ -37,8 +47,27 @@ export const RaurusStartProvider = ({
     ...options
 }: RaurusStartProviderProps) => {
     const location = useLocation();
-    const livePageId = normalizePathname(location.pathname);
-    const snapshotPageId = normalizePathname(snapshot.pageId);
+
+    const publicHref: unknown = location.publicHref;
+    const locationPathname: unknown = location.pathname;
+
+    let rawPathname = "/";
+
+    if (isStringValue(publicHref)) {
+        rawPathname = getRaurusPathname(publicHref);
+    } else if (isStringValue(locationPathname)) {
+        rawPathname = locationPathname;
+    }
+
+    const pagePaths = options.pagePaths ?? DEFAULT_PAGE_PATHS;
+
+    const livePageId = pagePaths.resolvePageId(
+        options.locale === undefined
+            ? { pathname: rawPathname }
+            : { locale: options.locale, pathname: rawPathname }
+    );
+
+    const snapshotPageId = normalizePageId(snapshot.pageId);
 
     const [discardedSnapshot, setDiscardedSnapshot] =
         useState<RaurusPageSnapshot | null>(null);

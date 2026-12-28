@@ -70,7 +70,7 @@ export default defineConfig({
         plugins: [tailwindPlugin(), injectCssPlugin()],
         deps: {
             resolveDepSubpath: true,
-            neverBundle: ["@ui-sdk/core", "@ui-sdk/web"],
+            neverBundle: ["@raurus/shared", "@ui-sdk/core", "@ui-sdk/web"],
         },
     },
 });

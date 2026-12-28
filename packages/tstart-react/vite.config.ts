@@ -13,6 +13,7 @@ export default defineConfig({
             neverBundle: [
                 "@raurus/react",
                 "@raurus/server",
+                "@raurus/shared",
                 "@tanstack/react-router",
                 "@tanstack/react-start",
                 "react",

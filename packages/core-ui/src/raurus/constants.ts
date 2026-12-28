@@ -1,7 +1,10 @@
+import { RAURUS_MESSAGES_EN, RAURUS_MESSAGE_KEY_ENUM } from "@raurus/shared";
+
 export const DEFAULT_DASHBOARD_URL = "/_raurus";
 
-export const DEFAULT_DRAWER_HINT =
-    "Edits autosave as drafts; publish when ready. Placeholders you haven't edited keep their authored content.";
+export const DEFAULT_DRAWER_HINT_KEY = RAURUS_MESSAGE_KEY_ENUM.DRAWER_HINT;
+
+export const DEFAULT_DRAWER_HINT = RAURUS_MESSAGES_EN[DEFAULT_DRAWER_HINT_KEY];
 
 export const EDIT_MODE_CHANGE_REASON_ENUM = {
     PRESS: "press",

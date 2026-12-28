@@ -66,6 +66,8 @@ export const RaurusProvider = ({
     dashboardUrl,
     hasAdminSurface,
     drawerHint,
+    locale,
+    translator,
     saveStatus,
     publishable,
     hasUnpublishedDraft,
@@ -100,6 +102,14 @@ export const RaurusProvider = ({
 
     if (drawerHint !== undefined) {
         options.drawerHint = drawerHint;
+    }
+
+    if (locale !== undefined) {
+        options.locale = locale;
+    }
+
+    if (translator !== undefined) {
+        options.translator = translator;
     }
 
     if (saveStatus !== undefined) {

@@ -42,7 +42,10 @@ Without options, `connectBrowserRaurus`:
 | Option | Default | Purpose |
 | --- | --- | --- |
 | `provider` | required | `<raurus-provider>` element or selector. |
-| `pageId` | current pathname | Normalized Page id; query/trailing slashes do not distinguish Pages. |
+| `pageId` | resolved current pathname | Explicit canonical Page id; overrides `pagePaths`/`locale`. |
+| `pagePaths` | `createRaurusPagePaths()` | `@raurus/shared` Page path policy (`basePath`, locale policies, rewrites). |
+| `locale` | none | App-resolved locale passed to `resolvePageId` and Provider copy. |
+| `translator` | English catalog | Locale-bound Raurus UI copy translator (`raurus.*` keys). |
 | `canEdit` | `true` | **Edit capability** for browser editing (no auth boundary). |
 | `debounceMs` | `400` | Draft autosave debounce. |
 | `databaseName` | `raurus-browser` | IndexedDB database name. |
@@ -54,7 +57,7 @@ Without options, `connectBrowserRaurus`:
 | `drawerHint` | browser Drawer copy | Drawer hint text. |
 | `onError` | `console.error` | Receives load/save/publish/clear errors, including Browser asset load/delete failures. `resolveImage` rejections are thrown for the Drawer to display. |
 
-Defaults are exported as `DEFAULT_BROWSER_DEBOUNCE_MS`, `DEFAULT_BROWSER_MAX_ASSET_BYTES`, `DEFAULT_BROWSER_ALLOWED_IMAGE_TYPES`, `DEFAULT_BROWSER_DATABASE_NAME`, and `DEFAULT_BROWSER_DRAWER_HINT`. `normalizeBrowserPageId(pathname)` exposes Page id normalization.
+Defaults are exported as `DEFAULT_BROWSER_DEBOUNCE_MS`, `DEFAULT_BROWSER_MAX_ASSET_BYTES`, `DEFAULT_BROWSER_ALLOWED_IMAGE_TYPES`, `DEFAULT_BROWSER_DATABASE_NAME`, and `DEFAULT_BROWSER_DRAWER_HINT`. `normalizeBrowserPageId(pathname)` exposes Page id normalization and delegates to `@raurus/shared`'s `normalizePageId`.
 
 ## React
 

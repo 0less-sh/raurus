@@ -1,5 +1,6 @@
 // oxlint-disable vitest/max-expects -- unit and integration tests assert related positive, negative, and edge outcomes together.
 import type { Raurus, RaurusPageSnapshotResult } from "@raurus/server";
+import { createSharedLocaleRaurusPagePaths } from "@raurus/shared";
 import {
     createServerEntry,
     getResponseHeaders,
@@ -9,7 +10,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { loadRaurusStartSnapshot, RaurusStartSnapshotError } from "./server";
 
 const fakeRaurus = (result: RaurusPageSnapshotResult) => {
-    const calls: { url: string; cookie: string | null }[] = [];
+    const calls: { url: string; cookie: string | null; locale?: string }[] = [];
 
     const raurus: Raurus = {
         fetch: async () => {
@@ -17,12 +18,19 @@ const fakeRaurus = (result: RaurusPageSnapshotResult) => {
 
             return new Response(null, { status: 204 });
         },
-        getPageSnapshot: async (request, pageId) => {
+        getPageSnapshot: async (request, pageId, options) => {
             await Promise.resolve();
-            calls.push({
+
+            const call = {
                 url: pageId,
                 cookie: request.headers.get("cookie"),
-            });
+            };
+
+            calls.push(
+                options?.locale === undefined
+                    ? call
+                    : { ...call, locale: options.locale }
+            );
 
             return result;
         },
@@ -84,6 +92,44 @@ describe("tstart-react adapter", () => {
 
         expect(loaded).toStrictEqual(snapshot);
         expect(calls).toStrictEqual([{ url: "/about", cookie: "session=abc" }]);
+    });
+
+    it("resolves shared-locale Page paths and forwards the resolved locale", async () => {
+        const snapshot = {
+            pageId: "/about",
+            placeholders: [],
+            canEdit: false,
+            hasUnpublishedDraft: false,
+            locale: "de",
+        };
+
+        const { raurus, calls } = fakeRaurus({
+            ok: true,
+            snapshot,
+            setCookies: [],
+        });
+
+        const pagePaths = createSharedLocaleRaurusPagePaths({
+            basePath: "/docs",
+            locales: ["en", "de"],
+            localePrefix: "always",
+        });
+
+        const loaded = await loadRaurusStartSnapshot(raurus, {
+            request: new Request("https://example.com/docs/de/about/"),
+            pathname: "/docs/de/about/",
+            locale: "de",
+            pagePaths,
+        });
+
+        expect(loaded).toStrictEqual(snapshot);
+        expect(calls).toStrictEqual([
+            {
+                url: "/about",
+                locale: "de",
+                cookie: null,
+            },
+        ]);
     });
 
     it("throws a status-carrying error when the snapshot is unauthorized", async () => {

@@ -43,7 +43,7 @@ export default defineConfig({
             "./src/storage/r2.ts",
         ],
         deps: {
-            neverBundle: ["s3mini", /^node:/u],
+            neverBundle: ["@raurus/shared", "s3mini", /^node:/u],
         },
     },
 });

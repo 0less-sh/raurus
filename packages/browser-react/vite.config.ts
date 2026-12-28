@@ -14,6 +14,9 @@ export default defineConfig({
             "@raurus/browser": fileURLToPath(
                 new URL("../browser/src/index.ts", import.meta.url)
             ),
+            "@raurus/shared": fileURLToPath(
+                new URL("../shared/src/index.ts", import.meta.url)
+            ),
         },
         include: ["src/**/*.test.tsx"],
         browser: {
@@ -39,6 +42,7 @@ export default defineConfig({
             neverBundle: [
                 "@raurus/core-ui",
                 "@raurus/browser",
+                "@raurus/shared",
                 "@raurus/react",
                 "react",
                 "react-dom",

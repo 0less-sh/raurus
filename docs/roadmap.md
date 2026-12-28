@@ -2,7 +2,7 @@
 
 Unscheduled future recommendations for Raurus. Items here are not v1 commitments; move them into an ADR and implementation plan only when scheduled. Groups are ordered from foundational dependencies to later follow-ups; work top to bottom. Last updated: 2026-12-28.
 
-Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-browser-password-recovery.md), [ADR-0005](adr/0005-draft-published-page-snapshots.md), [ADR-0006](adr/0006-drawer-position-modes-and-controls.md), [ADR-0007](adr/0007-client-side-dashboard-editing.md), [ADR-0008](adr/0008-browser-editing-without-server.md), [ADR-0009](adr/0009-separate-browser-framework-adapters.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md), [browser editing research](research/browser-editing-without-server.md), [dynamic paths and i18n research](research/dynamic-paths-and-i18n.md), [integrations](integrations/README.md).
+Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-browser-password-recovery.md), [ADR-0005](adr/0005-draft-published-page-snapshots.md), [ADR-0006](adr/0006-drawer-position-modes-and-controls.md), [ADR-0007](adr/0007-client-side-dashboard-editing.md), [ADR-0008](adr/0008-browser-editing-without-server.md), [ADR-0009](adr/0009-separate-browser-framework-adapters.md), [ADR-0010](adr/0010-dynamic-paths-and-i18n.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md), [browser editing research](research/browser-editing-without-server.md), [dynamic paths and i18n research](research/dynamic-paths-and-i18n.md), [integrations](integrations/README.md).
 
 ## 1. Shared foundations
 
@@ -12,7 +12,7 @@ Extract seams, extend adapters, and close integration and deployment gaps that l
 - [x] Research and define an i18n integration interface for existing libraries such as Paraglide, next-intl, i18next, and similar, covering locale detection, localized path/URL resolution and link generation, and UI copy localization while staying compatible with Page identity, path rewrites, Browser editing, admin routes, and framework/meta-framework adapters. See [research](research/dynamic-paths-and-i18n.md#i18n-integration-interface).
 - [ ] Extract the shared `PageStore` seam for HTTP and browser adapters.
 - [ ] Share placeholder shape/URL validation rules with `@raurus/server`.
-- [ ] Support custom `basePath`, i18n, and path rewrite handling in Page id normalization when needed.
+- [x] Support custom `basePath`, i18n, and path rewrite handling in Page id normalization when needed. See [ADR-0010](adr/0010-dynamic-paths-and-i18n.md) and [research](research/dynamic-paths-and-i18n.md#recommended-interface-shape).
 - [ ] Adopt `better-auth/minimal` exports and replace Kysely with a Drizzle client for all SQL-based storage, including schema migrations; research how non-SQL drivers such as MongoDB fit (`better-auth/minimal` ships Better Auth without the Kysely client or code).
 - [ ] Expand database/storage adapter coverage and automated schema migration helpers.
 - [ ] Add admin route mounting helpers for frameworks where the configured admin prefix collides with file-system routing conventions.
@@ -27,6 +27,7 @@ Extract seams, extend adapters, and close integration and deployment gaps that l
 Build on the shared seams, validation, Page id normalization, and adapter coverage above.
 
 - [ ] Add page management beyond the derived page list: creating/deleting/renaming page metadata or namespaces.
+- [ ] Add one-time Page id migration/export-import tooling when a deployment changes `basePath`, locale Page identity policy, or canonical routes, including SQL/Mongo Draft/Published rows, asset metadata, and Browser IndexedDB records.
 - [ ] Add an asset library with listing, replacement cleanup, pending-upload garbage collection, and deletion controls.
 - [ ] Add draft-asset access control: gate the asset proxy route by published-snapshot references, or promote assets on publish with private draft storage, signed preview URLs, and publish-only `publicUrl` (v1 accepts unlisted draft UUIDs; see [server-side fetch research](research/server-side-data-fetch.md#draft-and-publish)).
 - [ ] Add conflict handling for concurrent/multi-tab edits beyond last-write-wins (for example revision checks or merge prompts).

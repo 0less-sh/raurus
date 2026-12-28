@@ -33,7 +33,8 @@
     },
     "dependencies": {
         "@raurus/react": "workspace:*",
-        "@raurus/server": "workspace:*"
+        "@raurus/server": "workspace:*",
+        "@raurus/shared": "workspace:*"
     },
     "devDependencies": {
         "@tsconfig/strictest": "^2.0.9",

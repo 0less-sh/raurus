@@ -48,6 +48,13 @@ export interface RaurusPageSnapshot {
     canEdit: boolean;
     /** Owner-only hint: whether stored Draft rows differ from the Published page. */
     hasUnpublishedDraft: boolean;
+    /** Locale resolved by the framework adapter for this snapshot. */
+    locale?: string;
+}
+
+export interface RaurusPageSnapshotOptions {
+    /** Locale resolved by the application i18n runtime. */
+    locale?: string;
 }
 
 export interface RaurusPageSnapshotError {
@@ -72,7 +79,8 @@ export interface Raurus {
     /** Loads a public page snapshot directly from the repository without loopback HTTP. */
     readonly getPageSnapshot: (
         request: Request,
-        pageId: string
+        pageId: string,
+        options?: RaurusPageSnapshotOptions
     ) => Promise<RaurusPageSnapshotResult>;
 }
 
@@ -117,6 +125,22 @@ const createBackend: (options: RaurusOptions, baseURL: string) => Raurus = (
         authOptions.trustedOrigins = options.trustedOrigins;
     }
 
+    if (options.translator !== undefined) {
+        authOptions.translator = options.translator;
+    }
+
+    if (options.getTranslator !== undefined) {
+        authOptions.getTranslator = options.getTranslator;
+    }
+
+    if (options.viewSiteHref !== undefined) {
+        authOptions.viewSiteHref = options.viewSiteHref;
+    }
+
+    if (options.adminLocale !== undefined) {
+        authOptions.adminLocale = options.adminLocale;
+    }
+
     const admin = createRaurusAuth(authOptions);
 
     const serverOptions: RaurusServerOptions = {
@@ -152,7 +176,8 @@ const createBackend: (options: RaurusOptions, baseURL: string) => Raurus = (
 
     const getPageSnapshot: Raurus["getPageSnapshot"] = async (
         request,
-        rawPageId
+        rawPageId,
+        snapshotOptions
     ) => {
         const pageId = normalizePageId(rawPageId);
 
@@ -211,9 +236,20 @@ const createBackend: (options: RaurusOptions, baseURL: string) => Raurus = (
             }
         }
 
+        const snapshot: RaurusPageSnapshot = {
+            pageId,
+            placeholders,
+            canEdit,
+            hasUnpublishedDraft,
+        };
+
+        if (snapshotOptions?.locale !== undefined) {
+            snapshot.locale = snapshotOptions.locale;
+        }
+
         return {
             ok: true,
-            snapshot: { pageId, placeholders, canEdit, hasUnpublishedDraft },
+            snapshot,
             setCookies,
         };
     };
@@ -270,7 +306,15 @@ export const createRaurus: (options: RaurusOptions) => Raurus = (options) => {
     return {
         fetch: async (request: Request) =>
             await backendFor(request).fetch(request),
-        getPageSnapshot: async (request: Request, pageId: string) =>
-            await backendFor(request).getPageSnapshot(request, pageId),
+        getPageSnapshot: async (
+            request: Request,
+            pageId: string,
+            snapshotOptions?: RaurusPageSnapshotOptions
+        ) =>
+            await backendFor(request).getPageSnapshot(
+                request,
+                pageId,
+                snapshotOptions
+            ),
     };
 };

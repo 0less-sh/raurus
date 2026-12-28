@@ -93,6 +93,30 @@ export type {
 
 export { normalizePathname, usePathname } from "./hooks/use-pathname";
 
+export {
+    createCookieLocaleRaurusPagePaths,
+    createLocaleQualifiedRaurusPagePaths,
+    createRaurusPagePaths,
+    createRaurusTranslator,
+    createSharedLocaleRaurusPagePaths,
+    normalizePageId,
+    RAURUS_MESSAGES_EN,
+    RAURUS_MESSAGE_KEYS,
+    RAURUS_MESSAGE_KEY_ENUM,
+    translateRaurusMessage,
+} from "@raurus/shared";
+
+export type {
+    RaurusHrefContext,
+    RaurusLocalizedPagePathsOptions,
+    RaurusMessageKey,
+    RaurusMessageValues,
+    RaurusPagePaths,
+    RaurusPagePathsOptions,
+    RaurusTranslator,
+    RaurusUrlContext,
+} from "@raurus/shared";
+
 export { useRaurusPage } from "./hooks/use-raurus-page";
 
 export type {

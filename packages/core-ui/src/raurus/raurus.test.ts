@@ -1,3 +1,8 @@
+import {
+    createRaurusTranslator,
+    RAURUS_MESSAGE_KEY_ENUM,
+} from "@raurus/shared";
+import type { RaurusTranslator } from "@raurus/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import type { Data } from "@/placeholders";
@@ -24,6 +29,8 @@ interface ProviderApi {
 interface ProviderElement extends HTMLElement {
     api: ProviderApi;
     resolveImage?: (file: File) => string | Promise<string>;
+    translator?: RaurusTranslator;
+    saveStatus?: string;
 }
 
 const flush = async () => {
@@ -2280,6 +2287,76 @@ describe("raurus", () => {
 
         expect(selectedValues.at(-1)).toStrictEqual(["hero"]);
         expect(editingValues.at(-1)).toBe("hero");
+    });
+
+    it("localizes launcher, drawer, and status copy through a translator and updates on change", async () => {
+        const { provider, hero } = await mountProvider("");
+
+        provider.translator = createRaurusTranslator({
+            [RAURUS_MESSAGE_KEY_ENUM.LAUNCHER_CONTROLS]: "Raurus Steuerung",
+            [RAURUS_MESSAGE_KEY_ENUM.LAUNCHER_EDIT_PAGE]: "Seite bearbeiten",
+            [RAURUS_MESSAGE_KEY_ENUM.DRAWER_HINT]: "Automatische Entwürfe.",
+            [RAURUS_MESSAGE_KEY_ENUM.DRAWER_PUBLISH]: "Veröffentlichen",
+            [RAURUS_MESSAGE_KEY_ENUM.DRAWER_STATUS_SAVED]:
+                "Entwurf gespeichert",
+        });
+        provider.setAttribute("can-edit", "true");
+        await flush();
+
+        const launcher = query("raurus-launcher");
+
+        const launcherButton =
+            launcher.querySelector<HTMLButtonElement>("button");
+
+        if (!(launcherButton instanceof HTMLButtonElement)) {
+            throw new TypeError("Missing launcher button");
+        }
+
+        expect({
+            aria: launcher.getAttribute("aria-label"),
+            button: launcherButton.textContent,
+        }).toStrictEqual({
+            aria: "Raurus Steuerung",
+            button: "Seite bearbeiten",
+        });
+
+        launcherButton.click();
+        await flush();
+        hero.click();
+        await flush();
+        provider.saveStatus = "saved";
+        await flush();
+
+        const drawer = query("raurus-drawer");
+
+        expect({
+            label: drawer.getAttribute("aria-label"),
+            hint: query("[data-raurus-drawer-hint]").textContent,
+            publish: query("[data-raurus-publish]").textContent,
+            status: query("[data-raurus-save-status]").textContent,
+        }).toStrictEqual({
+            label: "Raurus editor",
+            hint: "Automatische Entwürfe.",
+            publish: "Veröffentlichen",
+            status: "Entwurf gespeichert",
+        });
+
+        provider.translator = createRaurusTranslator({
+            [RAURUS_MESSAGE_KEY_ENUM.DRAWER_HINT]: "Neuer Hinweis.",
+            [RAURUS_MESSAGE_KEY_ENUM.DRAWER_PUBLISH]: "Live",
+            [RAURUS_MESSAGE_KEY_ENUM.DRAWER_STATUS_SAVED]: "Gespeichert",
+        });
+        await flush();
+
+        expect({
+            hint: query("[data-raurus-drawer-hint]").textContent,
+            publish: query("[data-raurus-publish]").textContent,
+            status: query("[data-raurus-save-status]").textContent,
+        }).toStrictEqual({
+            hint: "Neuer Hinweis.",
+            publish: "Live",
+            status: "Gespeichert",
+        });
     });
 
     it("switches edit mode through the API when not fixed by the attribute", async () => {

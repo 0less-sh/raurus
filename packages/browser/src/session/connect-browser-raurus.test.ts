@@ -1,6 +1,11 @@
 // oxlint-disable vitest/max-expects -- browser integration tests assert storage, Provider, DOM, and asset outcomes together.
 import "@raurus/core-ui";
 import type { Data } from "@raurus/core-ui";
+import {
+    createLocaleQualifiedRaurusPagePaths,
+    createRaurusTranslator,
+    RAURUS_MESSAGE_KEY_ENUM,
+} from "@raurus/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { BROWSER_ASSET_URL_PREFIX } from "@/assets/browser-asset-url";
@@ -298,6 +303,51 @@ describe(connectBrowserRaurus, () => {
             logoutHidden: true,
             hint: DEFAULT_BROWSER_DRAWER_HINT,
         });
+    });
+
+    it("resolves custom Page paths and locale, and applies translated Browser copy", async () => {
+        const databaseName = registerDatabase();
+        const provider = mountProvider();
+
+        const translator = createRaurusTranslator({
+            [RAURUS_MESSAGE_KEY_ENUM.DRAWER_HINT_BROWSER]:
+                "Lokaler Entwurf im Browser.",
+        });
+
+        const pagePaths = createLocaleQualifiedRaurusPagePaths({
+            basePath: "/docs",
+            locales: ["en", "de"],
+            rewrites: { "/ueber-uns": "/about" },
+        });
+
+        window.history.replaceState(null, "", "/docs/de/ueber-uns/");
+
+        try {
+            const session = await connectBrowserRaurus({
+                provider,
+                databaseName,
+                debounceMs: 5,
+                locale: "de",
+                pagePaths,
+                translator,
+            });
+
+            sessions.push(session);
+
+            expect({
+                pageId: session.pageId,
+                locale: provider.locale,
+                translator: provider.translator === translator,
+                drawerHint: provider.drawerHint,
+            }).toStrictEqual({
+                pageId: "/de/about",
+                locale: "de",
+                translator: true,
+                drawerHint: "Lokaler Entwurf im Browser.",
+            });
+        } finally {
+            window.history.replaceState(null, "", "/");
+        }
     });
 
     it("does not save authored Capture as Draft content", async () => {

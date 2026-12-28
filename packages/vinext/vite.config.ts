@@ -24,6 +24,7 @@ export default defineConfig({
             neverBundle: [
                 "@raurus/react",
                 "@raurus/server",
+                "@raurus/shared",
                 "next/navigation",
                 "react",
                 "react-dom",

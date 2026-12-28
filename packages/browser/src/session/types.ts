@@ -6,6 +6,7 @@ import type {
     SaveHandler,
     SaveStatus,
 } from "@raurus/core-ui";
+import type { RaurusPagePaths, RaurusTranslator } from "@raurus/shared";
 
 import type { PlaceholderInput } from "../placeholders/data";
 import type { BrowserPageStore } from "../store/types";
@@ -20,13 +21,19 @@ export interface BrowserRaurusProviderElement extends HTMLElement {
     hasUnpublishedDraft?: boolean;
     hasAdminSurface?: boolean;
     drawerHint?: string | undefined;
+    locale?: string | undefined;
+    translator?: RaurusTranslator | undefined;
 }
 
 export interface ConnectBrowserRaurusOptions {
     /** Provider element, or a CSS selector matching one. */
     provider: BrowserRaurusProviderElement | string;
-    /** Normalized Page id. Defaults to the current pathname. */
+    /** Explicit resolved Page id. Defaults to resolving the current location pathname. */
     pageId?: string;
+    /** Page path policy used to resolve the current pathname and locale. */
+    pagePaths?: RaurusPagePaths;
+    /** Locale resolved by the application i18n runtime. */
+    locale?: string;
     /** Whether this viewer may edit in this browser. Defaults to true. */
     canEdit?: boolean;
     /** Debounce before autosaving Draft changes. Defaults to 400 ms. */
@@ -43,8 +50,10 @@ export interface ConnectBrowserRaurusOptions {
     allowedImageTypes?: readonly string[];
     /** Whether the Drawer exposes Dashboard/logout controls. Defaults to false. */
     hasAdminSurface?: boolean;
-    /** Drawer hint copy. Defaults to browser storage copy. */
+    /** Drawer hint copy. Defaults to translated browser storage copy. */
     drawerHint?: string;
+    /** Locale-bound Raurus UI copy translator. */
+    translator?: RaurusTranslator;
     /** Receives load, save, publish, clear, and Browser asset lifecycle errors. */
     onError?: (error: Error) => void;
 }
@@ -56,8 +65,12 @@ export interface BrowserRaurusState {
 }
 
 export interface BrowserRaurusControllerOptions {
-    /** Normalized Page id. Defaults to the current pathname. */
+    /** Explicit resolved Page id. Defaults to resolving the current location pathname. */
     pageId?: string;
+    /** Page path policy used to resolve the current pathname and locale. */
+    pagePaths?: RaurusPagePaths;
+    /** Locale resolved by the application i18n runtime. */
+    locale?: string;
     /** Debounce before autosaving Draft changes. Defaults to 400 ms. */
     debounceMs?: number;
     /** Custom store. Defaults to IndexedDB created with `databaseName`/`indexedDB`. */

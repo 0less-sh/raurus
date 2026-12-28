@@ -1,10 +1,11 @@
 import { SAVE_STATUS_ENUM } from "@raurus/core-ui";
 import type { Data } from "@raurus/core-ui";
+import { translateRaurusMessage } from "@raurus/shared";
 
 import { isPlaceholderInput } from "@/placeholders/data";
 
 import { createBrowserRaurusController } from "./browser-raurus-controller";
-import { DEFAULT_BROWSER_DRAWER_HINT } from "./constants";
+import { DEFAULT_BROWSER_DRAWER_HINT_KEY } from "./constants";
 import type {
     BrowserRaurusControllerOptions,
     BrowserRaurusProviderElement,
@@ -43,6 +44,60 @@ const resolveProvider = (provider: ConnectBrowserRaurusOptions["provider"]) => {
     return element;
 };
 
+const buildControllerOptions = (
+    options: ConnectBrowserRaurusOptions,
+    callbacks: Pick<
+        BrowserRaurusControllerOptions,
+        "onPlaceholdersChange" | "onStateChange"
+    >
+) => {
+    const controllerOptions: BrowserRaurusControllerOptions = {
+        ...callbacks,
+    };
+
+    if (options.pageId !== undefined) {
+        controllerOptions.pageId = options.pageId;
+    }
+
+    if (options.pagePaths !== undefined) {
+        controllerOptions.pagePaths = options.pagePaths;
+    }
+
+    if (options.locale !== undefined) {
+        controllerOptions.locale = options.locale;
+    }
+
+    if (options.debounceMs !== undefined) {
+        controllerOptions.debounceMs = options.debounceMs;
+    }
+
+    if (options.store !== undefined) {
+        controllerOptions.store = options.store;
+    }
+
+    if (options.databaseName !== undefined) {
+        controllerOptions.databaseName = options.databaseName;
+    }
+
+    if (options.indexedDB !== undefined) {
+        controllerOptions.indexedDB = options.indexedDB;
+    }
+
+    if (options.maxAssetBytes !== undefined) {
+        controllerOptions.maxAssetBytes = options.maxAssetBytes;
+    }
+
+    if (options.allowedImageTypes !== undefined) {
+        controllerOptions.allowedImageTypes = options.allowedImageTypes;
+    }
+
+    if (options.onError !== undefined) {
+        controllerOptions.onError = options.onError;
+    }
+
+    return controllerOptions;
+};
+
 /**
  * Connects a `<raurus-provider>` to Browser editing Draft and Published content
  * persisted in IndexedDB, including image blobs resolved to object URLs.
@@ -74,7 +129,7 @@ export const connectBrowserRaurus = async (
         );
     }
 
-    const controllerOptions: BrowserRaurusControllerOptions = {
+    const controllerOptions = buildControllerOptions(options, {
         onPlaceholdersChange: (placeholders) => {
             api.replacePlaceholders(placeholders);
         },
@@ -88,39 +143,7 @@ export const connectBrowserRaurus = async (
                 provider.setAttribute("publishable", "false");
             }
         },
-    };
-
-    if (options.pageId !== undefined) {
-        controllerOptions.pageId = options.pageId;
-    }
-
-    if (options.debounceMs !== undefined) {
-        controllerOptions.debounceMs = options.debounceMs;
-    }
-
-    if (options.store !== undefined) {
-        controllerOptions.store = options.store;
-    }
-
-    if (options.databaseName !== undefined) {
-        controllerOptions.databaseName = options.databaseName;
-    }
-
-    if (options.indexedDB !== undefined) {
-        controllerOptions.indexedDB = options.indexedDB;
-    }
-
-    if (options.maxAssetBytes !== undefined) {
-        controllerOptions.maxAssetBytes = options.maxAssetBytes;
-    }
-
-    if (options.allowedImageTypes !== undefined) {
-        controllerOptions.allowedImageTypes = options.allowedImageTypes;
-    }
-
-    if (options.onError !== undefined) {
-        controllerOptions.onError = options.onError;
-    }
+    });
 
     const controller = createBrowserRaurusController(controllerOptions);
 
@@ -160,7 +183,21 @@ export const connectBrowserRaurus = async (
 
     const canEdit = options.canEdit ?? true;
     const hasAdminSurface = options.hasAdminSurface ?? false;
-    const drawerHint = options.drawerHint ?? DEFAULT_BROWSER_DRAWER_HINT;
+
+    const drawerHint =
+        options.drawerHint ??
+        translateRaurusMessage(
+            options.translator,
+            DEFAULT_BROWSER_DRAWER_HINT_KEY
+        );
+
+    if (options.locale !== undefined) {
+        provider.locale = options.locale;
+    }
+
+    if (options.translator !== undefined) {
+        provider.translator = options.translator;
+    }
 
     provider.canEdit = canEdit;
 
@@ -202,6 +239,9 @@ export const connectBrowserRaurus = async (
             provider.resolveImage = undefined;
             provider.hasUnpublishedDraft = false;
             provider.saveStatus = SAVE_STATUS_ENUM.IDLE;
+            provider.locale = undefined;
+            provider.translator = undefined;
+            provider.drawerHint = undefined;
             provider.setAttribute("publishable", "false");
         },
     };

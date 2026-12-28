@@ -10,6 +10,7 @@ Raurus ships web components at its core, a React client, Browser editing persist
 
 | Package | Description |
 | --- | --- |
+| `@raurus/shared` | Shared framework-agnostic Page path and i18n UI-copy contracts |
 | `@raurus/core-ui` | Framework-agnostic visual editing elements built with UI SDK Web Components |
 | `@raurus/react` | React components and server-backed page hooks for Raurus |
 | `@raurus/browser` | Browser editing Draft/Published page persistence and Browser assets in IndexedDB for no-server editing |

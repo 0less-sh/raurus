@@ -1,8 +1,10 @@
 # Research: dynamic paths, Page identity, and i18n integration
 
-Research date: 2026-12-28. Status: research only; not an ADR or implementation plan.
+> **Status (2026-12-28): implemented.** The `@raurus/shared` Page path and translator contracts, core-ui/server/React/Browser/framework-adapter integration, and Admin Dashboard localization/view-site configuration now ship per [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md). This note remains the research record; the ADR records the shipped decisions and deferred migration/i18n-adapter follow-ups.
 
-Related: [ADR-0002](../adr/0002-fetch-first-backend-server.md), [ADR-0005](../adr/0005-draft-published-page-snapshots.md), [ADR-0008](../adr/0008-browser-editing-without-server.md), [ADR-0009](../adr/0009-separate-browser-framework-adapters.md), [server-side data fetch research](server-side-data-fetch.md), [browser editing research](browser-editing-without-server.md), [roadmap](../roadmap.md).
+Research date: 2026-12-28. Status: historical research note; implemented by ADR-0010.
+
+Related: [ADR-0002](../adr/0002-fetch-first-backend-server.md), [ADR-0005](../adr/0005-draft-published-page-snapshots.md), [ADR-0008](../adr/0008-browser-editing-without-server.md), [ADR-0009](../adr/0009-separate-browser-framework-adapters.md), [server-side data fetch research](server-side-data-fetch.md), [browser editing research](browser-editing-without-server.md), [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md), [roadmap](../roadmap.md).
 
 ## Question
 

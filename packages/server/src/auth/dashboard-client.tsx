@@ -1,4 +1,11 @@
 import {
+    createRaurusTranslator,
+    defaultRaurusTranslator,
+    RAURUS_MESSAGE_KEYS,
+    RAURUS_MESSAGE_KEY_ENUM,
+} from "@raurus/shared";
+import type { RaurusMessageKey, RaurusTranslator } from "@raurus/shared";
+import {
     QueryClient,
     QueryClientProvider,
     queryOptions,
@@ -6,19 +13,59 @@ import {
     useQuery,
     useQueryClient,
 } from "@tanstack/react-query";
-import { createElement, useEffect, useState } from "react";
+import {
+    createContext,
+    createElement,
+    useContext,
+    useEffect,
+    useState,
+} from "react";
 import type { SyntheticEvent } from "react";
 import { createRoot } from "react-dom/client";
 
 import type { PageSummary } from "../database/types";
 import type { PlaceholderData } from "../placeholders";
 import { PLACEHOLDER_TYPE_ENUM } from "../placeholders/constants";
+import { isRecord, isString } from "../type-guards";
 import {
     ADMIN_BUTTON_VARIANT_ENUM,
     DASHBOARD_QUERY_KEY_PREFIX,
     HISTORY_MODE_ENUM,
 } from "./constants";
 import type { HistoryMode } from "./constants";
+
+const CopyContext = createContext<RaurusTranslator>(defaultRaurusTranslator);
+
+const useCopy = () => useContext(CopyContext);
+
+const isMessageKey = (value: string): value is RaurusMessageKey =>
+    RAURUS_MESSAGE_KEYS.some((key) => key === value);
+
+const readDashboardMessages = (raw: string | undefined) => {
+    const messages: Partial<Record<RaurusMessageKey, string>> = {};
+
+    if (raw === undefined) {
+        return messages;
+    }
+
+    try {
+        const parsed: unknown = JSON.parse(raw);
+
+        if (!isRecord(parsed)) {
+            return messages;
+        }
+
+        for (const [key, value] of Object.entries(parsed)) {
+            if (isMessageKey(key) && isString(value)) {
+                messages[key] = value;
+            }
+        }
+    } catch {
+        return messages;
+    }
+
+    return messages;
+};
 
 interface DashboardPagesResponse {
     pages: PageSummary[];
@@ -255,34 +302,38 @@ const dashboardHref = (path: string, pageId: string | null, search: string) => {
     return `${path}/dashboard${query.length > 0 ? `?${query}` : ""}`;
 };
 
-const placeholderTypeLabel = (type: string) => {
+const placeholderTypeLabel = (type: string, t: RaurusTranslator) => {
     if (type === PLACEHOLDER_TYPE_ENUM.TEXT) {
-        return "Text";
+        return t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_PLACEHOLDER_TYPE_TEXT);
     }
 
     if (type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
-        return "Image";
+        return t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_PLACEHOLDER_TYPE_IMAGE);
     }
 
     if (type === PLACEHOLDER_TYPE_ENUM.LINK) {
-        return "Link";
+        return t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_PLACEHOLDER_TYPE_LINK);
     }
 
     return type;
 };
 
-const summarizePlaceholder = (data: PlaceholderData) => {
+const summarizePlaceholder = (data: PlaceholderData, t: RaurusTranslator) => {
     if (data.type === PLACEHOLDER_TYPE_ENUM.TEXT) {
         const text = data.content
             .replaceAll(/<[^>]*>/gu, " ")
             .replaceAll(/\s+/gu, " ")
             .trim();
 
-        return text.length === 0 ? "(empty)" : text;
+        return text.length === 0
+            ? t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_PLACEHOLDER_EMPTY_TEXT)
+            : text;
     }
 
     if (data.type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
-        return data.url.length === 0 ? "(no image)" : data.url;
+        return data.url.length === 0
+            ? t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_PLACEHOLDER_NO_IMAGE)
+            : data.url;
     }
 
     return `${data.text} → ${data.link}`;
@@ -350,6 +401,7 @@ const PlaceholderCard = ({
     pageId: string;
     placeholder: PlaceholderData;
 }) => {
+    const t = useCopy();
     const queryClient = useQueryClient();
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState(() => initialDraft(placeholder));
@@ -409,16 +461,19 @@ const PlaceholderCard = ({
                     {placeholder.placeholder_id}
                 </span>
                 <span className="badge" data-type={placeholder.type}>
-                    {placeholderTypeLabel(placeholder.type)}
+                    {placeholderTypeLabel(placeholder.type, t)}
                 </span>
                 {editing ? null : (
                     <button
                         className={`${ADMIN_BUTTON_VARIANT_ENUM.SECONDARY} placeholder-edit-button`}
                         type="button"
                         onClick={beginEditing}
-                        aria-label={`Edit placeholder ${placeholder.placeholder_id}`}
+                        aria-label={t(
+                            RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_EDIT_PLACEHOLDER_ARIA,
+                            { id: placeholder.placeholder_id }
+                        )}
                     >
-                        Edit
+                        {t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_EDIT)}
                     </button>
                 )}
             </div>
@@ -429,7 +484,9 @@ const PlaceholderCard = ({
                 >
                     {placeholder.type === PLACEHOLDER_TYPE_ENUM.TEXT ? (
                         <label>
-                            Content (HTML)
+                            {t(
+                                RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_FORM_CONTENT_HTML
+                            )}
                             <textarea
                                 value={draft.content}
                                 onChange={(event) => {
@@ -445,7 +502,9 @@ const PlaceholderCard = ({
                     {placeholder.type === PLACEHOLDER_TYPE_ENUM.IMAGE ? (
                         <>
                             <label>
-                                Image URL
+                                {t(
+                                    RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_FORM_IMAGE_URL
+                                )}
                                 <input
                                     type="text"
                                     value={draft.url}
@@ -458,7 +517,9 @@ const PlaceholderCard = ({
                                 />
                             </label>
                             <label>
-                                Alt text
+                                {t(
+                                    RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_FORM_ALT_TEXT
+                                )}
                                 <input
                                     type="text"
                                     value={draft.alt}
@@ -481,7 +542,9 @@ const PlaceholderCard = ({
                     {placeholder.type === PLACEHOLDER_TYPE_ENUM.LINK ? (
                         <>
                             <label>
-                                Link text
+                                {t(
+                                    RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_FORM_LINK_TEXT
+                                )}
                                 <input
                                     type="text"
                                     value={draft.text}
@@ -494,7 +557,9 @@ const PlaceholderCard = ({
                                 />
                             </label>
                             <label>
-                                Link URL
+                                {t(
+                                    RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_FORM_LINK_URL
+                                )}
                                 <input
                                     type="text"
                                     value={draft.link}
@@ -512,7 +577,9 @@ const PlaceholderCard = ({
                         <p className="alert" role="alert">
                             {mutation.error instanceof Error
                                 ? mutation.error.message
-                                : "Could not save placeholder."}
+                                : t(
+                                      RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_SAVE_FAILED
+                                  )}
                         </p>
                     ) : null}
                     <div className="placeholder-form-actions">
@@ -521,7 +588,11 @@ const PlaceholderCard = ({
                             type="submit"
                             disabled={mutation.isPending}
                         >
-                            {mutation.isPending ? "Saving…" : "Save changes"}
+                            {mutation.isPending
+                                ? t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_SAVING)
+                                : t(
+                                      RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_SAVE_CHANGES
+                                  )}
                         </button>
                         <button
                             className={ADMIN_BUTTON_VARIANT_ENUM.SECONDARY}
@@ -529,13 +600,13 @@ const PlaceholderCard = ({
                             onClick={cancelEditing}
                             disabled={mutation.isPending}
                         >
-                            Cancel
+                            {t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_CANCEL)}
                         </button>
                     </div>
                 </form>
             ) : (
                 <p className="placeholder-content">
-                    {summarizePlaceholder(placeholder)}
+                    {summarizePlaceholder(placeholder, t)}
                 </p>
             )}
         </li>
@@ -559,18 +630,28 @@ const PagesNavContent = ({
     selectedPageId: string | null;
     onSelectPage: (pageId: string) => void;
 }) => {
+    const t = useCopy();
+
     if (isPending) {
-        return <p className="empty">Loading pages…</p>;
+        return (
+            <p className="empty">
+                {t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_PAGES_LOADING)}
+            </p>
+        );
     }
 
     if (isError) {
-        return <p className="empty">Could not load pages.</p>;
+        return (
+            <p className="empty">
+                {t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_PAGES_ERROR)}
+            </p>
+        );
     }
 
     if (pages.length === 0) {
         return (
             <p className="empty">
-                No saved content yet — edit this page to override the template.
+                {t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_PAGES_EMPTY)}
             </p>
         );
     }
@@ -602,8 +683,13 @@ const PagesNavContent = ({
                         <span className="page-id">{item.pageId}</span>
                         <span
                             className="count"
-                            aria-label={`${item.placeholderCount} saved placeholders`}
-                            title="Saved placeholders"
+                            aria-label={t(
+                                RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_PLACEHOLDER_COUNT_ARIA,
+                                { count: item.placeholderCount }
+                            )}
+                            title={t(
+                                RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_PLACEHOLDER_COUNT_TITLE
+                            )}
                         >
                             {item.placeholderCount}
                         </span>
@@ -637,20 +723,28 @@ const PlaceholderResults = ({
     selectedPageId: string | null;
     path: string;
 }) => {
+    const t = useCopy();
+
     if (pagesError !== null) {
         const message =
-            pagesError instanceof Error ? pagesError.message : "Try again.";
+            pagesError instanceof Error
+                ? pagesError.message
+                : t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_TRY_AGAIN);
 
         return (
             <div className="empty-state">
-                <p className="empty-title">Could not load the dashboard</p>
+                <p className="empty-title">
+                    {t(
+                        RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_DASHBOARD_LOAD_ERROR_TITLE
+                    )}
+                </p>
                 <p className="empty">{message}</p>
                 <button
                     className={ADMIN_BUTTON_VARIANT_ENUM.SECONDARY}
                     type="button"
                     onClick={refetchPages}
                 >
-                    Retry
+                    {t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_RETRY)}
                 </button>
             </div>
         );
@@ -660,25 +754,33 @@ const PlaceholderResults = ({
         const message =
             placeholdersError instanceof Error
                 ? placeholdersError.message
-                : "Try again.";
+                : t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_TRY_AGAIN);
 
         return (
             <div className="empty-state">
-                <p className="empty-title">Could not load placeholders</p>
+                <p className="empty-title">
+                    {t(
+                        RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_PLACEHOLDER_LOAD_ERROR_TITLE
+                    )}
+                </p>
                 <p className="empty">{message}</p>
                 <button
                     className={ADMIN_BUTTON_VARIANT_ENUM.SECONDARY}
                     type="button"
                     onClick={refetchPlaceholders}
                 >
-                    Retry
+                    {t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_RETRY)}
                 </button>
             </div>
         );
     }
 
     if (isPending && selectedPageId !== null) {
-        return <p className="empty">Loading placeholders…</p>;
+        return (
+            <p className="empty">
+                {t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_PLACEHOLDER_LOADING)}
+            </p>
+        );
     }
 
     if (placeholders.length === 0) {
@@ -686,13 +788,11 @@ const PlaceholderResults = ({
             <div className="empty-state">
                 <p className="empty-title">
                     {selectedPage === null
-                        ? "No saved content yet"
-                        : "No saved content on this page"}
+                        ? t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_EMPTY_TITLE)
+                        : t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_EMPTY_PAGE_TITLE)}
                 </p>
                 <p className="empty">
-                    Edit this page in Edit mode to override the template; saved
-                    changes appear here. Untouched content stays in your
-                    templates.
+                    {t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_EMPTY_DESCRIPTION)}
                 </p>
             </div>
         );
@@ -701,9 +801,11 @@ const PlaceholderResults = ({
     if (filteredPlaceholders.length === 0) {
         return (
             <div className="empty-state">
-                <p className="empty-title">No placeholders match this search</p>
+                <p className="empty-title">
+                    {t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_NO_MATCH_TITLE)}
+                </p>
                 <p className="empty">
-                    Try another placeholder ID or clear the search.
+                    {t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_NO_MATCH_DESCRIPTION)}
                 </p>
             </div>
         );
@@ -727,7 +829,16 @@ const PlaceholderResults = ({
     );
 };
 
-const Dashboard = ({ path, email }: { path: string; email: string }) => {
+const Dashboard = ({
+    path,
+    email,
+    viewSiteHref,
+}: {
+    path: string;
+    email: string;
+    viewSiteHref: string;
+}) => {
+    const t = useCopy();
     const { page, q, updateUrl } = useDashboardUrlState();
     const pagesQuery = useQuery(pagesQueryOptions(path));
     const pages = pagesQuery.data?.pages ?? [];
@@ -764,14 +875,25 @@ const Dashboard = ({ path, email }: { path: string; email: string }) => {
     return (
         <div className="admin-shell">
             <aside className="admin-sidebar">
-                <a className="brand" href={path} aria-label="Raurus dashboard">
+                <a
+                    className="brand"
+                    href={path}
+                    aria-label={t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_BRAND_ARIA)}
+                >
                     <span className="brand-mark" aria-hidden="true">
                         R
                     </span>
                     <span className="brand-name">Raurus</span>
                 </a>
-                <nav className="pages" aria-label="Pages">
-                    <p className="nav-label">Pages</p>
+                <nav
+                    className="pages"
+                    aria-label={t(
+                        RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_PAGES_NAV_ARIA
+                    )}
+                >
+                    <p className="nav-label">
+                        {t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_PAGES_LABEL)}
+                    </p>
                     <PagesNavContent
                         isPending={pagesQuery.isPending}
                         isError={pagesQuery.isError}
@@ -793,7 +915,7 @@ const Dashboard = ({ path, email }: { path: string; email: string }) => {
                             className={ADMIN_BUTTON_VARIANT_ENUM.SECONDARY}
                             type="submit"
                         >
-                            Log out
+                            {t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_LOGOUT)}
                         </button>
                     </form>
                 </div>
@@ -801,16 +923,20 @@ const Dashboard = ({ path, email }: { path: string; email: string }) => {
             <div className="admin-content">
                 <header className="admin-header">
                     <div>
-                        <p className="eyebrow">Raurus dashboard</p>
+                        <p className="eyebrow">
+                            {t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_EYEBROW)}
+                        </p>
                         <h1>
                             {selectedPage === null
-                                ? "Saved placeholders"
+                                ? t(
+                                      RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_SAVED_PLACEHOLDERS
+                                  )
                                 : selectedPage.pageId}
                         </h1>
                         <p className="muted dashboard-subtitle">
-                            Signed in as {email}. Defaults live in code; edits
-                            are saved overrides; Publish promotes saved
-                            overrides.
+                            {t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_SUBTITLE, {
+                                email,
+                            })}
                         </p>
                     </div>
                     <div className="topnav">
@@ -818,19 +944,32 @@ const Dashboard = ({ path, email }: { path: string; email: string }) => {
                             "a",
                             {
                                 className: `button ${ADMIN_BUTTON_VARIANT_ENUM.SECONDARY}`,
-                                href: "/",
+                                href: viewSiteHref,
                             },
-                            "View site"
+                            t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_VIEW_SITE)
                         )}
                     </div>
                 </header>
-                <section className="dashboard-grid" aria-label="Overview">
+                <section
+                    className="dashboard-grid"
+                    aria-label={t(
+                        RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_OVERVIEW_ARIA
+                    )}
+                >
                     <article className="stat">
-                        <p className="stat-label">Pages</p>
+                        <p className="stat-label">
+                            {t(
+                                RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_OVERVIEW_PAGES
+                            )}
+                        </p>
                         <p className="stat-value">{pages.length}</p>
                     </article>
                     <article className="stat">
-                        <p className="stat-label">Saved placeholders</p>
+                        <p className="stat-label">
+                            {t(
+                                RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_OVERVIEW_SAVED_PLACEHOLDERS
+                            )}
+                        </p>
                         <p className="stat-value">
                             {selectedPage === null
                                 ? totalPlaceholders
@@ -838,7 +977,11 @@ const Dashboard = ({ path, email }: { path: string; email: string }) => {
                         </p>
                     </article>
                     <article className="stat">
-                        <p className="stat-label">Selected page</p>
+                        <p className="stat-label">
+                            {t(
+                                RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_OVERVIEW_SELECTED_PAGE
+                            )}
+                        </p>
                         <p className="stat-value stat-value-small">
                             {selectedPageId ?? "—"}
                         </p>
@@ -851,29 +994,41 @@ const Dashboard = ({ path, email }: { path: string; email: string }) => {
                     <div className="section-heading">
                         <h2 id="placeholders-heading">
                             {selectedPage === null
-                                ? "Saved placeholders"
-                                : `Saved placeholders on ${selectedPage.pageId}`}
+                                ? t(
+                                      RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_SAVED_PLACEHOLDERS
+                                  )
+                                : t(
+                                      RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_SELECTED_PLACEHOLDERS_HEADING,
+                                      { pageId: selectedPage.pageId }
+                                  )}
                         </h2>
                         <span
                             className="section-count"
-                            aria-label={`${filteredPlaceholders.length} saved placeholders`}
+                            aria-label={t(
+                                RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_PLACEHOLDER_COUNT_ARIA,
+                                { count: filteredPlaceholders.length }
+                            )}
                         >
                             {filteredPlaceholders.length}
                         </span>
                     </div>
                     <form
                         className="placeholder-search"
-                        aria-label="Search placeholders"
+                        aria-label={t(
+                            RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_PLACEHOLDER_SEARCH_ARIA
+                        )}
                         onSubmit={(event) => {
                             event.preventDefault();
                         }}
                     >
                         <label>
-                            Search placeholders by ID
+                            {t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_SEARCH_LABEL)}
                             <input
                                 type="search"
                                 value={q}
-                                placeholder="Search placeholder ID…"
+                                placeholder={t(
+                                    RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_SEARCH_PLACEHOLDER
+                                )}
                                 onChange={(event) => {
                                     updateUrl(
                                         { q: event.target.value },
@@ -925,12 +1080,19 @@ if (rootElement instanceof HTMLElement) {
         },
     });
 
+    const translator = createRaurusTranslator(
+        readDashboardMessages(rootElement.dataset["raurusMessages"])
+    );
+
     createRoot(rootElement).render(
         <QueryClientProvider client={queryClient}>
-            <Dashboard
-                path={rootElement.dataset["adminPath"] ?? "/_raurus"}
-                email={rootElement.dataset["email"] ?? ""}
-            />
+            <CopyContext.Provider value={translator}>
+                <Dashboard
+                    path={rootElement.dataset["adminPath"] ?? "/_raurus"}
+                    email={rootElement.dataset["email"] ?? ""}
+                    viewSiteHref={rootElement.dataset["viewSiteHref"] ?? "/"}
+                />
+            </CopyContext.Provider>
         </QueryClientProvider>
     );
 }

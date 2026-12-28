@@ -44,6 +44,7 @@
     "dependencies": {
         "@orpc/openapi": "2.0.0-beta.55",
         "@orpc/server": "2.0.0-beta.55",
+        "@raurus/shared": "workspace:*",
         "better-auth": "catalog:",
         "s3mini": "^1.0.3"
     },

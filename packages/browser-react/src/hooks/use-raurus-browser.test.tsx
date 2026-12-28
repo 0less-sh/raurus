@@ -6,6 +6,11 @@ import type {
     BrowserPageStore,
 } from "@raurus/browser";
 import type { Data } from "@raurus/core-ui";
+import {
+    createLocaleQualifiedRaurusPagePaths,
+    createRaurusTranslator,
+    RAURUS_MESSAGE_KEY_ENUM,
+} from "@raurus/shared";
 import { StrictMode, act, useEffect } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -330,6 +335,46 @@ describe(useRaurusBrowser, () => {
         expect(customHook.latest().providerProps.drawerHint).toBe(
             "Custom browser hint"
         );
+    });
+
+    it("resolves custom Page paths and locale and forwards the translator", async () => {
+        window.history.replaceState(null, "", "/docs/de/ueber-uns/");
+
+        const { store, calls } = createMemoryStore({
+            initial: {
+                "/de/about": {
+                    pageId: "/de/about",
+                    draft: [text("hero", "Localized hero")],
+                    published: [text("hero", "Localized hero")],
+                },
+            },
+        });
+
+        const pagePaths = createLocaleQualifiedRaurusPagePaths({
+            basePath: "/docs",
+            locales: ["en", "de"],
+            rewrites: { "/ueber-uns": "/about" },
+        });
+
+        const translator = createRaurusTranslator({
+            [RAURUS_MESSAGE_KEY_ENUM.DRAWER_HINT_BROWSER]: "Lokaler Entwurf.",
+        });
+
+        const hook = await renderHook({
+            store,
+            pagePaths,
+            locale: "de",
+            translator,
+        });
+
+        expect(calls.loadPage).toStrictEqual(["/de/about"]);
+        expect(hook.latest().providerKey.startsWith("/de/about:")).toBeTruthy();
+        expect(hook.latest().placeholders?.get("hero")).toStrictEqual(
+            text("hero", "Localized hero")
+        );
+        expect(hook.latest().providerProps.locale).toBe("de");
+        expect(hook.latest().providerProps.translator).toBe(translator);
+        expect(hook.latest().providerProps.drawerHint).toBe("Lokaler Entwurf.");
     });
 
     it("wires Draft edits, save flushing, image resolution, publish, and clear", async () => {

@@ -2,7 +2,7 @@
 
 import {
     createBrowserRaurusController,
-    DEFAULT_BROWSER_DRAWER_HINT,
+    DEFAULT_BROWSER_DRAWER_HINT_KEY,
 } from "@raurus/browser";
 import type {
     BrowserPageStore,
@@ -18,12 +18,24 @@ import type {
     SaveHandler,
     SaveStatus,
 } from "@raurus/core-ui";
-import { normalizePathname, usePathname } from "@raurus/react";
+import { usePathname } from "@raurus/react";
+import {
+    createRaurusPagePaths,
+    normalizePageId,
+    translateRaurusMessage,
+} from "@raurus/shared";
+import type { RaurusPagePaths, RaurusTranslator } from "@raurus/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 export interface UseRaurusBrowserOptions {
-    /** Normalized Page id. Defaults to the current pathname. */
+    /** Explicit resolved Page id. Defaults to resolving the current browser pathname. */
     pageId?: string;
+    /** Page path policy used to resolve the current pathname and locale. */
+    pagePaths?: RaurusPagePaths;
+    /** Locale resolved by the application i18n runtime. */
+    locale?: string;
+    /** Locale-bound Raurus UI copy translator. */
+    translator?: RaurusTranslator;
     /** Whether this viewer may edit in this browser. Defaults to true. */
     canEdit?: boolean;
     /** Debounce before autosaving Draft changes. Defaults to 400 ms. */
@@ -40,7 +52,7 @@ export interface UseRaurusBrowserOptions {
     allowedImageTypes?: readonly string[];
     /** Whether the Drawer exposes Dashboard/logout controls. Defaults to false. */
     hasAdminSurface?: boolean;
-    /** Drawer hint copy. Defaults to browser storage copy. */
+    /** Drawer hint copy override. Defaults to translated browser storage copy. */
     drawerHint?: string;
     /** Receives load, save, publish, clear, and Browser asset lifecycle errors. */
     onError?: (error: Error) => void;
@@ -51,6 +63,8 @@ export interface BrowserRaurusProviderProps {
     canEdit: boolean;
     hasAdminSurface: boolean;
     drawerHint: string;
+    locale?: string;
+    translator?: RaurusTranslator;
     saveStatus: SaveStatus;
     publishable: boolean;
     hasUnpublishedDraft: boolean;
@@ -91,14 +105,19 @@ const INITIAL_STATE: BrowserProviderState = {
 };
 
 const EMPTY_PLACEHOLDERS = new Map<string, Data>();
+const DEFAULT_PAGE_PATHS = createRaurusPagePaths();
 
 export const useRaurusBrowser = (options: UseRaurusBrowserOptions = {}) => {
     const pathname = usePathname();
 
     const pageId =
         options.pageId === undefined
-            ? pathname
-            : normalizePathname(options.pageId);
+            ? (options.pagePaths ?? DEFAULT_PAGE_PATHS).resolvePageId(
+                  options.locale === undefined
+                      ? { pathname }
+                      : { locale: options.locale, pathname }
+              )
+            : normalizePageId(options.pageId);
 
     const {
         allowedImageTypes,
@@ -111,7 +130,13 @@ export const useRaurusBrowser = (options: UseRaurusBrowserOptions = {}) => {
 
     const canEdit = options.canEdit ?? true;
     const hasAdminSurface = options.hasAdminSurface ?? false;
-    const drawerHint = options.drawerHint ?? DEFAULT_BROWSER_DRAWER_HINT;
+
+    const drawerHint =
+        options.drawerHint ??
+        translateRaurusMessage(
+            options.translator,
+            DEFAULT_BROWSER_DRAWER_HINT_KEY
+        );
 
     const [state, setState] = useState<BrowserProviderState>(INITIAL_STATE);
     const [providerGeneration, setProviderGeneration] = useState(0);
@@ -294,8 +319,8 @@ export const useRaurusBrowser = (options: UseRaurusBrowserOptions = {}) => {
         setProviderGeneration((generation) => generation + 1);
     }, []);
 
-    const providerProps = useMemo<BrowserRaurusProviderProps>(
-        () => ({
+    const providerProps = useMemo<BrowserRaurusProviderProps>(() => {
+        const props: BrowserRaurusProviderProps = {
             initialPlaceholders: state.placeholders ?? EMPTY_PLACEHOLDERS,
             canEdit,
             hasAdminSurface,
@@ -308,22 +333,33 @@ export const useRaurusBrowser = (options: UseRaurusBrowserOptions = {}) => {
             onSave: handleSave,
             onPublish: handlePublish,
             resolveImage,
-        }),
-        [
-            state.placeholders,
-            state.saveStatus,
-            state.publishable,
-            state.hasUnpublishedDraft,
-            canEdit,
-            hasAdminSurface,
-            drawerHint,
-            handleEditModeChange,
-            handlePlaceholderChange,
-            handleSave,
-            handlePublish,
-            resolveImage,
-        ]
-    );
+        };
+
+        if (options.locale !== undefined) {
+            props.locale = options.locale;
+        }
+
+        if (options.translator !== undefined) {
+            props.translator = options.translator;
+        }
+
+        return props;
+    }, [
+        state.placeholders,
+        state.saveStatus,
+        state.publishable,
+        state.hasUnpublishedDraft,
+        canEdit,
+        hasAdminSurface,
+        drawerHint,
+        options.locale,
+        options.translator,
+        handleEditModeChange,
+        handlePlaceholderChange,
+        handleSave,
+        handlePublish,
+        resolveImage,
+    ]);
 
     return {
         ready: !state.loading && state.placeholders !== null,

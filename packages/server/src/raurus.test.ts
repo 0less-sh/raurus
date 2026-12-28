@@ -241,6 +241,41 @@ describe(createRaurus, () => {
         }
     });
 
+    it("includes an adapter-resolved locale on snapshots when supplied", async () => {
+        const database = new DatabaseSync(":memory:");
+
+        try {
+            const raurus = createRaurus({
+                content: createMemoryRepository(),
+                authDatabase: database,
+                storage: createStorage(),
+                baseURL: "http://localhost:3000",
+                secret: SECRET,
+                setupToken: "test-setup-token",
+            });
+
+            await expect(
+                raurus.getPageSnapshot(
+                    new Request("http://localhost:3000/"),
+                    "/de/about",
+                    { locale: "de" }
+                )
+            ).resolves.toStrictEqual({
+                ok: true,
+                snapshot: {
+                    pageId: "/de/about",
+                    placeholders: [],
+                    canEdit: false,
+                    hasUnpublishedDraft: false,
+                    locale: "de",
+                },
+                setCookies: [],
+            });
+        } finally {
+            database.close();
+        }
+    });
+
     it("resolves a dynamic base URL per request origin", async () => {
         const database = new DatabaseSync(":memory:");
 

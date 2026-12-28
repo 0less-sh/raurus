@@ -1,13 +1,18 @@
+import {
+    RAURUS_MESSAGE_KEY_ENUM,
+    translateRaurusMessage,
+} from "@raurus/shared";
+import type {
+    RaurusMessageKey,
+    RaurusMessageValues,
+    RaurusTranslator,
+} from "@raurus/shared";
 import type { SlotFactory } from "@ui-sdk/core";
 
 import type { Data } from "@/placeholders";
 import { PLACEHOLDER_TYPE_ENUM } from "@/placeholders/constants";
 
-import {
-    DEFAULT_DRAWER_HINT,
-    PLACEHOLDER_CHANGE_REASON_ENUM,
-    SAVE_STATUS_ENUM,
-} from "../constants";
+import { PLACEHOLDER_CHANGE_REASON_ENUM, SAVE_STATUS_ENUM } from "../constants";
 import { ICON_NAME_ENUM, createIcon } from "../icons";
 import type { RaurusIconName } from "../icons";
 import type { RaurusApi, RaurusState } from "../types";
@@ -307,13 +312,23 @@ const createField = (
 export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
     slot({
         present: (state) => state.editMode,
-        attrs: () => ({
-            "aria-label": "Raurus editor",
+        attrs: (state) => ({
+            "aria-label": translateRaurusMessage(
+                state.translator,
+                RAURUS_MESSAGE_KEY_ENUM.DRAWER_LABEL
+            ),
             "data-raurus-drawer": "",
         }),
         bind: (el, part) => {
             const doc = el.ownerDocument;
             const view = doc.defaultView;
+
+            const t = (key: RaurusMessageKey, values?: RaurusMessageValues) =>
+                translateRaurusMessage(
+                    part.store.get().translator,
+                    key,
+                    values
+                );
 
             const header = doc.createElement("header");
             header.dataset["raurusDrawerHeader"] = "";
@@ -322,8 +337,13 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             close.type = "button";
             close.dataset["raurusDrawerClose"] = "";
             close.append(createIcon(doc, ICON_NAME_ENUM.CLOSE, 13));
-            close.setAttribute("aria-label", "Exit edit mode");
-            close.title = "Exit edit mode (saves draft changes)";
+            close.setAttribute(
+                "aria-label",
+                t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_EXIT_EDIT_MODE)
+            );
+            close.title = t(
+                RAURUS_MESSAGE_KEY_ENUM.DRAWER_EXIT_EDIT_MODE_TITLE
+            );
 
             const heading = doc.createElement("div");
             heading.dataset["raurusDrawerHeading"] = "";
@@ -338,25 +358,38 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             menuToggle.dataset["raurusDrawerMenuToggle"] = "";
             menuToggle.setAttribute("aria-haspopup", "menu");
             menuToggle.setAttribute("aria-expanded", "false");
-            menuToggle.setAttribute("aria-label", "Drawer options");
-            menuToggle.title = "Drawer options";
+            menuToggle.setAttribute(
+                "aria-label",
+                t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_OPTIONS)
+            );
+            menuToggle.title = t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_OPTIONS);
             menuToggle.append(createIcon(doc, ICON_NAME_ENUM.MORE, 14));
 
             const menu = doc.createElement("div");
             menu.dataset["raurusDrawerMenu"] = "";
             menu.setAttribute("role", "menu");
-            menu.setAttribute("aria-label", "Drawer options");
+            menu.setAttribute(
+                "aria-label",
+                t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_OPTIONS)
+            );
             menu.hidden = true;
 
             const positionToggle = doc.createElement("button");
             positionToggle.type = "button";
             positionToggle.dataset["raurusDrawerPositionToggle"] = "";
             positionToggle.setAttribute("role", "menuitem");
-            positionToggle.setAttribute("aria-label", "Position mode: Auto");
-            positionToggle.title = "Switch to draggable position";
+            positionToggle.setAttribute(
+                "aria-label",
+                t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_POSITION_AUTO_ARIA)
+            );
+            positionToggle.title = t(
+                RAURUS_MESSAGE_KEY_ENUM.DRAWER_POSITION_PIN
+            );
             const positionLabel = doc.createElement("span");
             positionLabel.dataset["raurusDrawerMenuLabel"] = "";
-            positionLabel.textContent = "Position: Auto";
+            positionLabel.textContent = t(
+                RAURUS_MESSAGE_KEY_ENUM.DRAWER_POSITION_AUTO
+            );
             positionToggle.append(
                 createIcon(doc, ICON_NAME_ENUM.PIN, 13),
                 positionLabel
@@ -367,14 +400,18 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             dashboardLink.setAttribute("role", "menuitem");
             dashboardLink.target = "_blank";
             dashboardLink.rel = "noopener noreferrer";
-            dashboardLink.title = "Dashboard (opens in a new tab)";
+            dashboardLink.title = t(
+                RAURUS_MESSAGE_KEY_ENUM.DRAWER_DASHBOARD_TITLE
+            );
             dashboardLink.setAttribute(
                 "aria-label",
-                "Go to dashboard (opens in a new tab)"
+                t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_DASHBOARD_ARIA)
             );
             const dashboardLabel = doc.createElement("span");
             dashboardLabel.dataset["raurusDrawerMenuLabel"] = "";
-            dashboardLabel.textContent = "Open dashboard";
+            dashboardLabel.textContent = t(
+                RAURUS_MESSAGE_KEY_ENUM.DRAWER_DASHBOARD_OPEN
+            );
             dashboardLink.append(createLogo(doc), dashboardLabel);
 
             const logoutForm = doc.createElement("form");
@@ -384,11 +421,14 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             logoutButton.type = "submit";
             logoutButton.dataset["raurusDrawerLogout"] = "";
             logoutButton.setAttribute("role", "menuitem");
-            logoutButton.title = "Log out";
-            logoutButton.setAttribute("aria-label", "Log out");
+            logoutButton.title = t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_LOGOUT);
+            logoutButton.setAttribute(
+                "aria-label",
+                t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_LOGOUT)
+            );
             const logoutLabel = doc.createElement("span");
             logoutLabel.dataset["raurusDrawerMenuLabel"] = "";
-            logoutLabel.textContent = "Log out";
+            logoutLabel.textContent = t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_LOGOUT);
             logoutButton.append(
                 createIcon(doc, ICON_NAME_ENUM.LOGOUT, 13),
                 logoutLabel
@@ -401,8 +441,11 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             const handle = doc.createElement("button");
             handle.type = "button";
             handle.dataset["raurusDrawerHandle"] = "";
-            handle.setAttribute("aria-label", "Move editor");
-            handle.title = "Drag to move";
+            handle.setAttribute(
+                "aria-label",
+                t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_MOVE)
+            );
+            handle.title = t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_DRAG_TO_MOVE);
 
             const grip = doc.createElementNS(
                 "http://www.w3.org/2000/svg",
@@ -445,21 +488,30 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             const nav = doc.createElement("nav");
             nav.dataset["raurusDrawerNav"] = "";
-            nav.setAttribute("aria-label", "Editable elements");
+            nav.setAttribute(
+                "aria-label",
+                t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_NAV_LABEL)
+            );
             const prev = doc.createElement("button");
             prev.type = "button";
             prev.dataset["raurusDrawerPrev"] = "";
             prev.append(createIcon(doc, ICON_NAME_ENUM.CHEVRON_LEFT, 13));
-            prev.setAttribute("aria-label", "Previous editable element");
-            prev.title = "Previous editable element";
+            prev.setAttribute(
+                "aria-label",
+                t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_NAV_PREVIOUS)
+            );
+            prev.title = t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_NAV_PREVIOUS);
             const nextButton = doc.createElement("button");
             nextButton.type = "button";
             nextButton.dataset["raurusDrawerNext"] = "";
             nextButton.append(
                 createIcon(doc, ICON_NAME_ENUM.CHEVRON_RIGHT, 13)
             );
-            nextButton.setAttribute("aria-label", "Next editable element");
-            nextButton.title = "Next editable element";
+            nextButton.setAttribute(
+                "aria-label",
+                t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_NAV_NEXT)
+            );
+            nextButton.title = t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_NAV_NEXT);
             const position = doc.createElement("span");
             position.dataset["raurusDrawerPosition"] = "";
             position.setAttribute("role", "status");
@@ -470,7 +522,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             const hint = doc.createElement("p");
             hint.dataset["raurusDrawerHint"] = "";
-            hint.textContent = DEFAULT_DRAWER_HINT;
+            hint.textContent = part.store.get().drawerHint;
 
             const footer = doc.createElement("footer");
             footer.dataset["raurusDrawerFooter"] = "";
@@ -483,18 +535,26 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             const publish = doc.createElement("button");
             publish.type = "button";
             publish.dataset["raurusPublish"] = "";
+
+            const publishLabel = doc.createTextNode(
+                t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_PUBLISH)
+            );
+
             publish.append(
                 createIcon(doc, ICON_NAME_ENUM.PUBLISH, 12),
-                "Publish"
+                publishLabel
             );
-            publish.title = "Publish this page";
+            publish.title = t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_PUBLISH_TITLE);
             footer.append(status, publish);
 
             const resize = doc.createElement("button");
             resize.type = "button";
             resize.dataset["raurusDrawerResize"] = "";
-            resize.setAttribute("aria-label", "Resize editor");
-            resize.title = "Drag to resize";
+            resize.setAttribute(
+                "aria-label",
+                t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_RESIZE)
+            );
+            resize.title = t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_DRAG_TO_RESIZE);
             resize.append(createIcon(doc, ICON_NAME_ENUM.RESIZE, 11));
 
             el.replaceChildren(header, nav, hint, body, footer, resize);
@@ -556,16 +616,18 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 const draggable = mode === DRAWER_MODE_ENUM.DRAGGABLE;
                 handle.hidden = !draggable;
                 positionLabel.textContent = draggable
-                    ? "Position: Draggable"
-                    : "Position: Auto";
+                    ? t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_POSITION_DRAGGABLE)
+                    : t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_POSITION_AUTO);
                 positionToggle.title = draggable
-                    ? "Switch to automatic position"
-                    : "Switch to draggable position";
+                    ? t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_POSITION_UNPIN)
+                    : t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_POSITION_PIN);
                 positionToggle.setAttribute(
                     "aria-label",
                     draggable
-                        ? "Position mode: Draggable. Switch to automatic position"
-                        : "Position mode: Auto. Switch to draggable position"
+                        ? t(
+                              RAURUS_MESSAGE_KEY_ENUM.DRAWER_POSITION_DRAGGABLE_ARIA
+                          )
+                        : t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_POSITION_AUTO_ARIA)
                 );
                 cancelDrag?.();
                 cancelResize?.();
@@ -1085,17 +1147,23 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 let text = "";
 
                 if (kind === DRAWER_STATUS_ENUM.SAVING) {
-                    text = "Saving…";
+                    text = t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_STATUS_SAVING);
                 } else if (kind === DRAWER_STATUS_ENUM.SAVED) {
-                    text = "Draft saved";
+                    text = t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_STATUS_SAVED);
                 } else if (kind === DRAWER_STATUS_ENUM.PUBLISHED) {
-                    text = "Published";
+                    text = t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_STATUS_PUBLISHED);
                 } else if (kind === DRAWER_STATUS_ENUM.UNCHANGED) {
-                    text = "Nothing to publish yet";
+                    text = t(
+                        RAURUS_MESSAGE_KEY_ENUM.DRAWER_STATUS_NOTHING_TO_PUBLISH
+                    );
                 } else if (kind === DRAWER_STATUS_ENUM.ERROR) {
-                    text = localMessage ?? "Save failed. Try again.";
+                    text =
+                        localMessage ??
+                        t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_SAVE_FAILED);
                 } else if (!publishable) {
-                    text = "Nothing to publish yet";
+                    text = t(
+                        RAURUS_MESSAGE_KEY_ENUM.DRAWER_STATUS_NOTHING_TO_PUBLISH
+                    );
                 }
 
                 status.textContent = text;
@@ -1111,11 +1179,20 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 publish.hidden = !part.api.canPublish();
                 publish.disabled = saving || !publishable;
                 publish.title = publishable
-                    ? "Publish draft changes to the live page"
-                    : "Nothing to publish yet";
+                    ? t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_PUBLISH_DRAFT_TITLE)
+                    : t(
+                          RAURUS_MESSAGE_KEY_ENUM.DRAWER_STATUS_NOTHING_TO_PUBLISH
+                      );
                 publish.setAttribute(
                     "aria-label",
-                    publishable ? "Publish" : "Publish — nothing to publish yet"
+                    publishable
+                        ? t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_PUBLISH)
+                        : t(
+                              RAURUS_MESSAGE_KEY_ENUM.DRAWER_PUBLISH_DISABLED_ARIA
+                          )
+                );
+                publishLabel.textContent = t(
+                    RAURUS_MESSAGE_KEY_ENUM.DRAWER_PUBLISH
                 );
                 footer.hidden =
                     form === null || (publish.hidden && status.hidden);
@@ -1130,7 +1207,8 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 localStatus = kind;
                 localMessage =
                     kind === DRAWER_STATUS_ENUM.ERROR
-                        ? (message ?? "Save failed. Try again.")
+                        ? (message ??
+                          t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_SAVE_FAILED))
                         : null;
                 applyStatus();
 
@@ -1170,7 +1248,9 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                             DRAWER_STATUS_ENUM.ERROR,
                             error instanceof Error && error.message.length > 0
                                 ? error.message
-                                : "Publish failed. Try again."
+                                : t(
+                                      RAURUS_MESSAGE_KEY_ENUM.DRAWER_PUBLISH_FAILED
+                                  )
                         );
                     }
                 })();
@@ -1264,7 +1344,10 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 editor.setAttribute("contenteditable", "true");
                 editor.setAttribute("role", "textbox");
                 editor.setAttribute("aria-multiline", "true");
-                editor.setAttribute("aria-label", "Text content");
+                editor.setAttribute(
+                    "aria-label",
+                    t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_FORM_TEXT_CONTENT)
+                );
                 editor.innerHTML = initial.content;
 
                 let committedContent = initial.content;
@@ -1319,13 +1402,23 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     string,
                     string,
                 ])[] = [
-                    [FORMAT_TAG_ENUM.STRONG, ICON_NAME_ENUM.BOLD, "B", "Bold"],
-                    [FORMAT_TAG_ENUM.EM, ICON_NAME_ENUM.ITALIC, "I", "Italic"],
+                    [
+                        FORMAT_TAG_ENUM.STRONG,
+                        ICON_NAME_ENUM.BOLD,
+                        "B",
+                        t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_FORM_BOLD),
+                    ],
+                    [
+                        FORMAT_TAG_ENUM.EM,
+                        ICON_NAME_ENUM.ITALIC,
+                        "I",
+                        t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_FORM_ITALIC),
+                    ],
                     [
                         FORMAT_TAG_ENUM.U,
                         ICON_NAME_ENUM.UNDERLINE,
                         "U",
-                        "Underline",
+                        t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_FORM_UNDERLINE),
                     ],
                 ];
 
@@ -1406,8 +1499,18 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 linkInput.addEventListener("input", commit);
 
                 root.append(
-                    createField(doc, "Text", textInput, ICON_NAME_ENUM.TEXT),
-                    createField(doc, "Link", linkInput, ICON_NAME_ENUM.LINK)
+                    createField(
+                        doc,
+                        t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_FORM_TEXT),
+                        textInput,
+                        ICON_NAME_ENUM.TEXT
+                    ),
+                    createField(
+                        doc,
+                        t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_FORM_LINK),
+                        linkInput,
+                        ICON_NAME_ENUM.LINK
+                    )
                 );
 
                 return {
@@ -1440,12 +1543,14 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
                 const preview = doc.createElement("img");
                 preview.dataset["raurusImagePreview"] = "";
-                preview.alt = "Image preview";
+                preview.alt = t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_IMAGE_PREVIEW);
                 preview.hidden = true;
 
                 const empty = doc.createElement("p");
                 empty.dataset["raurusImageEmpty"] = "";
-                empty.textContent = "No image selected.";
+                empty.textContent = t(
+                    RAURUS_MESSAGE_KEY_ENUM.DRAWER_IMAGE_EMPTY
+                );
 
                 const imageActions = doc.createElement("div");
                 imageActions.dataset["raurusImageActions"] = "";
@@ -1453,16 +1558,28 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 const replaceImage = doc.createElement("button");
                 replaceImage.type = "button";
                 replaceImage.dataset["raurusImageReplace"] = "";
-                replaceImage.textContent = "Replace image";
-                replaceImage.title = "Replace image from your device";
-                replaceImage.setAttribute("aria-label", "Replace image");
+                replaceImage.textContent = t(
+                    RAURUS_MESSAGE_KEY_ENUM.DRAWER_IMAGE_REPLACE
+                );
+                replaceImage.title = t(
+                    RAURUS_MESSAGE_KEY_ENUM.DRAWER_IMAGE_REPLACE_TITLE
+                );
+                replaceImage.setAttribute(
+                    "aria-label",
+                    t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_IMAGE_REPLACE)
+                );
 
                 const removeImage = doc.createElement("button");
                 removeImage.type = "button";
                 removeImage.dataset["raurusImageRemove"] = "";
                 removeImage.append(createIcon(doc, ICON_NAME_ENUM.TRASH, 12));
-                removeImage.title = "Remove image";
-                removeImage.setAttribute("aria-label", "Remove image");
+                removeImage.title = t(
+                    RAURUS_MESSAGE_KEY_ENUM.DRAWER_IMAGE_REMOVE
+                );
+                removeImage.setAttribute(
+                    "aria-label",
+                    t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_IMAGE_REMOVE)
+                );
                 removeImage.hidden = true;
 
                 imageActions.append(replaceImage, removeImage);
@@ -1472,7 +1589,9 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 altInput.type = "text";
                 altInput.dataset["raurusImageAlt"] = "";
                 altInput.value = initial.alt;
-                altInput.placeholder = "Describe the image";
+                altInput.placeholder = t(
+                    RAURUS_MESSAGE_KEY_ENUM.DRAWER_IMAGE_ALT_PLACEHOLDER
+                );
 
                 const fileInput = doc.createElement("input");
                 fileInput.type = "file";
@@ -1481,7 +1600,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 fileInput.hidden = true;
                 fileInput.setAttribute(
                     "aria-label",
-                    "Import image from your device"
+                    t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_IMAGE_IMPORT_ARIA)
                 );
 
                 let currentUrl = initial.url;
@@ -1520,7 +1639,9 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         }
 
                         if (url.length === 0) {
-                            throw new Error("Image upload returned no URL.");
+                            throw new Error(
+                                t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_IMAGE_NO_URL)
+                            );
                         }
 
                         currentUrl = url;
@@ -1531,7 +1652,9 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                             DRAWER_STATUS_ENUM.ERROR,
                             error instanceof Error && error.message.length > 0
                                 ? error.message
-                                : "Image upload failed. Try again."
+                                : t(
+                                      RAURUS_MESSAGE_KEY_ENUM.DRAWER_IMAGE_UPLOAD_FAILED
+                                  )
                         );
                     }
                 };
@@ -1557,7 +1680,12 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
                 root.append(
                     frame,
-                    createField(doc, "Alt text", altInput, ICON_NAME_ENUM.TEXT),
+                    createField(
+                        doc,
+                        t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_FORM_ALT_TEXT),
+                        altInput,
+                        ICON_NAME_ENUM.TEXT
+                    ),
                     fileInput
                 );
 
@@ -1573,7 +1701,9 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     }
 
                     preview.alt =
-                        data.alt.length > 0 ? data.alt : "Image preview";
+                        data.alt.length > 0
+                            ? data.alt
+                            : t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_IMAGE_PREVIEW);
                     const hasImage = data.url.length > 0;
 
                     if (hasImage) {
@@ -1592,11 +1722,15 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         : "empty";
 
                     const replaceLabel = hasImage
-                        ? "Replace image"
-                        : "Import image";
+                        ? t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_IMAGE_REPLACE)
+                        : t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_IMAGE_IMPORT);
+
+                    const replaceTitle = hasImage
+                        ? t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_IMAGE_REPLACE_TITLE)
+                        : t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_IMAGE_IMPORT_TITLE);
 
                     replaceImage.textContent = replaceLabel;
-                    replaceImage.title = `${replaceLabel} from your device`;
+                    replaceImage.title = replaceTitle;
                     replaceImage.setAttribute("aria-label", replaceLabel);
                 };
 
@@ -1608,6 +1742,92 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             let renderedId: string | null | undefined;
             let renderedType: Data["type"] | null | undefined;
             let form: FormController | null = null;
+            let lastTranslator: RaurusTranslator | null = null;
+
+            const syncCopy = () => {
+                const draggable = mode === DRAWER_MODE_ENUM.DRAGGABLE;
+
+                el.setAttribute(
+                    "aria-label",
+                    t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_LABEL)
+                );
+                close.setAttribute(
+                    "aria-label",
+                    t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_EXIT_EDIT_MODE)
+                );
+                close.title = t(
+                    RAURUS_MESSAGE_KEY_ENUM.DRAWER_EXIT_EDIT_MODE_TITLE
+                );
+                menuToggle.setAttribute(
+                    "aria-label",
+                    t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_OPTIONS)
+                );
+                menuToggle.title = t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_OPTIONS);
+                menu.setAttribute(
+                    "aria-label",
+                    t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_OPTIONS)
+                );
+                positionLabel.textContent = draggable
+                    ? t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_POSITION_DRAGGABLE)
+                    : t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_POSITION_AUTO);
+                positionToggle.title = draggable
+                    ? t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_POSITION_UNPIN)
+                    : t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_POSITION_PIN);
+                positionToggle.setAttribute(
+                    "aria-label",
+                    draggable
+                        ? t(
+                              RAURUS_MESSAGE_KEY_ENUM.DRAWER_POSITION_DRAGGABLE_ARIA
+                          )
+                        : t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_POSITION_AUTO_ARIA)
+                );
+                dashboardLink.title = t(
+                    RAURUS_MESSAGE_KEY_ENUM.DRAWER_DASHBOARD_TITLE
+                );
+                dashboardLink.setAttribute(
+                    "aria-label",
+                    t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_DASHBOARD_ARIA)
+                );
+                dashboardLabel.textContent = t(
+                    RAURUS_MESSAGE_KEY_ENUM.DRAWER_DASHBOARD_OPEN
+                );
+                handle.setAttribute(
+                    "aria-label",
+                    t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_MOVE)
+                );
+                handle.title = t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_DRAG_TO_MOVE);
+                nav.setAttribute(
+                    "aria-label",
+                    t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_NAV_LABEL)
+                );
+                prev.setAttribute(
+                    "aria-label",
+                    t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_NAV_PREVIOUS)
+                );
+                prev.title = t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_NAV_PREVIOUS);
+                nextButton.setAttribute(
+                    "aria-label",
+                    t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_NAV_NEXT)
+                );
+                nextButton.title = t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_NAV_NEXT);
+                resize.setAttribute(
+                    "aria-label",
+                    t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_RESIZE)
+                );
+                resize.title = t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_DRAG_TO_RESIZE);
+                logoutLabel.textContent = confirmingLogout
+                    ? t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_LOGOUT_CONFIRM)
+                    : t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_LOGOUT);
+                logoutButton.title = confirmingLogout
+                    ? t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_LOGOUT_CONFIRM_TITLE)
+                    : t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_LOGOUT);
+                logoutButton.setAttribute(
+                    "aria-label",
+                    confirmingLogout
+                        ? t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_LOGOUT_CONFIRM_ARIA)
+                        : t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_LOGOUT)
+                );
+            };
 
             const render = (id: string | null, data: Data | undefined) => {
                 const nextType = data?.type ?? null;
@@ -1632,7 +1852,11 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 body.replaceChildren();
 
                 if (id === null) {
-                    setHeader("Select an editable element", "", null);
+                    setHeader(
+                        t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_EMPTY_SELECT),
+                        "",
+                        null
+                    );
                     const emptyState = doc.createElement("div");
                     emptyState.dataset["raurusDrawerEmptyState"] = "";
                     emptyState.append(
@@ -1640,8 +1864,9 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     );
                     const empty = doc.createElement("p");
                     empty.dataset["raurusDrawerEmpty"] = "";
-                    empty.textContent =
-                        "Click an editable element on the page to edit its content.";
+                    empty.textContent = t(
+                        RAURUS_MESSAGE_KEY_ENUM.DRAWER_EMPTY_SELECT_HINT
+                    );
                     emptyState.append(empty);
                     body.append(emptyState);
 
@@ -1649,7 +1874,11 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 }
 
                 if (data === undefined) {
-                    setHeader(id, "unavailable", null);
+                    setHeader(
+                        id,
+                        t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_TYPE_UNAVAILABLE),
+                        null
+                    );
                     const emptyState = doc.createElement("div");
                     emptyState.dataset["raurusDrawerEmptyState"] = "";
                     emptyState.append(
@@ -1657,7 +1886,9 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     );
                     const empty = doc.createElement("p");
                     empty.dataset["raurusDrawerEmpty"] = "";
-                    empty.textContent = "This placeholder has no data yet.";
+                    empty.textContent = t(
+                        RAURUS_MESSAGE_KEY_ENUM.DRAWER_EMPTY_NO_DATA
+                    );
                     emptyState.append(empty);
                     body.append(emptyState);
 
@@ -1682,6 +1913,19 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             const sync = () => {
                 const state = part.store.get();
                 const { hasAdminSurface } = state;
+
+                if (lastTranslator === null) {
+                    lastTranslator = state.translator;
+                    syncCopy();
+                }
+
+                if (lastTranslator !== state.translator) {
+                    lastTranslator = state.translator;
+                    renderedId = undefined;
+                    renderedType = undefined;
+                    form = null;
+                    syncCopy();
+                }
 
                 if (dashboardLink.hidden === hasAdminSurface) {
                     dashboardLink.hidden = !hasAdminSurface;
@@ -1746,8 +1990,13 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 const index = id === null ? -1 : ids.indexOf(id);
                 position.textContent =
                     index === -1
-                        ? `Select element · ${ids.length} total`
-                        : `${index + 1} of ${ids.length}`;
+                        ? t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_NAV_SELECT, {
+                              count: ids.length,
+                          })
+                        : t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_NAV_POSITION, {
+                              count: ids.length,
+                              index: index + 1,
+                          });
                 const data = id === null ? undefined : part.api.getById(id);
                 render(id, data);
                 const selectedChanged = id !== lastPositionedId;
@@ -1764,9 +2013,14 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 }
 
                 confirmingLogout = false;
-                logoutLabel.textContent = "Log out";
-                logoutButton.title = "Log out";
-                logoutButton.setAttribute("aria-label", "Log out");
+                logoutLabel.textContent = t(
+                    RAURUS_MESSAGE_KEY_ENUM.DRAWER_LOGOUT
+                );
+                logoutButton.title = t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_LOGOUT);
+                logoutButton.setAttribute(
+                    "aria-label",
+                    t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_LOGOUT)
+                );
                 delete logoutButton.dataset["raurusLogoutConfirm"];
             };
 
@@ -1824,9 +2078,16 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 if (!confirmingLogout) {
                     event.preventDefault();
                     confirmingLogout = true;
-                    logoutLabel.textContent = "Confirm ?";
-                    logoutButton.title = "Click again to log out";
-                    logoutButton.setAttribute("aria-label", "Confirm log out");
+                    logoutLabel.textContent = t(
+                        RAURUS_MESSAGE_KEY_ENUM.DRAWER_LOGOUT_CONFIRM
+                    );
+                    logoutButton.title = t(
+                        RAURUS_MESSAGE_KEY_ENUM.DRAWER_LOGOUT_CONFIRM_TITLE
+                    );
+                    logoutButton.setAttribute(
+                        "aria-label",
+                        t(RAURUS_MESSAGE_KEY_ENUM.DRAWER_LOGOUT_CONFIRM_ARIA)
+                    );
                     logoutButton.dataset["raurusLogoutConfirm"] = "";
 
                     return;

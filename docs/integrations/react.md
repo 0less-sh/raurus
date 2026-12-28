@@ -23,6 +23,7 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 | Framework binding | Implemented | `@raurus/react` | React 19 components and hooks over `@raurus/core-ui` |
 | Browser editing | Implemented | `@raurus/browser-react`; [`examples/react-no-server`](../../examples/react-no-server) | Separate opt-in adapter package per [ADR-0009](../adr/0009-separate-browser-framework-adapters.md) |
 | Server-backed page client | Implemented | `useRaurusPage`, `RaurusPageProvider` | Exercised through the Vinext and TanStack Start examples |
+| Dynamic paths and i18n copy | Implemented | `useRaurusPage`/`RaurusPageProvider` `pagePaths`, `locale`, `translator`; `@raurus/shared` | Resolves basePath, locale Page id policies, rewrites, and locale-bound Raurus UI copy; snapshots carry optional `locale` |
 
 ## Meta-framework integrations
 
@@ -38,3 +39,4 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 - [ADR-0007](../adr/0007-client-side-dashboard-editing.md)
 - [ADR-0008](../adr/0008-browser-editing-without-server.md)
 - [ADR-0009](../adr/0009-separate-browser-framework-adapters.md)
+- [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md)
