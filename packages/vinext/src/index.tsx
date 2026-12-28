@@ -31,9 +31,12 @@ export const RaurusVinextProvider = ({
 }: RaurusVinextProviderProps): ReactNode => {
     const snapshotPageId =
         snapshot === null ? null : normalizePathname(snapshot.pageId);
+
     const livePageId = normalizePathname(usePathname());
+
     const [discardedSnapshot, setDiscardedSnapshot] =
         useState<RaurusPageSnapshot | null>(null);
+
     if (
         snapshot !== null &&
         livePageId !== snapshotPageId &&
@@ -41,12 +44,14 @@ export const RaurusVinextProvider = ({
     ) {
         setDiscardedSnapshot(snapshot);
     }
+
     const snapshotForPage =
         snapshot !== null &&
         discardedSnapshot !== snapshot &&
         snapshotPageId === livePageId
             ? snapshot
             : null;
+
     return (
         <RaurusPageProvider
             {...options}

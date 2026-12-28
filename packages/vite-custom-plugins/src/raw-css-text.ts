@@ -20,7 +20,9 @@ export const rawCssTextPlugin = (): Plugin => ({
         ) {
             return null;
         }
+
         const filePath = source.slice(0, -RAW_CSS_SUFFIX.length);
+
         return {
             id: `${RAW_CSS_VIRTUAL_PREFIX}${path.resolve(path.dirname(importer), filePath)}.js`,
             external: false,
@@ -30,7 +32,9 @@ export const rawCssTextPlugin = (): Plugin => ({
         if (!id.startsWith(RAW_CSS_VIRTUAL_PREFIX)) {
             return null;
         }
+
         const cssPath = id.slice(RAW_CSS_VIRTUAL_PREFIX.length, -".js".length);
+
         return `export default ${JSON.stringify(readFileSync(cssPath, "utf-8"))};`;
     },
 });

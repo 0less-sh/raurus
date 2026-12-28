@@ -11,13 +11,17 @@ export type E2EFixture = (typeof E2E_FIXTURES)[number];
 
 const findFixturesDirectory = (): string => {
     let directory = import.meta.dirname;
+
     while (!existsSync(path.join(directory, "fixtures", "cover.png"))) {
         const parent = path.dirname(directory);
+
         if (parent === directory) {
             throw new Error("Could not locate @raurus/e2e fixtures.");
         }
+
         directory = parent;
     }
+
     return path.join(directory, "fixtures");
 };
 

@@ -79,13 +79,17 @@ const getSetCookies = (headers: Headers | null): string[] => {
     if (headers === null) {
         return [];
     }
+
     const withAccessor = headers as Headers & {
         getSetCookie?: () => string[];
     };
+
     if (typeof withAccessor.getSetCookie === "function") {
         return withAccessor.getSetCookie();
     }
+
     const combined = headers.get("set-cookie");
+
     return combined === null ? [] : [combined];
 };
 
@@ -118,6 +122,7 @@ const createBackend = (options: RaurusOptions, baseURL: string): Raurus => {
             ? {}
             : { trustedOrigins: options.trustedOrigins }),
     });
+
     const server = createRaurusServer({
         storage: options.storage,
         database: options.content,
@@ -132,6 +137,7 @@ const createBackend = (options: RaurusOptions, baseURL: string): Raurus => {
             ? {}
             : { trustedOrigins: options.trustedOrigins }),
     });
+
     const apiPath = server.path;
     const { adminPath } = admin;
 
@@ -140,12 +146,15 @@ const createBackend = (options: RaurusOptions, baseURL: string): Raurus => {
         rawPageId: string
     ): Promise<RaurusPageSnapshotResult> => {
         const pageId = normalizePageId(rawPageId);
+
         const authorization = admin.authorize({
             request,
             operation: RAURUS_OPERATION_ENUM.PAGE_READ,
             pageId,
         });
+
         const resolvedAuthorization = await authorization;
+
         if (!resolvedAuthorization.allowed) {
             return {
                 ok: false,
@@ -160,15 +169,18 @@ const createBackend = (options: RaurusOptions, baseURL: string): Raurus => {
         }
 
         const published = await options.content.getPublishedPage(pageId);
+
         const placeholders = (published?.placeholders ?? []).map((item) =>
             cloneData(item)
         );
 
         let canEdit = false;
         let setCookies: string[] = [];
+
         try {
             const { canEdit: editable, headers } =
                 await admin.getSession(request);
+
             canEdit = editable;
             setCookies = getSetCookies(headers);
         } catch {
@@ -177,6 +189,7 @@ const createBackend = (options: RaurusOptions, baseURL: string): Raurus => {
         }
 
         let hasUnpublishedDraft = false;
+
         if (canEdit) {
             try {
                 const draft = await options.content.listPlaceholders(pageId);
@@ -199,12 +212,15 @@ const createBackend = (options: RaurusOptions, baseURL: string): Raurus => {
     return {
         fetch: async (request: Request): Promise<Response> => {
             const { pathname } = new URL(request.url);
+
             if (isWithinBasePath(pathname, apiPath)) {
                 return await server.fetch(request);
             }
+
             if (isWithinBasePath(pathname, adminPath)) {
                 return await admin.fetch(request);
             }
+
             return await server.fetch(request);
         },
         getPageSnapshot,
@@ -218,20 +234,25 @@ const createBackend = (options: RaurusOptions, baseURL: string): Raurus => {
  */
 export const createRaurus = (options: RaurusOptions): Raurus => {
     const resolveBaseURL = options.baseURL;
+
     if (typeof resolveBaseURL === "string") {
         return createBackend(options, resolveBaseURL);
     }
 
     const backends = new Map<string, Raurus>();
+
     const backendFor = (request: Request): Raurus => {
         const baseURL = resolveBaseURL(request);
         let backend = backends.get(baseURL);
+
         if (backend === undefined) {
             backend = createBackend(options, baseURL);
             backends.set(baseURL, backend);
         }
+
         return backend;
     };
+
     return {
         fetch: async (request: Request): Promise<Response> =>
             await backendFor(request).fetch(request),

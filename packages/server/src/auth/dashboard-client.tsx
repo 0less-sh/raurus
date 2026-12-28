@@ -56,6 +56,7 @@ const errorMessageFromBody = (body: unknown, status: number): string => {
     ) {
         return body["error"]["message"];
     }
+
     return `Request failed (${status}).`;
 };
 
@@ -73,26 +74,33 @@ const fetchJson = async <T,>(
             ? {}
             : { headers: { "content-type": "application/json" } }),
     };
+
     const response = await fetch(url, requestInit);
+
     if (response.status === 401) {
         const next = `${window.location.pathname}${window.location.search}`;
         window.location.assign(
             `${path}/login?next=${encodeURIComponent(next)}`
         );
     }
+
     if (!response.ok) {
         let body: unknown = null;
+
         try {
             body = await response.json();
         } catch {
             body = null;
         }
+
         throw new HttpError(
             errorMessageFromBody(body, response.status),
             response.status
         );
     }
+
     const data: unknown = await response.json();
+
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- dashboard API responses are owned by this package and structurally typed by callers
     return data as T;
 };
@@ -128,6 +136,7 @@ const placeholdersQueryOptions = (path: string, pageId: string | null) =>
             if (pageId === null) {
                 throw new Error("No page selected.");
             }
+
             return await fetchJson<DashboardPlaceholdersResponse>(
                 path,
                 placeholdersUrl(path, pageId),
@@ -157,7 +166,9 @@ const readUrlState = (): { page: string | null; q: string } => {
     if (typeof window === "undefined") {
         return { page: null, q: "" };
     }
+
     const params = new URLSearchParams(window.location.search);
+
     return { page: params.get("page"), q: params.get("q") ?? "" };
 };
 
@@ -168,7 +179,9 @@ const useDashboardUrlState = () => {
         const handlePopState = () => {
             setUrlState(readUrlState());
         };
+
         window.addEventListener("popstate", handlePopState);
+
         return () => {
             window.removeEventListener("popstate", handlePopState);
         };
@@ -179,6 +192,7 @@ const useDashboardUrlState = () => {
         mode: HistoryMode
     ) => {
         const params = new URLSearchParams(window.location.search);
+
         if (patch.page !== undefined) {
             if (patch.page === null) {
                 params.delete("page");
@@ -186,6 +200,7 @@ const useDashboardUrlState = () => {
                 params.set("page", patch.page);
             }
         }
+
         if (patch.q !== undefined) {
             if (patch.q.length === 0) {
                 params.delete("q");
@@ -193,13 +208,16 @@ const useDashboardUrlState = () => {
                 params.set("q", patch.q);
             }
         }
+
         const query = params.toString();
         const nextUrl = `${window.location.pathname}${query.length > 0 ? `?${query}` : ""}${window.location.hash}`;
+
         if (mode === HISTORY_MODE_ENUM.PUSH) {
             window.history.pushState(null, "", nextUrl);
         } else {
             window.history.replaceState(null, "", nextUrl);
         }
+
         setUrlState(readUrlState());
     };
 
@@ -212,13 +230,17 @@ const dashboardHref = (
     search: string
 ): string => {
     const params = new URLSearchParams();
+
     if (pageId !== null) {
         params.set("page", pageId);
     }
+
     if (search.length > 0) {
         params.set("q", search);
     }
+
     const query = params.toString();
+
     return `${path}/dashboard${query.length > 0 ? `?${query}` : ""}`;
 };
 
@@ -226,12 +248,15 @@ const placeholderTypeLabel = (type: string): string => {
     if (type === PLACEHOLDER_TYPE_ENUM.TEXT) {
         return "Text";
     }
+
     if (type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return "Image";
     }
+
     if (type === PLACEHOLDER_TYPE_ENUM.LINK) {
         return "Link";
     }
+
     return type;
 };
 
@@ -241,11 +266,14 @@ const summarizePlaceholder = (data: PlaceholderData): string => {
             .replaceAll(/<[^>]*>/gu, " ")
             .replaceAll(/\s+/gu, " ")
             .trim();
+
         return text.length === 0 ? "(empty)" : text;
     }
+
     if (data.type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return data.url.length === 0 ? "(no image)" : data.url;
     }
+
     return `${data.text} → ${data.link}`;
 };
 
@@ -277,6 +305,7 @@ const draftToPlaceholder = (
             content: draft.content,
         };
     }
+
     if (type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return {
             placeholder_id: placeholderId,
@@ -285,6 +314,7 @@ const draftToPlaceholder = (
             alt: draft.alt,
         };
     }
+
     return {
         placeholder_id: placeholderId,
         type: PLACEHOLDER_TYPE_ENUM.LINK,
@@ -515,9 +545,11 @@ const PagesNavContent = ({
     if (isPending) {
         return <p className="empty">Loading pages…</p>;
     }
+
     if (isError) {
         return <p className="empty">Could not load pages.</p>;
     }
+
     if (pages.length === 0) {
         return (
             <p className="empty">
@@ -525,6 +557,7 @@ const PagesNavContent = ({
             </p>
         );
     }
+
     return (
         <ul className="page-list">
             {pages.map((item) => (
@@ -544,6 +577,7 @@ const PagesNavContent = ({
                             ) {
                                 return;
                             }
+
                             event.preventDefault();
                             onSelectPage(item.pageId);
                         }}
@@ -589,6 +623,7 @@ const PlaceholderResults = ({
     if (pagesError !== null) {
         const message =
             pagesError instanceof Error ? pagesError.message : "Try again.";
+
         return (
             <div className="empty-state">
                 <p className="empty-title">Could not load the dashboard</p>
@@ -603,11 +638,13 @@ const PlaceholderResults = ({
             </div>
         );
     }
+
     if (placeholdersError !== null) {
         const message =
             placeholdersError instanceof Error
                 ? placeholdersError.message
                 : "Try again.";
+
         return (
             <div className="empty-state">
                 <p className="empty-title">Could not load placeholders</p>
@@ -622,9 +659,11 @@ const PlaceholderResults = ({
             </div>
         );
     }
+
     if (isPending && selectedPageId !== null) {
         return <p className="empty">Loading placeholders…</p>;
     }
+
     if (placeholders.length === 0) {
         return (
             <div className="empty-state">
@@ -641,6 +680,7 @@ const PlaceholderResults = ({
             </div>
         );
     }
+
     if (filteredPlaceholders.length === 0) {
         return (
             <div className="empty-state">
@@ -651,9 +691,11 @@ const PlaceholderResults = ({
             </div>
         );
     }
+
     if (selectedPageId === null) {
         return null;
     }
+
     return (
         <ul className="placeholder-list">
             {filteredPlaceholders.map((placeholder) => (
@@ -672,25 +714,31 @@ const Dashboard = ({ path, email }: { path: string; email: string }) => {
     const { page, q, updateUrl } = useDashboardUrlState();
     const pagesQuery = useQuery(pagesQueryOptions(path));
     const pages = pagesQuery.data?.pages ?? [];
+
     const selectedPageId =
         page !== null && pages.some((item) => item.pageId === page)
             ? page
             : (pages[0]?.pageId ?? null);
+
     const selectedPage =
         selectedPageId === null
             ? null
             : (pages.find((item) => item.pageId === selectedPageId) ?? null);
+
     const placeholdersQuery = useQuery(
         placeholdersQueryOptions(path, selectedPageId)
     );
+
     const placeholders = placeholdersQuery.data?.placeholders ?? [];
     const search = q.trim().toLowerCase();
+
     const filteredPlaceholders =
         search.length === 0
             ? placeholders
             : placeholders.filter((item) =>
                   item.placeholder_id.toLowerCase().includes(search)
               );
+
     const totalPlaceholders = pages.reduce(
         (total, item) => total + item.placeholderCount,
         0
@@ -845,6 +893,7 @@ const Dashboard = ({ path, email }: { path: string; email: string }) => {
 };
 
 const rootElement = document.querySelector("#raurus-dashboard-root");
+
 if (rootElement instanceof HTMLElement) {
     const queryClient = new QueryClient({
         defaultOptions: {
@@ -856,6 +905,7 @@ if (rootElement instanceof HTMLElement) {
             },
         },
     });
+
     createRoot(rootElement).render(
         <QueryClientProvider client={queryClient}>
             <Dashboard

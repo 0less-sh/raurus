@@ -17,6 +17,7 @@ const install = (): void => {
     if (installed || typeof window === "undefined") {
         return;
     }
+
     installed = true;
 
     const { history } = window;
@@ -27,6 +28,7 @@ const install = (): void => {
         originalPushState(...args);
         notify();
     };
+
     history.replaceState = function replaceState(...args) {
         originalReplaceState(...args);
         notify();
@@ -39,6 +41,7 @@ const install = (): void => {
 const subscribe = (listener: PathListener): (() => void) => {
     install();
     listeners.add(listener);
+
     return () => {
         listeners.delete(listener);
     };
@@ -46,6 +49,7 @@ const subscribe = (listener: PathListener): (() => void) => {
 
 export const normalizePathname = (pathname: string): string => {
     let decoded = pathname;
+
     try {
         decoded = decodeURI(pathname);
     } catch {
@@ -54,6 +58,7 @@ export const normalizePathname = (pathname: string): string => {
 
     const prefixed = decoded.startsWith("/") ? decoded : `/${decoded}`;
     const trimmed = prefixed.replace(/\/+$/u, "");
+
     return trimmed.length === 0 ? "/" : trimmed;
 };
 
@@ -73,5 +78,6 @@ export const usePathname = (serverPathname?: string): string => {
                 : normalizePathname(serverPathname),
         [serverPathname]
     );
+
     return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 };

@@ -19,11 +19,14 @@ const resolveProvider = (
     if (typeof provider !== "string") {
         return provider;
     }
+
     const element =
         document.querySelector<LocalRaurusProviderElement>(provider);
+
     if (element === null) {
         throw new Error(`No Raurus Provider matched selector "${provider}".`);
     }
+
     return element;
 };
 
@@ -41,6 +44,7 @@ export const connectLocalRaurus = async (
     ) {
         throw new TypeError("connectLocalRaurus can only run in a browser.");
     }
+
     if (customElements.get("raurus-provider") === undefined) {
         throw new Error(
             'Raurus Provider elements are not defined. Import "@raurus/core-ui" before calling connectLocalRaurus.'
@@ -50,6 +54,7 @@ export const connectLocalRaurus = async (
     const provider = resolveProvider(options.provider);
     await Promise.resolve();
     const { api } = provider;
+
     if (api === undefined) {
         throw new Error(
             "The Raurus Provider did not initialize. Make sure it is connected to the document and @raurus/core-ui is imported."
@@ -63,6 +68,7 @@ export const connectLocalRaurus = async (
         onStateChange: (state) => {
             provider.saveStatus = state.saveStatus;
             provider.hasUnpublishedDraft = state.hasUnpublishedDraft;
+
             if (state.publishable) {
                 provider.removeAttribute("publishable");
             } else {
@@ -70,27 +76,35 @@ export const connectLocalRaurus = async (
             }
         },
     };
+
     if (options.pageId !== undefined) {
         controllerOptions.pageId = options.pageId;
     }
+
     if (options.debounceMs !== undefined) {
         controllerOptions.debounceMs = options.debounceMs;
     }
+
     if (options.store !== undefined) {
         controllerOptions.store = options.store;
     }
+
     if (options.databaseName !== undefined) {
         controllerOptions.databaseName = options.databaseName;
     }
+
     if (options.indexedDB !== undefined) {
         controllerOptions.indexedDB = options.indexedDB;
     }
+
     if (options.maxAssetBytes !== undefined) {
         controllerOptions.maxAssetBytes = options.maxAssetBytes;
     }
+
     if (options.allowedImageTypes !== undefined) {
         controllerOptions.allowedImageTypes = options.allowedImageTypes;
     }
+
     if (options.onError !== undefined) {
         controllerOptions.onError = options.onError;
     }
@@ -101,10 +115,13 @@ export const connectLocalRaurus = async (
         if (!(event instanceof CustomEvent)) {
             return;
         }
+
         const detail: unknown = event.detail;
+
         if (!isRecord(detail)) {
             return;
         }
+
         controller.handlePlaceholderChange(
             detail["value"],
             typeof detail["reason"] === "string" ? detail["reason"] : undefined
@@ -115,10 +132,13 @@ export const connectLocalRaurus = async (
         if (!(event instanceof CustomEvent)) {
             return;
         }
+
         const detail: unknown = event.detail;
+
         if (!isRecord(detail) || typeof detail["value"] !== "boolean") {
             return;
         }
+
         controller.handleEditModeChange(detail["value"]);
     };
 
@@ -127,11 +147,13 @@ export const connectLocalRaurus = async (
     const drawerHint = options.drawerHint ?? DEFAULT_LOCAL_DRAWER_HINT;
 
     provider.canEdit = canEdit;
+
     if (hasAdminSurface) {
         provider.removeAttribute("has-admin-surface");
     } else {
         provider.setAttribute("has-admin-surface", "false");
     }
+
     provider.drawerHint = drawerHint;
     provider.onSave = controller.flush;
     provider.onPublish = controller.publish;

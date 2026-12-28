@@ -17,13 +17,16 @@ const captured = vi.hoisted((): Captured => ({
     // oxlint-disable-next-line unicorn/consistent-function-scoping -- mock factories must reference hoisted helpers
     normalize: (pathname: string): string => {
         let decoded = pathname;
+
         try {
             decoded = decodeURI(pathname);
         } catch {
             decoded = pathname;
         }
+
         const prefixed = decoded.startsWith("/") ? decoded : `/${decoded}`;
         const trimmed = prefixed.replace(/\/+$/u, "");
+
         return trimmed.length === 0 ? "/" : trimmed;
     },
     location: { pathname: "/about" },
@@ -35,6 +38,7 @@ vi.mock("@tanstack/react-router", () => ({
     useLocation: () => captured.location,
     useBlocker: (options: unknown) => {
         captured.blocker = options;
+
         return {
             status: "idle",
             current: undefined,
@@ -50,6 +54,7 @@ vi.mock("@raurus/react", () => ({
     normalizePathname: captured.normalize,
     RaurusPageProvider: (props: unknown) => {
         captured.pageProviderProps = props;
+
         return null;
     },
 }));
@@ -61,6 +66,7 @@ const getCapturedProps = (): Record<string, unknown> => {
     if (!isRecord(captured.pageProviderProps)) {
         throw new TypeError("RaurusPageProvider props were not captured.");
     }
+
     return captured.pageProviderProps;
 };
 
@@ -89,11 +95,13 @@ describe(RaurusStartProvider, () => {
 
     it("seeds RaurusPageProvider with a matching normalized snapshot and options", () => {
         const snapshot = createSnapshot();
+
         const options: UseRaurusPageOptions = {
             apiPath: "/custom/api",
             adminPath: "/custom/admin",
             debounceMs: 25,
         };
+
         renderToStaticMarkup(
             <RaurusStartProvider
                 errorFallback={(message) => <aside>{message}</aside>}
@@ -105,6 +113,7 @@ describe(RaurusStartProvider, () => {
             </RaurusStartProvider>
         );
         const props = getCapturedProps();
+
         expect(props["pageId"]).toBe("/about");
         expect(props["initialSnapshot"]).toBe(snapshot);
         expect(props["apiPath"]).toBe("/custom/api");
@@ -122,6 +131,7 @@ describe(RaurusStartProvider, () => {
                 <span>Content</span>
             </RaurusStartProvider>
         );
+
         expect(getCapturedProps()["pageId"]).toBe("/about");
         expect(getCapturedProps()["initialSnapshot"]).toBe(snapshot);
 
@@ -132,6 +142,7 @@ describe(RaurusStartProvider, () => {
                 <span>Content</span>
             </RaurusStartProvider>
         );
+
         expect(getCapturedProps()["pageId"]).toBe("/features");
         expect(getCapturedProps()["initialSnapshot"]).toBeUndefined();
     });
@@ -143,27 +154,35 @@ describe(RaurusStartProvider, () => {
                 <span>Content</span>
             </RaurusStartProvider>
         );
+
         if (!isRecord(captured.blocker)) {
             throw new TypeError("Blocker options were not captured.");
         }
+
         const { enableBeforeUnload, shouldBlockFn } = captured.blocker;
+
         expect(enableBeforeUnload).toBeFalsy();
+
         if (typeof shouldBlockFn !== "function") {
             throw new TypeError("Expected blocker shouldBlockFn.");
         }
+
         await expect(
             Reflect.apply(shouldBlockFn, undefined, [])
         ).resolves.toBeFalsy();
 
         const { registerFlush } = getCapturedProps();
+
         if (typeof registerFlush !== "function") {
             throw new TypeError("Expected registerFlush callback.");
         }
+
         Reflect.apply(registerFlush, undefined, [
             async () => {
                 await Promise.resolve();
             },
         ]);
+
         await expect(
             Reflect.apply(shouldBlockFn, undefined, [])
         ).resolves.toBeFalsy();
@@ -174,11 +193,13 @@ describe(RaurusStartProvider, () => {
                 throw new Error("flush failed");
             },
         ]);
+
         await expect(
             Reflect.apply(shouldBlockFn, undefined, [])
         ).resolves.toBeTruthy();
 
         Reflect.apply(registerFlush, undefined, [null]);
+
         await expect(
             Reflect.apply(shouldBlockFn, undefined, [])
         ).resolves.toBeFalsy();

@@ -32,11 +32,14 @@ const PROVIDER_MARKUP = `
 
 const mountProvider = (): LocalRaurusProviderElement => {
     document.body.innerHTML = PROVIDER_MARKUP;
+
     const provider =
         document.querySelector<LocalRaurusProviderElement>("#page-provider");
+
     if (provider === null) {
         throw new Error("Missing test Raurus Provider.");
     }
+
     return provider;
 };
 
@@ -44,6 +47,7 @@ const getApi = (provider: LocalRaurusProviderElement): RaurusApi => {
     if (provider.api === undefined) {
         throw new Error("Provider API is not initialized.");
     }
+
     return provider.api;
 };
 
@@ -75,10 +79,12 @@ const waitFor = async (
     message = "Timed out waiting for condition."
 ): Promise<void> => {
     const deadline = Date.now() + 1000;
+
     while (!predicate()) {
         if (Date.now() > deadline) {
             throw new Error(message);
         }
+
         // oxlint-disable-next-line eslint/no-await-in-loop -- polls async browser state between ticks.
         await delay();
     }
@@ -86,12 +92,14 @@ const waitFor = async (
 
 const readBlobBytes = async (url: string): Promise<Uint8Array> => {
     const response = await fetch(url);
+
     return new Uint8Array(await response.arrayBuffer());
 };
 
 const emptyStore = (): LocalPageStore => ({
     loadPage: async () => {
         await Promise.resolve();
+
         return { pageId: "/", draft: [], published: [] };
     },
     saveDraft: async () => {
@@ -99,6 +107,7 @@ const emptyStore = (): LocalPageStore => ({
     },
     publishPage: async () => {
         await Promise.resolve();
+
         return false;
     },
     clearPage: async () => {
@@ -110,6 +119,7 @@ const emptyStore = (): LocalPageStore => ({
     },
     getAsset: async () => {
         await Promise.resolve();
+
         return null;
     },
     deleteAsset: async () => {
@@ -133,6 +143,7 @@ describe(connectLocalRaurus, () => {
     const registerDatabase = (): string => {
         const name = `raurus-local-session-test-${crypto.randomUUID()}`;
         databaseNames.push(name);
+
         return name;
     };
 
@@ -147,9 +158,11 @@ describe(connectLocalRaurus, () => {
         const provider = mountProvider();
         const errors: Error[] = [];
         let { databaseName } = overrides;
+
         if (overrides.store === undefined && databaseName === undefined) {
             databaseName = registerDatabase();
         }
+
         const session = await connectLocalRaurus({
             provider,
             pageId: "/",
@@ -160,7 +173,9 @@ describe(connectLocalRaurus, () => {
             ...(databaseName === undefined ? {} : { databaseName }),
             ...overrides,
         });
+
         sessions.push(session);
+
         return { provider, session, errors, databaseName };
     };
 
@@ -177,9 +192,11 @@ describe(connectLocalRaurus, () => {
                 await session.disconnect();
             })
         );
+
         for (const store of stores.splice(0)) {
             store.close();
         }
+
         await Promise.all(databaseNames.splice(0).map(deleteDatabase));
         document.body.innerHTML = "";
     });
@@ -188,10 +205,12 @@ describe(connectLocalRaurus, () => {
         const databaseName = registerDatabase();
         const seed = createIndexedDbLocalStore({ databaseName });
         stores.push(seed);
+
         const asset = await seed.createAsset(
             new Blob(["cover-bytes"], { type: "image/png" }),
             { filename: "cover.png" }
         );
+
         const placeholders: Data[] = [
             {
                 placeholder_id: "hero",
@@ -206,13 +225,17 @@ describe(connectLocalRaurus, () => {
                 text: "Stored link",
             },
         ];
+
         await seed.saveDraft("/", placeholders);
         await seed.publishPage("/");
         seed.close();
 
         const { provider, errors } = await connectSession({ databaseName });
+
         expect(errors).toStrictEqual([]);
+
         const api = getApi(provider);
+
         expect(api.getById("hero")).toMatchObject({
             type: "text",
             content: "Published heading",
@@ -220,8 +243,10 @@ describe(connectLocalRaurus, () => {
         expect(document.querySelector("h1")?.textContent).toBe(
             "Published heading"
         );
+
         const image = document.querySelector("img");
         const imageUrl = image?.getAttribute("src") ?? "";
+
         expect(imageUrl.startsWith("blob:")).toBeTruthy();
         expect(image?.getAttribute("alt")).toBe("Stored cover");
         await expect(readBlobBytes(imageUrl)).resolves.toStrictEqual(
@@ -234,21 +259,27 @@ describe(connectLocalRaurus, () => {
         api.select("hero");
         await waitFor(() => {
             const drawer = document.querySelector<HTMLElement>("raurus-drawer");
+
             return drawer !== null && drawer.hidden === false;
         });
         const drawer = document.querySelector<HTMLElement>("raurus-drawer");
+
         if (drawer === null) {
             throw new Error("Missing Drawer.");
         }
+
         const dashboard = drawer.querySelector<HTMLElement>(
             "[data-raurus-drawer-dashboard]"
         );
+
         const logout = drawer.querySelector<HTMLElement>(
             "[data-raurus-drawer-logout-form]"
         );
+
         const hint = drawer.querySelector<HTMLElement>(
             "[data-raurus-drawer-hint]"
         );
+
         expect({
             dashboardHidden: dashboard?.hidden,
             logoutHidden: logout?.hidden,
@@ -276,13 +307,16 @@ describe(connectLocalRaurus, () => {
     it("autosaves Draft content and restores it in Edit mode after reload", async () => {
         const { provider, session, errors, databaseName } =
             await connectSession();
+
         const api = getApi(provider);
         api.upsertPlaceholder("hero", {
             placeholder_id: "hero",
             type: "text",
             content: "Draft heading",
         });
+
         expect(provider.saveStatus).toBe("saving");
+
         await waitFor(() => provider.saveStatus === "saved");
 
         await expect(session.store.loadPage("/")).resolves.toStrictEqual({
@@ -301,12 +335,14 @@ describe(connectLocalRaurus, () => {
         expect(errors).toStrictEqual([]);
 
         await session.disconnect();
+
         if (databaseName === undefined) {
             throw new Error("Missing test database name.");
         }
 
         const providerAfterReload = mountProvider();
         const reloadErrors: Error[] = [];
+
         const reloaded = await connectLocalRaurus({
             provider: providerAfterReload,
             databaseName,
@@ -316,6 +352,7 @@ describe(connectLocalRaurus, () => {
                 reloadErrors.push(error);
             },
         });
+
         sessions.push(reloaded);
         const reloadedApi = getApi(providerAfterReload);
 
@@ -323,9 +360,11 @@ describe(connectLocalRaurus, () => {
             "Authored heading"
         );
         expect(providerAfterReload.hasUnpublishedDraft).toBeTruthy();
+
         const launcherStatus = providerAfterReload.querySelector<HTMLElement>(
             "[data-raurus-launcher-status]"
         );
+
         expect({
             hidden: launcherStatus?.hidden,
             text: launcherStatus?.textContent,
@@ -335,6 +374,7 @@ describe(connectLocalRaurus, () => {
         });
 
         reloadedApi.setEditMode(true);
+
         expect(document.querySelector("h1")?.textContent).toBe("Draft heading");
         expect(reloadedApi.getById("hero")).toMatchObject({
             type: "text",
@@ -342,6 +382,7 @@ describe(connectLocalRaurus, () => {
         });
 
         await reloadedApi.exitEditMode();
+
         expect(document.querySelector("h1")?.textContent).toBe(
             "Authored heading"
         );
@@ -387,6 +428,7 @@ describe(connectLocalRaurus, () => {
         expect(provider.saveStatus).toBe("idle");
 
         await api.exitEditMode();
+
         expect(api.getEditMode()).toBeFalsy();
         expect(document.querySelector("h1")?.textContent).toBe(
             "Published heading"
@@ -397,25 +439,34 @@ describe(connectLocalRaurus, () => {
     it("stores uploaded images as IndexedDB blobs and resolves them after reload", async () => {
         const { provider, session, errors, databaseName } =
             await connectSession();
+
         const api = getApi(provider);
         const originalBytes = new Uint8Array([1, 2, 3, 4]);
+
         const file = new File([originalBytes], "cover.png", {
             type: LOCAL_IMAGE_TYPE_ENUM.PNG,
         });
+
         const objectUrl = await api.resolveImage(file);
+
         expect(objectUrl.startsWith("blob:")).toBeTruthy();
+
         api.upsertPlaceholder("cover", imageData(objectUrl, "Uploaded cover"));
         await session.flush();
 
         const stored = await session.store.loadPage("/");
         const [storedCover] = stored.draft;
+
         if (storedCover?.type !== "image") {
             throw new Error("Expected a stored image Placeholder.");
         }
+
         expect(storedCover.url.startsWith(LOCAL_ASSET_URL_PREFIX)).toBeTruthy();
         expect(storedCover.alt).toBe("Uploaded cover");
+
         const assetId = storedCover.url.slice(LOCAL_ASSET_URL_PREFIX.length);
         const asset = await session.store.getAsset(assetId);
+
         expect(asset).toMatchObject({
             filename: "cover.png",
             contentType: "image/png",
@@ -432,12 +483,14 @@ describe(connectLocalRaurus, () => {
         await expect(api.requestPublish()).resolves.toBeTruthy();
 
         await session.disconnect();
+
         if (databaseName === undefined) {
             throw new Error("Missing test database name.");
         }
 
         const providerAfterReload = mountProvider();
         const reloadErrors: Error[] = [];
+
         const reloaded = await connectLocalRaurus({
             provider: providerAfterReload,
             databaseName,
@@ -447,12 +500,15 @@ describe(connectLocalRaurus, () => {
                 reloadErrors.push(error);
             },
         });
+
         sessions.push(reloaded);
         const reloadedApi = getApi(providerAfterReload);
         const reloadedCover = reloadedApi.getById("cover");
+
         if (reloadedCover?.type !== "image") {
             throw new Error("Expected the Published image after reload.");
         }
+
         expect(reloadedCover.url.startsWith("blob:")).toBeTruthy();
         expect(reloadedCover.alt).toBe("Uploaded cover");
         await expect(readBlobBytes(reloadedCover.url)).resolves.toStrictEqual(
@@ -463,11 +519,13 @@ describe(connectLocalRaurus, () => {
         const replacementFile = new File([new Uint8Array([9])], "new.png", {
             type: LOCAL_IMAGE_TYPE_ENUM.PNG,
         });
+
         const replacementUrl = await reloadedApi.resolveImage(replacementFile);
         reloadedApi.upsertPlaceholder(
             "cover",
             imageData(replacementUrl, "Replaced cover")
         );
+
         await expect(reloadedApi.requestPublish()).resolves.toBeTruthy();
         await expect(reloaded.store.getAsset(assetId)).resolves.toBeNull();
         expect(reloadErrors).toStrictEqual([]);
@@ -499,11 +557,13 @@ describe(connectLocalRaurus, () => {
     it("clears local content and restores authored HTML", async () => {
         const { provider, session, errors } = await connectSession();
         const api = getApi(provider);
+
         const objectUrl = await api.resolveImage(
             new File([new Uint8Array([1, 2])], "cover.png", {
                 type: LOCAL_IMAGE_TYPE_ENUM.PNG,
             })
         );
+
         api.upsertPlaceholder("hero", {
             placeholder_id: "hero",
             type: "text",
@@ -511,18 +571,25 @@ describe(connectLocalRaurus, () => {
         });
         api.upsertPlaceholder("cover", imageData(objectUrl, "Cover"));
         await session.flush();
+
         await expect(api.requestPublish()).resolves.toBeTruthy();
+
         const stored = await session.store.loadPage("/");
+
         const storedCover = stored.published.find(
             (item) => item.placeholder_id === "cover"
         );
+
         if (storedCover?.type !== "image") {
             throw new Error("Expected a published image Placeholder.");
         }
+
         const assetId = storedCover.url.slice(LOCAL_ASSET_URL_PREFIX.length);
+
         await expect(session.store.getAsset(assetId)).resolves.not.toBeNull();
 
         await session.clear();
+
         await expect(session.store.loadPage("/")).resolves.toStrictEqual({
             pageId: "/",
             draft: [],
@@ -543,6 +610,7 @@ describe(connectLocalRaurus, () => {
 
     it("surfaces load and save failures without dropping dirty edits", async () => {
         let failSave = true;
+
         const store: LocalPageStore = {
             ...emptyStore(),
             loadPage: async () => {
@@ -551,15 +619,19 @@ describe(connectLocalRaurus, () => {
             },
             saveDraft: async () => {
                 await Promise.resolve();
+
                 if (failSave) {
                     throw new Error("save failed");
                 }
             },
         };
+
         const { provider, session, errors } = await connectSession({ store });
+
         expect(errors.map((error) => error.message)).toStrictEqual([
             "load failed",
         ]);
+
         const api = getApi(provider);
         api.upsertPlaceholder("hero", {
             placeholder_id: "hero",
@@ -578,6 +650,7 @@ describe(connectLocalRaurus, () => {
 
         failSave = false;
         await session.flush();
+
         expect(provider.saveStatus).toBe("saved");
         expect(provider.hasUnpublishedDraft).toBeTruthy();
         expect(provider.getAttribute("publishable")).toBeNull();

@@ -13,6 +13,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 export const H1: Story = {
@@ -20,6 +21,7 @@ export const H1: Story = {
         const heading = canvas.getByRole("heading", {
             name: /welcome to raurus/iu,
         });
+
         await expect(heading).toBeVisible();
     },
 };

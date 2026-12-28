@@ -7,6 +7,7 @@ export const SECRET_FILE = ".signing-secret";
 export const DEFAULT_UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
 export const DEFAULT_UPLOAD_EXPIRES_IN = 300;
 export const MAX_UPLOAD_EXPIRES_IN = 604_800;
+
 export const DEFAULT_ALLOWED_TYPES = [
     "image/png",
     "image/jpeg",

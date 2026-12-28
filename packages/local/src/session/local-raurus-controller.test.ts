@@ -64,11 +64,14 @@ const createStoreDouble = (options: StoreDoubleOptions = {}) => {
     let record = copyRecord(
         options.record ?? { pageId: "/", draft: [], published: [] }
     );
+
     const assets =
         options.assets === undefined
             ? new Map<string, LocalAsset>()
             : new Map(options.assets);
+
     let nextAssetNumber = 1;
+
     const calls = {
         loadPage: [] as string[],
         saveDraft: [] as { pageId: string; draft: Data[] }[],
@@ -78,10 +81,12 @@ const createStoreDouble = (options: StoreDoubleOptions = {}) => {
         deleteAsset: [] as string[],
         close: 0,
     };
+
     const store: LocalPageStore = {
         loadPage: async (pageId) => {
             calls.loadPage.push(pageId);
             await Promise.resolve();
+
             return { ...copyRecord(record), pageId };
         },
         saveDraft: async (pageId, draft) => {
@@ -90,9 +95,11 @@ const createStoreDouble = (options: StoreDoubleOptions = {}) => {
                 draft: draft.map((item) => ({ ...item })),
             });
             await Promise.resolve();
+
             if (options.onSaveDraft !== undefined) {
                 await options.onSaveDraft(pageId, draft);
             }
+
             record = {
                 ...record,
                 pageId,
@@ -102,55 +109,68 @@ const createStoreDouble = (options: StoreDoubleOptions = {}) => {
         publishPage: async (pageId) => {
             calls.publishPage.push(pageId);
             await Promise.resolve();
+
             if (options.onPublishPage !== undefined) {
                 return await options.onPublishPage(pageId);
             }
+
             const changed =
                 JSON.stringify(record.draft) !==
                 JSON.stringify(record.published);
+
             record = {
                 ...record,
                 pageId,
                 published: record.draft.map((item) => ({ ...item })),
             };
+
             return changed;
         },
         clearPage: async (pageId) => {
             calls.clearPage.push(pageId);
             await Promise.resolve();
+
             if (options.onClearPage !== undefined) {
                 await options.onClearPage(pageId);
             }
+
             record = { pageId, draft: [], published: [] };
         },
         createAsset: async (blob, details) => {
             calls.createAsset.push({ blob, filename: details?.filename });
             await Promise.resolve();
+
             const asset = makeAsset(
                 `asset-${nextAssetNumber}`,
                 blob,
                 details?.filename ?? "image.png"
             );
+
             nextAssetNumber += 1;
             assets.set(asset.id, asset);
+
             return asset;
         },
         getAsset: async (assetId) => {
             await Promise.resolve();
+
             return assets.get(assetId) ?? null;
         },
         deleteAsset: async (assetId) => {
             calls.deleteAsset.push(assetId);
             await Promise.resolve();
+
             if (options.onDeleteAsset !== undefined) {
                 await options.onDeleteAsset(assetId);
             }
+
             assets.delete(assetId);
         },
         close: () => {
             calls.close += 1;
         },
     };
+
     return { store, calls, assets };
 };
 
@@ -182,10 +202,12 @@ const waitFor = async (
     message = "Timed out waiting for condition."
 ): Promise<void> => {
     const deadline = Date.now() + 1500;
+
     while (!predicate()) {
         if (Date.now() > deadline) {
             throw new Error(message);
         }
+
         // oxlint-disable-next-line eslint/no-await-in-loop -- polls async controller state between ticks.
         await delay();
     }
@@ -206,18 +228,25 @@ describe(createLocalRaurusController, () => {
         const defaultController = createLocalRaurusController({ store });
 
         expect(defaultController.pageId).toBe("/docs");
+
         await defaultController.initialize();
         await defaultController.initialize();
+
         expect(calls.loadPage).toStrictEqual(["/docs"]);
+
         await defaultController.dispose();
 
         const explicit = createLocalRaurusController({
             store,
             pageId: "about/",
         });
+
         expect(explicit.pageId).toBe("/about");
+
         await explicit.initialize();
+
         expect(calls.loadPage).toStrictEqual(["/docs", "/about"]);
+
         await explicit.dispose();
     });
 
@@ -225,7 +254,9 @@ describe(createLocalRaurusController, () => {
         const blob = new Blob([new Uint8Array([1, 2, 3])], {
             type: "image/png",
         });
+
         const existing = makeAsset("asset-1", blob);
+
         const { store, calls } = createStoreDouble({
             record: {
                 pageId: "/",
@@ -240,8 +271,10 @@ describe(createLocalRaurusController, () => {
             },
             assets: new Map([[existing.id, existing]]),
         });
+
         const errors: Error[] = [];
         let latest: Map<string, Data> | undefined;
+
         const controller = createLocalRaurusController({
             store,
             onError: (error) => {
@@ -255,8 +288,11 @@ describe(createLocalRaurusController, () => {
         await controller.initialize();
         const cover = latest?.get("cover");
         const missing = latest?.get("missing");
+
         expect(cover?.type).toBe("image");
+
         const coverUrl = cover?.type === "image" ? cover.url : "";
+
         expect(coverUrl).toMatch(/^blob:/u);
         expect(missing).toStrictEqual(image("missing", "", "Missing cover"));
         expect(errors.map((error) => error.message)).toStrictEqual([
@@ -270,6 +306,7 @@ describe(createLocalRaurusController, () => {
         });
 
         await controller.dispose();
+
         expect(calls.close).toBe(0);
         await expect(fetch(coverUrl)).rejects.toThrow(
             /Failed to fetch|NetworkError/u
@@ -279,6 +316,7 @@ describe(createLocalRaurusController, () => {
     it("ignores Capture, invalid, and duplicate changes and autosaves valid Draft edits", async () => {
         const { store, calls } = createStoreDouble();
         const states: string[] = [];
+
         const controller = createLocalRaurusController({
             store,
             debounceMs: 5,
@@ -286,6 +324,7 @@ describe(createLocalRaurusController, () => {
                 states.push(state.saveStatus);
             },
         });
+
         await controller.initialize();
         states.length = 0;
 
@@ -296,8 +335,11 @@ describe(createLocalRaurusController, () => {
             type: "text",
         });
         controller.handlePlaceholderChange(text("hero", "Initial"));
+
         expect(calls.saveDraft).toHaveLength(0);
+
         await waitFor(() => calls.saveDraft.length === 1);
+
         expect(calls.saveDraft[0]).toStrictEqual({
             pageId: "/",
             draft: [text("hero", "Initial")],
@@ -310,23 +352,28 @@ describe(createLocalRaurusController, () => {
         await delay();
         controller.handlePlaceholderChange(text("hero", "Updated"));
         await waitFor(() => calls.saveDraft.length === 2);
+
         expect(calls.saveDraft[1]?.draft).toStrictEqual([
             text("hero", "Updated"),
         ]);
+
         await controller.dispose();
     });
 
     it("serializes overlapping Draft saves until the latest change is persisted", async () => {
         const firstSave = Promise.withResolvers<undefined>();
         let saveCalls = 0;
+
         const { store, calls } = createStoreDouble({
             onSaveDraft: async () => {
                 saveCalls += 1;
+
                 if (saveCalls === 1) {
                     await firstSave.promise;
                 }
             },
         });
+
         const controller = createLocalRaurusController({ store });
         await controller.initialize();
 
@@ -343,12 +390,14 @@ describe(createLocalRaurusController, () => {
         ]);
         expect(controller.isDirty()).toBeFalsy();
         expect(controller.getState().saveStatus).toBe("saved");
+
         await controller.dispose();
     });
 
     it("keeps dirty state and reports errors for failed saves and unsafe URL content", async () => {
         const { store, calls } = createStoreDouble();
         const errors: Error[] = [];
+
         const controller = createLocalRaurusController({
             store,
             debounceMs: 5,
@@ -356,11 +405,13 @@ describe(createLocalRaurusController, () => {
                 errors.push(error);
             },
         });
+
         await controller.initialize();
 
         controller.handlePlaceholderChange(
             link("action", "javascript:alert(1)", "Unsafe")
         );
+
         await expect(controller.flush()).rejects.toBeInstanceOf(
             LocalStorageError
         );
@@ -374,6 +425,7 @@ describe(createLocalRaurusController, () => {
         blobController.handlePlaceholderChange(
             image("cover", "blob:https://example.com/temporary")
         );
+
         await expect(blobController.flush()).rejects.toThrow(
             "temporary blob: URL that is not a local asset"
         );
@@ -384,15 +436,19 @@ describe(createLocalRaurusController, () => {
                 throw new Error("disk full");
             },
         });
+
         const failingErrors: Error[] = [];
+
         const failingController = createLocalRaurusController({
             store: failingStore.store,
             onError: (error) => {
                 failingErrors.push(error);
             },
         });
+
         await failingController.initialize();
         failingController.handlePlaceholderChange(text("hero", "Unsaved"));
+
         await expect(failingController.flush()).rejects.toThrow("disk full");
         expect(failingController.isDirty()).toBeTruthy();
         expect(failingController.getState().saveStatus).toBe("error");
@@ -413,19 +469,24 @@ describe(createLocalRaurusController, () => {
                 published: [text("hero", "Published hero")],
             },
         });
+
         const maps: Map<string, Data>[] = [];
+
         const controller = createLocalRaurusController({
             store,
             onPlaceholdersChange: (placeholders) => {
                 maps.push(placeholders);
             },
         });
+
         await controller.initialize();
+
         expect(maps.at(-1)?.get("hero")).toStrictEqual(
             text("hero", "Published hero")
         );
 
         controller.handleEditModeChange(true);
+
         expect(maps.at(-1)?.get("hero")).toStrictEqual(
             text("hero", "Draft hero")
         );
@@ -433,6 +494,7 @@ describe(createLocalRaurusController, () => {
         controller.handlePlaceholderChange(text("hero", "Edited hero"));
         controller.handleEditModeChange(false);
         await waitFor(() => calls.saveDraft.length === 1);
+
         expect(calls.saveDraft[0]?.draft).toStrictEqual([
             text("hero", "Edited hero"),
         ]);
@@ -440,28 +502,34 @@ describe(createLocalRaurusController, () => {
             text("hero", "Published hero")
         );
         expect(controller.getState().saveStatus).toBe("saved");
+
         await controller.dispose();
     });
 
     it("flushes on pagehide and beforeunload while dirty", async () => {
         const { store, calls } = createStoreDouble();
+
         const controller = createLocalRaurusController({
             store,
             debounceMs: 1000,
         });
+
         await controller.initialize();
 
         const cleanUnload = new Event("beforeunload", { cancelable: true });
         window.dispatchEvent(cleanUnload);
+
         expect(cleanUnload.defaultPrevented).toBeFalsy();
 
         controller.handlePlaceholderChange(text("hero", "Before unload"));
         const dirtyUnload = new Event("beforeunload", { cancelable: true });
         window.dispatchEvent(dirtyUnload);
+
         expect(dirtyUnload.defaultPrevented).toBeTruthy();
 
         window.dispatchEvent(new Event("pagehide"));
         await waitFor(() => calls.saveDraft.length === 1);
+
         expect(controller.isDirty()).toBeFalsy();
 
         controller.handlePlaceholderChange(text("hero", "Second unload"));
@@ -478,14 +546,18 @@ describe(createLocalRaurusController, () => {
                 published: [text("hero", "Published hero")],
             },
         });
+
         const states: boolean[] = [];
+
         const controller = createLocalRaurusController({
             store,
             onStateChange: (state) => {
                 states.push(state.publishable);
             },
         });
+
         await controller.initialize();
+
         expect(controller.getState()).toStrictEqual({
             saveStatus: "idle",
             hasUnpublishedDraft: true,
@@ -504,6 +576,7 @@ describe(createLocalRaurusController, () => {
         await expect(controller.publish()).resolves.toBeFalsy();
         expect(calls.publishPage).toStrictEqual(["/"]);
         expect(controller.getState().saveStatus).toBe("idle");
+
         await controller.dispose();
 
         const unchangedStore = createStoreDouble({
@@ -514,18 +587,24 @@ describe(createLocalRaurusController, () => {
             },
             onPublishPage: async () => {
                 await Promise.resolve();
+
                 return false;
             },
         });
+
         const unchanged = createLocalRaurusController({
             store: unchangedStore.store,
         });
+
         await unchanged.initialize();
+
         await expect(unchanged.publish()).resolves.toBeFalsy();
         expect(unchanged.getState().saveStatus).toBe("idle");
+
         await unchanged.dispose();
 
         const publishErrors: Error[] = [];
+
         const failingStore = createStoreDouble({
             record: {
                 pageId: "/",
@@ -537,19 +616,23 @@ describe(createLocalRaurusController, () => {
                 throw new Error("publish unavailable");
             },
         });
+
         const failing = createLocalRaurusController({
             store: failingStore.store,
             onError: (error) => {
                 publishErrors.push(error);
             },
         });
+
         await failing.initialize();
+
         await expect(failing.publish()).rejects.toThrow("publish unavailable");
         expect(failing.getState().saveStatus).toBe("error");
         expect(failing.getState().publishable).toBeTruthy();
         expect(publishErrors.map((error) => error.message)).toStrictEqual([
             "publish unavailable",
         ]);
+
         await failing.dispose();
     });
 
@@ -557,6 +640,7 @@ describe(createLocalRaurusController, () => {
         const { store, calls, assets } = createStoreDouble();
         const errors: Error[] = [];
         let latest: Map<string, Data> | undefined;
+
         const controller = createLocalRaurusController({
             store,
             maxAssetBytes: 1024 * 1024,
@@ -567,6 +651,7 @@ describe(createLocalRaurusController, () => {
                 latest = placeholders;
             },
         });
+
         await controller.initialize();
 
         await expect(
@@ -585,26 +670,35 @@ describe(createLocalRaurusController, () => {
         const orphanUrl = await controller.resolveImage(
             makeImageFile({ name: "orphan.png" })
         );
+
         expect(orphanUrl).toMatch(/^blob:/u);
         expect(calls.createAsset[0]?.filename).toBe("orphan.png");
+
         await waitFor(() => calls.deleteAsset.includes("asset-1"));
+
         expect(assets.has("asset-1")).toBeFalsy();
 
         const referencedUrl = await controller.resolveImage(
             makeImageFile({ name: "cover.png" })
         );
+
         expect(referencedUrl).toMatch(/^blob:/u);
+
         controller.handlePlaceholderChange(
             image("cover", referencedUrl, "Uploaded cover")
         );
         await controller.flush();
+
         expect(calls.saveDraft.at(-1)?.draft).toStrictEqual([
             image("cover", "local-asset:asset-2", "Uploaded cover"),
         ]);
+
         await delay();
+
         expect(calls.deleteAsset).toStrictEqual(["asset-1"]);
 
         await controller.clear();
+
         expect(calls.clearPage).toStrictEqual(["/"]);
         expect(calls.deleteAsset).toStrictEqual(["asset-1", "asset-2"]);
         expect(latest).toStrictEqual(new Map());
@@ -616,39 +710,47 @@ describe(createLocalRaurusController, () => {
         expect(errors).toStrictEqual([]);
 
         const clearErrors: Error[] = [];
+
         const failingStore = createStoreDouble({
             onClearPage: async () => {
                 await Promise.resolve();
                 throw new Error("storage denied");
             },
         });
+
         const failing = createLocalRaurusController({
             store: failingStore.store,
             onError: (error) => {
                 clearErrors.push(error);
             },
         });
+
         await failing.initialize();
+
         await expect(failing.clear()).rejects.toThrow("storage denied");
         expect(failing.getState().saveStatus).toBe("error");
         expect(clearErrors.map((error) => error.message)).toStrictEqual([
             "storage denied",
         ]);
+
         await failing.dispose();
         await controller.dispose();
     });
 
     it("flushes pending changes and is idempotent on dispose", async () => {
         const { store, calls } = createStoreDouble();
+
         const controller = createLocalRaurusController({
             store,
             debounceMs: 1000,
         });
+
         await controller.initialize();
         controller.handlePlaceholderChange(text("hero", "Pending"));
 
         await controller.dispose();
         await controller.dispose();
+
         expect(calls.saveDraft).toHaveLength(1);
         expect(calls.saveDraft[0]?.draft).toStrictEqual([
             text("hero", "Pending"),

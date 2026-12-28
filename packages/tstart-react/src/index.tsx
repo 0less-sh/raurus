@@ -28,17 +28,21 @@ const FlushBeforeNavigate = ({
         enableBeforeUnload: false,
         shouldBlockFn: async () => {
             const flush = flushRef.current;
+
             if (flush === null) {
                 return false;
             }
+
             try {
                 await flush();
+
                 return false;
             } catch {
                 return true;
             }
         },
     });
+
     return null;
 };
 
@@ -56,19 +60,25 @@ export const RaurusStartProvider = ({
     const location = useLocation();
     const livePageId = normalizePathname(location.pathname);
     const snapshotPageId = normalizePathname(snapshot.pageId);
+
     const [discardedSnapshot, setDiscardedSnapshot] =
         useState<RaurusPageSnapshot | null>(null);
+
     if (livePageId !== snapshotPageId && discardedSnapshot !== snapshot) {
         setDiscardedSnapshot(snapshot);
     }
+
     const snapshotForPage =
         discardedSnapshot !== snapshot && livePageId === snapshotPageId
             ? snapshot
             : null;
+
     const flushRef = useRef<(() => Promise<void>) | null>(null);
+
     const registerFlush = useCallback((flush: (() => Promise<void>) | null) => {
         flushRef.current = flush;
     }, []);
+
     return (
         <>
             <FlushBeforeNavigate flushRef={flushRef} />

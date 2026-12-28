@@ -4,6 +4,7 @@ import { PLACEHOLDER_TYPE_ENUM } from "./constants";
 import type { PlaceholderType } from "./constants";
 
 export { PLACEHOLDER_TYPE_ENUM, PLACEHOLDER_TYPES } from "./constants";
+
 export type { PlaceholderType } from "./constants";
 
 export const URL_SCHEME_PATTERN = /^(?<scheme>[a-zA-Z][a-zA-Z0-9+.-]*):/u;
@@ -15,11 +16,15 @@ const isSafeLinkUrl = (value: string): boolean => {
     if (value.length === 0) {
         return true;
     }
+
     const match = URL_SCHEME_PATTERN.exec(value);
+
     if (match === null) {
         return true;
     }
+
     const scheme = (match.groups?.["scheme"] ?? "").toLowerCase();
+
     return ALLOWED_LINK_SCHEMES.has(scheme);
 };
 
@@ -27,14 +32,19 @@ const isSafeImageUrl = (value: string): boolean => {
     if (value.length === 0) {
         return true;
     }
+
     const match = URL_SCHEME_PATTERN.exec(value);
+
     if (match === null) {
         return true;
     }
+
     const scheme = (match.groups?.["scheme"] ?? "").toLowerCase();
+
     if (scheme === "http" || scheme === "https") {
         return true;
     }
+
     return scheme === "data" && /^data:image\/[a-z0-9.+-]+[,;]/iu.test(value);
 };
 
@@ -45,9 +55,11 @@ export const isSafePlaceholderUrl = (
     if (kind === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return isSafeImageUrl(value);
     }
+
     if (kind === PLACEHOLDER_TYPE_ENUM.LINK) {
         return isSafeLinkUrl(value);
     }
+
     return true;
 };
 
@@ -78,22 +90,29 @@ export const PlaceholderDataSchema =
     TextContentSchema.or(ImageContentSchema).or(LinkContentSchema);
 
 export type TextContent = typeof TextContentSchema.infer;
+
 export type ImageContent = typeof ImageContentSchema.infer;
+
 export type LinkContent = typeof LinkContentSchema.infer;
+
 export type PlaceholderData = typeof PlaceholderDataSchema.infer;
+
 export type Data = PlaceholderData;
 
 export const parseData = (value: unknown): Data | null => {
     const result = PlaceholderDataSchema(value);
+
     if (result instanceof type.errors) {
         return null;
     }
+
     if (
         result.type === PLACEHOLDER_TYPE_ENUM.IMAGE &&
         !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.IMAGE, result.url)
     ) {
         return null;
     }
+
     if (
         result.type === PLACEHOLDER_TYPE_ENUM.LINK &&
         !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.LINK, result.link)
@@ -137,24 +156,28 @@ export const samePlaceholderData = (left: Data, right: Data): boolean => {
     ) {
         return false;
     }
+
     if (
         left.type === PLACEHOLDER_TYPE_ENUM.TEXT &&
         right.type === PLACEHOLDER_TYPE_ENUM.TEXT
     ) {
         return left.content === right.content;
     }
+
     if (
         left.type === PLACEHOLDER_TYPE_ENUM.IMAGE &&
         right.type === PLACEHOLDER_TYPE_ENUM.IMAGE
     ) {
         return left.url === right.url && left.alt === right.alt;
     }
+
     if (
         left.type === PLACEHOLDER_TYPE_ENUM.LINK &&
         right.type === PLACEHOLDER_TYPE_ENUM.LINK
     ) {
         return left.link === right.link && left.text === right.text;
     }
+
     return false;
 };
 
@@ -165,9 +188,12 @@ export const placeholdersEqual = (
     if (left.length !== right.length) {
         return false;
     }
+
     const rightById = new Map(right.map((item) => [item.placeholder_id, item]));
+
     return left.every((item) => {
         const other = rightById.get(item.placeholder_id);
+
         return other !== undefined && samePlaceholderData(item, other);
     });
 };

@@ -96,10 +96,12 @@ export const useRaurusLocal = (
     options: UseRaurusLocalOptions = {}
 ): UseRaurusLocalResult => {
     const pathname = usePathname();
+
     const pageId =
         options.pageId === undefined
             ? pathname
             : normalizePathname(options.pageId);
+
     const {
         allowedImageTypes,
         databaseName,
@@ -108,6 +110,7 @@ export const useRaurusLocal = (
         maxAssetBytes,
         store,
     } = options;
+
     const canEdit = options.canEdit ?? true;
     const hasAdminSurface = options.hasAdminSurface ?? false;
     const drawerHint = options.drawerHint ?? DEFAULT_LOCAL_DRAWER_HINT;
@@ -131,6 +134,7 @@ export const useRaurusLocal = (
                 if (!active) {
                     return;
                 }
+
                 setState((previous) => ({
                     ...previous,
                     loading: false,
@@ -141,6 +145,7 @@ export const useRaurusLocal = (
                 if (!active) {
                     return;
                 }
+
                 setState((previous) => ({
                     ...previous,
                     saveStatus: nextState.saveStatus,
@@ -152,29 +157,39 @@ export const useRaurusLocal = (
                 if (!active) {
                     return;
                 }
+
                 const handler = onErrorRef.current;
+
                 if (handler === undefined) {
                     console.error("[raurus/local]", error);
+
                     return;
                 }
+
                 handler(error);
             },
         };
+
         if (debounceMs !== undefined) {
             controllerOptions.debounceMs = debounceMs;
         }
+
         if (store !== undefined) {
             controllerOptions.store = store;
         }
+
         if (databaseName !== undefined) {
             controllerOptions.databaseName = databaseName;
         }
+
         if (indexedDB !== undefined) {
             controllerOptions.indexedDB = indexedDB;
         }
+
         if (maxAssetBytes !== undefined) {
             controllerOptions.maxAssetBytes = maxAssetBytes;
         }
+
         if (allowedImageTypes !== undefined) {
             controllerOptions.allowedImageTypes = allowedImageTypes;
         }
@@ -189,16 +204,20 @@ export const useRaurusLocal = (
                 if (!active) {
                     return;
                 }
+
                 const normalized =
                     error instanceof Error && error.message.length > 0
                         ? error
                         : new Error("Could not load local content.");
+
                 const handler = onErrorRef.current;
+
                 if (handler === undefined) {
                     console.error("[raurus/local]", normalized);
                 } else {
                     handler(normalized);
                 }
+
                 setState((previous) => ({
                     ...previous,
                     loading: false,
@@ -208,11 +227,14 @@ export const useRaurusLocal = (
         };
 
         const task = initialize();
+
         return () => {
             active = false;
+
             if (controllerRef.current === controller) {
                 controllerRef.current = null;
             }
+
             void task
                 .catch(() => false)
                 .finally(() => {
@@ -251,9 +273,11 @@ export const useRaurusLocal = (
 
     const resolveImage = useCallback<ImageResolver>(async (file) => {
         const controller = controllerRef.current;
+
         if (controller === null) {
             throw new Error("Local editing is not ready.");
         }
+
         return await controller.resolveImage(file);
     }, []);
 
@@ -263,9 +287,11 @@ export const useRaurusLocal = (
 
     const clear = useCallback(async (): Promise<void> => {
         const controller = controllerRef.current;
+
         if (controller === null) {
             throw new Error("Local editing is not ready.");
         }
+
         await controller.clear();
         setProviderGeneration((generation) => generation + 1);
     }, []);

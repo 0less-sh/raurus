@@ -8,8 +8,10 @@ const pendingSchemas = new WeakMap<Auth, Promise<void>>();
 
 export const ensureAuthSchema = async (auth: Auth): Promise<void> => {
     const existing = pendingSchemas.get(auth);
+
     if (existing !== undefined) {
         await existing;
+
         return;
     }
 
@@ -17,7 +19,9 @@ export const ensureAuthSchema = async (auth: Auth): Promise<void> => {
         const { runMigrations } = await getMigrations(auth.options);
         await runMigrations();
     })();
+
     pendingSchemas.set(auth, pending);
+
     try {
         await pending;
     } catch (error: unknown) {
@@ -48,14 +52,17 @@ export const createRaurusAuthorize = (
         ) {
             return { allowed: true };
         }
+
         if (publicDocs && operation === RAURUS_OPERATION_ENUM.DOCS_READ) {
             return { allowed: true };
         }
 
         await ensureAuthSchema(auth);
+
         const session = await auth.api.getSession({
             headers: request.headers,
         });
+
         if (session !== null) {
             return { allowed: true };
         }

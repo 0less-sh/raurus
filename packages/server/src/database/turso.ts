@@ -20,6 +20,7 @@ export const tursoRepository = (client: TursoClientLike): ContentRepository => {
         params: readonly SqlValue[]
     ): Promise<readonly Record<string, unknown>[]> => {
         const result = await client.execute({ sql, args: [...params] });
+
         return result.rows;
     };
 

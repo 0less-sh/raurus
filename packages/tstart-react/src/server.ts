@@ -38,14 +38,17 @@ export const loadRaurusStartSnapshot = async (
     const pathname = input.pathname ?? getRequestUrl().pathname;
     const pageId = normalizePageId(pathname);
     const result = await raurus.getPageSnapshot(request, pageId);
+
     if (!result.ok) {
         throw new RaurusStartSnapshotError(
             result.error.message,
             result.error.status
         );
     }
+
     for (const cookie of result.setCookies) {
         appendResponseHeader("set-cookie", cookie);
     }
+
     return result.snapshot;
 };

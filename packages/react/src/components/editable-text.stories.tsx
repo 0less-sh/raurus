@@ -16,6 +16,7 @@ const meta = {
 } satisfies Meta<typeof RaurusEditableText>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 export const Heading: Story = {
@@ -23,6 +24,7 @@ export const Heading: Story = {
         const heading = canvas.getByRole("heading", {
             name: /welcome to raurus/iu,
         });
+
         await expect(heading).toBeVisible();
     },
 };

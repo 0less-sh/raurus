@@ -7,6 +7,7 @@ export const createRootSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
         bind: (_el, part) => {
             const handleMouseDown = (event: MouseEvent) => {
                 const { target } = event;
+
                 if (
                     target instanceof Element &&
                     target.closest("[data-raurus-id], [data-raurus-drawer]")
@@ -18,6 +19,7 @@ export const createRootSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             };
 
             document.addEventListener("mousedown", handleMouseDown);
+
             return () => {
                 document.removeEventListener("mousedown", handleMouseDown);
             };

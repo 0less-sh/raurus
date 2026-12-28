@@ -73,11 +73,13 @@ describe(createIndexedDbLocalStore, () => {
     const registerDatabase = (): string => {
         const name = `raurus-local-store-test-${crypto.randomUUID()}`;
         databaseNames.push(name);
+
         return name;
     };
 
     const trackStore = (store: LocalPageStore): LocalPageStore => {
         stores.push(store);
+
         return store;
     };
 
@@ -90,6 +92,7 @@ describe(createIndexedDbLocalStore, () => {
         for (const store of stores.splice(0)) {
             store.close();
         }
+
         await Promise.all(databaseNames.splice(0).map(deleteDatabase));
     });
 
@@ -105,6 +108,7 @@ describe(createIndexedDbLocalStore, () => {
 
         const draft = [textPlaceholder("Draft heading")];
         await first.saveDraft("/about/", draft);
+
         await expect(first.loadPage("/about")).resolves.toStrictEqual({
             pageId: "/about",
             draft,
@@ -113,6 +117,7 @@ describe(createIndexedDbLocalStore, () => {
 
         first.close();
         const second = trackStore(createIndexedDbLocalStore({ databaseName }));
+
         await expect(second.loadPage("/about")).resolves.toStrictEqual({
             pageId: "/about",
             draft,
@@ -126,14 +131,17 @@ describe(createIndexedDbLocalStore, () => {
         );
 
         await store.saveDraft("/", [textPlaceholder("First")]);
+
         await expect(store.publishPage("/")).resolves.toBeTruthy();
 
         const firstLoaded = await store.loadPage("/");
+
         expect(firstLoaded.published).toStrictEqual([textPlaceholder("First")]);
         await expect(store.publishPage("/")).resolves.toBeFalsy();
 
         await store.saveDraft("/", [textPlaceholder("Second")]);
         const draftOnlyLoaded = await store.loadPage("/");
+
         expect(draftOnlyLoaded.published).toStrictEqual([
             textPlaceholder("First"),
         ]);
@@ -149,14 +157,17 @@ describe(createIndexedDbLocalStore, () => {
         const store = trackStore(
             createIndexedDbLocalStore({ databaseName: registerDatabase() })
         );
+
         const assetA = await store.createAsset(makeBlob("asset-a"), {
             filename: "a.png",
         });
+
         const assetB = await store.createAsset(makeBlob("asset-b"), {
             filename: "b.png",
         });
 
         const loadedAsset = await store.getAsset(assetA.id);
+
         expect(loadedAsset).toMatchObject({
             id: assetA.id,
             filename: "a.png",
@@ -168,21 +179,29 @@ describe(createIndexedDbLocalStore, () => {
         await store.saveDraft("/", [imagePlaceholder(assetA.id)]);
         await store.publishPage("/");
         await store.saveDraft("/", [imagePlaceholder(assetB.id)]);
+
         await expect(store.getAsset(assetA.id)).resolves.not.toBeNull();
         await expect(store.getAsset(assetB.id)).resolves.not.toBeNull();
 
         await store.publishPage("/");
+
         await expect(store.getAsset(assetA.id)).resolves.toBeNull();
         await expect(store.getAsset(assetB.id)).resolves.not.toBeNull();
 
         await store.saveDraft("/", [textPlaceholder("Text only")]);
+
         await expect(store.getAsset(assetB.id)).resolves.not.toBeNull();
+
         await store.publishPage("/");
+
         await expect(store.getAsset(assetB.id)).resolves.toBeNull();
 
         const assetC = await store.createAsset(makeBlob("asset-c"));
+
         expect(assetC.filename).toBe("");
+
         await store.deleteAsset(assetC.id);
+
         await expect(store.getAsset(assetC.id)).resolves.toBeNull();
     });
 
@@ -190,10 +209,12 @@ describe(createIndexedDbLocalStore, () => {
         const store = trackStore(
             createIndexedDbLocalStore({ databaseName: registerDatabase() })
         );
+
         const asset = await store.createAsset(makeBlob("clear-me"));
         await store.saveDraft("/page", [imagePlaceholder(asset.id)]);
 
         await store.clearPage("/page/");
+
         await expect(store.loadPage("/page")).resolves.toStrictEqual({
             pageId: "/page",
             draft: [],
@@ -233,9 +254,11 @@ describe(createIndexedDbLocalStore, () => {
         await store.saveDraft("/broken", [textPlaceholder("Valid")]);
         store.close();
         const databaseName = databaseNames.at(-1);
+
         if (databaseName === undefined) {
             throw new Error("Missing test database name.");
         }
+
         await writeRawPage(databaseName, {
             version: 1,
             pageId: "/broken",
@@ -246,6 +269,7 @@ describe(createIndexedDbLocalStore, () => {
         const reopened = trackStore(
             createIndexedDbLocalStore({ databaseName })
         );
+
         await expect(reopened.loadPage("/broken")).rejects.toThrow(
             LocalStorageError
         );

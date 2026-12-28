@@ -28,6 +28,7 @@ export const ADMIN_BUTTON_VARIANTS = [
 ] as const satisfies readonly AdminButtonVariant[];
 
 export const REDIRECT_STATUSES = [302, 303] as const;
+
 export type RedirectStatus = (typeof REDIRECT_STATUSES)[number];
 
 export const HISTORY_MODE_ENUM = {

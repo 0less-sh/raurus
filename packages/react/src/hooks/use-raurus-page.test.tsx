@@ -22,9 +22,11 @@ const requestUrl = (input: RequestInfo | URL): string => {
     if (typeof input === "string") {
         return input;
     }
+
     if (input instanceof URL) {
         return input.href;
     }
+
     return input.url;
 };
 
@@ -58,6 +60,7 @@ const parseSavedPlaceholder = (
     placeholderId = "hero"
 ): Data => {
     const parsed: unknown = JSON.parse(typeof body === "string" ? body : "{}");
+
     if (
         typeof parsed !== "object" ||
         parsed === null ||
@@ -66,6 +69,7 @@ const parseSavedPlaceholder = (
     ) {
         throw new Error("Invalid saved placeholder body");
     }
+
     return {
         placeholder_id: placeholderId,
         type: "text",
@@ -96,6 +100,7 @@ const emptyDraftFetcher = async (
 ): Promise<Response> => {
     await Promise.resolve();
     let url: string;
+
     if (typeof input === "string") {
         url = input;
     } else if (input instanceof URL) {
@@ -104,23 +109,29 @@ const emptyDraftFetcher = async (
         const { url: inputUrl } = input;
         url = inputUrl;
     }
+
     if (url === "/_raurus/api/pages/%2Fabout") {
         return jsonResponse({ pageId: "/about", placeholders: [] });
     }
+
     if (url === "/_raurus/api/pages/%2Fabout/draft") {
         return jsonResponse({ pageId: "/about", placeholders: [] });
     }
+
     if (url === "/_raurus/session") {
         return jsonResponse({ authenticated: true, canEdit: true });
     }
+
     return new Response(null, { status: 404 });
 };
 
 const createFetcher = (state: { loggedOut: boolean }) => {
     const requests: string[] = [];
+
     const fetcher = async (input: RequestInfo | URL): Promise<Response> => {
         await Promise.resolve();
         let url: string;
+
         if (typeof input === "string") {
             url = input;
         } else if (input instanceof URL) {
@@ -128,19 +139,26 @@ const createFetcher = (state: { loggedOut: boolean }) => {
         } else {
             ({ url } = input);
         }
+
         requests.push(url);
+
         if (url.startsWith("/_raurus/api/pages/")) {
             const pageId = decodeURIComponent(
                 url.slice("/_raurus/api/pages/".length)
             );
+
             return jsonResponse({ pageId, placeholders: [] });
         }
+
         if (url === "/_raurus/session") {
             const canEdit = !state.loggedOut;
+
             return jsonResponse({ authenticated: canEdit, canEdit });
         }
+
         return new Response(null, { status: 404 });
     };
+
     return { fetcher, requests };
 };
 
@@ -171,6 +189,7 @@ describe("useRaurusPage session revalidation", () => {
 
     afterEach(async () => {
         const current = root;
+
         if (current) {
             await act(async () => {
                 current.unmount();
@@ -178,6 +197,7 @@ describe("useRaurusPage session revalidation", () => {
             });
             root = undefined;
         }
+
         document.body.innerHTML = "";
     });
 
@@ -188,6 +208,7 @@ describe("useRaurusPage session revalidation", () => {
 
         const Capture = () => {
             context = useRaurus();
+
             return null;
         };
 
@@ -208,9 +229,11 @@ describe("useRaurusPage session revalidation", () => {
             const launcher = container.querySelector<HTMLButtonElement>(
                 "[data-raurus-launcher] button"
             );
+
             launcher?.click();
             await flush();
         });
+
         expect(context?.getEditMode()).toBeTruthy();
 
         state.loggedOut = true;
@@ -300,6 +323,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
 
     afterEach(async () => {
         const current = root;
+
         if (current) {
             await act(async () => {
                 current.unmount();
@@ -307,21 +331,27 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             });
             root = undefined;
         }
+
         document.body.innerHTML = "";
     });
 
     const mountHook = async (options: UseRaurusPageOptions) => {
         let latest: UseRaurusPageResult | undefined;
+
         const Harness = () => {
             latest = useRaurusPage(options);
+
             return null;
         };
+
         await mount(<Harness />);
+
         return {
             read: (): UseRaurusPageResult => {
                 if (latest === undefined) {
                     throw new Error("Missing hook result");
                 }
+
                 return latest;
             },
         };
@@ -333,12 +363,14 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         const puts: unknown[] = [];
         let published = "Published";
         let draft = "Draft";
+
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
         ): Promise<Response> => {
             await Promise.resolve();
             let url: string;
+
             if (typeof input === "string") {
                 url = input;
             } else if (input instanceof URL) {
@@ -347,7 +379,9 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 const { url: inputUrl } = input;
                 url = inputUrl;
             }
+
             requests.push(url);
+
             if (url === "/_raurus/api/pages/%2Fabout") {
                 return jsonResponse({
                     pageId: "/about",
@@ -360,6 +394,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                     ],
                 });
             }
+
             if (url === "/_raurus/api/pages/%2Fabout/draft") {
                 return jsonResponse({
                     pageId: "/about",
@@ -372,11 +407,14 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                     ],
                 });
             }
+
             if (url.includes("/placeholders/hero") && init?.method === "PUT") {
                 const body: unknown = JSON.parse(
                     typeof init.body === "string" ? init.body : "{}"
                 );
+
                 puts.push(body);
+
                 if (
                     typeof body === "object" &&
                     body !== null &&
@@ -385,10 +423,13 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 ) {
                     draft = body.content;
                 }
+
                 return jsonResponse(body);
             }
+
             if (url.endsWith("/publish") && init?.method === "POST") {
                 published = draft;
+
                 return jsonResponse({
                     pageId: "/about",
                     placeholders: [
@@ -403,11 +444,14 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                     published: true,
                 });
             }
+
             if (url === "/_raurus/session") {
                 return jsonResponse({ authenticated: true, canEdit: true });
             }
+
             return new Response(null, { status: 404 });
         };
+
         const snapshot: RaurusPageSnapshot = {
             pageId: "/about",
             placeholders: [
@@ -420,11 +464,15 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             canEdit: true,
             hasUnpublishedDraft: false,
         };
+
         let context: RaurusContextValue | undefined;
+
         const Capture = () => {
             context = useRaurus();
+
             return null;
         };
+
         const container = await mount(
             <RaurusPageProvider fetcher={fetcher} initialSnapshot={snapshot}>
                 <Capture />
@@ -433,7 +481,9 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 </RaurusEditable>
             </RaurusPageProvider>
         );
+
         const heading = container.querySelector<HTMLElement>("h1");
+
         expect({
             requests,
             heading: heading?.textContent,
@@ -465,6 +515,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             );
             await flush();
         });
+
         expect(heading?.textContent).toBe("Edited");
 
         await act(async () => {
@@ -480,6 +531,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 (url) => url.endsWith("/publish") && url.includes("%2Fabout")
             ),
         };
+
         expect(publishedState).toStrictEqual({
             puts: [
                 {
@@ -513,26 +565,33 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         window.history.replaceState(null, "", "/about");
         const draftResponse = Promise.withResolvers<Response>();
         let draftRequested = false;
+
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
         ): Promise<Response> => {
             await Promise.resolve();
             const url = requestUrl(input);
+
             if (url === "/_raurus/api/pages/%2Fabout/draft") {
                 draftRequested = true;
+
                 return await draftResponse.promise;
             }
+
             if (url.includes("/placeholders/") && init?.method === "PUT") {
                 return jsonResponse(
                     JSON.parse(typeof init.body === "string" ? init.body : "{}")
                 );
             }
+
             if (url === "/_raurus/session") {
                 return jsonResponse({ authenticated: true, canEdit: true });
             }
+
             return new Response(null, { status: 404 });
         };
+
         const snapshot: RaurusPageSnapshot = {
             pageId: "/about",
             placeholders: [
@@ -550,11 +609,15 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             canEdit: true,
             hasUnpublishedDraft: false,
         };
+
         let context: RaurusContextValue | undefined;
+
         const Capture = () => {
             context = useRaurus();
+
             return null;
         };
+
         const container = await mount(
             <RaurusPageProvider
                 debounceMs={1000}
@@ -570,8 +633,10 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 </RaurusEditable>
             </RaurusPageProvider>
         );
+
         const heading = container.querySelector<HTMLElement>("h1");
         const subtitle = container.querySelector<HTMLElement>("p");
+
         if (!heading || !subtitle) {
             throw new Error("Missing editable elements");
         }
@@ -580,6 +645,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             context?.setEditMode(true);
             await flush();
         });
+
         expect(draftRequested).toBeTruthy();
 
         await act(async () => {
@@ -594,6 +660,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             );
             await flush();
         });
+
         expect(heading.textContent).toBe("Edited while loading");
 
         await act(async () => {
@@ -633,6 +700,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
     it("preserves Draft tracking when re-rendered with an equivalent snapshot object", async () => {
         window.history.replaceState(null, "", "/about");
         const pagePath = "/_raurus/api/pages/%2Fabout";
+
         let draft: Data[] = [
             {
                 placeholder_id: "hero",
@@ -645,15 +713,18 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 content: "Published subtitle",
             },
         ];
+
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
         ): Promise<Response> => {
             await Promise.resolve();
             const url = requestUrl(input);
+
             if (url === `${pagePath}/draft`) {
                 return jsonResponse({ pageId: "/about", placeholders: draft });
             }
+
             if (
                 url === `${pagePath}/placeholders/subtitle` &&
                 init?.method === "PUT"
@@ -662,10 +733,13 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 draft = draft.map((item) =>
                     item.placeholder_id === "subtitle" ? body : item
                 );
+
                 return jsonResponse(body);
             }
+
             return new Response(null, { status: 404 });
         };
+
         const tree = (snapshot: RaurusPageSnapshot) => (
             <RaurusPageProvider fetcher={fetcher} initialSnapshot={snapshot}>
                 <Capture />
@@ -677,23 +751,30 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 </RaurusEditable>
             </RaurusPageProvider>
         );
+
         let context: RaurusContextValue | undefined;
+
         const Capture = () => {
             context = useRaurus();
+
             return null;
         };
+
         const container = await mount(tree(createAboutSnapshot()));
         const heading = container.querySelector<HTMLElement>("h1");
         const subtitle = container.querySelector<HTMLElement>("p");
+
         if (!heading || !subtitle) {
             throw new Error("Missing editable elements");
         }
+
         await act(async () => {
             context?.setEditMode(true);
             await flush();
         });
         await settle();
         await settle();
+
         expect({
             heading: heading.textContent,
             hasUnpublishedDraft: context?.state.hasUnpublishedDraft,
@@ -707,6 +788,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             await flush();
         });
         await settle();
+
         expect({
             heading: heading.textContent,
             subtitle: subtitle.textContent,
@@ -751,6 +833,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             await flush();
         });
         await settle();
+
         expect({
             heading: heading.textContent,
             subtitle: subtitle.textContent,
@@ -765,9 +848,11 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
     it("seeds from a snapshot when an explicit pageId matches on a non-root route", async () => {
         window.history.replaceState(null, "", "/about");
         const requests: string[] = [];
+
         const fetcher = async (input: RequestInfo | URL): Promise<Response> => {
             await Promise.resolve();
             let url: string;
+
             if (typeof input === "string") {
                 url = input;
             } else if (input instanceof URL) {
@@ -776,9 +861,12 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 const { url: inputUrl } = input;
                 url = inputUrl;
             }
+
             requests.push(url);
+
             return jsonResponse({ authenticated: true, canEdit: true });
         };
+
         const snapshot: RaurusPageSnapshot = {
             pageId: "/about",
             placeholders: [
@@ -791,6 +879,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             canEdit: true,
             hasUnpublishedDraft: false,
         };
+
         const container = await mount(
             <RaurusPageProvider
                 fetcher={fetcher}
@@ -802,6 +891,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 </RaurusEditable>
             </RaurusPageProvider>
         );
+
         expect(requests).toStrictEqual([]);
         expect(container.querySelector<HTMLElement>("h1")?.textContent).toBe(
             "Snapshot"
@@ -811,10 +901,13 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
     it("keeps authored image placeholders editable when the draft has no saved entry", async () => {
         window.history.replaceState(null, "", "/about");
         let api: RaurusContextValue | undefined;
+
         const Capture = () => {
             api = useRaurus();
+
             return null;
         };
+
         const container = await mount(
             <RaurusPageProvider fetcher={emptyDraftFetcher}>
                 <Capture />
@@ -832,9 +925,11 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         await settle();
 
         const image = container.querySelector<HTMLElement>("img");
+
         if (!image) {
             throw new Error("Missing editable image");
         }
+
         await act(async () => {
             image.click();
             await flush();
@@ -843,6 +938,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         const drawer = container.querySelector<HTMLElement>(
             "[data-raurus-drawer]"
         );
+
         expect({
             form: drawer?.querySelector('[data-raurus-form="image"]') !== null,
             header: drawer?.querySelector("[data-raurus-drawer-type]")
@@ -863,6 +959,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
     it("discards a mismatched snapshot and falls back to client fetch", async () => {
         window.history.replaceState(null, "", "/about");
         const { fetcher, requests } = createFetcher({ loggedOut: false });
+
         const snapshot: RaurusPageSnapshot = {
             pageId: "/home",
             placeholders: [
@@ -874,6 +971,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             ],
             canEdit: true,
         };
+
         await mount(
             <RaurusPageProvider
                 fetcher={fetcher}
@@ -885,6 +983,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 </RaurusEditable>
             </RaurusPageProvider>
         );
+
         expect(requests).toContain("/_raurus/api/pages/%2Fabout");
         expect(requests).toContain("/_raurus/session");
     });
@@ -892,32 +991,42 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
     it("keeps capture and selection out of saves and disables publish when nothing is stored", async () => {
         window.history.replaceState(null, "", "/about");
         const writes: string[] = [];
+
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
         ): Promise<Response> => {
             await Promise.resolve();
             const url = requestUrl(input);
+
             if (init?.method !== undefined && init.method !== "GET") {
                 writes.push(`${init.method} ${url}`);
             }
+
             if (url === "/_raurus/api/pages/%2Fabout") {
                 return jsonResponse({ pageId: "/about", placeholders: [] });
             }
+
             if (url === "/_raurus/api/pages/%2Fabout/draft") {
                 return jsonResponse({ pageId: "/about", placeholders: [] });
             }
+
             if (url === "/_raurus/session") {
                 return jsonResponse({ authenticated: true, canEdit: true });
             }
+
             return new Response(null, { status: 404 });
         };
+
         const dirtyStates: boolean[] = [];
         let context: RaurusContextValue | undefined;
+
         const Capture = () => {
             context = useRaurus();
+
             return null;
         };
+
         const container = await mount(
             <RaurusPageProvider
                 fetcher={fetcher}
@@ -944,9 +1053,11 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         await settle();
 
         const heading = container.querySelector<HTMLElement>("h1");
+
         if (!heading) {
             throw new Error("Missing editable heading");
         }
+
         expect({
             heading: heading.textContent,
             captured: context?.getById("hero"),
@@ -969,9 +1080,11 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         const publish = container.querySelector<HTMLButtonElement>(
             "[data-raurus-publish]"
         );
+
         if (!publish) {
             throw new TypeError("Missing publish button");
         }
+
         expect({
             dirtyStates,
             disabled: publish.disabled,
@@ -990,6 +1103,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
 
     it("shows a saved-draft cue after leaving edit mode and re-enters the saved draft", async () => {
         window.history.replaceState(null, "", "/about");
+
         let draft: Data[] = [
             {
                 placeholder_id: "hero",
@@ -997,6 +1111,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 content: "Published",
             },
         ];
+
         let published: Data[] = [
             {
                 placeholder_id: "hero",
@@ -1004,9 +1119,11 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 content: "Published",
             },
         ];
+
         let revision = 1;
         let publishedAt = "2026-12-21T00:00:00.000Z";
         const requests: string[] = [];
+
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
@@ -1014,18 +1131,21 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             await Promise.resolve();
             const url = requestUrl(input);
             requests.push(`${init?.method ?? "GET"} ${url}`);
+
             if (url === "/_raurus/api/pages/%2Fabout") {
                 return jsonResponse({
                     pageId: "/about",
                     placeholders: published,
                 });
             }
+
             if (url === "/_raurus/api/pages/%2Fabout/draft") {
                 return jsonResponse({
                     pageId: "/about",
                     placeholders: draft,
                 });
             }
+
             if (
                 url === "/_raurus/api/pages/%2Fabout/placeholders/hero" &&
                 init?.method === "PUT"
@@ -1033,6 +1153,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 const body: unknown = JSON.parse(
                     typeof init.body === "string" ? init.body : "{}"
                 );
+
                 if (
                     typeof body === "object" &&
                     body !== null &&
@@ -1047,19 +1168,23 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                         },
                     ];
                 }
+
                 return jsonResponse(body);
             }
+
             if (
                 url === "/_raurus/api/pages/%2Fabout/publish" &&
                 init?.method === "POST"
             ) {
                 const unchanged =
                     JSON.stringify(draft) === JSON.stringify(published);
+
                 if (!unchanged) {
                     published = structuredClone(draft);
                     revision += 1;
                     publishedAt = "2026-12-22T00:00:00.000Z";
                 }
+
                 return jsonResponse({
                     pageId: "/about",
                     placeholders: published,
@@ -1068,16 +1193,22 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                     published: !unchanged,
                 });
             }
+
             if (url === "/_raurus/session") {
                 return jsonResponse({ authenticated: true, canEdit: true });
             }
+
             return new Response(null, { status: 404 });
         };
+
         let context: RaurusContextValue | undefined;
+
         const Capture = () => {
             context = useRaurus();
+
             return null;
         };
+
         const container = await mount(
             <RaurusPageProvider fetcher={fetcher}>
                 <Capture />
@@ -1086,19 +1217,25 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 </RaurusEditable>
             </RaurusPageProvider>
         );
+
         const heading = container.querySelector<HTMLElement>("h1");
+
         if (!heading) {
             throw new Error("Missing editable heading");
         }
+
         const readLauncherStatus = () => {
             const status = container.querySelector<HTMLElement>(
                 "[data-raurus-launcher-status]"
             );
+
             if (!status) {
                 throw new TypeError("Missing launcher status");
             }
+
             return { hidden: status.hidden, text: status.textContent };
         };
+
         const clickLauncher = async () => {
             await act(async () => {
                 container
@@ -1117,12 +1254,15 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             heading.click();
             await flush();
         });
+
         const publish = container.querySelector<HTMLButtonElement>(
             "[data-raurus-publish]"
         );
+
         if (!publish) {
             throw new TypeError("Missing publish button");
         }
+
         expect({
             heading: heading.textContent,
             disabled: publish.disabled,
@@ -1145,6 +1285,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             await flush();
         });
         await settle();
+
         expect({
             heading: heading.textContent,
             disabled: publish.disabled,
@@ -1163,6 +1304,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         await settle();
 
         const cue = readLauncherStatus();
+
         expect({
             heading: heading.textContent,
             cue,
@@ -1175,12 +1317,15 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         });
 
         await clickLauncher();
+
         const publishAgain = container.querySelector<HTMLButtonElement>(
             "[data-raurus-publish]"
         );
+
         if (!publishAgain) {
             throw new TypeError("Missing publish button");
         }
+
         expect({
             heading: heading.textContent,
             disabled: publishAgain.disabled,
@@ -1192,9 +1337,11 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         });
         await settle();
         await settle();
+
         const publishedStatus = container.querySelector(
             "[data-raurus-save-status]"
         )?.textContent;
+
         const publishDisabledAfterPublish = publishAgain.disabled;
 
         await act(async () => {
@@ -1203,6 +1350,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         });
         await settle();
         await settle();
+
         expect({
             heading: heading.textContent,
             cue: readLauncherStatus(),
@@ -1222,52 +1370,66 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
 
     it("restores authored defaults for authored-only overrides after exiting edit mode", async () => {
         window.history.replaceState(null, "", "/about");
+
         const publishedSubtitle: Data = {
             placeholder_id: "subtitle",
             type: "text",
             content: "Published subtitle",
         };
+
         const published: Data[] = [publishedSubtitle];
         let draft: Data[] = [publishedSubtitle];
+
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
         ): Promise<Response> => {
             await Promise.resolve();
             const url = requestUrl(input);
+
             if (url === "/_raurus/api/pages/%2Fabout") {
                 return jsonResponse({
                     pageId: "/about",
                     placeholders: published,
                 });
             }
+
             if (url === "/_raurus/api/pages/%2Fabout/draft") {
                 return jsonResponse({ pageId: "/about", placeholders: draft });
             }
+
             if (
                 url === "/_raurus/api/pages/%2Fabout/placeholders/hero" &&
                 init?.method === "PUT"
             ) {
                 const body = parseSavedPlaceholder(init.body);
                 draft = [publishedSubtitle, body];
+
                 return jsonResponse(body);
             }
+
             if (url === "/_raurus/session") {
                 return jsonResponse({ authenticated: true, canEdit: true });
             }
+
             return new Response(null, { status: 404 });
         };
+
         let context: RaurusContextValue | undefined;
+
         const Capture = () => {
             context = useRaurus();
+
             return null;
         };
+
         const snapshot: RaurusPageSnapshot = {
             pageId: "/about",
             placeholders: published,
             canEdit: true,
             hasUnpublishedDraft: false,
         };
+
         const container = await mount(
             <RaurusPageProvider fetcher={fetcher} initialSnapshot={snapshot}>
                 <Capture />
@@ -1279,11 +1441,14 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 </RaurusEditable>
             </RaurusPageProvider>
         );
+
         const heading = container.querySelector<HTMLElement>("h1");
         const subtitle = container.querySelector<HTMLElement>("p");
+
         if (!heading || !subtitle) {
             throw new Error("Missing editable elements");
         }
+
         expect({
             heading: heading.textContent,
             subtitle: subtitle.textContent,
@@ -1315,6 +1480,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             await flush();
         });
         await settle();
+
         expect({
             heading: heading.textContent,
             hasUnpublishedDraft: context?.state.hasUnpublishedDraft,
@@ -1336,6 +1502,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         const status = container.querySelector<HTMLElement>(
             "[data-raurus-launcher-status]"
         );
+
         expect({
             heading: heading.textContent,
             subtitle: subtitle.textContent,
@@ -1368,27 +1535,33 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         });
         await settle();
         await settle();
+
         expect(heading.textContent).toBe("Edited");
     });
 
     it("treats an empty-page publish response as a no-op", async () => {
         window.history.replaceState(null, "", "/about");
         const pagePath = "/_raurus/api/pages/%2Fabout";
+
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
         ): Promise<Response> => {
             await Promise.resolve();
             const url = requestUrl(input);
+
             if (url === pagePath) {
                 return jsonResponse({ pageId: "/about", placeholders: [] });
             }
+
             if (url === `${pagePath}/draft`) {
                 return jsonResponse({ pageId: "/about", placeholders: [] });
             }
+
             if (url === "/_raurus/session") {
                 return jsonResponse({ authenticated: true, canEdit: true });
             }
+
             if (url === `${pagePath}/publish` && init?.method === "POST") {
                 return jsonResponse({
                     pageId: "/about",
@@ -1398,8 +1571,10 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                     published: false,
                 });
             }
+
             return new Response(null, { status: 404 });
         };
+
         const page = await mountHook({ fetcher, pageId: "/about" });
         let result = true;
         await act(async () => {
@@ -1407,6 +1582,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             await flush();
         });
         await settle();
+
         expect({
             result,
             saveStatus: page.read().saveStatus,
@@ -1427,6 +1603,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
 
     it("treats an unchanged non-empty publish response as a no-op", async () => {
         window.history.replaceState(null, "", "/about");
+
         const placeholders: Data[] = [
             {
                 placeholder_id: "hero",
@@ -1434,21 +1611,26 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 content: "Published",
             },
         ];
+
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
         ): Promise<Response> => {
             await Promise.resolve();
             const url = requestUrl(input);
+
             if (url === "/_raurus/api/pages/%2Fabout") {
                 return jsonResponse({ pageId: "/about", placeholders });
             }
+
             if (url === "/_raurus/api/pages/%2Fabout/draft") {
                 return jsonResponse({ pageId: "/about", placeholders });
             }
+
             if (url === "/_raurus/session") {
                 return jsonResponse({ authenticated: true, canEdit: true });
             }
+
             if (
                 url === "/_raurus/api/pages/%2Fabout/publish" &&
                 init?.method === "POST"
@@ -1461,8 +1643,10 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                     published: false,
                 });
             }
+
             return new Response(null, { status: 404 });
         };
+
         const page = await mountHook({ fetcher, pageId: "/about" });
         let result = true;
         await act(async () => {
@@ -1470,6 +1654,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             await flush();
         });
         await settle();
+
         expect({
             result,
             saveStatus: page.read().saveStatus,
@@ -1485,6 +1670,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
 
     it("accepts a strictly valid written publish response", async () => {
         window.history.replaceState(null, "", "/about");
+
         const published: Data[] = [
             {
                 placeholder_id: "hero",
@@ -1492,6 +1678,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 content: "Published",
             },
         ];
+
         const draft: Data[] = [
             {
                 placeholder_id: "hero",
@@ -1499,12 +1686,14 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 content: "Edited",
             },
         ];
+
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
         ): Promise<Response> => {
             await Promise.resolve();
             const url = requestUrl(input);
+
             if (
                 url === "/_raurus/api/pages/%2Fabout/publish" &&
                 init?.method === "POST"
@@ -1517,25 +1706,30 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                     published: true,
                 });
             }
+
             return new Response(null, { status: 404 });
         };
+
         const snapshot: RaurusPageSnapshot = {
             pageId: "/about",
             placeholders: published,
             canEdit: true,
             hasUnpublishedDraft: true,
         };
+
         const page = await mountHook({
             fetcher,
             pageId: "/about",
             initialSnapshot: snapshot,
         });
+
         let result = false;
         await act(async () => {
             result = await page.read().handlePublish();
             await flush();
         });
         await settle();
+
         expect({
             result,
             saveStatus: page.read().saveStatus,
@@ -1552,12 +1746,14 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
     it("rejects malformed publish responses without clearing unpublished draft state", async () => {
         window.history.replaceState(null, "", "/about");
         let publishResponse: (() => Response) | null = null;
+
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
         ): Promise<Response> => {
             await Promise.resolve();
             const url = requestUrl(input);
+
             if (
                 url === "/_raurus/api/pages/%2Fabout/publish" &&
                 init?.method === "POST"
@@ -1566,8 +1762,10 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                     publishResponse?.() ?? new Response(null, { status: 404 })
                 );
             }
+
             return new Response(null, { status: 404 });
         };
+
         const placeholders: Data[] = [
             {
                 placeholder_id: "hero",
@@ -1575,17 +1773,20 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 content: "Published",
             },
         ];
+
         const snapshot: RaurusPageSnapshot = {
             pageId: "/about",
             placeholders,
             canEdit: true,
             hasUnpublishedDraft: true,
         };
+
         const page = await mountHook({
             fetcher,
             pageId: "/about",
             initialSnapshot: snapshot,
         });
+
         const cases: (readonly [string, () => Response])[] = [
             ["non-json", () => new Response("not json", { status: 200 })],
             [
@@ -1633,6 +1834,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                     }),
             ],
         ];
+
         for (const [name, createResponse] of cases) {
             publishResponse = createResponse;
             // oxlint-disable-next-line eslint/no-await-in-loop -- cases share one mounted hook and response queue
@@ -1640,10 +1842,12 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 await expect(page.read().handlePublish()).rejects.toThrow(
                     "The publish response is not valid."
                 );
+
                 await flush();
             });
             // oxlint-disable-next-line eslint/no-await-in-loop -- cases share one mounted hook and response queue
             await settle();
+
             expect({
                 name,
                 saveStatus: page.read().saveStatus,
@@ -1660,36 +1864,44 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
 
     it("keeps a saved draft unpublished when the publish response is malformed", async () => {
         window.history.replaceState(null, "", "/about");
+
         const publishedPlaceholder: Data = {
             placeholder_id: "hero",
             type: "text",
             content: "Published",
         };
+
         const published: Data[] = [publishedPlaceholder];
         let draft: Data[] = [publishedPlaceholder];
+
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
         ): Promise<Response> => {
             await Promise.resolve();
             const url = requestUrl(input);
+
             if (url === "/_raurus/api/pages/%2Fabout") {
                 return jsonResponse({
                     pageId: "/about",
                     placeholders: published,
                 });
             }
+
             if (url === "/_raurus/api/pages/%2Fabout/draft") {
                 return jsonResponse({ pageId: "/about", placeholders: draft });
             }
+
             if (
                 url === "/_raurus/api/pages/%2Fabout/placeholders/hero" &&
                 init?.method === "PUT"
             ) {
                 const body = parseSavedPlaceholder(init.body);
                 draft = [body];
+
                 return jsonResponse(body);
             }
+
             if (
                 url === "/_raurus/api/pages/%2Fabout/publish" &&
                 init?.method === "POST"
@@ -1700,19 +1912,25 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                     publishedAt: "2026-12-23T00:00:00.000Z",
                 });
             }
+
             return new Response(null, { status: 404 });
         };
+
         let context: RaurusContextValue | undefined;
+
         const Capture = () => {
             context = useRaurus();
+
             return null;
         };
+
         const snapshot: RaurusPageSnapshot = {
             pageId: "/about",
             placeholders: published,
             canEdit: true,
             hasUnpublishedDraft: false,
         };
+
         const container = await mount(
             <RaurusPageProvider fetcher={fetcher} initialSnapshot={snapshot}>
                 <Capture />
@@ -1721,10 +1939,13 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 </RaurusEditable>
             </RaurusPageProvider>
         );
+
         const heading = container.querySelector<HTMLElement>("h1");
+
         if (!heading) {
             throw new Error("Missing editable heading");
         }
+
         await act(async () => {
             context?.setEditMode(true);
             await flush();
@@ -1746,9 +1967,11 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             await expect(context?.requestPublish()).rejects.toThrow(
                 "The publish response is not valid."
             );
+
             await flush();
         });
         await settle();
+
         expect({
             heading: heading.textContent,
             saveStatus: context?.state.saveStatus,
@@ -1767,9 +1990,11 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         });
         await settle();
         await settle();
+
         const status = container.querySelector<HTMLElement>(
             "[data-raurus-launcher-status]"
         );
+
         expect({
             heading: heading.textContent,
             hasUnpublishedDraft: context?.state.hasUnpublishedDraft,
@@ -1786,6 +2011,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
     it("shows the saved draft cue from an owner snapshot before entering edit mode", async () => {
         window.history.replaceState(null, "", "/about");
         const requests: string[] = [];
+
         const draft: Data[] = [
             {
                 placeholder_id: "hero",
@@ -1793,20 +2019,27 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 content: "Edited",
             },
         ];
+
         const fetcher = async (input: RequestInfo | URL): Promise<Response> => {
             await Promise.resolve();
             const url = requestUrl(input);
             requests.push(url);
+
             if (url === "/_raurus/api/pages/%2Fabout/draft") {
                 return jsonResponse({ pageId: "/about", placeholders: draft });
             }
+
             return new Response(null, { status: 404 });
         };
+
         let context: RaurusContextValue | undefined;
+
         const Capture = () => {
             context = useRaurus();
+
             return null;
         };
+
         const snapshot: RaurusPageSnapshot = {
             pageId: "/about",
             placeholders: [
@@ -1819,6 +2052,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             canEdit: true,
             hasUnpublishedDraft: true,
         };
+
         const container = await mount(
             <RaurusPageProvider fetcher={fetcher} initialSnapshot={snapshot}>
                 <Capture />
@@ -1827,10 +2061,13 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 </RaurusEditable>
             </RaurusPageProvider>
         );
+
         const status = container.querySelector<HTMLElement>(
             "[data-raurus-launcher-status]"
         );
+
         const heading = container.querySelector<HTMLElement>("h1");
+
         expect({
             heading: heading?.textContent,
             requests,
@@ -1857,6 +2094,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         });
         await settle();
         await settle();
+
         expect({
             heading: heading?.textContent,
             draftRequested: requests.includes(
@@ -1868,10 +2106,12 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
     it("checks Draft status for owner snapshots without the snapshot flag without applying Draft content", async () => {
         window.history.replaceState(null, "", "/about");
         const requests: string[] = [];
+
         const fetcher = async (input: RequestInfo | URL): Promise<Response> => {
             await Promise.resolve();
             const url = requestUrl(input);
             requests.push(url);
+
             if (url === "/_raurus/api/pages/%2Fabout/draft") {
                 return jsonResponse({
                     pageId: "/about",
@@ -1884,13 +2124,18 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                     ],
                 });
             }
+
             return new Response(null, { status: 404 });
         };
+
         let context: RaurusContextValue | undefined;
+
         const Capture = () => {
             context = useRaurus();
+
             return null;
         };
+
         const snapshot: RaurusPageSnapshot = {
             pageId: "/about",
             placeholders: [
@@ -1902,6 +2147,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             ],
             canEdit: true,
         };
+
         const container = await mount(
             <RaurusPageProvider fetcher={fetcher} initialSnapshot={snapshot}>
                 <Capture />
@@ -1910,10 +2156,13 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 </RaurusEditable>
             </RaurusPageProvider>
         );
+
         await settle();
+
         const status = container.querySelector<HTMLElement>(
             "[data-raurus-launcher-status]"
         );
+
         expect({
             requests,
             heading: container.querySelector("h1")?.textContent,
@@ -1940,10 +2189,12 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
     it("shows the saved draft cue on a fresh client-fetch owner load", async () => {
         window.history.replaceState(null, "", "/about");
         const requests: string[] = [];
+
         const fetcher = async (input: RequestInfo | URL): Promise<Response> => {
             await Promise.resolve();
             const url = requestUrl(input);
             requests.push(url);
+
             if (url === "/_raurus/api/pages/%2Fabout") {
                 return jsonResponse({
                     pageId: "/about",
@@ -1956,6 +2207,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                     ],
                 });
             }
+
             if (url === "/_raurus/api/pages/%2Fabout/draft") {
                 return jsonResponse({
                     pageId: "/about",
@@ -1968,16 +2220,22 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                     ],
                 });
             }
+
             if (url === "/_raurus/session") {
                 return jsonResponse({ authenticated: true, canEdit: true });
             }
+
             return new Response(null, { status: 404 });
         };
+
         let context: RaurusContextValue | undefined;
+
         const Capture = () => {
             context = useRaurus();
+
             return null;
         };
+
         const container = await mount(
             <RaurusPageProvider fetcher={fetcher}>
                 <Capture />
@@ -1986,10 +2244,13 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 </RaurusEditable>
             </RaurusPageProvider>
         );
+
         await settle();
+
         const status = container.querySelector<HTMLElement>(
             "[data-raurus-launcher-status]"
         );
+
         expect({
             heading: container.querySelector("h1")?.textContent,
             hero: context?.getById("hero"),
@@ -2018,10 +2279,12 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
     it("does not check drafts or show a cue for viewers without edit capability", async () => {
         window.history.replaceState(null, "", "/about");
         const requests: string[] = [];
+
         const fetcher = async (input: RequestInfo | URL): Promise<Response> => {
             await Promise.resolve();
             const url = requestUrl(input);
             requests.push(url);
+
             if (url === "/_raurus/api/pages/%2Fabout") {
                 return jsonResponse({
                     pageId: "/about",
@@ -2034,6 +2297,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                     ],
                 });
             }
+
             if (url === "/_raurus/api/pages/%2Fabout/draft") {
                 return jsonResponse({
                     pageId: "/about",
@@ -2046,16 +2310,22 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                     ],
                 });
             }
+
             if (url === "/_raurus/session") {
                 return jsonResponse({ authenticated: false, canEdit: false });
             }
+
             return new Response(null, { status: 404 });
         };
+
         let context: RaurusContextValue | undefined;
+
         const Capture = () => {
             context = useRaurus();
+
             return null;
         };
+
         const container = await mount(
             <RaurusPageProvider fetcher={fetcher}>
                 <Capture />
@@ -2064,7 +2334,9 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 </RaurusEditable>
             </RaurusPageProvider>
         );
+
         await settle();
+
         expect({
             heading: container.querySelector("h1")?.textContent,
             canEdit: context?.state.canEdit,
@@ -2087,6 +2359,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
 
     it("keeps Publish disabled until draft saves succeed", async () => {
         window.history.replaceState(null, "", "/about");
+
         const published: Data[] = [
             {
                 placeholder_id: "hero",
@@ -2094,38 +2367,48 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 content: "Published",
             },
         ];
+
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
         ): Promise<Response> => {
             await Promise.resolve();
             const url = requestUrl(input);
+
             if (url === "/_raurus/api/pages/%2Fabout/draft") {
                 return jsonResponse({
                     pageId: "/about",
                     placeholders: published,
                 });
             }
+
             if (
                 url === "/_raurus/api/pages/%2Fabout/placeholders/hero" &&
                 init?.method === "PUT"
             ) {
                 const body = parseSavedPlaceholder(init.body);
+
                 return jsonResponse(body);
             }
+
             return new Response(null, { status: 404 });
         };
+
         let context: RaurusContextValue | undefined;
+
         const Capture = () => {
             context = useRaurus();
+
             return null;
         };
+
         const snapshot: RaurusPageSnapshot = {
             pageId: "/about",
             placeholders: published,
             canEdit: true,
             hasUnpublishedDraft: false,
         };
+
         const container = await mount(
             <RaurusPageProvider fetcher={fetcher} initialSnapshot={snapshot}>
                 <Capture />
@@ -2134,6 +2417,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 </RaurusEditable>
             </RaurusPageProvider>
         );
+
         await act(async () => {
             context?.setEditMode(true);
             await flush();
@@ -2157,9 +2441,11 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             await flush();
         });
         await settle();
+
         const publish = container.querySelector<HTMLButtonElement>(
             "[data-raurus-publish]"
         );
+
         expect({
             saveStatus: context?.state.saveStatus,
             hasUnpublishedDraft: context?.state.hasUnpublishedDraft,
@@ -2177,9 +2463,11 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             await flush();
         });
         await settle();
+
         const publishAfterSave = container.querySelector<HTMLButtonElement>(
             "[data-raurus-publish]"
         );
+
         expect({
             saveStatus: context?.state.saveStatus,
             hasUnpublishedDraft: context?.state.hasUnpublishedDraft,
@@ -2196,12 +2484,14 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
     it("keeps Publish disabled after a failed draft save", async () => {
         window.history.replaceState(null, "", "/about");
         const pagePath = "/_raurus/api/pages/%2Fabout";
+
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
         ): Promise<Response> => {
             await Promise.resolve();
             const url = requestUrl(input);
+
             if (url === `${pagePath}/draft`) {
                 return jsonResponse({
                     pageId: "/about",
@@ -2214,6 +2504,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                     ],
                 });
             }
+
             if (
                 url === `${pagePath}/placeholders/hero` &&
                 init?.method === "PUT"
@@ -2223,13 +2514,18 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                     { status: 500 }
                 );
             }
+
             return new Response(null, { status: 404 });
         };
+
         let context: RaurusContextValue | undefined;
+
         const Capture = () => {
             context = useRaurus();
+
             return null;
         };
+
         const snapshot: RaurusPageSnapshot = {
             pageId: "/about",
             placeholders: [
@@ -2242,6 +2538,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             canEdit: true,
             hasUnpublishedDraft: false,
         };
+
         const container = await mount(
             <RaurusPageProvider fetcher={fetcher} initialSnapshot={snapshot}>
                 <Capture />
@@ -2250,6 +2547,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 </RaurusEditable>
             </RaurusPageProvider>
         );
+
         await act(async () => {
             context?.setEditMode(true);
             await flush();
@@ -2276,12 +2574,15 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
             await expect(context?.requestSave("button")).rejects.toThrow(
                 "Save failed."
             );
+
             await flush();
         });
         await settle();
+
         const publish = container.querySelector<HTMLButtonElement>(
             "[data-raurus-publish]"
         );
+
         expect({
             saveStatus: context?.state.saveStatus,
             hasUnpublishedDraft: context?.state.hasUnpublishedDraft,
@@ -2299,15 +2600,18 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         window.history.replaceState(null, "", "/about");
         const dirtyStates: boolean[] = [];
         const pagePath = "/_raurus/api/pages/%2Fabout";
+
         const fetcher = async (
             input: RequestInfo | URL,
             init?: RequestInit
         ): Promise<Response> => {
             await Promise.resolve();
             const url = requestUrl(input);
+
             if (url === `${pagePath}/draft`) {
                 return jsonResponse({ pageId: "/about", placeholders: [] });
             }
+
             if (
                 url === `${pagePath}/placeholders/hero` &&
                 init?.method === "PUT"
@@ -2317,19 +2621,25 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                     { status: 500 }
                 );
             }
+
             return new Response(null, { status: 404 });
         };
+
         let context: RaurusContextValue | undefined;
+
         const Capture = () => {
             context = useRaurus();
+
             return null;
         };
+
         const snapshot: RaurusPageSnapshot = {
             pageId: "/about",
             placeholders: [],
             canEdit: true,
             hasUnpublishedDraft: false,
         };
+
         const container = await mount(
             <RaurusPageProvider
                 fetcher={fetcher}
@@ -2344,6 +2654,7 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
                 </RaurusEditable>
             </RaurusPageProvider>
         );
+
         await act(async () => {
             context?.setEditMode(true);
             await flush();
@@ -2369,9 +2680,11 @@ describe("useRaurusPage snapshots, drafts, and publish", () => {
         await settle();
         await settle();
         await settle();
+
         const status = container.querySelector<HTMLElement>(
             "[data-raurus-launcher-status]"
         );
+
         expect({
             heading: container.querySelector("h1")?.textContent,
             hero: context?.getById("hero"),

@@ -15,6 +15,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const readScheme = (value: string): string | null => {
     const match = URL_SCHEME_PATTERN.exec(value);
+
     return match?.groups?.["scheme"]?.toLowerCase() ?? null;
 };
 
@@ -33,15 +34,19 @@ const imageUrlError = (
     }
 
     const scheme = readScheme(url);
+
     if (scheme === null) {
         return null;
     }
+
     if (scheme === "http" || scheme === "https") {
         return null;
     }
+
     if (scheme === "data" && IMAGE_DATA_URL_PATTERN.test(url)) {
         return null;
     }
+
     if (scheme === "blob") {
         return "Image URL uses a temporary blob: URL. Use the Provider's resolveImage to import local images.";
     }
@@ -55,6 +60,7 @@ const linkUrlError = (url: string): string | null => {
     }
 
     const scheme = readScheme(url);
+
     if (scheme === null || ALLOWED_LINK_SCHEMES.has(scheme)) {
         return null;
     }
@@ -69,9 +75,11 @@ export const validatePlaceholderUrls = (
     if (data.type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return imageUrlError(data.url, options.allowLocalAsset === true);
     }
+
     if (data.type === PLACEHOLDER_TYPE_ENUM.LINK) {
         return linkUrlError(data.link);
     }
+
     return null;
 };
 
@@ -81,6 +89,7 @@ export const parsePlaceholderShape = (value: unknown): Data | null => {
     }
 
     const id = value["placeholder_id"];
+
     if (typeof id !== "string" || id.length === 0 || id.length > 255) {
         return null;
     }
@@ -97,6 +106,7 @@ export const parsePlaceholderShape = (value: unknown): Data | null => {
 
     if (value["type"] === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         const alt = value["alt"] ?? "";
+
         return typeof value["url"] === "string" && typeof alt === "string"
             ? {
                   placeholder_id: id,
@@ -126,11 +136,13 @@ export const parseStoredPlaceholder = (
     value: unknown
 ): { data: Data } | { error: string } => {
     const data = parsePlaceholderShape(value);
+
     if (data === null) {
         return { error: "A stored Placeholder is not valid." };
     }
 
     const error = validatePlaceholderUrls(data, { allowLocalAsset: true });
+
     return error === null ? { data } : { error };
 };
 
@@ -180,6 +192,7 @@ export const placeholderMapsEqual = (
 
     for (const [id, data] of left) {
         const other = right.get(id);
+
         if (other === undefined || !samePlaceholderData(data, other)) {
             return false;
         }
@@ -197,6 +210,7 @@ export const placeholderListsEqual = (
     }
 
     const rightById = toPlaceholderMap(right);
+
     return left.every((item) =>
         samePlaceholderData(rightById.get(item.placeholder_id), item)
     );

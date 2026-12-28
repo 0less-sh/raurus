@@ -23,6 +23,7 @@ const joinPublicUrl = (base: string, key: string): string =>
 export const s3miniStorage = (config: S3miniStorageConfig): ObjectStorage => {
     const { publicBaseUrl, ...s3Config } = config;
     const client = new S3mini(s3Config);
+
     const publicBase =
         publicBaseUrl === undefined ? null : normalizeBaseUrl(publicBaseUrl);
 
@@ -50,21 +51,25 @@ export const s3miniStorage = (config: S3miniStorageConfig): ObjectStorage => {
 
         headObject: async (key: string): Promise<ObjectHead | null> => {
             const exists = await client.objectExists(key);
+
             if (exists !== true) {
                 return null;
             }
 
             const size = await client.getContentLength(key);
+
             return { size };
         },
 
         getObject: async (key: string): Promise<StoredObject | null> => {
             const response = await client.getObjectResponse(key);
+
             if (response === null) {
                 return null;
             }
 
             const contentLengthHeader = response.headers.get("content-length");
+
             const contentLength =
                 contentLengthHeader === null
                     ? null
@@ -138,6 +143,7 @@ export interface S3StorageConfig {
  */
 export const s3Storage = (config: S3StorageConfig): ObjectStorage => {
     const { bucket, region, endpoint, publicBaseUrl, ...credentials } = config;
+
     const resolvedEndpoint =
         endpoint ?? `https://${bucket}.s3.${region}.amazonaws.com`;
 

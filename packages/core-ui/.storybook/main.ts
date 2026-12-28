@@ -29,7 +29,9 @@ const config: StorybookConfig = {
         };
         viteConfig.plugins ??= [];
         viteConfig.plugins.push(tailwindcss());
+
         return viteConfig;
     },
 };
+
 export default config;

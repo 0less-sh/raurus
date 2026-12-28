@@ -12,5 +12,6 @@ export const parseLocalAssetUrl = (url: string): string | null => {
     }
 
     const assetId = url.slice(LOCAL_ASSET_URL_PREFIX.length);
+
     return LOCAL_ASSET_ID_PATTERN.test(assetId) ? assetId : null;
 };

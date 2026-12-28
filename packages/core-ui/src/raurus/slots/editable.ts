@@ -20,9 +20,11 @@ const callCaretFromPoint = (
     y: number
 ): unknown => {
     const candidate: unknown = Reflect.get(doc, name);
+
     if (typeof candidate !== "function") {
         return undefined;
     }
+
     return Reflect.apply(candidate, doc, [x, y]);
 };
 
@@ -31,12 +33,14 @@ const rangeFromPoint = (
     point: { readonly clientX: number; readonly clientY: number }
 ): Range | null => {
     const doc = el.ownerDocument;
+
     const range = callCaretFromPoint(
         doc,
         "caretRangeFromPoint",
         point.clientX,
         point.clientY
     );
+
     if (
         range instanceof Range &&
         range.startContainer.ownerDocument === doc &&
@@ -51,10 +55,13 @@ const rangeFromPoint = (
         point.clientX,
         point.clientY
     );
+
     if (!isRecord(position)) {
         return null;
     }
+
     const { offset, offsetNode } = position;
+
     if (
         offsetNode instanceof Node &&
         offsetNode.ownerDocument === doc &&
@@ -64,6 +71,7 @@ const rangeFromPoint = (
         const nextRange = doc.createRange();
         nextRange.setStart(offsetNode, offset);
         nextRange.collapse(true);
+
         return nextRange;
     }
 
@@ -78,15 +86,18 @@ const focusEditable = (
 
     const doc = el.ownerDocument;
     const selection = doc.defaultView?.getSelection() ?? null;
+
     if (selection === null) {
         return;
     }
 
     if (point !== undefined) {
         const pointedRange = rangeFromPoint(el, point);
+
         if (pointedRange !== null) {
             selection.removeAllRanges();
             selection.addRange(pointedRange);
+
             return;
         }
     }
@@ -102,6 +113,7 @@ const focusEditable = (
 const nextFrame = async (): Promise<void> => {
     const { promise, resolve } = Promise.withResolvers<undefined>();
     const view = typeof window === "undefined" ? null : window;
+
     if (view !== null && typeof view.requestAnimationFrame === "function") {
         view.requestAnimationFrame(() => {
             resolve(undefined);
@@ -111,6 +123,7 @@ const nextFrame = async (): Promise<void> => {
             resolve(undefined);
         }, 0);
     }
+
     await promise;
 };
 
@@ -139,11 +152,13 @@ export const createEditableSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
         on: {
             click: (event, { api, el, key, props }) => {
                 const id = props.placeholderId ?? key;
+
                 if (el) {
                     const startsEditing =
                         api.getEditMode() &&
                         api.getSelectedId() === id &&
                         api.getEditingId() !== id;
+
                     if (startsEditing && event instanceof MouseEvent) {
                         clickPoints.set(el, {
                             clientX: event.clientX,
@@ -153,10 +168,12 @@ export const createEditableSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         clickPoints.delete(el);
                     }
                 }
+
                 api.handleClick(id, event, el);
             },
             focusout: (event, { api, el, key, props }) => {
                 const next = event.relatedTarget;
+
                 if (el && next instanceof Node && el.contains(next)) {
                     return;
                 }
@@ -203,6 +220,7 @@ export const createEditableSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 attempts = 0
             ): Promise<void> => {
                 const current = part.store.get();
+
                 if (
                     token !== focusToken ||
                     !current.editMode ||
@@ -211,6 +229,7 @@ export const createEditableSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 ) {
                     return;
                 }
+
                 // The contenteditable attribute can land after the click microtask;
                 // wait for it so focus succeeds and the clicked caret range applies.
                 if (el.getAttribute("contenteditable") === null) {
@@ -218,8 +237,10 @@ export const createEditableSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         await nextFrame();
                         await focusWhenReady(token, attempts + 1);
                     }
+
                     return;
                 }
+
                 const point = clickPoints.get(el);
                 clickPoints.delete(el);
                 focusEditable(el, point);

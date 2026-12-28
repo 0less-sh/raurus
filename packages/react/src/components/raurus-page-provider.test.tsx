@@ -35,10 +35,12 @@ const waitFor = async (
     message = "Timed out waiting for page provider state."
 ): Promise<void> => {
     const deadline = Date.now() + 1500;
+
     while (!predicate()) {
         if (Date.now() > deadline) {
             throw new Error(message);
         }
+
         // oxlint-disable-next-line eslint/no-await-in-loop -- polls async React snapshot loading between ticks.
         await settle();
     }
@@ -77,6 +79,7 @@ describe(RaurusPageProvider, () => {
 
     afterEach(async () => {
         const current = root;
+
         if (current !== undefined) {
             await act(async () => {
                 current.unmount();
@@ -84,6 +87,7 @@ describe(RaurusPageProvider, () => {
             });
             root = undefined;
         }
+
         document.body.innerHTML = "";
         window.history.replaceState(null, "", "/");
     });
@@ -97,15 +101,19 @@ describe(RaurusPageProvider, () => {
             current.render(element);
             await flush();
         });
+
         return container;
     };
 
     it("renders children from an initial snapshot without a loading flash", async () => {
         let context: RaurusContextValue | undefined;
+
         const Capture = () => {
             context = useRaurus();
+
             return null;
         };
+
         const container = await mount(
             <RaurusPageProvider
                 fallback={<output>Loading page…</output>}
@@ -117,6 +125,7 @@ describe(RaurusPageProvider, () => {
                 </RaurusEditableText>
             </RaurusPageProvider>
         );
+
         expect(container.querySelector("h1")?.textContent).toBe(
             "Published hero"
         );
@@ -140,7 +149,9 @@ describe(RaurusPageProvider, () => {
                 </RaurusEditableText>
             </RaurusPageProvider>
         );
+
         await settle();
+
         expect(container.textContent).toBe("Loading page…");
         expect(container.querySelector("h1")).toBeNull();
     });
@@ -151,10 +162,13 @@ describe(RaurusPageProvider, () => {
                 <p>Should not render</p>
             </RaurusPageProvider>
         );
+
         await waitFor(() => first.querySelector('[role="alert"]') !== null);
+
         expect(first.querySelector('[role="alert"]')?.textContent).toBe(
             "Unable to load page (500)."
         );
+
         await act(async () => {
             root?.unmount();
             await flush();
@@ -171,7 +185,9 @@ describe(RaurusPageProvider, () => {
                 <p>Should not render</p>
             </RaurusPageProvider>
         );
+
         await waitFor(() => second.querySelector("aside") !== null);
+
         expect(second.querySelector("aside")?.textContent).toBe(
             "Failed: Unable to load page (500)."
         );

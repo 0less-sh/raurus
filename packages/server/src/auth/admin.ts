@@ -105,20 +105,25 @@ export interface RaurusAuth {
 
 const normalizeAdminPath = (path: string): string => {
     const trimmed = path.trim();
+
     if (trimmed.length === 0) {
         throw new TypeError("admin path must not be empty.");
     }
+
     const prefixed = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
     const normalized = `/${prefixed.replaceAll(/^\/+|\/+$/gu, "")}`;
+
     if (normalized === "/") {
         throw new TypeError("admin path must not be '/'.");
     }
+
     return normalized;
 };
 
 const generateSetupToken = (): string => {
     const bytes = new Uint8Array(32);
     globalThis.crypto.getRandomValues(bytes);
+
     return [...bytes]
         .map((byte) => byte.toString(16).padStart(2, "0"))
         .join("");
@@ -126,6 +131,7 @@ const generateSetupToken = (): string => {
 
 const tokenDigest = async (value: string): Promise<Uint8Array> => {
     const data = new TextEncoder().encode(value);
+
     return new Uint8Array(
         await globalThis.crypto.subtle.digest("SHA-256", data)
     );
@@ -138,16 +144,20 @@ const tokensMatch = async (
     if (provided.length === 0) {
         return false;
     }
+
     const [left, right] = await Promise.all([
         tokenDigest(provided),
         tokenDigest(expected),
     ]);
+
     let different = false;
+
     for (let index = 0; index < left.length; index += 1) {
         if (left[index] !== right[index]) {
             different = true;
         }
     }
+
     return !different;
 };
 
@@ -156,6 +166,7 @@ const isValidEmail = (value: string): boolean =>
 
 const ownerNameFromEmail = (email: string): string => {
     const localPart = email.slice(0, email.indexOf("@"));
+
     return localPart.length > 0 ? localPart : email;
 };
 
@@ -163,13 +174,17 @@ const getSetCookies = (headers: Headers | null | undefined): string[] => {
     if (headers === null || headers === undefined) {
         return [];
     }
+
     const withAccessor = headers as Headers & {
         getSetCookie?: () => string[];
     };
+
     if (typeof withAccessor.getSetCookie === "function") {
         return withAccessor.getSetCookie();
     }
+
     const combined = headers.get("set-cookie");
+
     return combined === null ? [] : [combined];
 };
 
@@ -189,6 +204,7 @@ const baseHeaders = (): Headers => {
     // `no-referrer` makes Chrome serialize the Origin header as `null` on
     // same-origin form POSTs, which breaks CSRF/Fetch Metadata validation.
     headers.set("referrer-policy", "same-origin");
+
     return headers;
 };
 
@@ -200,6 +216,7 @@ const jsonResponse = (
     const headers = baseHeaders();
     headers.set("content-type", "application/json; charset=utf-8");
     appendSetCookies(headers, setCookies);
+
     return Response.json(body, { status, headers });
 };
 
@@ -217,16 +234,20 @@ const htmlResponse = (
     const headers = baseHeaders();
     headers.set("content-type", "text/html; charset=utf-8");
     headers.set("content-security-policy", CONTENT_SECURITY_POLICY);
+
     if (extra?.allow !== undefined) {
         headers.set("allow", extra.allow);
     }
+
     appendSetCookies(headers, extra?.setCookies);
+
     return new Response(html, { status, headers });
 };
 
 const dashboardScriptResponse = (): Response => {
     const headers = baseHeaders();
     headers.set("content-type", "text/javascript; charset=utf-8");
+
     return new Response(dashboardClientScript, { headers });
 };
 
@@ -238,6 +259,7 @@ const redirectResponse = (
     const headers = baseHeaders();
     headers.set("location", location);
     appendSetCookies(headers, setCookies);
+
     return new Response(null, { status, headers });
 };
 
@@ -245,6 +267,7 @@ const cssResponse = (): Response => {
     const headers = baseHeaders();
     headers.set("content-type", "text/css; charset=utf-8");
     headers.set("content-security-policy", CONTENT_SECURITY_POLICY);
+
     return new Response(adminCss, { status: 200, headers });
 };
 
@@ -269,6 +292,7 @@ const parseForm = async (
     const contentType = (
         request.headers.get("content-type") ?? ""
     ).toLowerCase();
+
     if (!contentType.startsWith("application/x-www-form-urlencoded")) {
         return noticeResponse(
             path,
@@ -279,8 +303,10 @@ const parseForm = async (
     }
 
     const contentLength = request.headers.get("content-length");
+
     if (contentLength !== null) {
         const declared = Number(contentLength);
+
         if (!Number.isFinite(declared) || declared > MAX_ADMIN_BODY_BYTES) {
             return noticeResponse(
                 path,
@@ -292,6 +318,7 @@ const parseForm = async (
     }
 
     const body = await request.arrayBuffer();
+
     if (body.byteLength > MAX_ADMIN_BODY_BYTES) {
         return noticeResponse(
             path,
@@ -300,6 +327,7 @@ const parseForm = async (
             "The form submission exceeds the allowed size."
         );
     }
+
     return new URLSearchParams(new TextDecoder().decode(body));
 };
 
@@ -312,6 +340,7 @@ const parseJsonBody = async (
     const contentType = (
         request.headers.get("content-type") ?? ""
     ).toLowerCase();
+
     if (!contentType.startsWith("application/json")) {
         return {
             ok: false,
@@ -324,8 +353,10 @@ const parseJsonBody = async (
     }
 
     const contentLength = request.headers.get("content-length");
+
     if (contentLength !== null) {
         const declared = Number(contentLength);
+
         if (!Number.isFinite(declared) || declared > MAX_ADMIN_BODY_BYTES) {
             return {
                 ok: false,
@@ -339,6 +370,7 @@ const parseJsonBody = async (
     }
 
     const body = await request.arrayBuffer();
+
     if (body.byteLength > MAX_ADMIN_BODY_BYTES) {
         return {
             ok: false,
@@ -352,6 +384,7 @@ const parseJsonBody = async (
 
     try {
         const parsed: unknown = JSON.parse(new TextDecoder().decode(body));
+
         return { ok: true, value: parsed };
     } catch {
         return {
@@ -380,21 +413,29 @@ const parseDashboardApiRoute = (
     | { kind: "bad-request" }
     | null => {
     const base = `${adminPath}/dashboard/api`;
+
     if (pathname !== base && !pathname.startsWith(`${base}/`)) {
         return null;
     }
+
     const remainder = pathname.slice(base.length);
+
     if (remainder.length === 0) {
         return { kind: "not-found" };
     }
+
     if (!remainder.startsWith("/")) {
         return { kind: "not-found" };
     }
+
     const rawSegments = remainder.slice(1).split("/");
+
     if (rawSegments.some((segment) => segment.length === 0)) {
         return { kind: "not-found" };
     }
+
     const segments: string[] = [];
+
     for (const raw of rawSegments) {
         try {
             segments.push(decodeURIComponent(raw));
@@ -402,13 +443,17 @@ const parseDashboardApiRoute = (
             return { kind: "bad-request" };
         }
     }
+
     const [first, pageId, third, placeholderId] = segments;
+
     if (first !== "pages") {
         return { kind: "not-found" };
     }
+
     if (segments.length === 1) {
         return { kind: "list-pages" };
     }
+
     if (
         segments.length === 3 &&
         pageId !== undefined &&
@@ -416,6 +461,7 @@ const parseDashboardApiRoute = (
     ) {
         return { kind: "list-placeholders", pageId };
     }
+
     if (
         segments.length === 4 &&
         pageId !== undefined &&
@@ -424,13 +470,16 @@ const parseDashboardApiRoute = (
     ) {
         return { kind: "save-placeholder", pageId, placeholderId };
     }
+
     return { kind: "not-found" };
 };
 
 const createAttemptLimiter = (max: number, windowMs: number) => {
     const buckets = new Map<string, { count: number; resetAt: number }>();
+
     return (key: string): boolean => {
         const now = Date.now();
+
         if (buckets.size > 1024) {
             for (const [bucketKey, bucket] of buckets) {
                 if (bucket.resetAt <= now) {
@@ -438,15 +487,21 @@ const createAttemptLimiter = (max: number, windowMs: number) => {
                 }
             }
         }
+
         const current = buckets.get(key);
+
         if (current === undefined || current.resetAt <= now) {
             buckets.set(key, { count: 1, resetAt: now + windowMs });
+
             return true;
         }
+
         if (current.count >= max) {
             return false;
         }
+
         current.count += 1;
+
         return true;
     };
 };
@@ -454,6 +509,7 @@ const createAttemptLimiter = (max: number, windowMs: number) => {
 const attemptKey = (request: Request): string => {
     const forwarded = request.headers.get("x-forwarded-for");
     const candidate = forwarded?.split(",")[0]?.trim();
+
     return candidate !== undefined && candidate.length > 0
         ? candidate
         : "local";
@@ -464,10 +520,12 @@ const errorStatus = (error: unknown, fallback: number): number => {
         if ("statusCode" in error && typeof error.statusCode === "number") {
             return error.statusCode;
         }
+
         if ("status" in error && typeof error.status === "number") {
             return error.status;
         }
     }
+
     return fallback;
 };
 
@@ -529,6 +587,7 @@ const reserveSetupClaim = async (
         value: "raurus-owner-setup",
         expiresAt: new Date(Date.now() + SETUP_CLAIM_TTL_MS),
     });
+
     if (!reserved) {
         // `findVerificationValue` cleans an expired claim row. Retrying the
         // atomic reservation lets a crashed setup recover without manual
@@ -540,6 +599,7 @@ const reserveSetupClaim = async (
             expiresAt: new Date(Date.now() + SETUP_CLAIM_TTL_MS),
         });
     }
+
     return reserved;
 };
 
@@ -549,16 +609,20 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
     const configuredToken = options.setupToken;
     const { sendResetPassword } = options;
     const passwordRecoveryEnabled = sendResetPassword !== undefined;
+
     const forgotPasswordLimiter = createAttemptLimiter(
         RECOVERY_ATTEMPT_LIMIT,
         RECOVERY_ATTEMPT_WINDOW_MS
     );
+
     const resetPasswordLimiter = createAttemptLimiter(
         RECOVERY_ATTEMPT_LIMIT,
         RECOVERY_ATTEMPT_WINDOW_MS
     );
+
     const setupToken = configuredToken ?? generateSetupToken();
     const explicitTrustedOrigins = new Set<string>();
+
     if (baseURL !== undefined) {
         try {
             explicitTrustedOrigins.add(new URL(baseURL).origin);
@@ -566,6 +630,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
             // Better Auth reports invalid base URLs at initialization.
         }
     }
+
     for (const origin of options.trustedOrigins ?? []) {
         try {
             explicitTrustedOrigins.add(new URL(origin).origin);
@@ -615,9 +680,11 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
     };
 
     const auth = betterAuth(authOptions);
+
     const ensureSchema = async (): Promise<void> => {
         await ensureAuthSchema(auth);
     };
+
     const authorize = createRaurusAuthorize(auth, {
         publicReads: options.publicReads ?? true,
         publicDocs: options.publicDocs ?? false,
@@ -627,26 +694,35 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         request: Request
     ): Promise<boolean> => {
         const origin = request.headers.get("origin");
+
         if (origin !== null) {
             if (origin === "null") {
                 return false;
             }
+
             let parsed: URL;
+
             try {
                 parsed = new URL(origin);
             } catch {
                 return false;
             }
+
             if (parsed.origin === new URL(request.url).origin) {
                 return true;
             }
+
             if (explicitTrustedOrigins.has(parsed.origin)) {
                 return true;
             }
+
             const context = await auth.$context;
+
             return context.isTrustedOrigin(parsed.origin);
         }
+
         const fetchSite = request.headers.get("sec-fetch-site");
+
         return fetchSite === "same-origin" || fetchSite === "none";
     };
 
@@ -655,6 +731,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
             headers: request.headers,
             returnHeaders: true,
         });
+
         return {
             session: result.response,
             headers: result.headers,
@@ -663,6 +740,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
 
     const getSession = async (request: Request): Promise<RaurusSession> => {
         const current = await readSession(request);
+
         return {
             authenticated: current.session !== null,
             canEdit: current.session !== null,
@@ -673,10 +751,13 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
     const readAuthState = async (request: Request) => {
         const context = await auth.$context;
         const userCount = await context.internalAdapter.countTotalUsers();
+
         if (userCount === 0) {
             return { hasUsers: false, session: null, headers: null };
         }
+
         const current = await readSession(request);
+
         return {
             hasUsers: true,
             session: current.session,
@@ -686,12 +767,15 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
 
     const handleSetupGet = async (request: Request): Promise<Response> => {
         const state = await readAuthState(request);
+
         if (state.hasUsers) {
             return state.session === null
                 ? redirectResponse(`${adminPath}/login`, 302)
                 : redirectResponse(`${adminPath}/dashboard`, 302);
         }
+
         const token = new URL(request.url).searchParams.get("token") ?? "";
+
         return htmlResponse(renderSetupPage({ path: adminPath, token }));
     };
 
@@ -705,12 +789,15 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 { href: `${adminPath}/setup`, label: "Back to setup" }
             );
         }
+
         const form = await parseForm(request, adminPath);
+
         if (form instanceof Response) {
             return form;
         }
 
         const state = await readAuthState(request);
+
         if (state.hasUsers) {
             return noticeResponse(
                 adminPath,
@@ -736,6 +823,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 400
             );
         }
+
         if (!isValidEmail(email)) {
             return htmlResponse(
                 renderSetupPage({
@@ -747,6 +835,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 400
             );
         }
+
         if (
             password.length < MIN_PASSWORD_LENGTH ||
             password.length > MAX_PASSWORD_LENGTH
@@ -764,6 +853,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
 
         const context = await auth.$context;
         let reserved = false;
+
         try {
             reserved = await reserveSetupClaim(context);
         } catch {
@@ -774,6 +864,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 "Could not start owner setup. Try again."
             );
         }
+
         if (!reserved) {
             return noticeResponse(
                 adminPath,
@@ -793,8 +884,10 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         };
 
         const usersNow = await context.internalAdapter.countTotalUsers();
+
         if (usersNow > 0) {
             await releaseClaim();
+
             return noticeResponse(
                 adminPath,
                 409,
@@ -805,8 +898,10 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         }
 
         let createdUserId: string | null = null;
+
         try {
             const passwordHash = await context.password.hash(password);
+
             const user = await context.internalAdapter.createUser(
                 {
                     email,
@@ -815,6 +910,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 },
                 { method: "email-password" }
             );
+
             createdUserId = user.id;
             await context.internalAdapter.linkAccount({
                 userId: user.id,
@@ -828,7 +924,9 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                     context.internalAdapter.deleteUser(createdUserId)
                 ).catch(() => false);
             }
+
             await releaseClaim();
+
             return noticeResponse(
                 adminPath,
                 500,
@@ -845,6 +943,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 headers: request.headers,
                 returnHeaders: true,
             });
+
             return redirectResponse(
                 `${adminPath}/dashboard`,
                 303,
@@ -859,9 +958,11 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         const url = new URL(request.url);
         const next = url.searchParams.get("next") ?? "";
         const state = await readAuthState(request);
+
         if (!state.hasUsers) {
             return redirectResponse(`${adminPath}/setup`, 302);
         }
+
         if (state.session !== null) {
             return redirectResponse(
                 `${adminPath}/dashboard`,
@@ -869,6 +970,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 state.headers
             );
         }
+
         return htmlResponse(
             renderLoginPage({
                 path: adminPath,
@@ -895,14 +997,19 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 { href: `${adminPath}/login`, label: "Back to login" }
             );
         }
+
         const form = await parseForm(request, adminPath);
+
         if (form instanceof Response) {
             return form;
         }
+
         const state = await readAuthState(request);
+
         if (!state.hasUsers) {
             return redirectResponse(`${adminPath}/setup`, 303);
         }
+
         if (state.session !== null) {
             return redirectResponse(
                 `${adminPath}/dashboard`,
@@ -914,6 +1021,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         const email = (form.get("email") ?? "").trim().toLowerCase();
         const password = form.get("password") ?? "";
         const rawNext = form.get("next") ?? "";
+
         const next =
             rawNext.startsWith("/") &&
             !rawNext.startsWith("//") &&
@@ -939,9 +1047,11 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 headers: request.headers,
                 returnHeaders: true,
             });
+
             return redirectResponse(next, 303, signedIn.headers);
         } catch (error: unknown) {
             const status = errorStatus(error, 401);
+
             if (status === 429) {
                 return htmlResponse(
                     renderLoginPage({
@@ -953,6 +1063,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                     429
                 );
             }
+
             return htmlResponse(
                 renderLoginPage({
                     path: adminPath,
@@ -969,9 +1080,11 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         request: Request
     ): Promise<Response> => {
         const state = await readAuthState(request);
+
         if (!state.hasUsers) {
             return redirectResponse(`${adminPath}/setup`, 302);
         }
+
         if (state.session !== null) {
             return redirectResponse(
                 `${adminPath}/dashboard`,
@@ -979,6 +1092,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 state.headers
             );
         }
+
         if (!passwordRecoveryEnabled) {
             return noticeResponse(
                 adminPath,
@@ -988,6 +1102,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 { href: `${adminPath}/login`, label: "Back to login" }
             );
         }
+
         return htmlResponse(renderForgotPasswordPage({ path: adminPath }));
     };
 
@@ -1003,6 +1118,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 { href: `${adminPath}/login`, label: "Back to login" }
             );
         }
+
         if (!forgotPasswordLimiter(attemptKey(request))) {
             return noticeResponse(
                 adminPath,
@@ -1012,15 +1128,19 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 { href: `${adminPath}/login`, label: "Back to login" }
             );
         }
+
         const form = await parseForm(request, adminPath);
+
         if (form instanceof Response) {
             return form;
         }
 
         const state = await readAuthState(request);
+
         if (!state.hasUsers) {
             return redirectResponse(`${adminPath}/setup`, 303);
         }
+
         if (state.session !== null) {
             return redirectResponse(
                 `${adminPath}/dashboard`,
@@ -1028,6 +1148,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 state.headers
             );
         }
+
         if (!passwordRecoveryEnabled) {
             return noticeResponse(
                 adminPath,
@@ -1039,6 +1160,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         }
 
         const email = (form.get("email") ?? "").trim().toLowerCase();
+
         if (!isValidEmail(email)) {
             return htmlResponse(
                 renderForgotPasswordPage({
@@ -1057,6 +1179,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
             });
         } catch (error: unknown) {
             console.error("Raurus password reset email failed", error);
+
             return noticeResponse(
                 adminPath,
                 500,
@@ -1079,9 +1202,11 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         request: Request
     ): Promise<Response> => {
         const state = await readAuthState(request);
+
         if (!state.hasUsers) {
             return redirectResponse(`${adminPath}/setup`, 302);
         }
+
         if (!passwordRecoveryEnabled) {
             return noticeResponse(
                 adminPath,
@@ -1091,7 +1216,9 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 { href: `${adminPath}/login`, label: "Back to login" }
             );
         }
+
         const token = new URL(request.url).searchParams.get("token") ?? "";
+
         if (token.length === 0) {
             return noticeResponse(
                 adminPath,
@@ -1104,6 +1231,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 }
             );
         }
+
         return htmlResponse(
             renderResetPasswordPage({ path: adminPath, token })
         );
@@ -1121,6 +1249,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 { href: `${adminPath}/login`, label: "Back to login" }
             );
         }
+
         if (!resetPasswordLimiter(attemptKey(request))) {
             return noticeResponse(
                 adminPath,
@@ -1130,15 +1259,19 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 { href: `${adminPath}/login`, label: "Back to login" }
             );
         }
+
         const form = await parseForm(request, adminPath);
+
         if (form instanceof Response) {
             return form;
         }
 
         const state = await readAuthState(request);
+
         if (!state.hasUsers) {
             return redirectResponse(`${adminPath}/setup`, 303);
         }
+
         if (!passwordRecoveryEnabled) {
             return noticeResponse(
                 adminPath,
@@ -1151,6 +1284,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
 
         const token = form.get("token") ?? "";
         const password = form.get("password") ?? "";
+
         if (token.length === 0) {
             return htmlResponse(
                 renderResetPasswordPage({
@@ -1161,6 +1295,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 400
             );
         }
+
         if (
             password.length < MIN_PASSWORD_LENGTH ||
             password.length > MAX_PASSWORD_LENGTH
@@ -1181,6 +1316,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
             });
         } catch (error: unknown) {
             const status = errorStatus(error, 500);
+
             if (status === 400) {
                 return htmlResponse(
                     renderResetPasswordPage({
@@ -1191,7 +1327,9 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                     400
                 );
             }
+
             console.error("Raurus password reset failed", error);
+
             return noticeResponse(
                 adminPath,
                 500,
@@ -1216,11 +1354,13 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 "Cross-site requests cannot log out."
             );
         }
+
         try {
             const signedOut = await auth.api.signOut({
                 headers: request.headers,
                 returnHeaders: true,
             });
+
             return redirectResponse(
                 `${adminPath}/login`,
                 303,
@@ -1233,17 +1373,21 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
 
     const handleDashboardGet = async (request: Request): Promise<Response> => {
         const state = await readAuthState(request);
+
         if (!state.hasUsers) {
             return redirectResponse(`${adminPath}/setup`, 302);
         }
+
         if (state.session === null) {
             const url = new URL(request.url);
             const next = `${adminPath}/dashboard${url.search}`;
+
             return redirectResponse(
                 `${adminPath}/login?next=${encodeURIComponent(next)}`,
                 302
             );
         }
+
         if (options.content === undefined) {
             return noticeResponse(
                 adminPath,
@@ -1277,6 +1421,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
     ): Promise<Response> => {
         const expectedMethod =
             route.kind === "save-placeholder" ? "PUT" : "GET";
+
         if (method !== expectedMethod) {
             return apiErrorResponse(
                 405,
@@ -1284,6 +1429,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 `Use ${expectedMethod} for this dashboard API route.`
             );
         }
+
         if (
             route.kind === "save-placeholder" &&
             !(await isAllowedAdminMutation(request))
@@ -1294,6 +1440,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 "Cross-site requests cannot edit placeholders."
             );
         }
+
         if (options.content === undefined) {
             return apiErrorResponse(
                 500,
@@ -1301,7 +1448,9 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 "The dashboard content repository is not configured."
             );
         }
+
         const current = await readSession(request);
+
         if (current.session === null) {
             return apiErrorResponse(
                 401,
@@ -1309,14 +1458,18 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 "Authentication required."
             );
         }
+
         if (route.kind === "list-pages") {
             const pages = await options.content.listPages();
+
             return jsonResponse({ pages }, 200, current.headers);
         }
+
         if (route.kind === "list-placeholders") {
             const placeholders = await options.content.listPlaceholders(
                 route.pageId
             );
+
             return jsonResponse(
                 {
                     pageId: route.pageId,
@@ -1326,11 +1479,15 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 current.headers
             );
         }
+
         const parsedBody = await parseJsonBody(request);
+
         if (!parsedBody.ok) {
             return parsedBody.response;
         }
+
         const result = PlaceholderDataSchema(parsedBody.value);
+
         if (result instanceof type.errors) {
             return apiErrorResponse(
                 400,
@@ -1338,6 +1495,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 "Placeholder data is invalid."
             );
         }
+
         if (result.placeholder_id !== route.placeholderId) {
             return apiErrorResponse(
                 400,
@@ -1345,6 +1503,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 "placeholder_id must match the URL."
             );
         }
+
         if (
             result.type === PLACEHOLDER_TYPE_ENUM.IMAGE &&
             !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.IMAGE, result.url)
@@ -1355,6 +1514,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 "Image URL is not allowed."
             );
         }
+
         if (
             result.type === PLACEHOLDER_TYPE_ENUM.LINK &&
             !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.LINK, result.link)
@@ -1365,8 +1525,10 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                 "Link URL is not allowed."
             );
         }
+
         const saved = cloneData(result);
         await options.content.savePlaceholder(route.pageId, saved);
+
         return jsonResponse(saved, 200, current.headers);
     };
 
@@ -1375,6 +1537,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         const headers = baseHeaders();
         headers.set("content-type", "application/json; charset=utf-8");
         appendSetCookies(headers, current.headers);
+
         return Response.json(
             {
                 authenticated: current.session !== null,
@@ -1386,16 +1549,20 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
 
     const handleRootGet = async (request: Request): Promise<Response> => {
         const state = await readAuthState(request);
+
         if (!state.hasUsers) {
             return redirectResponse(`${adminPath}/setup`, 302);
         }
+
         if (state.session === null) {
             return redirectResponse(`${adminPath}/login`, 302);
         }
+
         return redirectResponse(`${adminPath}/dashboard`, 302, state.headers);
     };
 
     type AdminRouteHandler = (request: Request) => Response | Promise<Response>;
+
     const adminRoutes: Record<
         string,
         { get?: AdminRouteHandler; post?: AdminRouteHandler }
@@ -1430,10 +1597,12 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
         try {
             await ensureSchema();
             const { pathname: rawPathname } = new URL(request.url);
+
             const pathname =
                 rawPathname.length > 1
                     ? rawPathname.replaceAll(/\/+$/gu, "")
                     : rawPathname;
+
             if (
                 pathname !== adminPath &&
                 !pathname.startsWith(`${adminPath}/`)
@@ -1445,16 +1614,20 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                     "This is not a Raurus admin route."
                 );
             }
+
             const method = request.method.toUpperCase();
             const normalizedMethod = method === "HEAD" ? "GET" : method;
+
             const dashboardApiRoute = parseDashboardApiRoute(
                 pathname,
                 adminPath
             );
+
             if (dashboardApiRoute !== null) {
                 if (dashboardApiRoute.kind === "not-found") {
                     return apiErrorResponse(404, "NOT_FOUND", "Not found.");
                 }
+
                 if (dashboardApiRoute.kind === "bad-request") {
                     return apiErrorResponse(
                         400,
@@ -1462,13 +1635,16 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                         "Invalid dashboard API path."
                     );
                 }
+
                 return await handleDashboardApi(
                     request,
                     dashboardApiRoute,
                     normalizedMethod
                 );
             }
+
             const route = adminRoutes[pathname];
+
             if (route === undefined) {
                 return noticeResponse(
                     adminPath,
@@ -1478,17 +1654,21 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                     { href: adminPath, label: "Open Raurus" }
                 );
             }
+
             let handler: AdminRouteHandler | undefined;
+
             if (normalizedMethod === "GET") {
                 handler = route.get;
             } else if (normalizedMethod === "POST") {
                 handler = route.post;
             }
+
             if (handler === undefined) {
                 const allowed = [
                     ...(route.get === undefined ? [] : ["GET", "HEAD"]),
                     ...(route.post === undefined ? [] : ["POST"]),
                 ].join(", ");
+
                 return noticeResponse(
                     adminPath,
                     405,
@@ -1498,11 +1678,14 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
                     allowed
                 );
             }
+
             return await handler(request);
         } catch (error: unknown) {
             console.error("Raurus admin request failed", error);
+
             try {
                 const { pathname } = new URL(request.url);
+
                 if (parseDashboardApiRoute(pathname, adminPath) !== null) {
                     return apiErrorResponse(
                         500,
@@ -1513,6 +1696,7 @@ export const createRaurusAuth = (options: RaurusAuthOptions): RaurusAuth => {
             } catch {
                 // Fall through to the HTML notice when the request URL is invalid.
             }
+
             return noticeResponse(
                 adminPath,
                 500,

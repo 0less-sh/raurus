@@ -51,6 +51,7 @@ const toStorageError = (
     if (error instanceof LocalStorageError) {
         return error;
     }
+
     if (error instanceof DOMException) {
         if (error.name === "QuotaExceededError") {
             return new LocalStorageError(
@@ -58,6 +59,7 @@ const toStorageError = (
                 { cause: error }
             );
         }
+
         if (error.name === "SecurityError") {
             return new LocalStorageError(
                 "Browser storage is unavailable in this context. Check browser privacy settings and try again.",
@@ -65,10 +67,12 @@ const toStorageError = (
             );
         }
     }
+
     const detail =
         error instanceof Error && error.message.length > 0
             ? ` ${error.message}`
             : "";
+
     return new LocalStorageError(
         `Could not ${operation} in browser storage.${detail}`,
         { cause: error }
@@ -86,6 +90,7 @@ const waitForRequest = async (request: IDBRequest): Promise<unknown> => {
                 new LocalStorageError("A browser storage request failed.")
         );
     });
+
     return await promise;
 };
 
@@ -121,15 +126,19 @@ const readStoredPlaceholders = (value: unknown, pageId: string): Data[] => {
     }
 
     const placeholders: Data[] = [];
+
     for (const item of value) {
         const result = parseStoredPlaceholder(item);
+
         if ("error" in result) {
             throw new LocalStorageError(
                 `Stored local content for page "${pageId}" is not valid: ${result.error}`
             );
         }
+
         placeholders.push(result.data);
     }
+
     return placeholders;
 };
 
@@ -137,6 +146,7 @@ const readPageRecord = (raw: unknown, pageId: string): LocalPageRecord => {
     if (raw === undefined) {
         return { pageId, draft: [], published: [] };
     }
+
     if (
         !isRecord(raw) ||
         raw["version"] !== LOCAL_PAGE_RECORD_VERSION ||
@@ -156,49 +166,62 @@ const readPageRecord = (raw: unknown, pageId: string): LocalPageRecord => {
 
 const validatePlaceholders = (placeholders: readonly Data[]): Data[] => {
     const result: Data[] = [];
+
     for (const item of placeholders) {
         const parsed = parseStoredPlaceholder(item);
+
         if ("error" in parsed) {
             throw new LocalStorageError(parsed.error);
         }
+
         result.push(parsed.data);
     }
+
     return result;
 };
 
 const collectAssetIds = (placeholders: readonly Data[]): Set<string> => {
     const assetIds = new Set<string>();
+
     for (const data of placeholders) {
         if (data.type !== PLACEHOLDER_TYPE_ENUM.IMAGE) {
             continue;
         }
+
         const assetId = parseLocalAssetUrl(data.url);
+
         if (assetId !== null) {
             assetIds.add(assetId);
         }
     }
+
     return assetIds;
 };
 
 const collectPageAssetIds = (page: LocalPageRecord): Set<string> => {
     const assetIds = collectAssetIds(page.draft);
+
     for (const assetId of collectAssetIds(page.published)) {
         assetIds.add(assetId);
     }
+
     return assetIds;
 };
 
 const collectRawAssetIds = (raw: unknown): Set<string> => {
     const assetIds = new Set<string>();
+
     if (!isRecord(raw)) {
         return assetIds;
     }
 
     for (const key of ["draft", "published"]) {
         const placeholders = raw[key];
+
         if (!Array.isArray(placeholders)) {
             continue;
         }
+
         for (const item of placeholders) {
             if (
                 isRecord(item) &&
@@ -206,12 +229,14 @@ const collectRawAssetIds = (raw: unknown): Set<string> => {
                 typeof item["url"] === "string"
             ) {
                 const assetId = parseLocalAssetUrl(item["url"]);
+
                 if (assetId !== null) {
                     assetIds.add(assetId);
                 }
             }
         }
     }
+
     return assetIds;
 };
 
@@ -220,11 +245,13 @@ const difference = (
     right: ReadonlySet<string>
 ): Set<string> => {
     const result = new Set<string>();
+
     for (const value of left) {
         if (!right.has(value)) {
             result.add(value);
         }
     }
+
     return result;
 };
 
@@ -272,6 +299,7 @@ const deleteUnreferencedAssets = async (
 
     const allPages = await waitForRequest(stores.pages.getAll());
     const referenced = new Set<string>();
+
     if (Array.isArray(allPages)) {
         for (const raw of allPages) {
             for (const assetId of collectRawAssetIds(raw)) {
@@ -281,11 +309,13 @@ const deleteUnreferencedAssets = async (
     }
 
     const deletions: Promise<unknown>[] = [];
+
     for (const assetId of candidates) {
         if (!referenced.has(assetId)) {
             deletions.push(waitForRequest(stores.assets.delete(assetId)));
         }
     }
+
     await Promise.all(deletions);
 };
 
@@ -300,6 +330,7 @@ export const createIndexedDbLocalStore = (
     options: IndexedDbLocalStoreOptions = {}
 ): LocalPageStore => {
     const databaseName = options.databaseName ?? DEFAULT_LOCAL_DATABASE_NAME;
+
     const factory =
         options.indexedDB ??
         (typeof indexedDB === "undefined" ? undefined : indexedDB);
@@ -311,9 +342,11 @@ export const createIndexedDbLocalStore = (
         if (database !== null) {
             return database;
         }
+
         if (opening !== null) {
             return await opening;
         }
+
         if (factory === undefined) {
             throw new LocalStorageError(
                 "IndexedDB is not available in this browser. Local editing requires browser storage support."
@@ -322,7 +355,9 @@ export const createIndexedDbLocalStore = (
 
         const { promise, resolve, reject } =
             Promise.withResolvers<IDBDatabase>();
+
         let request: IDBOpenDBRequest;
+
         try {
             request = factory.open(databaseName, LOCAL_DATABASE_VERSION);
         } catch (error) {
@@ -332,16 +367,19 @@ export const createIndexedDbLocalStore = (
                     { cause: error }
                 )
             );
+
             return await promise;
         }
 
         request.addEventListener("upgradeneeded", () => {
             const db = request.result;
+
             if (!db.objectStoreNames.contains(PAGES_STORE_NAME)) {
                 db.createObjectStore(PAGES_STORE_NAME, {
                     keyPath: "pageId",
                 });
             }
+
             if (!db.objectStoreNames.contains(ASSETS_STORE_NAME)) {
                 db.createObjectStore(ASSETS_STORE_NAME, {
                     keyPath: "id",
@@ -363,6 +401,7 @@ export const createIndexedDbLocalStore = (
             database = db;
             db.addEventListener("versionchange", () => {
                 db.close();
+
                 if (database === db) {
                     database = null;
                 }
@@ -371,10 +410,13 @@ export const createIndexedDbLocalStore = (
         });
 
         opening = promise;
+
         const clearOpening = (): void => {
             opening = null;
         };
+
         void promise.catch(() => false).finally(clearOpening);
+
         return await promise;
     };
 
@@ -385,6 +427,7 @@ export const createIndexedDbLocalStore = (
     ): Promise<T> => {
         const db = await openDatabase();
         let transaction: IDBTransaction;
+
         try {
             transaction = db.transaction(
                 [PAGES_STORE_NAME, ASSETS_STORE_NAME],
@@ -398,12 +441,14 @@ export const createIndexedDbLocalStore = (
             pages: transaction.objectStore(PAGES_STORE_NAME),
             assets: transaction.objectStore(ASSETS_STORE_NAME),
         };
+
         const done = transactionDone(transaction);
         void done.catch(() => false);
 
         try {
             const result = await run(stores);
             await done;
+
             return result;
         } catch (error) {
             try {
@@ -411,6 +456,7 @@ export const createIndexedDbLocalStore = (
             } catch {
                 // The transaction already completed or aborted.
             }
+
             await done.catch(() => false);
             throw toStorageError(error, operation);
         }
@@ -418,11 +464,13 @@ export const createIndexedDbLocalStore = (
 
     const loadPage = async (rawPageId: string): Promise<LocalPageRecord> => {
         const pageId = normalizeLocalPageId(rawPageId);
+
         return await runTransaction(
             "readonly",
             "load local content",
             async (stores) => {
                 const raw = await waitForRequest(stores.pages.get(pageId));
+
                 return readPageRecord(raw, pageId);
             }
         );
@@ -441,17 +489,21 @@ export const createIndexedDbLocalStore = (
                 const raw = await waitForRequest(stores.pages.get(pageId));
                 const previous = readPageRecord(raw, pageId);
                 const previousAssetIds = collectPageAssetIds(previous);
+
                 const record = createRecord(
                     pageId,
                     validatedDraft,
                     previous.published
                 );
+
                 await waitForRequest(stores.pages.put(record));
+
                 const currentAssetIds = collectPageAssetIds({
                     pageId,
                     draft: validatedDraft,
                     published: previous.published,
                 });
+
                 await deleteUnreferencedAssets(
                     stores,
                     difference(previousAssetIds, currentAssetIds)
@@ -462,33 +514,40 @@ export const createIndexedDbLocalStore = (
 
     const publishPage = async (rawPageId: string): Promise<boolean> => {
         const pageId = normalizeLocalPageId(rawPageId);
+
         return await runTransaction(
             "readwrite",
             "publish local content",
             async (stores) => {
                 const raw = await waitForRequest(stores.pages.get(pageId));
                 const previous = readPageRecord(raw, pageId);
+
                 if (placeholderListsEqual(previous.draft, previous.published)) {
                     return false;
                 }
 
                 const nextPublished = previous.draft.map(clonePlaceholderData);
                 const previousAssetIds = collectPageAssetIds(previous);
+
                 const record = createRecord(
                     pageId,
                     previous.draft,
                     nextPublished
                 );
+
                 await waitForRequest(stores.pages.put(record));
+
                 const currentAssetIds = collectPageAssetIds({
                     pageId,
                     draft: previous.draft,
                     published: nextPublished,
                 });
+
                 await deleteUnreferencedAssets(
                     stores,
                     difference(previousAssetIds, currentAssetIds)
                 );
+
                 return true;
             }
         );
@@ -521,6 +580,7 @@ export const createIndexedDbLocalStore = (
             (typeof File !== "undefined" && blob instanceof File
                 ? blob.name
                 : "");
+
         const asset: LocalAsset = {
             id: crypto.randomUUID(),
             blob,
@@ -537,6 +597,7 @@ export const createIndexedDbLocalStore = (
                 await waitForRequest(stores.assets.put(asset));
             }
         );
+
         return asset;
     };
 
@@ -546,6 +607,7 @@ export const createIndexedDbLocalStore = (
             "read the local image",
             async (stores) => {
                 const raw = await waitForRequest(stores.assets.get(assetId));
+
                 return raw === undefined ? null : parseAsset(raw, assetId);
             }
         );

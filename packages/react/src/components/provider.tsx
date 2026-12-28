@@ -84,48 +84,63 @@ export const RaurusProvider = ({
     if (enableEdit !== undefined) {
         options.enableEdit = enableEdit;
     }
+
     if (canEdit !== undefined) {
         options.canEdit = canEdit;
     }
+
     if (dashboardUrl !== undefined) {
         options.dashboardUrl = dashboardUrl;
     }
+
     if (hasAdminSurface !== undefined) {
         options.hasAdminSurface = hasAdminSurface;
     }
+
     if (drawerHint !== undefined) {
         options.drawerHint = drawerHint;
     }
+
     if (saveStatus !== undefined) {
         options.saveStatus = saveStatus;
     }
+
     if (publishable !== undefined) {
         options.publishable = publishable;
     }
+
     if (hasUnpublishedDraft !== undefined) {
         options.hasUnpublishedDraft = hasUnpublishedDraft;
     }
+
     if (onSave !== undefined) {
         options.onSave = onSave;
     }
+
     if (onPublish !== undefined) {
         options.onPublish = onPublish;
     }
+
     if (initialPlaceholders !== undefined) {
         options.initialPlaceholders = initialPlaceholders;
     }
+
     if (onEditModeChange !== undefined) {
         options.onEditModeChange = onEditModeChange;
     }
+
     if (onSelectedChange !== undefined) {
         options.onSelectedChange = onSelectedChange;
     }
+
     if (onEditingChange !== undefined) {
         options.onEditingChange = onEditingChange;
     }
+
     if (onPlaceholderChange !== undefined) {
         options.onPlaceholderChange = onPlaceholderChange;
     }
+
     if (resolveImage !== undefined) {
         options.resolveImage = resolveImage;
     }
@@ -134,17 +149,21 @@ export const RaurusProvider = ({
     const { instance } = handle;
     const latestPlaceholders = useRef(initialPlaceholders);
     const placeholderIdsRef = useRef<Map<string, number>>(new Map());
+
     const registerPlaceholderId = useCallback((id: string): (() => void) => {
         const counts = placeholderIdsRef.current;
         const count = (counts.get(id) ?? 0) + 1;
         counts.set(id, count);
+
         if (count === 2 && isDev()) {
             console.warn(
                 `[Raurus] Duplicate placeholder id "${id}". Each placeholder on a Page needs a unique id; stored content is shared for duplicate ids.`
             );
         }
+
         return () => {
             const current = counts.get(id) ?? 0;
+
             if (current <= 1) {
                 counts.delete(id);
             } else {
@@ -152,6 +171,7 @@ export const RaurusProvider = ({
             }
         };
     }, []);
+
     const placeholderRegistry = useMemo<RaurusPlaceholderRegistry>(
         () => ({ register: registerPlaceholderId }),
         [registerPlaceholderId]
@@ -161,6 +181,7 @@ export const RaurusProvider = ({
         if (initialPlaceholders === latestPlaceholders.current) {
             return;
         }
+
         latestPlaceholders.current = initialPlaceholders;
         // Apply Page/Draft swaps before paint so entering Edit mode never
         // flashes authored defaults before stored content appears.
@@ -175,6 +196,7 @@ export const RaurusProvider = ({
         (onStoreChange: () => void) => instance.subscribe(onStoreChange),
         [instance]
     );
+
     const getSnapshot = useCallback(() => instance.get(), [instance]);
     const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
@@ -190,12 +212,15 @@ export const RaurusProvider = ({
     );
 
     const items = flattenChildren(children);
+
     const hasTooltip = items.some(
         (child) => isValidElement(child) && child.type === RaurusIdTooltip
     );
+
     const hasDrawer = items.some(
         (child) => isValidElement(child) && child.type === RaurusDrawer
     );
+
     const hasLauncher = items.some(
         (child) => isValidElement(child) && child.type === RaurusLauncher
     );

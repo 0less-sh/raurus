@@ -23,11 +23,14 @@ export const RaurusPageProvider = ({
     if (page.loading) {
         return fallback;
     }
+
     if (page.error !== null || page.initialPlaceholders === null) {
         const message = page.error ?? "Unable to load page content.";
+
         if (errorFallback === undefined) {
             return <p role="alert">{message}</p>;
         }
+
         return errorFallback(message);
     }
 

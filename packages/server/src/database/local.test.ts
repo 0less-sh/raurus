@@ -10,6 +10,7 @@ describe(createLocalRepository, () => {
     it("persists placeholders and asset metadata across reopen", async () => {
         const directory = await mkdtemp(path.join(tmpdir(), "raurus-db-"));
         const databasePath = path.join(directory, "nested", "raurus.sqlite");
+
         try {
             const repository = createLocalRepository({ path: databasePath });
             await repository.savePlaceholder("home", {
@@ -34,6 +35,7 @@ describe(createLocalRepository, () => {
             repository.close();
 
             const reopened = createLocalRepository({ path: databasePath });
+
             try {
                 await expect(
                     reopened.listPlaceholders("home")
@@ -65,11 +67,14 @@ describe(createLocalRepository, () => {
             type: "text",
             content: "Memory",
         });
+
         await expect(repository.listPlaceholders("home")).resolves.toHaveLength(
             1
         );
+
         repository.close();
         repository.close();
+
         expect(true).toBeTruthy();
     });
 });

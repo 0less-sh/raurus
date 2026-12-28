@@ -34,7 +34,9 @@ import type {
 } from "./constants";
 
 type TextData = Extract<Data, { type: (typeof PLACEHOLDER_TYPE_ENUM)["TEXT"] }>;
+
 type LinkData = Extract<Data, { type: (typeof PLACEHOLDER_TYPE_ENUM)["LINK"] }>;
+
 type ImageData = Extract<
     Data,
     { type: (typeof PLACEHOLDER_TYPE_ENUM)["IMAGE"] }
@@ -57,8 +59,10 @@ const readStoredValue = (view: Window | null, key: string): unknown => {
     if (view === null) {
         return null;
     }
+
     try {
         const stored = view.localStorage.getItem(key);
+
         return stored === null ? null : (JSON.parse(stored) as unknown);
     } catch {
         return null;
@@ -69,6 +73,7 @@ const writeStoredValue = (view: Window | null, key: string, value: unknown) => {
     if (view === null) {
         return;
     }
+
     try {
         view.localStorage.setItem(key, JSON.stringify(value));
     } catch {
@@ -80,6 +85,7 @@ const removeStoredValue = (view: Window | null, key: string) => {
     if (view === null) {
         return;
     }
+
     try {
         view.localStorage.removeItem(key);
     } catch {
@@ -91,8 +97,10 @@ const readStoredDrawerMode = (view: Window | null): DrawerMode => {
     if (view === null) {
         return DRAWER_MODE_ENUM.AUTO;
     }
+
     try {
         const stored = view.localStorage.getItem(DRAWER_MODE_STORAGE_KEY);
+
         return stored === DRAWER_MODE_ENUM.DRAGGABLE || stored === "current"
             ? DRAWER_MODE_ENUM.DRAGGABLE
             : DRAWER_MODE_ENUM.AUTO;
@@ -105,6 +113,7 @@ const writeStoredDrawerMode = (view: Window | null, mode: DrawerMode) => {
     if (view === null) {
         return;
     }
+
     try {
         view.localStorage.setItem(DRAWER_MODE_STORAGE_KEY, mode);
     } catch {
@@ -116,10 +125,13 @@ const readStoredDrawerPosition = (
     view: Window | null
 ): DrawerPosition | null => {
     const stored = readStoredValue(view, DRAWER_POSITION_STORAGE_KEY);
+
     if (!isRecord(stored)) {
         return null;
     }
+
     const { left, top } = stored;
+
     if (
         typeof left !== "number" ||
         !Number.isFinite(left) ||
@@ -128,6 +140,7 @@ const readStoredDrawerPosition = (
     ) {
         return null;
     }
+
     return { left, top };
 };
 
@@ -144,10 +157,13 @@ const clearStoredDrawerPosition = (view: Window | null) => {
 
 const readStoredDrawerSize = (view: Window | null): DrawerSize | null => {
     const stored = readStoredValue(view, DRAWER_SIZE_STORAGE_KEY);
+
     if (!isRecord(stored)) {
         return null;
     }
+
     const { height, width } = stored;
+
     if (
         typeof width !== "number" ||
         !Number.isFinite(width) ||
@@ -158,6 +174,7 @@ const readStoredDrawerSize = (view: Window | null): DrawerSize | null => {
     ) {
         return null;
     }
+
     return { width, height };
 };
 
@@ -175,6 +192,7 @@ const createLogo = (doc: Document): SVGSVGElement => {
         "http://www.w3.org/2000/svg",
         "rect"
     );
+
     background.setAttribute("width", "56");
     background.setAttribute("height", "56");
     background.setAttribute("rx", "20");
@@ -188,6 +206,7 @@ const createLogo = (doc: Document): SVGSVGElement => {
     mark.setAttribute("fill", "#f8fafc");
 
     svg.append(background, mark);
+
     return svg;
 };
 
@@ -210,6 +229,7 @@ const drawerSide = (
     const rect = target.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
+
     const candidates: readonly (readonly [DrawerSide, number])[] = [
         [DRAWER_SIDE_ENUM.TOP, centerY],
         [DRAWER_SIDE_ENUM.RIGHT, view.innerWidth - centerX],
@@ -230,9 +250,11 @@ const drawerSide = (
     if (nearest === DRAWER_SIDE_ENUM.TOP) {
         return DRAWER_SIDE_ENUM.BOTTOM;
     }
+
     if (nearest === DRAWER_SIDE_ENUM.BOTTOM) {
         return DRAWER_SIDE_ENUM.TOP;
     }
+
     if (nearest === DRAWER_SIDE_ENUM.LEFT) {
         return DRAWER_SIDE_ENUM.RIGHT;
     }
@@ -244,12 +266,15 @@ const typeIcon = (type: Data["type"] | null): RaurusIconName => {
     if (type === PLACEHOLDER_TYPE_ENUM.IMAGE) {
         return ICON_NAME_ENUM.IMAGE;
     }
+
     if (type === PLACEHOLDER_TYPE_ENUM.LINK) {
         return ICON_NAME_ENUM.LINK;
     }
+
     if (type === PLACEHOLDER_TYPE_ENUM.TEXT) {
         return ICON_NAME_ENUM.TEXT;
     }
+
     return ICON_NAME_ENUM.CURSOR;
 };
 
@@ -264,9 +289,11 @@ const createField = (
 
     const label = doc.createElement("span");
     label.dataset["raurusFieldLabel"] = "";
+
     if (icon !== undefined) {
         label.append(createIcon(doc, icon, 12));
     }
+
     label.append(labelText);
     field.append(label, control);
 
@@ -377,16 +404,19 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 "http://www.w3.org/2000/svg",
                 "svg"
             );
+
             grip.setAttribute("viewBox", "0 0 12 16");
             grip.setAttribute("aria-hidden", "true");
             grip.setAttribute("width", "8");
             grip.setAttribute("height", "11");
+
             for (const cy of [3, 8, 13]) {
                 for (const cx of [3, 9]) {
                     const dot = doc.createElementNS(
                         "http://www.w3.org/2000/svg",
                         "circle"
                     );
+
                     dot.setAttribute("cx", String(cx));
                     dot.setAttribute("cy", String(cy));
                     dot.setAttribute("r", "1.25");
@@ -394,6 +424,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     grip.append(dot);
                 }
             }
+
             handle.append(grip);
 
             const headingIcon = doc.createElement("span");
@@ -465,6 +496,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             el.replaceChildren(header, nav, hint, body, footer, resize);
 
             const storedSize = readStoredDrawerSize(view);
+
             if (storedSize !== null) {
                 el.style.width = `${Math.max(DRAWER_MIN_WIDTH, storedSize.width)}px`;
                 el.style.height = `${Math.max(DRAWER_MIN_HEIGHT, storedSize.height)}px`;
@@ -506,6 +538,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 ) {
                     return;
                 }
+
                 writeStoredDrawerPosition(view, {
                     left: pinnedLeft,
                     top: pinnedTop,
@@ -538,6 +571,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 delete el.dataset["raurusSide"];
                 clearInlinePosition();
                 lastPositionedId = undefined;
+
                 if (mode === DRAWER_MODE_ENUM.AUTO) {
                     clearStoredDrawerPosition(view);
                     pinnedLeft = null;
@@ -556,24 +590,31 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 if (pinnedLeft === null || pinnedTop === null) {
                     return;
                 }
+
                 const rect = el.getBoundingClientRect();
+
                 const maxLeft = Math.max(
                     DRAWER_MARGIN,
                     view.innerWidth - rect.width - DRAWER_MARGIN
                 );
+
                 const maxTop = Math.max(
                     DRAWER_MARGIN,
                     view.innerHeight - rect.height - DRAWER_MARGIN
                 );
+
                 const nextLeft = clamp(pinnedLeft, DRAWER_MARGIN, maxLeft);
                 const nextTop = clamp(pinnedTop, DRAWER_MARGIN, maxTop);
+
                 const changed =
                     Math.abs(nextLeft - pinnedLeft) > 0.5 ||
                     Math.abs(nextTop - pinnedTop) > 0.5;
+
                 pinnedLeft = nextLeft;
                 pinnedTop = nextTop;
                 el.style.left = `${nextLeft}px`;
                 el.style.top = `${nextTop}px`;
+
                 if (changed) {
                     writeStoredDrawerPosition(view, {
                         left: nextLeft,
@@ -608,25 +649,31 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         fits: true,
                     };
                 }
+
                 const viewportWidth = view.innerWidth;
                 const viewportHeight = view.innerHeight;
                 const drawerRect = el.getBoundingClientRect();
+
                 const width =
                     drawerRect.width > 0
                         ? drawerRect.width
                         : DRAWER_DEFAULT_WIDTH;
+
                 const height =
                     drawerRect.height > 0
                         ? drawerRect.height
                         : DRAWER_DEFAULT_HEIGHT;
+
                 const maxLeft = Math.max(
                     DRAWER_MARGIN,
                     viewportWidth - width - DRAWER_MARGIN
                 );
+
                 const maxTop = Math.max(
                     DRAWER_MARGIN,
                     viewportHeight - height - DRAWER_MARGIN
                 );
+
                 const fallback: DrawerPlacement = {
                     side: DRAWER_SIDE_ENUM.BOTTOM,
                     fits: true,
@@ -637,22 +684,26 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     ),
                     top: maxTop,
                 };
+
                 if (
                     targetRect === null ||
                     (targetRect.width === 0 && targetRect.height === 0)
                 ) {
                     return fallback;
                 }
+
                 const centeredLeft = clamp(
                     targetRect.left + targetRect.width / 2 - width / 2,
                     DRAWER_MARGIN,
                     maxLeft
                 );
+
                 const centeredTop = clamp(
                     targetRect.top + targetRect.height / 2 - height / 2,
                     DRAWER_MARGIN,
                     maxTop
                 );
+
                 const candidates: readonly DrawerCandidate[] = [
                     {
                         side: DRAWER_SIDE_ENUM.RIGHT,
@@ -691,27 +742,35 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         top: targetRect.top - DRAWER_GAP - height,
                     },
                 ];
+
                 const fitting = candidates.filter(
                     (candidate) => candidate.space >= candidate.needed
                 );
+
                 const pool = fitting.length > 0 ? fitting : candidates;
                 const [first, ...rest] = pool;
+
                 if (first === undefined) {
                     return fallback;
                 }
+
                 const scoreOf = (candidate: DrawerCandidate): number =>
                     fitting.length > 0
                         ? candidate.space - candidate.needed
                         : candidate.space;
+
                 let best = first;
                 let bestScore = scoreOf(first);
+
                 for (const candidate of rest) {
                     const score = scoreOf(candidate);
+
                     if (score > bestScore + 0.5) {
                         best = candidate;
                         bestScore = score;
                     }
                 }
+
                 return {
                     left: clamp(best.left, DRAWER_MARGIN, maxLeft),
                     top: clamp(best.top, DRAWER_MARGIN, maxTop),
@@ -724,18 +783,23 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 if (view === null) {
                     return;
                 }
+
                 const target = id === null ? undefined : part.api.elementOf(id);
+
                 let rect =
                     target === undefined
                         ? null
                         : target.getBoundingClientRect();
+
                 if (target !== undefined && ensureVisible && rect !== null) {
                     const visible =
                         rect.top >= 0 &&
                         rect.left >= 0 &&
                         rect.bottom <= view.innerHeight &&
                         rect.right <= view.innerWidth;
+
                     let placement = computeAutoPlacement(rect);
+
                     if (!visible || !placement.fits) {
                         target.scrollIntoView({
                             block: "center",
@@ -744,8 +808,10 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         });
                         rect = target.getBoundingClientRect();
                         placement = computeAutoPlacement(rect);
+
                         if (!placement.fits) {
                             let block: ScrollLogicalPosition = "center";
+
                             if (placement.side === DRAWER_SIDE_ENUM.BOTTOM) {
                                 block = "start";
                             } else if (
@@ -753,7 +819,9 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                             ) {
                                 block = "end";
                             }
+
                             let inline: ScrollLogicalPosition = "nearest";
+
                             if (placement.side === DRAWER_SIDE_ENUM.RIGHT) {
                                 inline = "start";
                             } else if (
@@ -761,6 +829,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                             ) {
                                 inline = "end";
                             }
+
                             target.scrollIntoView({
                                 block,
                                 inline,
@@ -770,6 +839,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         }
                     }
                 }
+
                 const placement = computeAutoPlacement(rect);
                 el.dataset["raurusSide"] = placement.side;
                 el.style.left = `${placement.left}px`;
@@ -787,16 +857,22 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 if (view === null) {
                     return;
                 }
+
                 if (mode === DRAWER_MODE_ENUM.AUTO) {
                     placeAuto(id, ensureVisible);
+
                     return;
                 }
+
                 if (Object.hasOwn(el.dataset, "raurusDragged")) {
                     clampDragged();
+
                     return;
                 }
+
                 const target = id === null ? undefined : part.api.elementOf(id);
                 const side = drawerSide(target, view);
+
                 if (el.dataset["raurusSide"] !== side) {
                     el.dataset["raurusSide"] = side;
                 }
@@ -806,6 +882,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             if (mode === DRAWER_MODE_ENUM.DRAGGABLE) {
                 const storedPosition = readStoredDrawerPosition(view);
+
                 if (storedPosition !== null) {
                     pinDrawer(storedPosition.left, storedPosition.top);
                     clampDragged();
@@ -822,9 +899,11 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 cancelResize?.();
 
                 const rect = el.getBoundingClientRect();
+
                 if (mode !== DRAWER_MODE_ENUM.DRAGGABLE) {
                     applyMode(DRAWER_MODE_ENUM.DRAGGABLE);
                 }
+
                 pinDrawer(rect.left, rect.top);
                 el.dataset["raurusDragging"] = "";
 
@@ -832,10 +911,12 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 const originTop = rect.top;
                 const startX = event.clientX;
                 const startY = event.clientY;
+
                 const maxLeft = Math.max(
                     DRAWER_MARGIN,
                     view.innerWidth - rect.width - DRAWER_MARGIN
                 );
+
                 const maxTop = Math.max(
                     DRAWER_MARGIN,
                     view.innerHeight - rect.height - DRAWER_MARGIN
@@ -873,6 +954,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
                 const onEnd = (endEvent: PointerEvent) => {
                     endDrag();
+
                     if (handle.hasPointerCapture(endEvent.pointerId)) {
                         handle.releasePointerCapture(endEvent.pointerId);
                     }
@@ -896,9 +978,11 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 cancelResize?.();
 
                 const rect = el.getBoundingClientRect();
+
                 if (mode !== DRAWER_MODE_ENUM.DRAGGABLE) {
                     applyMode(DRAWER_MODE_ENUM.DRAGGABLE);
                 }
+
                 pinDrawer(rect.left, rect.top);
 
                 const originLeft = rect.left;
@@ -907,14 +991,17 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 const originHeight = rect.height;
                 const startX = event.clientX;
                 const startY = event.clientY;
+
                 const maxWidth = Math.max(
                     1,
                     view.innerWidth - originLeft - DRAWER_MARGIN
                 );
+
                 const maxHeight = Math.max(
                     1,
                     view.innerHeight - originTop - DRAWER_MARGIN
                 );
+
                 const minWidth = Math.min(DRAWER_MIN_WIDTH, maxWidth);
                 const minHeight = Math.min(DRAWER_MIN_HEIGHT, maxHeight);
                 let resizedWidth = originWidth;
@@ -960,6 +1047,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
                 const onEnd = (endEvent: PointerEvent) => {
                     endResize();
+
                     if (resize.hasPointerCapture(endEvent.pointerId)) {
                         resize.releasePointerCapture(endEvent.pointerId);
                     }
@@ -981,12 +1069,15 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             const applyStatus = () => {
                 const state = part.store.get();
+
                 const kind =
                     localStatus === DRAWER_STATUS_ENUM.IDLE
                         ? state.saveStatus
                         : localStatus;
+
                 const { publishable } = state;
                 let text = "";
+
                 if (kind === DRAWER_STATUS_ENUM.SAVING) {
                     text = "Saving…";
                 } else if (kind === DRAWER_STATUS_ENUM.SAVED) {
@@ -1000,14 +1091,17 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 } else if (!publishable) {
                     text = "Nothing to publish yet";
                 }
+
                 status.textContent = text;
                 status.dataset["raurusSaveStatus"] = kind;
                 status.hidden = text.length === 0;
+
                 if (kind === DRAWER_STATUS_ENUM.ERROR) {
                     status.title = text;
                 } else {
                     status.removeAttribute("title");
                 }
+
                 publish.hidden = !part.api.canPublish();
                 publish.disabled = saving || !publishable;
                 publish.title = publishable
@@ -1029,12 +1123,14 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     clearTimeout(localResetTimer);
                     localResetTimer = undefined;
                 }
+
                 localStatus = kind;
                 localMessage =
                     kind === DRAWER_STATUS_ENUM.ERROR
                         ? (message ?? "Save failed. Try again.")
                         : null;
                 applyStatus();
+
                 if (
                     kind === DRAWER_STATUS_ENUM.SAVED ||
                     kind === DRAWER_STATUS_ENUM.PUBLISHED ||
@@ -1053,6 +1149,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 if (saving) {
                     return;
                 }
+
                 saving = true;
                 setLocalStatus(DRAWER_STATUS_ENUM.SAVING);
                 void (async () => {
@@ -1080,6 +1177,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 if (saving) {
                     return;
                 }
+
                 saving = true;
                 setLocalStatus(DRAWER_STATUS_ENUM.SAVING);
                 void (async () => {
@@ -1112,6 +1210,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 typeLabel.textContent = typeText;
                 typeLabel.hidden = typeText.length === 0;
                 const icon = typeIcon(type);
+
                 if (headingIcon.dataset["raurusIcon"] !== icon) {
                     headingIcon.replaceChildren(createIcon(doc, icon, 13));
                 }
@@ -1129,6 +1228,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             const commitPlaceholder = (id: string, data: Data): void => {
                 committing = true;
+
                 try {
                     part.api.upsertPlaceholder(
                         id,
@@ -1138,7 +1238,9 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 } finally {
                     committing = false;
                 }
+
                 const committed = part.api.getById(id);
+
                 if (committed !== undefined) {
                     syncForm(id, committed);
                 }
@@ -1163,6 +1265,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 editor.innerHTML = initial.content;
 
                 let committedContent = initial.content;
+
                 const commit = () => {
                     if (part.store.get().selected[0] !== formId) {
                         return;
@@ -1180,6 +1283,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
                 const applyFormat = (tag: FormatTag) => {
                     const selection = view?.getSelection();
+
                     if (
                         selection === null ||
                         selection === undefined ||
@@ -1190,6 +1294,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     }
 
                     const range = selection.getRangeAt(0);
+
                     if (!editor.contains(range.commonAncestorContainer)) {
                         return;
                     }
@@ -1248,8 +1353,10 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
                         if (editor.innerHTML === data.content) {
                             committedContent = data.content;
+
                             return;
                         }
+
                         // Do not reset a focused editor for a self-echo of its
                         // last commit; replacing innerHTML would move the caret.
                         if (
@@ -1258,6 +1365,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         ) {
                             return;
                         }
+
                         committedContent = data.content;
                         editor.innerHTML = data.content;
                     },
@@ -1311,6 +1419,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         if (textInput.value !== data.text) {
                             textInput.value = data.text;
                         }
+
                         if (linkInput.value !== data.link) {
                             linkInput.value = data.link;
                         }
@@ -1399,15 +1508,20 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
                 const importFile = async (file: File) => {
                     setLocalStatus(DRAWER_STATUS_ENUM.SAVING);
+
                     try {
                         const url = await part.api.resolveImage(file);
+
                         if (part.store.get().selected[0] !== formId) {
                             setLocalStatus(DRAWER_STATUS_ENUM.IDLE);
+
                             return;
                         }
+
                         if (url.length === 0) {
                             throw new Error("Image upload returned no URL.");
                         }
+
                         currentUrl = url;
                         commitImage(url, altInput.value);
                         setLocalStatus(DRAWER_STATUS_ENUM.IDLE);
@@ -1424,6 +1538,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 fileInput.addEventListener("change", () => {
                     const file = fileInput.files?.[0];
                     fileInput.value = "";
+
                     if (file !== undefined) {
                         void importFile(file);
                     }
@@ -1451,12 +1566,15 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     }
 
                     currentUrl = data.url;
+
                     if (altInput.value !== data.alt) {
                         altInput.value = data.alt;
                     }
+
                     preview.alt =
                         data.alt.length > 0 ? data.alt : "Image preview";
                     const hasImage = data.url.length > 0;
+
                     if (hasImage) {
                         if (preview.getAttribute("src") !== data.url) {
                             preview.setAttribute("src", data.url);
@@ -1471,15 +1589,18 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     frame.dataset["raurusImageState"] = hasImage
                         ? "filled"
                         : "empty";
+
                     const replaceLabel = hasImage
                         ? "Replace image"
                         : "Import image";
+
                     replaceImage.textContent = replaceLabel;
                     replaceImage.title = `${replaceLabel} from your device`;
                     replaceImage.setAttribute("aria-label", replaceLabel);
                 };
 
                 sync(initial);
+
                 return { root, sync };
             };
 
@@ -1499,6 +1620,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     ) {
                         form.sync(data);
                     }
+
                     return;
                 }
 
@@ -1521,6 +1643,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                         "Click an editable element on the page to edit its content.";
                     emptyState.append(empty);
                     body.append(emptyState);
+
                     return;
                 }
 
@@ -1536,6 +1659,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     empty.textContent = "This placeholder has no data yet.";
                     emptyState.append(empty);
                     body.append(emptyState);
+
                     return;
                 }
 
@@ -1557,30 +1681,39 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             const sync = () => {
                 const state = part.store.get();
                 const { hasAdminSurface } = state;
+
                 if (dashboardLink.hidden === hasAdminSurface) {
                     dashboardLink.hidden = !hasAdminSurface;
                 }
+
                 if (logoutForm.hidden === hasAdminSurface) {
                     logoutForm.hidden = !hasAdminSurface;
                 }
+
                 if (hint.textContent !== state.drawerHint) {
                     hint.textContent = state.drawerHint;
                 }
+
                 hint.hidden = state.selected.length === 0;
+
                 if (!state.editMode) {
                     lastPositionedId = undefined;
                     resetLogoutConfirmation();
+
                     if (!hasAdminSurface) {
                         setMenuOpen(false);
                     }
+
                     if (localStatus !== DRAWER_STATUS_ENUM.IDLE) {
                         if (localResetTimer !== undefined) {
                             clearTimeout(localResetTimer);
                             localResetTimer = undefined;
                         }
+
                         localStatus = DRAWER_STATUS_ENUM.IDLE;
                         localMessage = null;
                     }
+
                     return;
                 }
 
@@ -1591,14 +1724,19 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     localStatus = DRAWER_STATUS_ENUM.IDLE;
                     localMessage = null;
                 }
+
                 const href = part.api.getDashboardUrl();
+
                 if (dashboardLink.getAttribute("href") !== href) {
                     dashboardLink.setAttribute("href", href);
                 }
+
                 const logoutAction = `${href.replace(/\/+$/u, "")}/logout`;
+
                 if (logoutForm.getAttribute("action") !== logoutAction) {
                     logoutForm.setAttribute("action", logoutAction);
                 }
+
                 const id = state.selected[0] ?? null;
                 const ids = part.api.getPlaceholderIds();
                 nav.hidden = ids.length === 0;
@@ -1618,10 +1756,12 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             };
 
             let confirmingLogout = false;
+
             const resetLogoutConfirmation = () => {
                 if (!confirmingLogout) {
                     return;
                 }
+
                 confirmingLogout = false;
                 logoutLabel.textContent = "Log out";
                 logoutButton.title = "Log out";
@@ -1633,8 +1773,10 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 if (!open) {
                     resetLogoutConfirmation();
                 }
+
                 menu.hidden = !open;
                 menuToggle.setAttribute("aria-expanded", String(open));
+
                 if (!open && focusToggle) {
                     menuToggle.focus();
                 }
@@ -1648,6 +1790,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 ) {
                     return;
                 }
+
                 setMenuOpen(false);
             };
 
@@ -1684,8 +1827,10 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                     logoutButton.title = "Click again to log out";
                     logoutButton.setAttribute("aria-label", "Confirm log out");
                     logoutButton.dataset["raurusLogoutConfirm"] = "";
+
                     return;
                 }
+
                 setMenuOpen(false);
             });
 
@@ -1694,17 +1839,24 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             const stepPlaceholder = (direction: -1 | 1) => {
                 const ids = part.api.getPlaceholderIds();
+
                 if (ids.length === 0) {
                     return;
                 }
+
                 const selectedId = part.api.getSelectedId();
+
                 const index =
                     selectedId === null ? -1 : ids.indexOf(selectedId);
+
                 let nextIndex = (index + direction + ids.length) % ids.length;
+
                 if (index === -1) {
                     nextIndex = direction === 1 ? 0 : ids.length - 1;
                 }
+
                 const target = ids[nextIndex];
+
                 if (target !== undefined) {
                     part.api.select(target);
                 }
@@ -1719,6 +1871,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
             const onViewportChange = () => {
                 const state = part.store.get();
+
                 if (!state.editMode) {
                     return;
                 }
@@ -1727,6 +1880,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             };
 
             const unsubscribeStore = part.store.subscribe(sync);
+
             const unsubscribePlaceholders = part.api.subscribePlaceholders(
                 () => {
                     sync();
@@ -1743,10 +1897,12 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             return () => {
                 cancelDrag?.();
                 cancelResize?.();
+
                 if (localResetTimer !== undefined) {
                     clearTimeout(localResetTimer);
                     localResetTimer = undefined;
                 }
+
                 unsubscribeStore();
                 unsubscribePlaceholders();
                 doc.removeEventListener("pointerdown", onDocPointerDown);

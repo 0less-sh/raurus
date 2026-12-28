@@ -39,12 +39,14 @@ export interface R2BucketStorageOptions {
 
 const normalizePath = (value: string): `/${string}` => {
     const trimmed = value.trim();
+
     if (trimmed.length === 0) {
         throw new TypeError("uploadPath must not be empty.");
     }
 
     const prefixed = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
     const normalized = prefixed.replace(/\/+$/u, "");
+
     return `/${normalized.replace(/^\/+/u, "")}`;
 };
 
@@ -67,6 +69,7 @@ const isValidKey = (key: string): boolean => {
 const contentTypeForKey = (key: string): string => {
     const dot = key.lastIndexOf(".");
     const extension = dot === -1 ? "" : key.slice(dot).toLowerCase();
+
     return CONTENT_TYPES_BY_EXTENSION[extension] ?? "application/octet-stream";
 };
 
@@ -80,9 +83,11 @@ const encoder = new TextEncoder();
 
 const bytesToHex = (bytes: ArrayBuffer): string => {
     let hex = "";
+
     for (const byte of new Uint8Array(bytes)) {
         hex += byte.toString(16).padStart(2, "0");
     }
+
     return hex;
 };
 
@@ -92,9 +97,11 @@ const hexToBytes = (hex: string): Uint8Array<ArrayBuffer> | null => {
     }
 
     const bytes = new Uint8Array(hex.length / 2);
+
     for (let index = 0; index < bytes.length; index += 1) {
         bytes[index] = Number.parseInt(hex.slice(index * 2, index * 2 + 2), 16);
     }
+
     return bytes;
 };
 
@@ -113,6 +120,7 @@ export const r2BucketStorage = (
     const { bucket, signingSecret } = options;
 
     let signingKey: Promise<CryptoKey> | undefined;
+
     const getSigningKey = async (): Promise<CryptoKey> => {
         signingKey ??= globalThis.crypto.subtle.importKey(
             "raw",
@@ -121,16 +129,19 @@ export const r2BucketStorage = (
             false,
             ["sign", "verify"]
         );
+
         return await signingKey;
     };
 
     const sign = async (payload: string): Promise<string> => {
         const key = await getSigningKey();
+
         const signature = await globalThis.crypto.subtle.sign(
             "HMAC",
             key,
             encoder.encode(payload)
         );
+
         return bytesToHex(signature);
     };
 
@@ -139,12 +150,15 @@ export const r2BucketStorage = (
             input: CreateUploadUrlInput
         ): Promise<UploadTarget> => {
             const expiresAt = Date.now() + input.expiresIn * 1000;
+
             const signature = await sign(
                 signaturePayload(input.key, input.contentType, expiresAt)
             );
+
             const uploadPath = normalizePath(
                 input.uploadPath ?? DEFAULT_UPLOAD_PATH
             );
+
             const url = `${uploadPath}/${encodeKey(input.key)}?expires=${expiresAt}&signature=${signature}`;
 
             return {
@@ -161,6 +175,7 @@ export const r2BucketStorage = (
             }
 
             const object = await bucket.head(key);
+
             return object === null ? null : { size: object.size };
         },
 
@@ -170,6 +185,7 @@ export const r2BucketStorage = (
             }
 
             const object = await bucket.get(key);
+
             if (object === null) {
                 return null;
             }
@@ -198,6 +214,7 @@ export const r2BucketStorage = (
             const url = new URL(request.url);
             const uploadPath = normalizePath(uploadOptions.uploadPath);
             const prefix = `${uploadPath}/`;
+
             if (!url.pathname.startsWith(prefix)) {
                 return null;
             }
@@ -210,6 +227,7 @@ export const r2BucketStorage = (
             }
 
             let key: string;
+
             try {
                 key = url.pathname
                     .slice(prefix.length)
@@ -225,17 +243,21 @@ export const r2BucketStorage = (
             }
 
             const expiresAt = Number(url.searchParams.get("expires"));
+
             if (!Number.isFinite(expiresAt) || expiresAt < Date.now()) {
                 return new Response("Upload URL expired.", { status: 403 });
             }
 
             const contentType = request.headers.get("content-type") ?? "";
             const signature = url.searchParams.get("signature");
+
             const signatureBytes =
                 signature === null ? null : hexToBytes(signature);
+
             const payloadBytes = encoder.encode(
                 signaturePayload(key, contentType, expiresAt)
             );
+
             const valid =
                 signatureBytes !== null &&
                 (await globalThis.crypto.subtle.verify(
@@ -244,6 +266,7 @@ export const r2BucketStorage = (
                     signatureBytes,
                     payloadBytes
                 ));
+
             if (!valid) {
                 return new Response("Invalid upload signature.", {
                     status: 403,
@@ -251,6 +274,7 @@ export const r2BucketStorage = (
             }
 
             const declaredSize = Number(request.headers.get("content-length"));
+
             if (
                 Number.isFinite(declaredSize) &&
                 declaredSize > uploadOptions.maxBytes
@@ -262,6 +286,7 @@ export const r2BucketStorage = (
             }
 
             const bytes = new Uint8Array(await request.arrayBuffer());
+
             if (bytes.byteLength > uploadOptions.maxBytes) {
                 return new Response(
                     "Uploaded file exceeds the upload size limit.",
@@ -270,6 +295,7 @@ export const r2BucketStorage = (
             }
 
             await bucket.put(key, bytes, { httpMetadata: { contentType } });
+
             return new Response(null, { status: 204 });
         },
     };

@@ -18,15 +18,20 @@ export const d1Repository = (db: D1DatabaseLike): ContentRepository => {
         dialect: SQL_DIALECT_ENUM.SQLITE,
         all: async (sql, params) => {
             const statement = db.prepare(sql);
+
             const bound =
                 params.length === 0 ? statement : statement.bind(...params);
+
             const result = await bound.all();
+
             return result.results ?? [];
         },
         run: async (sql, params) => {
             const statement = db.prepare(sql);
+
             const bound =
                 params.length === 0 ? statement : statement.bind(...params);
+
             await bound.run();
         },
     };

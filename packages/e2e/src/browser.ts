@@ -29,7 +29,9 @@ export const createTestPage = async (
         viewport: { width: 1280, height: 900 },
         ...options,
     });
+
     const page = await context.newPage();
+
     return { context, page };
 };
 

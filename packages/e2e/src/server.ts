@@ -19,27 +19,34 @@ const sleep = async (milliseconds: number): Promise<void> => {
 
 export const findWorkspaceRoot = (): string => {
     let directory = import.meta.dirname;
+
     while (!existsSync(path.join(directory, "pnpm-workspace.yaml"))) {
         const parent = path.dirname(directory);
+
         if (parent === directory) {
             throw new Error("Could not locate the Raurus workspace root.");
         }
+
         directory = parent;
     }
+
     return directory;
 };
 
 export const resolveWorkspaceBin = (name: string): string => {
     const executable = process.platform === "win32" ? `${name}.cmd` : name;
+
     const candidates = [
         path.join(process.cwd(), "node_modules", ".bin", executable),
         path.join(findWorkspaceRoot(), "node_modules", ".bin", executable),
     ];
+
     for (const candidate of candidates) {
         if (existsSync(candidate)) {
             return candidate;
         }
     }
+
     throw new Error(`Could not find installed binary "${name}".`);
 };
 
@@ -53,9 +60,11 @@ export const getAvailablePort = async (): Promise<number> => {
     const closed = once(server, "close");
     server.close();
     await closed;
+
     if (address === null || typeof address === "string") {
         throw new Error("Could not allocate a local test port.");
     }
+
     return address.port;
 };
 
@@ -78,6 +87,7 @@ const probeServer = async (url: string): Promise<boolean> => {
     try {
         const response = await fetch(url, { redirect: "manual" });
         await response.body?.cancel();
+
         return response.status >= 200 && response.status < 400;
     } catch {
         return false;
@@ -91,19 +101,23 @@ const waitForReady = async (
     timeoutMs: number
 ): Promise<void> => {
     const deadline = Date.now() + timeoutMs;
+
     while (Date.now() < deadline) {
         if (child.exitCode !== null || child.signalCode !== null) {
             throw new Error(
                 `App server exited before becoming ready.\n${logs()}`
             );
         }
+
         // oxlint-disable-next-line eslint/no-await-in-loop -- polls process readiness until timeout.
         if (await probeServer(url)) {
             return;
         }
+
         // oxlint-disable-next-line eslint/no-await-in-loop -- polls process readiness until timeout.
         await sleep(POLL_INTERVAL_MS);
     }
+
     throw new Error(`Timed out waiting for app server at ${url}.\n${logs()}`);
 };
 
@@ -116,6 +130,7 @@ export const startAppServer = async (
 ): Promise<AppServer> => {
     const binary = resolveWorkspaceBin(options.command);
     const args = options.args ?? [];
+
     const child = spawn(binary, [...args], {
         cwd: options.cwd,
         detached: process.platform !== "win32",
@@ -129,25 +144,32 @@ export const startAppServer = async (
     });
 
     let output = "";
+
     const append = (chunk: Buffer): void => {
         output += chunk.toString();
+
         if (output.length > MAX_LOG_LENGTH) {
             output = output.slice(-MAX_LOG_LENGTH);
         }
     };
+
     child.stdout?.on("data", append);
     child.stderr?.on("data", append);
 
     const exited = Promise.withResolvers<undefined>();
     let didExit = false;
+
     const markExited = (): void => {
         if (didExit) {
             return;
         }
+
         didExit = true;
         exited.resolve(undefined);
     };
+
     child.once("exit", markExited);
+
     if (child.exitCode !== null || child.signalCode !== null) {
         markExited();
     }
@@ -156,14 +178,17 @@ export const startAppServer = async (
         if (didExit) {
             return;
         }
+
         if (process.platform !== "win32" && child.pid !== undefined) {
             try {
                 process.kill(-child.pid, name);
+
                 return;
             } catch {
                 // Fall back to signaling only the direct child below.
             }
         }
+
         try {
             child.kill(name);
         } catch {
@@ -172,23 +197,30 @@ export const startAppServer = async (
     };
 
     let stopped = false;
+
     const stop = async (): Promise<void> => {
         if (stopped) {
             return;
         }
+
         stopped = true;
+
         if (didExit) {
             return;
         }
+
         signal("SIGTERM");
+
         const graceful = await Promise.race([
             exited.promise.then(() => true),
             sleep(STOP_TIMEOUT_MS).then(() => false),
         ]);
+
         if (!graceful) {
             signal("SIGKILL");
             await Promise.race([exited.promise, sleep(KILL_TIMEOUT_MS)]);
         }
+
         child.stdout?.removeAllListeners();
         child.stderr?.removeAllListeners();
     };

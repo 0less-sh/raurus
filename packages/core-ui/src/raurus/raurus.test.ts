@@ -41,22 +41,27 @@ const waitForFrame = async () => {
 
 const readStoredJson = (key: string): unknown => {
     const stored = localStorage.getItem(key);
+
     return stored === null ? null : (JSON.parse(stored) as unknown);
 };
 
 const query = (selector: string): HTMLElement => {
     const element = document.querySelector<HTMLElement>(selector);
+
     if (!element) {
         throw new Error(`Missing element: ${selector}`);
     }
+
     return element;
 };
 
 const queryProvider = (): ProviderElement => {
     const element = document.querySelector<ProviderElement>("raurus-provider");
+
     if (!element) {
         throw new Error("Missing element: raurus-provider");
     }
+
     return element;
 };
 
@@ -75,15 +80,19 @@ const adjacentToTarget = (
     if (side === "right") {
         return Math.abs(drawerRect.left - (targetRect.right + 12)) <= 1;
     }
+
     if (side === "left") {
         return Math.abs(drawerRect.right - (targetRect.left - 12)) <= 1;
     }
+
     if (side === "bottom") {
         return Math.abs(drawerRect.top - (targetRect.bottom + 12)) <= 1;
     }
+
     if (side === "top") {
         return Math.abs(drawerRect.bottom - (targetRect.top - 12)) <= 1;
     }
+
     return false;
 };
 
@@ -99,6 +108,7 @@ const eventValue = (event: Event): unknown => {
     }
 
     const detail: unknown = event.detail;
+
     if (typeof detail !== "object" || detail === null || !("value" in detail)) {
         throw new Error("Expected a detail.value payload");
     }
@@ -190,6 +200,7 @@ describe("raurus", () => {
         hero.click();
         hero.click();
         await flush();
+
         expect(provider.api.getEditMode()).toBeTruthy();
         expect(hero.getAttribute("contenteditable")).toBe("true");
 
@@ -220,6 +231,7 @@ describe("raurus", () => {
         hero.click();
         hero.click();
         await flush();
+
         expect(provider.api.getEditMode()).toBeTruthy();
         expect(hero.getAttribute("contenteditable")).toBe("true");
 
@@ -278,9 +290,11 @@ describe("raurus", () => {
         await flush();
 
         const text = hero.firstChild;
+
         if (!(text instanceof Text)) {
             throw new TypeError("Missing editable text node");
         }
+
         const range = document.createRange();
         range.setStart(text, 3);
         range.setEnd(text, 4);
@@ -296,6 +310,7 @@ describe("raurus", () => {
         await waitForFrame();
 
         const selection = window.getSelection();
+
         expect({
             active: document.activeElement === hero,
             contenteditable: hero.getAttribute("contenteditable"),
@@ -317,14 +332,18 @@ describe("raurus", () => {
         const editor = query("[data-raurus-rich-text]");
         editor.focus();
         const initialText = editor.firstChild;
+
         if (!(initialText instanceof Text)) {
             throw new TypeError("Missing rich text node");
         }
+
         initialText.data = "WelXcome";
         const text = editor.firstChild;
+
         if (!(text instanceof Text)) {
             throw new TypeError("Missing updated rich text node");
         }
+
         const range = document.createRange();
         range.setStart(text, 4);
         range.collapse(true);
@@ -390,6 +409,7 @@ describe("raurus", () => {
         await flush();
 
         const editor = query("[data-raurus-rich-text]");
+
         expect(editor).toBeTruthy();
 
         editor.innerHTML = "<strong>Drawer edit</strong>";
@@ -422,16 +442,20 @@ describe("raurus", () => {
         await flush();
 
         const drawer = query("raurus-drawer");
+
         expect(drawer.querySelector('[data-raurus-form="link"]')).toBeTruthy();
+
         const inputs = [
             ...drawer.querySelectorAll<HTMLInputElement>('input[type="text"]'),
         ];
+
         expect(inputs.map((input) => input.value)).toStrictEqual([
             "Example",
             "https://example.com",
         ]);
 
         const [textInput, linkInput] = inputs;
+
         if (textInput === undefined || linkInput === undefined) {
             throw new Error("Missing link inputs");
         }
@@ -439,11 +463,13 @@ describe("raurus", () => {
         textInput.value = "Read the docs";
         textInput.dispatchEvent(new Event("input", { bubbles: true }));
         await flush();
+
         expect(link.textContent).toBe("Read the docs");
 
         linkInput.value = "https://raurus.dev";
         linkInput.dispatchEvent(new Event("input", { bubbles: true }));
         await flush();
+
         expect(link.getAttribute("href")).toBe("https://raurus.dev");
         expect(provider.api.getById("link")).toMatchObject({
             type: "link",
@@ -513,6 +539,7 @@ describe("raurus", () => {
             text: "Changed",
         });
         await flush();
+
         expect({
             heading: hero.textContent,
             image: cover.getAttribute("src"),
@@ -592,9 +619,11 @@ describe("raurus", () => {
         const replace = query("[data-raurus-image-replace]");
         const remove = query("[data-raurus-image-remove]");
         const fileInput = query('input[type="file"]');
+
         if (!(fileInput instanceof HTMLInputElement)) {
             throw new TypeError("Missing image file input");
         }
+
         expect({
             frameContainsPreview: frame.contains(preview),
             frameContainsReplace: frame.contains(replace),
@@ -614,6 +643,7 @@ describe("raurus", () => {
             removeIcon: "trash",
             replaceText: "Replace image",
         });
+
         const file = new File(["image"], "cover.png", { type: "image/png" });
         const transfer = new DataTransfer();
         transfer.items.add(file);
@@ -650,18 +680,22 @@ describe("raurus", () => {
 
         const drawer = query("raurus-drawer");
         const frame = query("[data-raurus-image-frame]");
+
         const replace = drawer.querySelector<HTMLButtonElement>(
             "[data-raurus-image-replace]"
         );
+
         const remove = drawer.querySelector<HTMLButtonElement>(
             "[data-raurus-image-remove]"
         );
+
         if (
             !(replace instanceof HTMLButtonElement) ||
             !(remove instanceof HTMLButtonElement)
         ) {
             throw new TypeError("Missing image action buttons");
         }
+
         expect({
             frameContainsReplace: frame.contains(replace),
             frameContainsRemove: frame.contains(remove),
@@ -738,10 +772,13 @@ describe("raurus", () => {
         await flush();
 
         const altInput = query("[data-raurus-image-alt]");
+
         if (!(altInput instanceof HTMLInputElement)) {
             throw new TypeError("Missing image alt text input");
         }
+
         const preview = query("[data-raurus-image-preview]");
+
         expect({
             altLabel: altInput
                 .closest("label")
@@ -764,6 +801,7 @@ describe("raurus", () => {
         altInput.value = "Updated alt";
         altInput.dispatchEvent(new Event("input", { bubbles: true }));
         await flush();
+
         expect({
             alt: cover.getAttribute("alt"),
             previewAlt: preview.getAttribute("alt"),
@@ -780,18 +818,22 @@ describe("raurus", () => {
         });
 
         const fileInput = query('input[type="file"]');
+
         if (!(fileInput instanceof HTMLInputElement)) {
             throw new TypeError("Missing image file input");
         }
+
         const file = new File(["image"], "replacement.png", {
             type: "image/png",
         });
+
         const transfer = new DataTransfer();
         transfer.items.add(file);
         fileInput.files = transfer.files;
         fileInput.dispatchEvent(new Event("change", { bubbles: true }));
         await flush();
         await flush();
+
         expect({
             alt: cover.getAttribute("alt"),
             src: cover.getAttribute("src"),
@@ -809,6 +851,7 @@ describe("raurus", () => {
 
         query("[data-raurus-image-remove]").click();
         await flush();
+
         expect({
             alt: cover.getAttribute("alt"),
             placeholder: provider.api.getById("cover"),
@@ -851,6 +894,7 @@ describe("raurus", () => {
 
         const drawer = query("raurus-drawer");
         const handle = query("[data-raurus-drawer-handle]");
+
         expect({
             mode: drawer.dataset["raurusMode"],
             handleHidden: handle.hidden,
@@ -869,6 +913,7 @@ describe("raurus", () => {
         const topRect = top.getBoundingClientRect();
         const drawerRect = drawer.getBoundingClientRect();
         const topSide = drawer.dataset["raurusSide"];
+
         expect({
             mode: drawer.dataset["raurusMode"],
             hasSide: ["top", "right", "bottom", "left"].includes(topSide ?? ""),
@@ -893,6 +938,7 @@ describe("raurus", () => {
         const rightRect = right.getBoundingClientRect();
         const rightDrawerRect = drawer.getBoundingClientRect();
         const rightSide = drawer.dataset["raurusSide"];
+
         expect({
             hasSide: ["top", "right", "bottom", "left"].includes(
                 rightSide ?? ""
@@ -932,6 +978,7 @@ describe("raurus", () => {
         const provider = queryProvider();
         const drawer = query("raurus-drawer");
         const far = query('[data-raurus-id="far"]');
+
         expect(far.getBoundingClientRect().top).toBeGreaterThan(innerHeight);
 
         provider.api.select("far");
@@ -939,6 +986,7 @@ describe("raurus", () => {
 
         const targetRect = far.getBoundingClientRect();
         const drawerRect = drawer.getBoundingClientRect();
+
         expect({
             scrolled: window.scrollY > 0,
             targetVisible:
@@ -972,13 +1020,17 @@ describe("raurus", () => {
         await flush();
 
         const drawer = query("raurus-drawer");
+
         const toggle = drawer.querySelector<HTMLButtonElement>(
             "[data-raurus-drawer-position-toggle]"
         );
+
         if (!(toggle instanceof HTMLButtonElement)) {
             throw new TypeError("Missing drawer position toggle");
         }
+
         const handle = query("[data-raurus-drawer-handle]");
+
         expect({
             role: toggle.getAttribute("role"),
             text: toggle.textContent,
@@ -996,12 +1048,14 @@ describe("raurus", () => {
 
         query('[data-raurus-id="top"]').click();
         await flush();
+
         expect(["top", "right", "bottom", "left"]).toContain(
             drawer.dataset["raurusSide"] ?? ""
         );
 
         toggle.click();
         await flush();
+
         expect({
             mode: drawer.dataset["raurusMode"],
             text: toggle.textContent,
@@ -1022,10 +1076,12 @@ describe("raurus", () => {
 
         query('[data-raurus-id="right"]').click();
         await flush();
+
         expect(drawer.dataset["raurusSide"]).toBe("left");
 
         toggle.click();
         await flush();
+
         expect({
             mode: drawer.dataset["raurusMode"],
             text: toggle.textContent,
@@ -1043,12 +1099,15 @@ describe("raurus", () => {
         localStorage.setItem(DRAWER_MODE_STORAGE_KEY, "current");
         await mountProvider();
         let drawer = query("raurus-drawer");
+
         let toggle = drawer.querySelector<HTMLButtonElement>(
             "[data-raurus-drawer-position-toggle]"
         );
+
         if (!(toggle instanceof HTMLButtonElement)) {
             throw new TypeError("Missing drawer position toggle");
         }
+
         expect({
             mode: drawer.dataset["raurusMode"],
             text: toggle.textContent,
@@ -1059,6 +1118,7 @@ describe("raurus", () => {
 
         toggle.click();
         await flush();
+
         expect({
             mode: drawer.dataset["raurusMode"],
             stored: localStorage.getItem(DRAWER_MODE_STORAGE_KEY),
@@ -1070,9 +1130,11 @@ describe("raurus", () => {
         toggle = drawer.querySelector<HTMLButtonElement>(
             "[data-raurus-drawer-position-toggle]"
         );
+
         if (!(toggle instanceof HTMLButtonElement)) {
             throw new TypeError("Missing drawer position toggle");
         }
+
         expect({
             mode: drawer.dataset["raurusMode"],
             text: toggle.textContent,
@@ -1083,6 +1145,7 @@ describe("raurus", () => {
 
         toggle.click();
         await flush();
+
         expect({
             mode: drawer.dataset["raurusMode"],
             stored: localStorage.getItem(DRAWER_MODE_STORAGE_KEY),
@@ -1101,6 +1164,7 @@ describe("raurus", () => {
         await flush();
 
         const footer = drawer.querySelector("[data-raurus-drawer-footer]");
+
         expect(footer?.hasAttribute("hidden")).toBeTruthy();
         expect(drawer.querySelector("[data-raurus-submit]")).toBeNull();
     });
@@ -1112,18 +1176,22 @@ describe("raurus", () => {
         Reflect.set(provider, "onPublish", async () => {
             await Promise.resolve();
             publishes += 1;
+
             if (fail) {
                 throw new Error("Publish rejected.");
             }
         });
         await flush();
         const drawer = query("raurus-drawer");
+
         const publish = drawer.querySelector<HTMLButtonElement>(
             "[data-raurus-publish]"
         );
+
         if (!(publish instanceof HTMLButtonElement)) {
             throw new TypeError("Missing publish button");
         }
+
         expect(
             drawer
                 .querySelector("[data-raurus-drawer-footer]")
@@ -1132,6 +1200,7 @@ describe("raurus", () => {
 
         hero.click();
         await flush();
+
         expect(
             drawer
                 .querySelector("[data-raurus-drawer-footer]")
@@ -1142,6 +1211,7 @@ describe("raurus", () => {
         publish.click();
         await flush();
         await flush();
+
         expect({
             publishes,
             status: query("[data-raurus-save-status]").textContent,
@@ -1151,6 +1221,7 @@ describe("raurus", () => {
         publish.click();
         await flush();
         await flush();
+
         expect(query("[data-raurus-save-status]").textContent).toBe(
             "Publish rejected."
         );
@@ -1169,12 +1240,15 @@ describe("raurus", () => {
         await flush();
 
         const drawer = query("raurus-drawer");
+
         const publish = drawer.querySelector<HTMLButtonElement>(
             "[data-raurus-publish]"
         );
+
         if (!(publish instanceof HTMLButtonElement)) {
             throw new TypeError("Missing publish button");
         }
+
         expect({
             disabled: publish.disabled,
             title: publish.title,
@@ -1189,10 +1263,12 @@ describe("raurus", () => {
 
         publish.click();
         await flush();
+
         expect(publishes).toBe(0);
 
         provider.removeAttribute("publishable");
         await flush();
+
         expect({
             disabled: publish.disabled,
             title: publish.title,
@@ -1208,6 +1284,7 @@ describe("raurus", () => {
         const { hero, provider } = await mountProvider();
         Reflect.set(provider, "onPublish", async () => {
             await Promise.resolve();
+
             return false;
         });
         await flush();
@@ -1215,9 +1292,11 @@ describe("raurus", () => {
         await flush();
 
         const publishElement = query("[data-raurus-publish]");
+
         if (!(publishElement instanceof HTMLButtonElement)) {
             throw new TypeError("Missing publish button");
         }
+
         publishElement.click();
         await flush();
         await flush();
@@ -1232,12 +1311,15 @@ describe("raurus", () => {
         const launcher = query("raurus-launcher");
         provider.setAttribute("can-edit", "true");
         await flush();
+
         const status = launcher.querySelector<HTMLElement>(
             "[data-raurus-launcher-status]"
         );
+
         if (!status) {
             throw new TypeError("Missing launcher status");
         }
+
         expect({
             hidden: status.hidden,
             text: status.textContent,
@@ -1245,6 +1327,7 @@ describe("raurus", () => {
 
         provider.setAttribute("has-unpublished-draft", "");
         await flush();
+
         expect({
             hidden: status.hidden,
             text: status.textContent,
@@ -1255,6 +1338,7 @@ describe("raurus", () => {
 
         provider.removeAttribute("has-unpublished-draft");
         await flush();
+
         expect(status.hidden).toBeTruthy();
     });
 
@@ -1262,6 +1346,7 @@ describe("raurus", () => {
         const { provider } = await mountProvider("");
         const launcher = query("raurus-launcher");
         const drawer = query("raurus-drawer");
+
         expect({
             launcherHidden: launcher.hidden,
             drawerHidden: drawer.hidden,
@@ -1269,15 +1354,20 @@ describe("raurus", () => {
 
         provider.setAttribute("can-edit", "true");
         await flush();
+
         expect(launcher.hidden).toBeFalsy();
+
         const button = launcher.querySelector<HTMLButtonElement>(
             "[data-raurus-launcher-button]"
         );
+
         if (!(button instanceof HTMLButtonElement)) {
             throw new TypeError("Missing launcher button");
         }
+
         button.click();
         await flush();
+
         expect({
             editMode: provider.api.getEditMode(),
             drawerHidden: drawer.hidden,
@@ -1303,9 +1393,11 @@ describe("raurus", () => {
         const close = drawer.querySelector<HTMLButtonElement>(
             "[data-raurus-drawer-close]"
         );
+
         if (!(close instanceof HTMLButtonElement)) {
             throw new TypeError("Missing drawer close button");
         }
+
         close.click();
         await flush();
         await flush();
@@ -1337,6 +1429,7 @@ describe("raurus", () => {
         hero.click();
         await flush();
         const link = query("[data-raurus-drawer-dashboard]");
+
         expect({
             href: link.getAttribute("href"),
             rel: link.getAttribute("rel"),
@@ -1393,15 +1486,19 @@ describe("raurus", () => {
         await customElements.whenDefined("raurus-drawer");
         await flush();
         const drawer = query("raurus-drawer");
+
         const toggle = drawer.querySelector<HTMLButtonElement>(
             "[data-raurus-drawer-menu-toggle]"
         );
+
         const menu = drawer.querySelector<HTMLElement>(
             "[data-raurus-drawer-menu]"
         );
+
         if (!(toggle instanceof HTMLButtonElement) || !menu) {
             throw new TypeError("Missing drawer menu");
         }
+
         const menuItems = [
             ...menu.querySelectorAll<HTMLElement>('[role="menuitem"]'),
         ];
@@ -1418,19 +1515,24 @@ describe("raurus", () => {
         };
 
         toggle.click();
+
         const opened = {
             expanded: toggle.getAttribute("aria-expanded"),
             hidden: menu.hidden,
         };
+
         document.body.dispatchEvent(
             new PointerEvent("pointerdown", { bubbles: true })
         );
+
         const closedByOutside = {
             expanded: toggle.getAttribute("aria-expanded"),
             hidden: menu.hidden,
         };
+
         toggle.click();
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+
         const closedByEscape = {
             expanded: toggle.getAttribute("aria-expanded"),
             hidden: menu.hidden,
@@ -1485,18 +1587,22 @@ describe("raurus", () => {
         await flush();
 
         const drawer = query("raurus-drawer");
+
         const form = drawer.querySelector<HTMLFormElement>(
             "[data-raurus-drawer-logout-form]"
         );
+
         const button = drawer.querySelector<HTMLButtonElement>(
             "[data-raurus-drawer-logout]"
         );
+
         if (
             !(form instanceof HTMLFormElement) ||
             !(button instanceof HTMLButtonElement)
         ) {
             throw new TypeError("Missing drawer logout form");
         }
+
         const submitted = { count: 0 };
         form.addEventListener("submit", (event) => {
             submitted.count += 1;
@@ -1515,6 +1621,7 @@ describe("raurus", () => {
 
         button.click();
         await flush();
+
         const confirming = {
             label: button.getAttribute("aria-label"),
             text: button.textContent,
@@ -1524,6 +1631,7 @@ describe("raurus", () => {
 
         button.click();
         await flush();
+
         expect({
             initial,
             confirming,
@@ -1564,6 +1672,7 @@ describe("raurus", () => {
             async ({ reason }: { reason: string }) => {
                 await Promise.resolve();
                 reasons.push(reason);
+
                 if (shouldFail) {
                     throw new Error("Save failed.");
                 }
@@ -1575,12 +1684,15 @@ describe("raurus", () => {
         await flush();
         const drawer = query("raurus-drawer");
         shouldFail = true;
+
         const close = drawer.querySelector<HTMLButtonElement>(
             "[data-raurus-drawer-close]"
         );
+
         if (!(close instanceof HTMLButtonElement)) {
             throw new TypeError("Missing close button");
         }
+
         close.click();
         await flush();
         await flush();
@@ -1621,9 +1733,11 @@ describe("raurus", () => {
         await flush();
 
         const header = query("[data-raurus-drawer-header]");
+
         const handle = header.querySelector<HTMLButtonElement>(
             "[data-raurus-drawer-handle]"
         );
+
         if (!(handle instanceof HTMLButtonElement)) {
             throw new TypeError("Missing drawer handle");
         }
@@ -1631,9 +1745,11 @@ describe("raurus", () => {
         const close = header.querySelector<HTMLButtonElement>(
             "[data-raurus-drawer-close]"
         );
+
         if (!(close instanceof HTMLButtonElement)) {
             throw new TypeError("Missing drawer close button");
         }
+
         expect(header.firstElementChild).toBe(close);
         expect(handle.type).toBe("button");
         expect({
@@ -1694,6 +1810,7 @@ describe("raurus", () => {
         const toggle = drawer.querySelector<HTMLButtonElement>(
             "[data-raurus-drawer-position-toggle]"
         );
+
         if (!(toggle instanceof HTMLButtonElement)) {
             throw new TypeError("Missing drawer position toggle");
         }
@@ -1800,6 +1917,7 @@ describe("raurus", () => {
         document.body.innerHTML = "";
         await mountProvider();
         drawer = query("raurus-drawer");
+
         expect({
             dragged: Object.hasOwn(drawer.dataset, "raurusDragged"),
             left: drawer.style.left,
@@ -1818,17 +1936,22 @@ describe("raurus", () => {
     it("resizes the drawer from its bottom-right tip and persists the size", async () => {
         await mountProvider();
         let drawer = query("raurus-drawer");
+
         let resize = drawer.querySelector<HTMLButtonElement>(
             "[data-raurus-drawer-resize]"
         );
+
         if (!(resize instanceof HTMLButtonElement)) {
             throw new TypeError("Missing drawer resize handle");
         }
+
         const before = drawer.getBoundingClientRect();
+
         const expectedWidth = Math.min(
             Math.max(320, before.width + 50),
             innerWidth - before.left - 12
         );
+
         const expectedHeight = Math.min(
             Math.max(220, before.height + 80),
             innerHeight - before.top - 12
@@ -1880,9 +2003,11 @@ describe("raurus", () => {
         resize = drawer.querySelector<HTMLButtonElement>(
             "[data-raurus-drawer-resize]"
         );
+
         if (!(resize instanceof HTMLButtonElement)) {
             throw new TypeError("Missing restored drawer resize handle");
         }
+
         expect({
             dragged: Object.hasOwn(drawer.dataset, "raurusDragged"),
             height: drawer.style.height,
@@ -1933,18 +2058,22 @@ describe("raurus", () => {
     it("navigates editable placeholders from the drawer nav", async () => {
         const { provider } = await mountProvider();
         const drawer = query("raurus-drawer");
+
         const prev = drawer.querySelector<HTMLButtonElement>(
             "[data-raurus-drawer-prev]"
         );
+
         const next = drawer.querySelector<HTMLButtonElement>(
             "[data-raurus-drawer-next]"
         );
+
         if (
             !(prev instanceof HTMLButtonElement) ||
             !(next instanceof HTMLButtonElement)
         ) {
             throw new TypeError("Missing drawer navigation");
         }
+
         const readNav = () => ({
             position: drawer.querySelector("[data-raurus-drawer-position]")
                 ?.textContent,
@@ -1956,6 +2085,7 @@ describe("raurus", () => {
             nextIcon: next.querySelector("svg")?.dataset["raurusIcon"],
             ...readNav(),
         };
+
         next.click();
         await flush();
         const first = readNav();
@@ -1996,6 +2126,7 @@ describe("raurus", () => {
         document.body.dispatchEvent(
             new MouseEvent("mousedown", { bubbles: true, cancelable: true })
         );
+
         expect(provider.api.getSelectedId()).toBeNull();
     });
 
@@ -2041,6 +2172,7 @@ describe("raurus", () => {
             bubbles: true,
             cancelable: true,
         });
+
         link.dispatchEvent(event);
 
         expect(event.defaultPrevented).toBeTruthy();
@@ -2051,6 +2183,7 @@ describe("raurus", () => {
         const { hero, provider } = await mountProvider("");
 
         expect(provider.api.getEditMode()).toBeFalsy();
+
         hero.click();
 
         expect(provider.api.getSelectedId()).toBeNull();
@@ -2063,6 +2196,7 @@ describe("raurus", () => {
 
         hero.click();
         hero.click();
+
         expect(provider.api.getEditingId()).toBe("hero");
 
         document.body.dispatchEvent(
@@ -2088,6 +2222,7 @@ describe("raurus", () => {
 
         hero.dispatchEvent(new MouseEvent("mouseleave"));
         await flush();
+
         expect(tooltip.hidden).toBeTruthy();
     });
 
@@ -2147,6 +2282,7 @@ describe("raurus", () => {
         expect(modes).toStrictEqual([true]);
 
         hero.click();
+
         expect(provider.api.getSelectedId()).toBe("hero");
     });
 });

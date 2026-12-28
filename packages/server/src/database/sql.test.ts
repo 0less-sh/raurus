@@ -16,6 +16,7 @@ const sqliteDriver = (): { driver: SqlDriver; close: () => void } => {
             all: async (sql, params) => {
                 await Promise.resolve();
                 const statement = db.prepare(sql);
+
                 return statement.all(...params);
             },
             run: async (sql, params) => {
@@ -82,6 +83,7 @@ const exerciseRepository = async (
     ]);
 
     await repository.deletePlaceholder("home", "hero");
+
     await expect(repository.listPlaceholders("home")).resolves.toHaveLength(1);
 
     await expect(repository.getAsset("asset-1")).resolves.toMatchObject({
@@ -93,23 +95,27 @@ const exerciseRepository = async (
 describe("SQL repository", () => {
     it("persists placeholders and assets on sqlite", async () => {
         const { driver, close } = sqliteDriver();
+
         try {
             await exerciseRepository(createSqlRepository(driver));
         } finally {
             close();
         }
+
         expect(true).toBeTruthy();
     });
 
     it("initializes the schema once across concurrent first requests", async () => {
         const { driver, close } = sqliteDriver();
         let createStatements = 0;
+
         const countingDriver: SqlDriver = {
             ...driver,
             run: async (sql, params) => {
                 if (sql.includes("CREATE TABLE")) {
                     createStatements += 1;
                 }
+
                 await driver.run(sql, params);
             },
         };
@@ -130,6 +136,7 @@ describe("SQL repository", () => {
 
     it("wraps a Turso-shaped client", async () => {
         const db = new DatabaseSync(":memory:");
+
         const client = {
             execute: async ({
                 sql,
@@ -140,17 +147,20 @@ describe("SQL repository", () => {
             }) => {
                 await Promise.resolve();
                 const statement = db.prepare(sql);
+
                 if (sql.trimStart().toUpperCase().startsWith("SELECT")) {
                     return { rows: statement.all(...args) };
                 }
 
                 statement.run(...args);
+
                 return { rows: [] };
             },
         };
 
         try {
             const repository = tursoRepository(client);
+
             await expect(
                 repository.listPlaceholders("none")
             ).resolves.toStrictEqual([]);
@@ -161,8 +171,10 @@ describe("SQL repository", () => {
 
     it("publishes drafts and treats matching snapshots as no-ops", async () => {
         const { driver, close } = sqliteDriver();
+
         try {
             const repository = createSqlRepository(driver);
+
             await expect(repository.publishPage("home")).resolves.toStrictEqual(
                 {
                     pageId: "home",
@@ -172,6 +184,7 @@ describe("SQL repository", () => {
                     published: false,
                 }
             );
+
             await repository.savePlaceholder("home", {
                 placeholder_id: "hero",
                 type: "text",
@@ -179,6 +192,7 @@ describe("SQL repository", () => {
             });
             const first = await repository.publishPage("home");
             const { publishedAt, ...firstRest } = first;
+
             expect({
                 ...firstRest,
                 publishedAtType: typeof publishedAt,
@@ -195,7 +209,9 @@ describe("SQL repository", () => {
                 published: true,
                 publishedAtType: "string",
             });
+
             const repeat = await repository.publishPage("home");
+
             expect(repeat).toStrictEqual({ ...first, published: false });
             await expect(
                 repository.getPublishedPage("home")
@@ -210,6 +226,7 @@ describe("SQL repository", () => {
 
     it("lists published-only pages with zero draft placeholder count", async () => {
         const { driver, close } = sqliteDriver();
+
         try {
             const repository = createSqlRepository(driver);
             await repository.savePlaceholder("home", {
@@ -246,11 +263,13 @@ describe("SQL repository", () => {
 
     it("uses postgres numbered params and conflict updates", async () => {
         const calls: { sql: string; params: readonly SqlValue[] }[] = [];
+
         const driver: SqlDriver = {
             dialect: "postgres",
             all: async (sql, params) => {
                 await Promise.resolve();
                 calls.push({ sql, params });
+
                 return [];
             },
             run: async (sql, params) => {
@@ -269,6 +288,7 @@ describe("SQL repository", () => {
         const insert = calls.find((call) =>
             call.sql.includes("INSERT INTO raurus_placeholders")
         );
+
         expect(insert?.sql).toContain("VALUES ($1, $2, $3, $4)");
         expect(insert?.sql).toContain(
             "ON CONFLICT (page_id, placeholder_id) DO UPDATE SET"
@@ -278,11 +298,13 @@ describe("SQL repository", () => {
 
     it("uses mysql duplicate key updates", async () => {
         const calls: string[] = [];
+
         const driver: SqlDriver = {
             dialect: "mysql",
             all: async (sql) => {
                 await Promise.resolve();
                 calls.push(sql);
+
                 return [];
             },
             run: async (sql) => {
@@ -301,6 +323,7 @@ describe("SQL repository", () => {
         const insert = calls.find((sql) =>
             sql.includes("INSERT INTO raurus_placeholders")
         );
+
         expect(insert).toContain("ON DUPLICATE KEY UPDATE");
     });
 });

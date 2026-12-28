@@ -26,6 +26,7 @@ export const vinextWarningFilterPlugin = (): Plugin => ({
                                 warning.message.includes(
                                     VINEXT_CLIENT_REFERENCES_MODULE
                                 ));
+
                         // vinext's client code-splitting groups use name
                         // functions without timing-report labels.
                         if (
@@ -35,6 +36,7 @@ export const vinextWarningFilterPlugin = (): Plugin => ({
                         ) {
                             return;
                         }
+
                         defaultHandler(warning);
                     },
                 },

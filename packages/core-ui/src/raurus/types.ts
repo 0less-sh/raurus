@@ -23,11 +23,15 @@ export type {
 export interface SaveRequestDetails {
     reason: SaveRequestReason;
 }
+
 export type SaveHandler = (details: SaveRequestDetails) => void | Promise<void>;
+
 /** Return `false` when the handler published nothing (a no-op). */
 // oxlint-disable-next-line typescript/no-invalid-void-type -- void handlers and boolean no-op results share one callback type
 export type PublishHandler = () => boolean | void | Promise<boolean | void>;
+
 export type ImageResolver = (file: File) => string | Promise<string>;
+
 export type PlaceholderListener = (id: string, data: Data | undefined) => void;
 
 export interface RaurusOptions {

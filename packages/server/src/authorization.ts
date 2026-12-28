@@ -28,6 +28,7 @@ export const RAURUS_OPERATIONS = [
 ] as const satisfies readonly RaurusOperation[];
 
 export const AUTHORIZE_STATUSES = [401, 403] as const;
+
 export type AuthorizeStatus = (typeof AUTHORIZE_STATUSES)[number];
 
 export interface AuthorizeInput {
@@ -67,20 +68,25 @@ export const normalizeTrustedOrigins = (
     }
 
     const normalized: string[] = [];
+
     for (const origin of origins) {
         let parsed: URL;
+
         try {
             parsed = new URL(origin);
         } catch {
             throw new TypeError(`Invalid trusted origin: ${origin}`);
         }
+
         if (parsed.origin === "null") {
             throw new TypeError(`Invalid trusted origin: ${origin}`);
         }
+
         if (!normalized.includes(parsed.origin)) {
             normalized.push(parsed.origin);
         }
     }
+
     return normalized;
 };
 
@@ -94,30 +100,37 @@ export const isCrossOriginUnsafeRequest = (
     trustedOrigins: readonly string[]
 ): boolean => {
     const method = request.method.toUpperCase();
+
     if (method === "GET" || method === "HEAD" || method === "OPTIONS") {
         return false;
     }
 
     const originHeader = request.headers.get("origin");
+
     if (originHeader !== null) {
         let origin: string;
+
         try {
             ({ origin } = new URL(originHeader));
         } catch {
             return true;
         }
+
         if (origin === "null") {
             return true;
         }
 
         const requestOrigin = new URL(request.url).origin;
+
         if (origin === requestOrigin || trustedOrigins.includes(origin)) {
             return false;
         }
+
         return true;
     }
 
     const fetchSite = request.headers.get("sec-fetch-site");
+
     return fetchSite === "cross-site" || fetchSite === "same-site";
 };
 
@@ -135,14 +148,18 @@ const resolveDocsOperation = (
     if (docs === false) {
         return "not-docs";
     }
+
     const docsPath = joinPath(basePath, normalizePath(docs.path ?? "/docs"));
+
     const specPath = joinPath(
         basePath,
         normalizePath(docs.specPath ?? "/spec.json")
     );
+
     if (pathname !== docsPath && pathname !== specPath) {
         return "not-docs";
     }
+
     return method === "GET"
         ? { operation: RAURUS_OPERATION_ENUM.DOCS_READ }
         : null;
@@ -153,18 +170,23 @@ const resolvePagesOperation = (
     method: string
 ): MatchedOperation | null => {
     const [first, pageId, third, placeholderId] = segments;
+
     if (first !== "pages" || pageId === undefined) {
         return null;
     }
+
     if (segments.length === 2 && method === "GET") {
         return { operation: RAURUS_OPERATION_ENUM.PAGE_READ, pageId };
     }
+
     if (segments.length === 3 && third === "draft" && method === "GET") {
         return { operation: RAURUS_OPERATION_ENUM.PAGE_DRAFT_READ, pageId };
     }
+
     if (segments.length === 3 && third === "publish" && method === "POST") {
         return { operation: RAURUS_OPERATION_ENUM.PAGE_PUBLISH, pageId };
     }
+
     if (
         segments.length !== 4 ||
         third !== "placeholders" ||
@@ -172,6 +194,7 @@ const resolvePagesOperation = (
     ) {
         return null;
     }
+
     if (method === "PUT") {
         return {
             operation: RAURUS_OPERATION_ENUM.PLACEHOLDER_WRITE,
@@ -179,6 +202,7 @@ const resolvePagesOperation = (
             placeholderId,
         };
     }
+
     if (method === "DELETE") {
         return {
             operation: RAURUS_OPERATION_ENUM.PLACEHOLDER_DELETE,
@@ -186,6 +210,7 @@ const resolvePagesOperation = (
             placeholderId,
         };
     }
+
     return null;
 };
 
@@ -194,26 +219,33 @@ const resolveAssetsOperation = (
     method: string
 ): MatchedOperation | null => {
     const [first, assetId, action] = segments;
+
     if (first !== "assets") {
         return null;
     }
+
     if (segments.length === 1) {
         return method === "POST"
             ? { operation: RAURUS_OPERATION_ENUM.ASSET_CREATE }
             : null;
     }
+
     if (assetId === undefined) {
         return null;
     }
+
     if (segments.length === 3 && action === "complete" && method === "POST") {
         return { operation: RAURUS_OPERATION_ENUM.ASSET_COMPLETE, assetId };
     }
+
     if (segments.length === 2 && method === "GET") {
         return { operation: RAURUS_OPERATION_ENUM.ASSET_READ, assetId };
     }
+
     if (segments.length === 2 && method === "DELETE") {
         return { operation: RAURUS_OPERATION_ENUM.ASSET_DELETE, assetId };
     }
+
     return null;
 };
 
@@ -223,16 +255,20 @@ export const resolveOperation = (
     docs: DocsPathOptions | false
 ): MatchedOperation | null => {
     const { pathname } = new URL(request.url);
+
     if (!isWithinBasePath(pathname, basePath)) {
         return null;
     }
+
     const method = request.method.toUpperCase();
     const docsResult = resolveDocsOperation(pathname, basePath, docs, method);
+
     if (docsResult !== "not-docs") {
         return docsResult;
     }
 
     let suffix: string;
+
     if (basePath === "/") {
         suffix = pathname;
     } else if (pathname === basePath) {
@@ -240,16 +276,20 @@ export const resolveOperation = (
     } else {
         suffix = pathname.slice(basePath.length);
     }
+
     const trimmed = suffix.replaceAll(/^\/+|\/+$/gu, "");
+
     if (trimmed.length === 0) {
         return null;
     }
 
     const segments: string[] = [];
+
     for (const raw of trimmed.split("/")) {
         if (raw.length === 0) {
             return null;
         }
+
         try {
             segments.push(decodeURIComponent(raw));
         } catch {
@@ -260,9 +300,11 @@ export const resolveOperation = (
     if (segments[0] === "pages") {
         return resolvePagesOperation(segments, method);
     }
+
     if (segments[0] === "assets") {
         return resolveAssetsOperation(segments, method);
     }
+
     return null;
 };
 
@@ -276,6 +318,7 @@ export const authorizationResponse = (
     const status = result.status ?? 401;
     const code = status === 403 ? "FORBIDDEN" : "UNAUTHORIZED";
     const message = status === 403 ? "Forbidden." : "Authentication required.";
+
     return Response.json({ error: { code, message } }, { status });
 };
 
@@ -286,6 +329,7 @@ export const defaultAuthorizationResult = (
     if (isMutation(operation) && !allowAnonymousWrites) {
         return { allowed: false, status: 401 };
     }
+
     return { allowed: true };
 };
 
@@ -304,6 +348,7 @@ const normalizePath = (path: string): `/${string}` => {
     const trimmed = path.trim();
     const prefixed = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
     const normalized = prefixed.replace(/\/+$/u, "");
+
     return `/${normalized.replace(/^\/+/u, "")}`;
 };
 
@@ -311,5 +356,6 @@ const joinPath = (base: string, sub: string): string => {
     if (base === "/") {
         return sub;
     }
+
     return sub === "/" ? base : `${base}${sub}`;
 };

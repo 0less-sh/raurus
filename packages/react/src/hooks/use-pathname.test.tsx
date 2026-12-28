@@ -23,6 +23,7 @@ describe(usePathname, () => {
 
     afterEach(async () => {
         const current = root;
+
         if (current !== undefined) {
             await act(async () => {
                 current.unmount();
@@ -30,6 +31,7 @@ describe(usePathname, () => {
             });
             root = undefined;
         }
+
         document.body.innerHTML = "";
         window.history.replaceState(null, "", "/");
     });
@@ -50,6 +52,7 @@ describe(usePathname, () => {
         const Probe = ({ serverPathname }: { serverPathname?: string }) => (
             <output>{usePathname(serverPathname)}</output>
         );
+
         expect(renderToString(<Probe />)).toContain("/");
         expect(renderToString(<Probe serverPathname="/about/" />)).toContain(
             "/about"
@@ -62,10 +65,13 @@ describe(usePathname, () => {
     it("tracks pushState and replaceState pathname updates", async () => {
         window.history.replaceState(null, "", "/start/");
         let currentPath = "";
+
         const Probe = () => {
             currentPath = usePathname("/ignored-server-path");
+
             return <output>{currentPath}</output>;
         };
+
         const container = document.createElement("div");
         document.body.append(container);
         const current = createRoot(container);
@@ -74,24 +80,28 @@ describe(usePathname, () => {
             current.render(<Probe />);
             await flush();
         });
+
         expect(currentPath).toBe("/start");
 
         await act(async () => {
             window.history.pushState(null, "", "/about/");
             await flush();
         });
+
         expect(currentPath).toBe("/about");
 
         await act(async () => {
             window.history.replaceState(null, "", "/docs///");
             await flush();
         });
+
         expect(currentPath).toBe("/docs");
 
         await act(async () => {
             window.dispatchEvent(new PopStateEvent("popstate"));
             await flush();
         });
+
         expect(currentPath).toBe("/docs");
     });
 });

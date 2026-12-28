@@ -20,11 +20,13 @@ const fakeRaurus = (
     calls: { url: string; cookie: string | null }[];
 } => {
     const calls: { url: string; cookie: string | null }[] = [];
+
     return {
         calls,
         raurus: {
             fetch: async () => {
                 await Promise.resolve();
+
                 return new Response(null, { status: 204 });
             },
             getPageSnapshot: async (request, pageId) => {
@@ -33,6 +35,7 @@ const fakeRaurus = (
                     url: pageId,
                     cookie: request.headers.get("cookie"),
                 });
+
                 return result;
             },
         },
@@ -59,17 +62,20 @@ describe("tstart-react adapter", () => {
             canEdit: false,
             hasUnpublishedDraft: false,
         };
+
         const { raurus, calls } = fakeRaurus({
             ok: true,
             snapshot,
             setCookies: [],
         });
+
         const loaded = await loadRaurusStartSnapshot(raurus, {
             request: new Request("https://example.com/about/", {
                 headers: { cookie: "session=abc" },
             }),
             pathname: "/about/",
         });
+
         expect(loaded).toStrictEqual(snapshot);
         expect(calls).toStrictEqual([{ url: "/about", cookie: "session=abc" }]);
     });
@@ -79,6 +85,7 @@ describe("tstart-react adapter", () => {
             ok: false,
             error: { status: 401, message: "Authentication required." },
         });
+
         await expect(
             loadRaurusStartSnapshot(raurus, {
                 request: new Request("https://example.com/"),
@@ -96,6 +103,7 @@ describe("tstart-react adapter", () => {
             ok: false,
             error: { status: 403, message: "Forbidden." },
         });
+
         await expect(
             loadRaurusStartSnapshot(raurus, {
                 request: new Request("https://example.com/secret"),
@@ -121,11 +129,13 @@ describe("tstart-react adapter", () => {
             canEdit: false,
             hasUnpublishedDraft: false,
         };
+
         const { raurus, calls } = fakeRaurus({
             ok: true,
             snapshot,
             setCookies: [],
         });
+
         startServer.getRequest.mockReturnValue(
             new Request("https://example.com/docs/intro/", {
                 headers: { cookie: "session=active" },
@@ -154,6 +164,7 @@ describe("tstart-react adapter", () => {
             },
             setCookies: [],
         });
+
         startServer.getRequestUrl.mockReturnValue(
             new URL("https://example.com/active/")
         );
@@ -162,6 +173,7 @@ describe("tstart-react adapter", () => {
                 headers: { cookie: "session=supplied" },
             }),
         });
+
         expect(calls).toStrictEqual([
             { url: "/active", cookie: "session=supplied" },
         ]);
@@ -178,10 +190,12 @@ describe("tstart-react adapter", () => {
             },
             setCookies: ["session=one; Path=/", "session=two; Path=/"],
         });
+
         await loadRaurusStartSnapshot(raurus, {
             request: new Request("https://example.com/"),
             pathname: "/",
         });
+
         expect(startServer.appendResponseHeader.mock.calls).toStrictEqual([
             ["set-cookie", "session=one; Path=/"],
             ["set-cookie", "session=two; Path=/"],

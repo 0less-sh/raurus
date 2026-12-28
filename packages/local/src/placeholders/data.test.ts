@@ -91,6 +91,7 @@ describe("local placeholder data", () => {
 
         it("accepts the maximum placeholder ID length", () => {
             const id = "a".repeat(255);
+
             expect(
                 parsePlaceholderShape({
                     placeholder_id: id,
@@ -118,6 +119,7 @@ describe("local placeholder data", () => {
             ]) {
                 expect(validatePlaceholderUrls({ ...image, url })).toBeNull();
             }
+
             for (const href of [
                 "",
                 "/docs",
@@ -145,6 +147,7 @@ describe("local placeholder data", () => {
                     "is not supported"
                 );
             }
+
             expect(
                 validatePlaceholderUrls({
                     ...image,
@@ -158,6 +161,7 @@ describe("local placeholder data", () => {
         it("allows valid local asset references only when opted in", () => {
             const valid = { ...image, url: "local-asset:asset-1" };
             const invalid = { ...image, url: "local-asset:-bad" };
+
             expect(validatePlaceholderUrls(valid)).toContain(
                 "is not supported"
             );
@@ -183,6 +187,7 @@ describe("local placeholder data", () => {
                     validatePlaceholderUrls({ ...link, link: href })
                 ).toContain("is not supported");
             }
+
             expect(
                 validatePlaceholderUrls({
                     ...text,
@@ -260,11 +265,13 @@ describe("local placeholder data", () => {
 
         it("compares maps and lists regardless of order and duplicate lookup", () => {
             const map = toPlaceholderMap([text, image, link]);
+
             const reordered = new Map<string, Data>([
                 ["action", { ...link }],
                 ["cover", { ...image }],
                 ["hero", { ...text }],
             ]);
+
             expect(placeholderMapsEqual(map, reordered)).toBeTruthy();
             expect(
                 placeholderMapsEqual(map, new Map([...reordered].slice(0, 2)))
@@ -296,13 +303,16 @@ describe("local placeholder data", () => {
         it("clones each placeholder type without sharing object references", () => {
             for (const data of [text, image, link]) {
                 const clone = clonePlaceholderData(data);
+
                 expect(clone).toStrictEqual(data);
                 expect(clone).not.toBe(data);
             }
+
             const duplicatedMap = toPlaceholderMap([
                 text,
                 { ...text, content: "Second" },
             ]);
+
             expect(duplicatedMap.get("hero")).toStrictEqual({
                 ...text,
                 content: "Second",

@@ -10,13 +10,16 @@ const captured = vi.hoisted(() => ({
     // oxlint-disable-next-line unicorn/consistent-function-scoping -- mock factories must reference hoisted helpers
     normalize: (pathname: string): string => {
         let decoded = pathname;
+
         try {
             decoded = decodeURI(pathname);
         } catch {
             decoded = pathname;
         }
+
         const prefixed = decoded.startsWith("/") ? decoded : `/${decoded}`;
         const trimmed = prefixed.replace(/\/+$/u, "");
+
         return trimmed.length === 0 ? "/" : trimmed;
     },
     pathname: "/about",
@@ -31,6 +34,7 @@ vi.mock("@raurus/react", () => ({
     normalizePathname: captured.normalize,
     RaurusPageProvider: (props: unknown) => {
         captured.pageProviderProps = props;
+
         return null;
     },
 }));
@@ -42,6 +46,7 @@ const getCapturedProps = (): Record<string, unknown> => {
     if (!isRecord(captured.pageProviderProps)) {
         throw new TypeError("RaurusPageProvider props were not captured.");
     }
+
     return captured.pageProviderProps;
 };
 
@@ -69,11 +74,13 @@ describe(RaurusVinextProvider, () => {
 
     it("seeds RaurusPageProvider with a matching snapshot and forwards options", () => {
         const snapshot = createSnapshot({ pageId: "/about/" });
+
         const options: UseRaurusPageOptions = {
             apiPath: "/custom/api",
             adminPath: "/custom/admin",
             debounceMs: 25,
         };
+
         renderToStaticMarkup(
             <RaurusVinextProvider
                 errorFallback={(message) => <aside>{message}</aside>}
@@ -85,6 +92,7 @@ describe(RaurusVinextProvider, () => {
             </RaurusVinextProvider>
         );
         const props = getCapturedProps();
+
         expect(props["pageId"]).toBe("/about");
         expect(props["initialSnapshot"]).toBe(snapshot);
         expect(props["apiPath"]).toBe("/custom/api");
@@ -100,6 +108,7 @@ describe(RaurusVinextProvider, () => {
                 <span>Content</span>
             </RaurusVinextProvider>
         );
+
         expect(getCapturedProps()["pageId"]).toBe("/about");
         expect(getCapturedProps()["initialSnapshot"]).toBe(snapshot);
 
@@ -110,6 +119,7 @@ describe(RaurusVinextProvider, () => {
                 <span>Content</span>
             </RaurusVinextProvider>
         );
+
         expect(getCapturedProps()["pageId"]).toBe("/features");
         expect(getCapturedProps()["initialSnapshot"]).toBeUndefined();
 
@@ -119,6 +129,7 @@ describe(RaurusVinextProvider, () => {
                 <span>Content</span>
             </RaurusVinextProvider>
         );
+
         expect(getCapturedProps()["pageId"]).toBe("/features");
         expect(getCapturedProps()["initialSnapshot"]).toBeUndefined();
     });

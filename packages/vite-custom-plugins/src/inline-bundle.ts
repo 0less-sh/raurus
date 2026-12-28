@@ -9,6 +9,7 @@ const INLINE_BUNDLE_VIRTUAL_PREFIX = "\0inline-bundle:";
 
 const extractBundleCode = (result: unknown): string => {
     const outputs: unknown[] = Array.isArray(result) ? result : [result];
+
     for (const output of outputs) {
         if (
             typeof output !== "object" ||
@@ -18,6 +19,7 @@ const extractBundleCode = (result: unknown): string => {
         ) {
             continue;
         }
+
         for (const item of output.output as unknown[]) {
             if (
                 typeof item === "object" &&
@@ -31,6 +33,7 @@ const extractBundleCode = (result: unknown): string => {
             }
         }
     }
+
     throw new Error("Inline bundle build produced no JavaScript chunk.");
 };
 
@@ -41,11 +44,14 @@ const extractBundleCode = (result: unknown): string => {
  */
 export const inlineBundlePlugin = (): Plugin => {
     const bundles = new Map<string, Promise<string>>();
+
     const loadBundle = async (entry: string): Promise<string> => {
         const existing = bundles.get(entry);
+
         if (existing !== undefined) {
             return await existing;
         }
+
         const pending = (async () => {
             const result = await build({
                 configFile: false,
@@ -74,11 +80,15 @@ export const inlineBundlePlugin = (): Plugin => {
                     },
                 },
             });
+
             return extractBundleCode(result);
         })();
+
         bundles.set(entry, pending);
+
         return await pending;
     };
+
     return {
         name: INLINE_BUNDLE_PLUGIN_NAME,
         enforce: "pre",
@@ -89,21 +99,27 @@ export const inlineBundlePlugin = (): Plugin => {
             ) {
                 return null;
             }
+
             const request = source.slice(0, -INLINE_BUNDLE_SUFFIX.length);
+
             const resolved = await this.resolve(request, importer, {
                 skipSelf: true,
             });
+
             if (resolved === null) {
                 return null;
             }
+
             return `${INLINE_BUNDLE_VIRTUAL_PREFIX}${resolved.id}`;
         },
         async load(id) {
             if (!id.startsWith(INLINE_BUNDLE_VIRTUAL_PREFIX)) {
                 return null;
             }
+
             const entry = id.slice(INLINE_BUNDLE_VIRTUAL_PREFIX.length);
             const code = await loadBundle(entry);
+
             return `export default ${JSON.stringify(code)};`;
         },
     };

@@ -43,10 +43,12 @@ const waitFor = async (
     message = "Timed out waiting for React local state."
 ): Promise<void> => {
     const deadline = Date.now() + 2000;
+
     while (!predicate()) {
         if (Date.now() > deadline) {
             throw new Error(message);
         }
+
         // oxlint-disable-next-line eslint/no-await-in-loop -- polls async React local controller state between ticks.
         await settle();
     }
@@ -75,8 +77,10 @@ const createMemoryStore = (options: MemoryStoreOptions = {}) => {
             },
         ])
     );
+
     const assets = new Map<string, LocalAsset>();
     let nextAsset = 1;
+
     const calls = {
         loadPage: [] as string[],
         saveDraft: [] as { pageId: string; draft: Data[] }[],
@@ -86,14 +90,18 @@ const createMemoryStore = (options: MemoryStoreOptions = {}) => {
         deleteAsset: [] as string[],
         close: 0,
     };
+
     const store: LocalPageStore = {
         loadPage: async (pageId) => {
             calls.loadPage.push(pageId);
             await Promise.resolve();
+
             if (options.loadError !== undefined) {
                 throw options.loadError;
             }
+
             const record = pages.get(pageId);
+
             return {
                 pageId,
                 draft: record?.draft.map((item) => ({ ...item })) ?? [],
@@ -117,21 +125,26 @@ const createMemoryStore = (options: MemoryStoreOptions = {}) => {
         publishPage: async (pageId) => {
             calls.publishPage.push(pageId);
             await Promise.resolve();
+
             if (options.publishError !== undefined) {
                 throw options.publishError;
             }
+
             const existing = pages.get(pageId) ?? {
                 pageId,
                 draft: [],
                 published: [],
             };
+
             const changed =
                 JSON.stringify(existing.draft) !==
                 JSON.stringify(existing.published);
+
             pages.set(pageId, {
                 ...existing,
                 published: existing.draft.map((item) => ({ ...item })),
             });
+
             return changed;
         },
         clearPage: async (pageId) => {
@@ -142,6 +155,7 @@ const createMemoryStore = (options: MemoryStoreOptions = {}) => {
         createAsset: async (blob, details) => {
             calls.createAsset.push(details?.filename ?? "image");
             await Promise.resolve();
+
             const asset: LocalAsset = {
                 id: `asset-${nextAsset}`,
                 blob,
@@ -150,12 +164,15 @@ const createMemoryStore = (options: MemoryStoreOptions = {}) => {
                 size: blob.size,
                 createdAt: "2026-01-01T00:00:00.000Z",
             };
+
             nextAsset += 1;
             assets.set(asset.id, asset);
+
             return asset;
         },
         getAsset: async (assetId) => {
             await Promise.resolve();
+
             return assets.get(assetId) ?? null;
         },
         deleteAsset: async (assetId) => {
@@ -167,6 +184,7 @@ const createMemoryStore = (options: MemoryStoreOptions = {}) => {
             calls.close += 1;
         },
     };
+
     return { store, calls, pages, assets };
 };
 
@@ -189,6 +207,7 @@ describe(useRaurusLocal, () => {
             current.render(element);
             await flush();
         });
+
         return container;
     };
 
@@ -200,6 +219,7 @@ describe(useRaurusLocal, () => {
 
     afterEach(async () => {
         const current = root;
+
         if (current !== undefined) {
             await act(async () => {
                 current.unmount();
@@ -208,6 +228,7 @@ describe(useRaurusLocal, () => {
             });
             root = undefined;
         }
+
         document.body.innerHTML = "";
         window.history.replaceState(null, "", "/");
     });
@@ -217,22 +238,27 @@ describe(useRaurusLocal, () => {
         wrapper?: (element: ReactNode) => ReactNode
     ): Promise<{ latest: () => UseRaurusLocalResult }> => {
         let latest: UseRaurusLocalResult | undefined;
+
         const Harness = ({
             options: current,
         }: {
             options: UseRaurusLocalOptions;
         }) => {
             latest = useRaurusLocal(current);
+
             return <output>{latest.ready ? "ready" : "loading"}</output>;
         };
+
         const element = <Harness options={options} />;
         await mount(wrapper === undefined ? element : wrapper(element));
         await waitFor(() => latest?.ready === true);
+
         return {
             latest: () => {
                 if (latest === undefined) {
                     throw new Error("Hook result is not available.");
                 }
+
                 return latest;
             },
         };
@@ -240,6 +266,7 @@ describe(useRaurusLocal, () => {
 
     it("loads the normalized page with Local defaults and allows option overrides", async () => {
         window.history.replaceState(null, "", "/about/");
+
         const { store, calls } = createMemoryStore({
             initial: {
                 "/about": {
@@ -249,13 +276,16 @@ describe(useRaurusLocal, () => {
                 },
             },
         });
+
         const errors: Error[] = [];
+
         const hook = await renderHook({
             store,
             onError: (error) => {
                 errors.push(error);
             },
         });
+
         expect(calls.loadPage).toStrictEqual(["/about"]);
         expect(hook.latest().providerKey.startsWith("/about:")).toBeTruthy();
         expect(hook.latest().placeholders?.get("hero")).toStrictEqual(
@@ -270,14 +300,17 @@ describe(useRaurusLocal, () => {
         expect(hook.latest().providerProps.publishable).toBeFalsy();
         expect(hook.latest().providerProps.hasUnpublishedDraft).toBeFalsy();
         expect(errors).toStrictEqual([]);
+
         await act(async () => {
             root?.unmount();
             await flush();
         });
         root = undefined;
+
         expect(calls.close).toBe(0);
 
         const custom = createMemoryStore();
+
         const customHook = await renderHook({
             store: custom.store,
             pageId: "/custom/",
@@ -286,6 +319,7 @@ describe(useRaurusLocal, () => {
             drawerHint: "Custom local hint",
             debounceMs: 5,
         });
+
         expect(custom.calls.loadPage).toStrictEqual(["/custom"]);
         expect(
             customHook.latest().providerKey.startsWith("/custom:")
@@ -307,12 +341,15 @@ describe(useRaurusLocal, () => {
             reason: "editable",
         });
         await waitFor(() => hook.latest().saveStatus === "saved");
+
         expect(calls.saveDraft[0]?.draft).toStrictEqual([
             text("hero", "Edited hero"),
         ]);
+
         await waitFor(
             () => hook.latest().hasUnpublishedDraft && hook.latest().publishable
         );
+
         expect(providerProps().publishable).toBeTruthy();
         expect(providerProps().hasUnpublishedDraft).toBeTruthy();
 
@@ -321,11 +358,14 @@ describe(useRaurusLocal, () => {
                 type: "image/png",
             })
         );
+
         expect(uploaded).toMatch(/^blob:/u);
         expect(calls.createAsset).toStrictEqual(["cover.png"]);
 
         await expect(providerProps().onPublish()).resolves.toBeTruthy();
+
         await waitFor(() => hook.latest().saveStatus === "published");
+
         expect(calls.publishPage).toStrictEqual(["/"]);
         expect(hook.latest().hasUnpublishedDraft).toBeFalsy();
         expect(hook.latest().publishable).toBeFalsy();
@@ -337,6 +377,7 @@ describe(useRaurusLocal, () => {
             await providerProps().onSave({ reason: "exit" });
             await flush();
         });
+
         expect(calls.saveDraft.length).toBeGreaterThanOrEqual(1);
 
         const previousKey = hook.latest().providerKey;
@@ -344,6 +385,7 @@ describe(useRaurusLocal, () => {
             await hook.latest().clear();
             await flush();
         });
+
         expect(hook.latest().providerKey).not.toBe(previousKey);
         expect(hook.latest().providerKey.endsWith(":1")).toBeTruthy();
         expect(calls.clearPage).toStrictEqual(["/"]);
@@ -367,7 +409,9 @@ describe(useRaurusLocal, () => {
                 },
             },
         });
+
         const hook = await renderHook({ store });
+
         expect(hook.latest().placeholders?.get("hero")).toStrictEqual(
             text("hero", "Home")
         );
@@ -378,8 +422,10 @@ describe(useRaurusLocal, () => {
         });
         await waitFor(() => {
             const hero = hook.latest().placeholders?.get("hero");
+
             return hero?.type === "text" && hero.content === "About";
         });
+
         expect(hook.latest().providerKey.startsWith("/about:")).toBeTruthy();
         expect(calls.loadPage).toStrictEqual(["/", "/about"]);
         expect(calls.close).toBe(0);
@@ -387,20 +433,24 @@ describe(useRaurusLocal, () => {
 
     it("reports load errors and survives StrictMode mounts", async () => {
         const errors: Error[] = [];
+
         const failing = createMemoryStore({
             loadError: new Error("IndexedDB unavailable"),
         });
+
         const failingHook = await renderHook({
             store: failing.store,
             onError: (error) => {
                 errors.push(error);
             },
         });
+
         expect(failingHook.latest().ready).toBeTruthy();
         expect(failingHook.latest().placeholders).toStrictEqual(new Map());
         expect(errors.map((error) => error.message)).toContain(
             "IndexedDB unavailable"
         );
+
         await act(async () => {
             root?.unmount();
             await waitTick();
@@ -410,6 +460,7 @@ describe(useRaurusLocal, () => {
 
         const strictStore = createMemoryStore();
         const strictErrors: Error[] = [];
+
         const strictHook = await renderHook(
             {
                 store: strictStore.store,
@@ -419,6 +470,7 @@ describe(useRaurusLocal, () => {
             },
             (element) => <StrictMode>{element}</StrictMode>
         );
+
         expect(strictHook.latest().ready).toBeTruthy();
         expect(strictErrors).toStrictEqual([]);
         expect(strictStore.calls.close).toBe(0);
@@ -427,6 +479,7 @@ describe(useRaurusLocal, () => {
     it("reports publish failures through the latest onError callback without dropping dirty state", async () => {
         const firstErrors: Error[] = [];
         const secondErrors: Error[] = [];
+
         const { store } = createMemoryStore({
             initial: {
                 "/": {
@@ -437,11 +490,15 @@ describe(useRaurusLocal, () => {
             },
             publishError: new Error("publish failed"),
         });
+
         let latest: UseRaurusLocalResult | undefined;
+
         const Harness = ({ onError }: { onError: (error: Error) => void }) => {
             latest = useRaurusLocal({ store, onError });
+
             return <output>{latest.ready ? "ready" : "loading"}</output>;
         };
+
         const container = document.createElement("div");
         document.body.append(container);
         const current = createRoot(container);
@@ -467,13 +524,17 @@ describe(useRaurusLocal, () => {
             );
             await flush();
         });
+
         if (latest === undefined) {
             throw new Error("Hook result is not available.");
         }
+
         await expect(latest.providerProps.onPublish()).rejects.toThrow(
             "publish failed"
         );
+
         await waitFor(() => latest?.saveStatus === "error");
+
         expect(firstErrors).toStrictEqual([]);
         expect(secondErrors.map((error) => error.message)).toStrictEqual([
             "publish failed",

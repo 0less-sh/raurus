@@ -16,10 +16,12 @@ export const createMemoryRepository = (): ContentRepository => {
     return {
         listPages: async (): Promise<PageSummary[]> => {
             await Promise.resolve();
+
             const pageIds = new Set<string>([
                 ...placeholders.keys(),
                 ...published.keys(),
             ]);
+
             return [...pageIds]
                 .map((pageId) => ({
                     pageId,
@@ -32,6 +34,7 @@ export const createMemoryRepository = (): ContentRepository => {
         listPlaceholders: async (pageId) => {
             await Promise.resolve();
             const page = placeholders.get(pageId);
+
             return page === undefined
                 ? []
                 : [...page.values()].map((item) => cloneData(item));
@@ -39,6 +42,7 @@ export const createMemoryRepository = (): ContentRepository => {
         savePlaceholder: async (pageId, data) => {
             await Promise.resolve();
             let page = placeholders.get(pageId);
+
             if (page === undefined) {
                 page = new Map<string, Data>();
                 placeholders.set(pageId, page);
@@ -49,8 +53,10 @@ export const createMemoryRepository = (): ContentRepository => {
         deletePlaceholder: async (pageId, placeholderId) => {
             await Promise.resolve();
             const page = placeholders.get(pageId);
+
             if (page !== undefined) {
                 page.delete(placeholderId);
+
                 if (page.size === 0) {
                     placeholders.delete(pageId);
                 }
@@ -59,6 +65,7 @@ export const createMemoryRepository = (): ContentRepository => {
         getPublishedPage: async (pageId) => {
             await Promise.resolve();
             const snapshot = published.get(pageId);
+
             return snapshot === undefined
                 ? null
                 : {
@@ -73,11 +80,14 @@ export const createMemoryRepository = (): ContentRepository => {
         publishPage: async (pageId): Promise<PublishPageResult> => {
             await Promise.resolve();
             const page = placeholders.get(pageId);
+
             const draft =
                 page === undefined
                     ? []
                     : [...page.values()].map((item) => cloneData(item));
+
             const existing = published.get(pageId);
+
             if (
                 existing !== undefined &&
                 placeholdersEqual(existing.placeholders, draft)
@@ -92,6 +102,7 @@ export const createMemoryRepository = (): ContentRepository => {
                     published: false,
                 };
             }
+
             if (existing === undefined && draft.length === 0) {
                 return {
                     pageId,
@@ -101,13 +112,16 @@ export const createMemoryRepository = (): ContentRepository => {
                     published: false,
                 };
             }
+
             const next: PublishedPageSnapshot = {
                 pageId,
                 placeholders: draft,
                 revision: (existing?.revision ?? 0) + 1,
                 publishedAt: new Date().toISOString(),
             };
+
             published.set(pageId, next);
+
             return {
                 ...next,
                 placeholders: next.placeholders.map((item) => cloneData(item)),
@@ -117,6 +131,7 @@ export const createMemoryRepository = (): ContentRepository => {
         getAsset: async (id) => {
             await Promise.resolve();
             const asset = assets.get(id);
+
             return asset === undefined ? null : { ...asset };
         },
         saveAsset: async (asset) => {

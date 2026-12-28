@@ -37,6 +37,7 @@ const composeProps = (
                   id: elementId,
                   children: targetProps["children"],
               };
+
     return withEditableProps(tag, base, initialData);
 };
 
@@ -56,6 +57,7 @@ export const RaurusEditable = ({
 }: RaurusEditableProps) => {
     const items = flattenChildren(children);
     let target: NativeElement | undefined;
+
     for (const item of items) {
         if (isNativeElement(item)) {
             target = item;
@@ -64,8 +66,10 @@ export const RaurusEditable = ({
     }
 
     const targetProps = target?.props;
+
     const targetId =
         typeof targetProps?.["id"] === "string" ? targetProps["id"] : undefined;
+
     const { elementId, initialData, placeholderKey, slotProps } =
         useRaurusEditable({
             id,
@@ -76,8 +80,10 @@ export const RaurusEditable = ({
         });
 
     const tag: IntrinsicTag = target && targetProps ? target.type : "div";
+
     const others =
         target === undefined ? [] : items.filter((item) => item !== target);
+
     const editableProps = composeProps(
         tag,
         props,

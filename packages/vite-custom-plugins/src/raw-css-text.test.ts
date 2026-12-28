@@ -15,6 +15,7 @@ const callHook = (
     if (typeof hook !== "function") {
         throw new TypeError("Expected a function-valued plugin hook.");
     }
+
     return Reflect.apply(hook, thisArg, [...args]);
 };
 
@@ -40,10 +41,12 @@ describe(rawCssTextPlugin, () => {
     it("resolves relative and absolute .css?raw imports to virtual modules", () => {
         const plugin = rawCssTextPlugin();
         const importer = path.join(directory, "entry.ts");
+
         const relative = callHook(plugin.resolveId, [
             "./sample.css?raw",
             importer,
         ]);
+
         expect(relative).toStrictEqual({
             id: `\0raw-css:${path.join(directory, "sample.css")}.js`,
             external: false,
@@ -53,6 +56,7 @@ describe(rawCssTextPlugin, () => {
             `${path.join(directory, "sample.css")}?raw`,
             importer,
         ]);
+
         expect(isRecord(absolute) ? absolute["id"] : null).toBe(
             `\0raw-css:${path.join(directory, "sample.css")}.js`
         );
@@ -61,6 +65,7 @@ describe(rawCssTextPlugin, () => {
     it("ignores other queries, non-CSS files, and missing importers", () => {
         const plugin = rawCssTextPlugin();
         const importer = path.join(directory, "entry.ts");
+
         for (const [source, from] of [
             ["./sample.css", importer],
             ["./sample.css?url", importer],
@@ -77,11 +82,13 @@ describe(rawCssTextPlugin, () => {
         const css = 'a { color: blue; } /* "quote" */';
         await writeFile(vendor, css, "utf-8");
         const loaded = callHook(plugin.load, [`\0raw-css:${vendor}.js`]);
+
         expect(loaded).toBe(`export default ${JSON.stringify(css)};`);
     });
 
     it("throws when loading a missing CSS file", () => {
         const plugin = rawCssTextPlugin();
+
         expect(() =>
             callHook(plugin.load, [
                 `\0raw-css:${path.join(directory, "missing.css")}.js`,
@@ -91,6 +98,7 @@ describe(rawCssTextPlugin, () => {
 
     it("returns null for unrelated module ids", () => {
         const plugin = rawCssTextPlugin();
+
         expect(callHook(plugin.load, ["/some/module.js"])).toBeNull();
         expect(callHook(plugin.load, ["css:styles.css"])).toBeNull();
     });

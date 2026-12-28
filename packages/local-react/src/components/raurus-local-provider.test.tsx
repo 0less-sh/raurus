@@ -33,10 +33,12 @@ const settle = async (): Promise<void> => {
 
 const waitFor = async (predicate: () => boolean): Promise<void> => {
     const deadline = Date.now() + 1500;
+
     while (!predicate()) {
         if (Date.now() > deadline) {
             throw new Error("Timed out waiting for React local editing.");
         }
+
         // oxlint-disable-next-line eslint/no-await-in-loop -- polls async React and IndexedDB state between ticks.
         await settle();
     }
@@ -64,6 +66,7 @@ describe("react local editing", () => {
     const registerDatabase = (): string => {
         const name = `raurus-local-react-test-${crypto.randomUUID()}`;
         databaseNames.push(name);
+
         return name;
     };
 
@@ -76,6 +79,7 @@ describe("react local editing", () => {
             current.render(element);
             await flush();
         });
+
         return container;
     };
 
@@ -87,6 +91,7 @@ describe("react local editing", () => {
 
     afterEach(async () => {
         const current = root;
+
         if (current) {
             await act(async () => {
                 current.unmount();
@@ -95,6 +100,7 @@ describe("react local editing", () => {
             });
             root = undefined;
         }
+
         document.body.innerHTML = "";
         await Promise.all(databaseNames.map(deleteDatabase));
     });
@@ -102,8 +108,10 @@ describe("react local editing", () => {
     it("loads, autosaves, publishes, and reloads a Page through RaurusLocalProvider", async () => {
         const databaseName = registerDatabase();
         let context: RaurusContextValue | undefined;
+
         const Capture = () => {
             context = useRaurus();
+
             return null;
         };
 
@@ -120,10 +128,13 @@ describe("react local editing", () => {
                 </RaurusEditableText>
             </RaurusLocalProvider>
         );
+
         const container = await mount(tree);
+
         expect(container.textContent).toContain("Loading local content…");
 
         await waitFor(() => context !== undefined);
+
         expect(container.querySelector("h1")?.textContent).toBe(
             "Authored heading"
         );
@@ -137,6 +148,7 @@ describe("react local editing", () => {
             await flush();
         });
         await waitFor(() => context?.state.saveStatus === "saved");
+
         expect({
             heading: container.querySelector("h1")?.textContent,
             saveStatus: context?.state.saveStatus,
@@ -151,6 +163,7 @@ describe("react local editing", () => {
 
         const reader = createIndexedDbLocalStore({ databaseName });
         const storedDraft = await reader.loadPage("/");
+
         expect(storedDraft.draft).toStrictEqual([
             {
                 placeholder_id: "hero",
@@ -164,6 +177,7 @@ describe("react local editing", () => {
             didPublish = (await context?.requestPublish()) ?? false;
             await flush();
         });
+
         expect({
             published: didPublish,
             saveStatus: context?.state.saveStatus,
@@ -173,7 +187,9 @@ describe("react local editing", () => {
             saveStatus: "published",
             hasUnpublishedDraft: false,
         });
+
         const afterPublish = await reader.loadPage("/");
+
         expect(afterPublish.published).toStrictEqual([
             {
                 placeholder_id: "hero",
@@ -181,6 +197,7 @@ describe("react local editing", () => {
                 content: "Draft heading",
             } satisfies Data,
         ]);
+
         reader.close();
 
         await act(async () => {
@@ -194,6 +211,7 @@ describe("react local editing", () => {
         context = undefined;
         const reloaded = await mount(tree);
         await waitFor(() => context !== undefined);
+
         expect(reloaded.querySelector("h1")?.textContent).toBe("Draft heading");
     });
 
@@ -204,6 +222,7 @@ describe("react local editing", () => {
 
         const Capture = () => {
             context = useRaurus();
+
             return null;
         };
 
@@ -213,10 +232,13 @@ describe("react local editing", () => {
                 debounceMs: 5,
                 pageId: "/",
             });
+
             local = result;
+
             if (!result.ready) {
                 return <output>Loading</output>;
             }
+
             return (
                 <RaurusProvider
                     key={result.providerKey}
@@ -246,15 +268,19 @@ describe("react local editing", () => {
             await local?.flush();
             await flush();
         });
+
         expect(firstContainer.querySelector("h1")?.textContent).toBe(
             "Local heading"
         );
+
         let published = false;
         await act(async () => {
             published = (await context?.requestPublish()) ?? false;
             await flush();
         });
+
         expect(published).toBeTruthy();
+
         const firstLocal = local;
 
         await act(async () => {
@@ -273,6 +299,7 @@ describe("react local editing", () => {
                 local.ready &&
                 context !== undefined
         );
+
         expect(container.querySelector("h1")?.textContent).toBe(
             "Local heading"
         );
@@ -281,16 +308,20 @@ describe("react local editing", () => {
             await local?.clear();
             await flush();
         });
+
         expect(container.querySelector("h1")?.textContent).toBe(
             "Authored heading"
         );
         expect(local?.saveStatus).toBe("idle");
+
         const reader = createIndexedDbLocalStore({ databaseName });
+
         await expect(reader.loadPage("/")).resolves.toStrictEqual({
             pageId: "/",
             draft: [],
             published: [],
         });
+
         reader.close();
     });
 });

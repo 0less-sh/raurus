@@ -30,6 +30,7 @@ export const createLocalRepository = (
     options: LocalRepositoryOptions = {}
 ): LocalRepository => {
     const configuredPath = options.path ?? DEFAULT_DATABASE_PATH;
+
     const databasePath =
         configuredPath === IN_MEMORY_DATABASE_PATH
             ? configuredPath
@@ -40,6 +41,7 @@ export const createLocalRepository = (
     }
 
     const database = new DatabaseSync(databasePath);
+
     if (databasePath !== IN_MEMORY_DATABASE_PATH) {
         database.exec("PRAGMA journal_mode = WAL");
     }
@@ -49,6 +51,7 @@ export const createLocalRepository = (
         all: async (sql, params) => {
             await Promise.resolve();
             const statement = database.prepare(sql);
+
             return statement.all(...params);
         },
         run: async (sql, params) => {

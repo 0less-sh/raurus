@@ -10,6 +10,7 @@ import {
 describe("local asset URLs", () => {
     it("builds and parses valid local asset references", () => {
         expect(LOCAL_ASSET_URL_PREFIX).toBe("local-asset:");
+
         for (const id of [
             "a",
             "asset-1",
@@ -18,6 +19,7 @@ describe("local asset URLs", () => {
             "a".repeat(128),
         ]) {
             const url = createLocalAssetUrl(id);
+
             expect(url).toBe(`local-asset:${id}`);
             expect(parseLocalAssetUrl(url)).toBe(id);
         }

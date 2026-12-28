@@ -93,6 +93,7 @@ describe("server placeholder helpers", () => {
             ]) {
                 expect(isSafePlaceholderUrl("link", href)).toBeTruthy();
             }
+
             for (const href of [
                 "javascript:alert(1)",
                 "data:text/html,<b>x</b>",
@@ -169,6 +170,7 @@ describe("server placeholder helpers", () => {
 
         it("accepts the maximum ID length", () => {
             const id = "a".repeat(255);
+
             expect(
                 parseData({
                     placeholder_id: id,
@@ -187,6 +189,7 @@ describe("server placeholder helpers", () => {
         it("clones each placeholder type without sharing references", () => {
             for (const data of [text, image, link]) {
                 const clone = cloneData(data);
+
                 expect(clone).toStrictEqual(data);
                 expect(clone).not.toBe(data);
             }

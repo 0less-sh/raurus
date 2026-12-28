@@ -11,6 +11,7 @@ export const flattenChildren = (children: ReactNode): ReactNode[] => {
             for (const child of node) {
                 visit(child);
             }
+
             return;
         }
 

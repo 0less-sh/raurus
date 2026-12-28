@@ -35,6 +35,7 @@ export const RaurusEditableLink = ({
             plainText,
             displayName: "RaurusEditableLink",
         });
+
     const editableProps = withEditableProps(
         "a",
         {

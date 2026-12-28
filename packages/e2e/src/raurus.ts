@@ -22,9 +22,11 @@ const waitForSaved = async (page: Page): Promise<void> => {
 const selectPlaceholder = async (page: Page, id: string): Promise<void> => {
     const target = page.locator(`[data-raurus-id="${id}"]`);
     await target.waitFor({ state: "visible" });
+
     if ((await target.getAttribute("data-raurus-selected")) === null) {
         await target.click();
     }
+
     await page
         .locator(`[data-raurus-id="${id}"][data-raurus-selected]`)
         .waitFor({ state: "visible" });
@@ -52,14 +54,17 @@ export const editTextOnPage = async (
 ): Promise<void> => {
     const target = page.locator(`[data-raurus-id="${id}"]`);
     await target.waitFor({ state: "visible" });
+
     if ((await target.getAttribute("data-raurus-selected")) === null) {
         await target.click();
     }
+
     await target.click();
     await page.waitForFunction((placeholderId) => {
         const element = document.querySelector(
             `[data-raurus-id="${placeholderId}"]`
         );
+
         return element?.getAttribute("contenteditable") !== null;
     }, id);
     await target.fill(text);
@@ -108,18 +113,23 @@ export const uploadImageInDrawer = async (
     await drawer
         .locator("[data-raurus-image-input]")
         .setInputFiles(options.filePath);
+
     if (options.alt !== undefined) {
         await drawer.locator("[data-raurus-image-alt]").fill(options.alt);
     }
+
     await page.waitForFunction(
         ({ placeholderId, previousSource }) => {
             const image = document.querySelector(
                 `[data-raurus-id="${placeholderId}"]`
             );
+
             if (!(image instanceof HTMLImageElement)) {
                 return false;
             }
+
             const current = image.getAttribute("src");
+
             return current !== null && current !== previousSource;
         },
         { placeholderId: id, previousSource: initialSource }
@@ -151,6 +161,7 @@ export const waitForImageLoaded = async (
         const image = document.querySelector(
             `[data-raurus-id="${placeholderId}"]`
         );
+
         return (
             image instanceof HTMLImageElement &&
             image.complete &&
@@ -162,16 +173,19 @@ export const waitForImageLoaded = async (
 export const publishDrawer = async (page: Page): Promise<void> => {
     const drawer = page.locator("[data-raurus-drawer]");
     const form = drawer.locator("[data-raurus-form]");
+
     if (!(await form.isVisible())) {
         const firstEditable = page.locator("[data-raurus-id]").first();
         await firstEditable.waitFor({ state: "visible" });
         await firstEditable.click();
         await form.waitFor({ state: "visible" });
     }
+
     const publish = page.locator("[data-raurus-publish]");
     await publish.waitFor({ state: "visible" });
     await page.waitForFunction(() => {
         const button = document.querySelector("[data-raurus-publish]");
+
         return button instanceof HTMLButtonElement && !button.disabled;
     });
     await publish.click();
@@ -184,6 +198,7 @@ export const handleNextDialog = async (page: Page): Promise<string> => {
     const dialog = await page.waitForEvent("dialog");
     const message = dialog.message();
     await dialog.accept();
+
     return message;
 };
 
@@ -229,6 +244,7 @@ export const acceptNextDialogAndClick = async (
 ): Promise<string> => {
     const dialogMessage = handleNextDialog(page);
     await click();
+
     return await dialogMessage;
 };
 
@@ -238,8 +254,10 @@ export const createOwnerStorageState = async (
     credentials: OwnerCredentials
 ): Promise<StorageState> => {
     const { context, page } = await createTestPage(browser, { baseURL });
+
     try {
         await completeOwnerSetup(page, credentials);
+
         return await context.storageState();
     } finally {
         await context.close();

@@ -21,10 +21,12 @@ const createFakeMongo = (): MongoDatabaseLike => {
 
     const getCollection = (name: string): Record<string, unknown>[] => {
         let collection = collections.get(name);
+
         if (collection === undefined) {
             collection = [];
             collections.set(name, collection);
         }
+
         return collection;
     };
 
@@ -33,6 +35,7 @@ const createFakeMongo = (): MongoDatabaseLike => {
             find: (filter) => ({
                 toArray: async () => {
                     await Promise.resolve();
+
                     return getCollection(name).filter((doc) =>
                         matches(doc, filter)
                     );
@@ -40,6 +43,7 @@ const createFakeMongo = (): MongoDatabaseLike => {
             }),
             findOne: async (filter) => {
                 await Promise.resolve();
+
                 return (
                     getCollection(name).find((doc) => matches(doc, filter)) ??
                     null
@@ -49,10 +53,12 @@ const createFakeMongo = (): MongoDatabaseLike => {
                 await Promise.resolve();
                 const collection = getCollection(name);
                 const setValue = update["$set"];
+
                 const set =
                     typeof setValue === "object" && setValue !== null
                         ? Object.fromEntries(Object.entries(setValue))
                         : {};
+
                 const index = collection.findIndex((doc) =>
                     matches(doc, filter)
                 );
@@ -63,6 +69,7 @@ const createFakeMongo = (): MongoDatabaseLike => {
                     }
                 } else {
                     const existing = collection[index];
+
                     if (existing !== undefined) {
                         collection[index] = { ...existing, ...set };
                     }
@@ -73,16 +80,20 @@ const createFakeMongo = (): MongoDatabaseLike => {
             deleteOne: async (filter) => {
                 await Promise.resolve();
                 const collection = getCollection(name);
+
                 const index = collection.findIndex((doc) =>
                     matches(doc, filter)
                 );
+
                 if (index !== -1) {
                     collection.splice(index, 1);
                 }
+
                 return { acknowledged: true };
             },
             createIndex: async () => {
                 await Promise.resolve();
+
                 return "index";
             },
         }),
@@ -97,17 +108,21 @@ const collectD1Statements = async (): Promise<
         values: unknown[];
         mode: "all" | "run";
     }[] = [];
+
     const db: D1DatabaseLike = {
         prepare: (sql) => {
             let bound: unknown[] = [];
+
             const statement: D1PreparedStatementLike = {
                 bind: (...values) => {
                     bound = [...values];
+
                     return statement;
                 },
                 all: async () => {
                     await Promise.resolve();
                     recorded.push({ sql, values: bound, mode: "all" });
+
                     return { results: [] };
                 },
                 run: async () => {
@@ -115,6 +130,7 @@ const collectD1Statements = async (): Promise<
                     recorded.push({ sql, values: bound, mode: "run" });
                 },
             };
+
             return statement;
         },
     };
@@ -122,6 +138,7 @@ const collectD1Statements = async (): Promise<
     const repository = d1Repository(db);
     await repository.listPlaceholders("p1");
     await repository.deleteAsset("a1");
+
     return recorded;
 };
 
@@ -147,10 +164,12 @@ describe(d1Repository, () => {
 describe(postgresRepository, () => {
     it("runs statements through the pool", async () => {
         const statements: { sql: string; params: readonly unknown[] }[] = [];
+
         const pool = {
             query: async (sql: string, params?: readonly unknown[]) => {
                 await Promise.resolve();
                 statements.push({ sql, params: params ?? [] });
+
                 return { rows: [] };
             },
         };
@@ -165,6 +184,7 @@ describe(postgresRepository, () => {
         const insert = statements.find((entry) =>
             entry.sql.includes("INSERT INTO raurus_placeholders")
         );
+
         expect(insert?.sql).toContain("ON CONFLICT");
         expect(insert?.sql).toContain("VALUES ($1, $2, $3, $4)");
         expect(insert?.params).toHaveLength(4);
@@ -190,6 +210,7 @@ describe(mongoRepository, () => {
         });
         const first = await repository.publishPage("home");
         const { publishedAt, ...firstRest } = first;
+
         expect({
             ...firstRest,
             publishedAtType: typeof publishedAt,
@@ -272,6 +293,7 @@ describe(mongoRepository, () => {
         ]);
 
         await repository.deletePlaceholder("home", "hero");
+
         await expect(
             repository.listPlaceholders("home")
         ).resolves.toStrictEqual([]);
@@ -281,6 +303,7 @@ describe(mongoRepository, () => {
     it("saves and deletes assets", async () => {
         const repository = mongoRepository(createFakeMongo());
         const now = new Date().toISOString();
+
         const asset = {
             id: "a1",
             objectKey: "assets/a1.png",
@@ -296,9 +319,11 @@ describe(mongoRepository, () => {
         };
 
         await repository.saveAsset(asset);
+
         await expect(repository.getAsset("a1")).resolves.toStrictEqual(asset);
 
         await repository.deleteAsset("a1");
+
         await expect(repository.getAsset("a1")).resolves.toBeNull();
     });
 });
@@ -354,6 +379,7 @@ describe(createMemoryRepository, () => {
         });
         const first = await repository.publishPage("home");
         const { publishedAt, ...firstRest } = first;
+
         expect({
             ...firstRest,
             publishedAtType: typeof publishedAt,
@@ -384,11 +410,13 @@ describe(createMemoryRepository, () => {
 
     it("keeps pages isolated and clones stored values", async () => {
         const repository = createMemoryRepository();
+
         const data = {
             placeholder_id: "hero",
             type: "text" as const,
             content: "Hello",
         };
+
         await repository.savePlaceholder("home", data);
         data.content = "Mutated";
 
@@ -405,6 +433,7 @@ describe(createMemoryRepository, () => {
         ]);
 
         await repository.deletePlaceholder("home", "hero");
+
         await expect(repository.listPages()).resolves.toStrictEqual([]);
         await expect(
             repository.listPlaceholders("home")
