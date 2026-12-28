@@ -795,9 +795,6 @@ importers:
       '@orpc/server':
         specifier: 2.0.0-beta.55
         version: 2.0.0-beta.55
-      '@t3-oss/env-core':
-        specifier: 'catalog:'
-        version: 0.13.11(arktype@3.0.10)(typescript@7.1.2)(valibot@1.6.0(typescript@7.1.2))(zod@4.6.7)
       better-auth:
         specifier: 'catalog:'
         version: 1.7.30(0a638922acc311ea2640364ffd06cb60)

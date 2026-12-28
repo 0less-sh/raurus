@@ -65,7 +65,7 @@ export const fetch = raurus.fetch;
 
 ## Standards
 
-- Keep `createRaurusServer` auth-free; Better Auth integration lives in `src/auth/` inside this package and is composed by `createRaurus`. Keep the core runtime framework-agnostic (`Request`/`Response` only) and free of env-variable reads; the Node-only local storage adapter reads `RAURUS_SIGNING_SECRET` as a fallback (`src/env.ts`), and adapters accept structural clients.
+- Keep `createRaurusServer` auth-free; Better Auth integration lives in `src/auth/` inside this package and is composed by `createRaurus`. Keep the core runtime framework-agnostic (`Request`/`Response` only) and free of env-variable reads; adapters accept structural clients and explicit options only, including `signingSecret` for local storage, with no package env parsing (applications validate and pass environment configuration).
 - Keep core entry free of `s3mini` imports; storage/database adapters are subpath exports (`@raurus/server/storage/{s3mini,r2,local}`, `@raurus/server/database/{memory,d1,turso,postgres,mongo,sql,local}`). Add new entries to `vite.config.ts` `pack.entry` and `package.json` `exports`.
 - Schema validation lives in `src/schemas.ts` and `src/placeholders/` with ArkType; use `openapi()` metadata on procedures and oRPC `ORPCError` statuses mapped from `COMMON_ERROR_STATUSES`. Keep `@orpc/*` pinned together on the beta line.
 - Reuse existing `*_ENUM` members for placeholder types, asset statuses, authorization operations, dashboard variants/placeholders, and client/core enum values instead of repeating their string literals.

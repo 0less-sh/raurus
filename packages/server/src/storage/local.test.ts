@@ -198,6 +198,12 @@ describe(createLocalStorage, () => {
         });
     });
 
+    it("rejects an empty signing secret", () => {
+        expect(() => createLocalStorage({ signingSecret: "   " })).toThrow(
+            "signingSecret must not be empty."
+        );
+    });
+
     it("persists a signing secret when none is configured", async () => {
         await withTempDirectory(async (directory) => {
             const first = createLocalStorage({ directory });

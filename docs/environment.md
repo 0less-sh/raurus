@@ -1,6 +1,6 @@
 # Environment variables
 
-Raurus packages are configured through explicit options and read no environment variables of their own: `@raurus/server`'s `createRaurus`/`createRaurusAuth` take `baseURL`, `secret`, `authDatabase`, `setupToken`, `sendResetPassword`, and adapter options; `@raurus/react` defaults endpoints to `/_raurus/api` and `/_raurus`; `@raurus/local` and `@raurus/local-react` take only browser-storage and component options. The server local object-storage adapter (`storage/local`) has a `RAURUS_SIGNING_SECRET` fallback. Example apps validate environment variables in their `appenv.ts` modules (with `@t3-oss/env-core` and ArkType) before passing them as options. Empty strings are treated as undefined; invalid values fail when the env module loads.
+Raurus packages are configured through explicit options and read no environment variables of their own: `@raurus/server`'s `createRaurus`/`createRaurusAuth` take `baseURL`, `secret`, `authDatabase`, `setupToken`, `sendResetPassword`, and adapter options (including `signingSecret` for server local storage); `@raurus/react` defaults endpoints to `/_raurus/api` and `/_raurus`; `@raurus/local` and `@raurus/local-react` take only browser-storage and component options. Example apps validate environment variables in their `appenv.ts` modules (with `@t3-oss/env-core` and ArkType) before passing them as options. Empty strings are treated as undefined; invalid values fail when the env module loads.
 
 ## Production configuration
 
@@ -11,7 +11,7 @@ Pass `baseURL` and `secret` (both required for auth) plus `authDatabase` and opt
 | `BETTER_AUTH_URL` | `baseURL` | Yes for the Node example | URL | Public site origin for Better Auth, setup/reset links, cookies, and trusted-origin checks. Cloudflare examples resolve it from each request origin. |
 | `BETTER_AUTH_SECRET` | `secret` | Yes | String, at least 32 characters | Signs Better Auth sessions/tokens. Generate with `openssl rand -base64 32`. Development defaults are not for production. |
 | `RAURUS_SETUP_TOKEN` | `setupToken` | Optional (recommended); declared secret binding in Cloudflare examples | Non-empty string | One-time token for claiming the first owner at `/_raurus/setup`. If omitted, one is generated and its setup URL is printed once to the console. |
-| `RAURUS_SIGNING_SECRET` | `signingSecret` for server local storage / Cloudflare R2 bucket storage | Optional for server local storage; required as a binding in Cloudflare examples | Non-empty string | HMAC secret for server local upload URLs (`storage/local` also reads `RAURUS_SIGNING_SECRET` as a fallback). If omitted, the server local adapter persists `<storage directory>/.signing-secret`. |
+| `RAURUS_SIGNING_SECRET` | `signingSecret` for server local storage / Cloudflare R2 bucket storage | Optional for server local storage; required as a binding in Cloudflare examples | Non-empty string | HMAC secret for server local upload URLs, passed by the application as `signingSecret`. If omitted, the server local adapter persists `<storage directory>/.signing-secret`. |
 | `RAURUS_STORAGE_DIR` | `directory` for server local storage | Optional | Non-empty string | Server upload directory used by the Node example (default `.data/uploads`). |
 | `RAURUS_DATABASE_PATH` | `path` for server local repository | Optional | Non-empty string | Server-local SQLite file used by the Node example for content and shared auth tables (default `.data/raurus.sqlite`). |
 
@@ -46,8 +46,9 @@ The Cloudflare examples in `examples/vinext` and `examples/tstart-cf` read secre
 
 ## Where env is validated
 
-- `packages/server/src/env.ts` — server local storage fallback (`RAURUS_SIGNING_SECRET`).
 - `examples/tstart/src/lib/appenv.ts` — Node example app configuration passed to `createRaurus`.
-- `examples/vinext/lib/appenv.ts`, `examples/tstart-cf/src/lib/appenv.ts` — Cloudflare Worker bindings passed to `createRaurus`.
+- `examples/vinext/lib/appenv.ts`, `examples/tstart-cf/lib/appenv.ts` — Cloudflare Worker bindings passed to `createRaurus`.
+
+Raurus packages do not parse or read environment variables; applications validate and pass them through explicit options.
 
 The server-backed example apps (`examples/tstart`, `examples/tstart-cf`, `examples/vinext`) include `.env.example` (and a local, gitignored `.env` copy). See the example READMEs: [Vinext](../examples/vinext/README.md), [TanStack Start](../examples/tstart/README.md), [TanStack Start on Cloudflare](../examples/tstart-cf/README.md), [Plain HTML without server](../examples/plain-html-no-server/README.md), and [React without server](../examples/react-no-server/README.md).

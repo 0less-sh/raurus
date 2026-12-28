@@ -2,7 +2,6 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { env } from "../env";
 import {
     CONTENT_TYPES_BY_EXTENSION,
     DEFAULT_STORAGE_DIRECTORY,
@@ -20,8 +19,8 @@ export interface LocalStorageOptions {
     /** Directory where uploaded objects are stored. Default `.data/uploads` from the process cwd. */
     directory?: string;
     /**
-     * Secret used to sign upload URLs. Defaults to `RAURUS_SIGNING_SECRET`, then a
-     * random secret persisted in the storage directory for the local development server.
+     * Secret used to sign upload URLs. Defaults to a random secret persisted in
+     * the storage directory for the local development server.
      */
     signingSecret?: string;
 }
@@ -122,7 +121,14 @@ const readOrCreateSecret = async (root: string) => {
 
 export const createLocalStorage = (options: LocalStorageOptions = {}) => {
     const root = path.resolve(options.directory ?? DEFAULT_STORAGE_DIRECTORY);
-    const configuredSecret = options.signingSecret ?? env.RAURUS_SIGNING_SECRET;
+    const configuredSecret = options.signingSecret;
+
+    if (
+        configuredSecret !== undefined &&
+        configuredSecret.trim().length === 0
+    ) {
+        throw new TypeError("signingSecret must not be empty.");
+    }
 
     let secretPromise: Promise<string> | undefined;
 
