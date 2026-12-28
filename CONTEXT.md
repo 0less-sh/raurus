@@ -1,6 +1,6 @@
 # Raurus
 
-Framework-agnostic visual editing library built with UI SDK Web Components. Raurus renders editable HTML elements, tracks selection and editing state, keeps a per-page placeholder store that consumers read and upsert, separates owner drafts from published page content, and supports **Local editing** in the browser without a server.
+Framework-agnostic visual editing library built with UI SDK Web Components. Raurus renders editable HTML elements, tracks selection and editing state, keeps a per-page placeholder store that consumers read and upsert, separates owner drafts from published page content, and supports **Browser editing** in the browser without a server.
 
 ## Language
 
@@ -12,7 +12,7 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 **Authored content**: The default content written in an **Editable field**'s markup for a **Placeholder** that has no stored value in the copy being rendered — the **Published page** outside **Edit mode** or the **Draft** inside it. _Avoid_: default content, fallback content
 
-**Asset**: A server-stored uploaded image that an image **Placeholder** references by URL; browser-stored images are **Local assets**. _Avoid_: upload, file, media
+**Asset**: A server-stored uploaded image that an image **Placeholder** references by URL; browser-stored images are **Browser assets**. _Avoid_: upload, file, media
 
 ### Editing
 
@@ -52,19 +52,19 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 **Page snapshot**: The server-loaded initial value for a **Page**: its **Published page** **Placeholders** plus the viewer's **Edit capability** and an owner-only unpublished-Draft hint, used to start the **Provider** without a client fetch. _Avoid_: initial data, loader data, SSR state
 
-### Local editing
+### Browser editing
 
-**Local editing**: Editing **Placeholders** in a browser with no `@raurus/server` runtime, persisting **Local content** in browser storage, and displaying **Local assets** through runtime object URLs. **Local editing** models both **Draft** and **Published page** values for a **Page** and has no **Owner** or **Admin surface**. _Avoid_: serverless, offline mode, local mode
+**Browser editing**: Editing **Placeholders** in a browser with no `@raurus/server` runtime, persisting **Browser content** in browser storage, and displaying **Browser assets** through runtime object URLs. **Browser editing** models both **Draft** and **Published page** values for a **Page** and has no **Owner** or **Admin surface**. _Avoid_: local editing, serverless, offline mode, local mode
 
-**Local content**: The **Draft** and **Published page** **Placeholder** values stored for a **Page** in browser storage by **Local editing**, scoped per browser and origin. _Avoid_: local data, browser cache
+**Browser content**: The **Draft** and **Published page** **Placeholder** values stored for a **Page** in browser storage by **Browser editing**, scoped per browser and origin. _Avoid_: local content, local data, browser cache
 
-**Local asset**: An image Blob stored in browser storage under a stable local asset id for an image **Placeholder** during **Local editing**; its object URL is a runtime handle, not persisted identity. _Avoid_: local upload, blob asset
+**Browser asset**: An image Blob stored in browser storage under a stable browser asset id for an image **Placeholder** during **Browser editing**; its object URL is a runtime handle, not persisted identity. _Avoid_: local asset, local upload, blob asset
 
 ### Owner and admin
 
-**Owner**: The single account that can enter **Edit mode** and use the **Admin surface** in server-backed editing. Created once by **Setup**; there is no public signup. **Local editing** has no **Owner**. _Avoid_: admin, user, editor, author
+**Owner**: The single account that can enter **Edit mode** and use the **Admin surface** in server-backed editing. Created once by **Setup**; there is no public signup. **Browser editing** has no **Owner**. _Avoid_: admin, user, editor, author
 
-**Edit capability**: Whether the current viewer may enter **Edit mode** and change the **Draft**; granted by an **Owner** session in server-backed editing or set by the **Local editing** integration. _Avoid_: permission, auth state, `canEdit`
+**Edit capability**: Whether the current viewer may enter **Edit mode** and change the **Draft**; granted by an **Owner** session in server-backed editing or set by the **Browser editing** integration. _Avoid_: permission, auth state, `canEdit`
 
 **Setup**: The one-time creation of the first **Owner** with the server's setup token, email, and password, possible only while no Owner exists; the Owner's display name comes from the email local part. _Avoid_: signup, registration, onboarding
 

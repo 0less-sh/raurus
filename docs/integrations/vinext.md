@@ -21,12 +21,12 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 | Server Page snapshot loader | Implemented | `@raurus/vinext/server` (`loadRaurusVinextSnapshot`, `loadRaurusVinextSnapshotResult`, `createRaurusPathnameRequestHeaders`), `RaurusVinextProvider` | Root-layout snapshot loading is dynamic (`no-store`) because it carries `canEdit`; route handlers/actions can forward `Set-Cookie`; client navigation flushes drafts best-effort |
 | Admin route mounting | Implemented | [`examples/vinext`](../../examples/vinext) `%5Fraurus` route | Routes `/_raurus` and nested admin/API paths; shared mounting helpers remain roadmap work |
 
-React framework binding, Local editing via `@raurus/local-react`, and the server-backed page client are inherited from [React](react.md); there is no dedicated Vinext Local editing example yet.
+React framework binding, Browser editing via `@raurus/browser-react`, and the server-backed page client are inherited from [React](react.md); there is no dedicated Vinext Browser editing example yet.
 
 ## Known follow-ups
 
 - Shared admin route mounting helpers and custom `basePath`/rewrites/i18n Page id handling are tracked in [Shared foundations](../roadmap.md#1-shared-foundations).
-- Add a dedicated Local editing example or guidance for this meta-framework if needed.
+- Add a dedicated Browser editing example or guidance for this meta-framework if needed.
 
 ## Related
 

@@ -55,7 +55,7 @@ export default defineConfig({
             {
                 files: [
                     "packages/react/**/*.{jsx,tsx}",
-                    "packages/local-react/**/*.{jsx,tsx}",
+                    "packages/browser-react/**/*.{jsx,tsx}",
                 ],
                 options: {
                     bracketSameLine: false,
@@ -100,7 +100,7 @@ export default defineConfig({
             {
                 files: [
                     "packages/react/**/*.{ts,tsx}",
-                    "packages/local-react/**/*.{ts,tsx}",
+                    "packages/browser-react/**/*.{ts,tsx}",
                 ],
                 rules: {
                     "react/jsx-filename-extension": [

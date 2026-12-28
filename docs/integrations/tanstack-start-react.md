@@ -22,14 +22,14 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 | Server Page snapshot loader | Implemented | `@raurus/tstart-react/server` (`loadRaurusStartSnapshot`, `RaurusStartSnapshotError`), `RaurusStartProvider` | Root-route/server-function snapshot loading forwards session `Set-Cookie`; provider remounts by pathname and flushes drafts before client navigation with `useBlocker` |
 | Admin route mounting | Implemented | [`examples/tstart`](../../examples/tstart), [`examples/tstart-cf`](../../examples/tstart-cf) `[_]raurus` routes | Routes `/_raurus` and nested admin/API paths; shared mounting helpers remain roadmap work |
 
-React framework binding, Local editing via `@raurus/local-react`, and the server-backed page client are inherited from [React](react.md); there is no dedicated TanStack Start Local editing example yet.
+React framework binding, Browser editing via `@raurus/browser-react`, and the server-backed page client are inherited from [React](react.md); there is no dedicated TanStack Start Browser editing example yet.
 
 TanStack Start (Solid) is a separate future integration covered by the meta-framework research item in the roadmap; it does not have an integration file yet.
 
 ## Known follow-ups
 
 - Shared admin route mounting helpers and custom `basePath`/rewrites/i18n Page id handling are tracked in [Shared foundations](../roadmap.md#1-shared-foundations).
-- Add a dedicated Local editing example or guidance for this meta-framework if needed.
+- Add a dedicated Browser editing example or guidance for this meta-framework if needed.
 
 ## Related
 

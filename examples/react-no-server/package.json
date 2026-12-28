@@ -11,7 +11,7 @@
         "typecheck": "vp run @raurus/e2e#build && tsc --noEmit"
     },
     "dependencies": {
-        "@raurus/local-react": "workspace:*",
+        "@raurus/browser-react": "workspace:*",
         "@raurus/react": "workspace:*",
         "react": "^19.3.1",
         "react-dom": "^19.3.1"

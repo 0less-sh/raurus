@@ -1,4 +1,4 @@
-import { useRaurusLocal } from "@raurus/local-react";
+import { useRaurusBrowser } from "@raurus/browser-react";
 import {
     RaurusEditableImage,
     RaurusEditableLink,
@@ -12,7 +12,7 @@ const AUTHORED_COVER =
 
 export const App = () => {
     const [notice, setNotice] = useState("");
-    const local = useRaurusLocal({
+    const browser = useRaurusBrowser({
         onError: (error) => {
             setNotice(error.message);
         },
@@ -20,13 +20,13 @@ export const App = () => {
 
     const handleClear = (): void => {
         const confirmed = window.confirm(
-            "Clear all locally saved draft and published content for this page?"
+            "Clear all draft and published content saved in this browser for this page?"
         );
         if (!confirmed) {
             return;
         }
         setNotice("");
-        void local.clear().then(
+        void browser.clear().then(
             () => {
                 setNotice("");
             },
@@ -34,10 +34,10 @@ export const App = () => {
         );
     };
 
-    if (!local.ready) {
+    if (!browser.ready) {
         return (
             <div className="page">
-                <output className="loading">Loading local content…</output>
+                <output className="loading">Loading browser content…</output>
             </div>
         );
     }
@@ -49,10 +49,13 @@ export const App = () => {
                 <span className="badge">React · no server</span>
             </header>
 
-            <RaurusProvider key={local.providerKey} {...local.providerProps}>
+            <RaurusProvider
+                key={browser.providerKey}
+                {...browser.providerProps}
+            >
                 <main className="content">
                     <section className="hero">
-                        <p className="eyebrow">Browser-local React editing</p>
+                        <p className="eyebrow">Browser React editing</p>
                         <RaurusEditableText as="h1" id="hero-title">
                             Edit this page with React and no backend
                         </RaurusEditableText>
@@ -62,8 +65,8 @@ export const App = () => {
                             id="hero-subtitle"
                         >
                             This example uses <code>@raurus/react</code>{" "}
-                            components with <code>@raurus/local-react</code> and{" "}
-                            <code>@raurus/local</code> to keep its draft,
+                            components with <code>@raurus/browser-react</code>{" "}
+                            and <code>@raurus/browser</code> to keep its draft,
                             published content, and images in IndexedDB. No
                             server, auth, or database is required.
                         </RaurusEditableText>
@@ -93,10 +96,11 @@ export const App = () => {
                                 Draft and Publish
                             </RaurusEditableText>
                             <RaurusEditableText as="p" id="card-one-body">
-                                Edits autosave to a local draft. Publish copies
-                                that draft to the locally stored published page,
-                                matching the server-backed workflow without any
-                                network requests.
+                                Edits autosave to a Draft in this browser.
+                                Publish copies that draft to the Published page
+                                stored in this browser, matching the
+                                server-backed workflow without any network
+                                requests.
                             </RaurusEditableText>
                         </article>
                         <article className="card">
@@ -117,7 +121,7 @@ export const App = () => {
                             <RaurusEditableText as="p" id="card-three-body">
                                 The page is a Vite React app using{" "}
                                 <code>@raurus/react</code> components and{" "}
-                                <code>@raurus/local-react</code>. No Raurus
+                                <code>@raurus/browser-react</code>. No Raurus
                                 server is loaded.
                             </RaurusEditableText>
                         </article>
@@ -128,16 +132,16 @@ export const App = () => {
             <footer className="footer">
                 <p className="footer-note">
                     Demo shortcut: edit controls are always enabled because
-                    there is no owner session. Local content is stored in this
+                    there is no owner session. Browser content is stored in this
                     browser and origin.
                 </p>
                 <button
                     className="reset"
-                    id="reset-local-content"
+                    id="reset-browser-content"
                     onClick={handleClear}
                     type="button"
                 >
-                    Clear local content
+                    Clear browser content
                 </button>
             </footer>
             <output className="status" hidden={notice.length === 0}>

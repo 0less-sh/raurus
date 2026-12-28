@@ -4,7 +4,7 @@
 >
 > Update 2026-12-23: the repository seam and HTTP API gained Draft/Published page methods and routes (`getPublishedPage`, `publishPage`, `GET {path}/pages/{pageId}/draft`, `POST {path}/pages/{pageId}/publish`), and SQL/Mongo storage gained published-page snapshots plus the bootstrap marker; see [ADR-0005](0005-draft-published-page-snapshots.md). The `ContentRepository` and HTTP API tables below describe the original v1 surface.
 >
-> Update 2026-12-26: the repository seam gained `listPages` for the session-protected client-side Dashboard endpoints in [ADR-0007](0007-client-side-dashboard-editing.md), and [ADR-0008](0008-local-editing-without-server.md) adds Local editing without a server. The seam design below still stands.
+> Update 2026-12-26: the repository seam gained `listPages` for the session-protected client-side Dashboard endpoints in [ADR-0007](0007-client-side-dashboard-editing.md), and [ADR-0008](0008-browser-editing-without-server.md) adds Browser editing without a server. The seam design below still stands.
 >
 > Update 2026-12-27: ArkType definitions are precompiled with `@ark/aot`. OpenAPI JSON Schema conversion uses ArkType's Standard JSON Schema implementation (`~standard.jsonSchema`) instead of `@orpc/arktype` so precompiled validators and runtime Types generate identical input/output schemas, with `ReadableStream` bodies configured as binary. `@raurus/server` opts into host-app precompilation through `"ark": { "aot": true }` and peers on `arktype`.
 

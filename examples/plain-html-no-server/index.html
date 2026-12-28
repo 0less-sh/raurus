@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta
             name="description"
-            content="Plain HTML Raurus example with Local editing draft and published content."
+            content="Plain HTML Raurus example with Browser editing draft and published content."
         />
         <title>Raurus — Plain HTML without a server</title>
         <style>
@@ -20,10 +20,10 @@
                 <span class="badge">Plain HTML · no server</span>
             </header>
 
-            <raurus-provider id="page-provider" data-local-loading>
+            <raurus-provider id="page-provider" data-browser-loading>
                 <main class="content">
                     <section class="hero">
-                        <p class="eyebrow">Browser-local editing</p>
+                        <p class="eyebrow">Browser editing</p>
                         <raurus-editable id="hero-title">
                             <h1>Edit this page without a backend</h1>
                         </raurus-editable>
@@ -31,7 +31,7 @@
                             <p class="lead">
                                 This example uses the
                                 <code>@raurus/core-ui</code> web components with
-                                <code>@raurus/local</code> to keep its draft,
+                                <code>@raurus/browser</code> to keep its draft,
                                 published content, and images in IndexedDB. No
                                 server, auth, or database is required.
                             </p>
@@ -61,10 +61,11 @@
                             </raurus-editable>
                             <raurus-editable id="card-one-body">
                                 <p>
-                                    Edits autosave to a local draft. Publish
-                                    copies that draft to the locally stored
-                                    published page, matching the server-backed
-                                    workflow without any network requests.
+                                    Edits autosave to a Draft in this browser.
+                                    Publish copies that draft to the Published
+                                    page stored in this browser, matching the
+                                    server-backed workflow without any network
+                                    requests.
                                 </p>
                             </raurus-editable>
                         </article>
@@ -89,9 +90,9 @@
                                 <p>
                                     The page is static HTML plus one small
                                     TypeScript module wiring
-                                    <code>@raurus/local</code> to the Provider.
-                                    No React, framework runtime, or Raurus
-                                    server is loaded.
+                                    <code>@raurus/browser</code> to the
+                                    Provider. No React, framework runtime, or
+                                    Raurus server is loaded.
                                 </p>
                             </raurus-editable>
                         </article>
@@ -102,14 +103,14 @@
             <footer class="footer">
                 <p class="footer-note">
                     Demo shortcut: edit controls are always enabled because
-                    there is no owner session. Local content is stored in this
+                    there is no owner session. Browser content is stored in this
                     browser and origin.
                 </p>
-                <button class="reset" id="reset-local-content" type="button">
-                    Clear local content
+                <button class="reset" id="reset-browser-content" type="button">
+                    Clear browser content
                 </button>
             </footer>
-            <p class="status" id="local-status" role="status" hidden></p>
+            <p class="status" id="browser-status" role="status" hidden></p>
         </div>
         <script type="module" src="src/main.ts" defer></script>
     </body>

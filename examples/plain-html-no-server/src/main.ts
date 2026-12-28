@@ -1,8 +1,9 @@
 import "@raurus/core-ui";
-import { connectLocalRaurus } from "@raurus/local";
+import { connectBrowserRaurus } from "@raurus/browser";
 
 const main = async (): Promise<void> => {
-    const statusElement = document.querySelector<HTMLElement>("#local-status");
+    const statusElement =
+        document.querySelector<HTMLElement>("#browser-status");
 
     const showStatus = (message: string): void => {
         if (statusElement === null) {
@@ -13,21 +14,21 @@ const main = async (): Promise<void> => {
     };
 
     const provider = document.querySelector<HTMLElement>("#page-provider");
-    const session = await connectLocalRaurus({
+    const session = await connectBrowserRaurus({
         provider: "#page-provider",
         onError: (error) => {
             showStatus(error.message);
         },
     }).finally(() => {
-        provider?.removeAttribute("data-local-loading");
+        provider?.removeAttribute("data-browser-loading");
     });
 
     const resetButton = document.querySelector<HTMLButtonElement>(
-        "#reset-local-content"
+        "#reset-browser-content"
     );
     resetButton?.addEventListener("click", () => {
         const confirmed = window.confirm(
-            "Clear all locally saved draft and published content for this page?"
+            "Clear all draft and published content saved in this browser for this page?"
         );
         if (!confirmed) {
             return;
@@ -46,8 +47,9 @@ void main().catch((error: unknown) => {
     console.error(error);
     document
         .querySelector("#page-provider")
-        ?.removeAttribute("data-local-loading");
-    const statusElement = document.querySelector<HTMLElement>("#local-status");
+        ?.removeAttribute("data-browser-loading");
+    const statusElement =
+        document.querySelector<HTMLElement>("#browser-status");
     if (statusElement !== null) {
         statusElement.textContent =
             error instanceof Error && error.message.length > 0

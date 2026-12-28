@@ -31,7 +31,7 @@ React 19 components derived from the `raurus` primitive in `@raurus/core-ui`. Sh
 - Storybook 11 uses `@storybook/react-vite` with `@tailwindcss/vite`; preview wraps stories in `RaurusProvider` and loads `@raurus/core-ui/style.css`; toolbar defaults use `initialGlobals`.
 - TypeScript versions come from catalog entries: `@typescript/native` runs `tsc` on TypeScript 7, while `typescript` aliases the named `catalog:typescript6` entry so Storybook keeps its TypeScript 6 compiler API.
 - Build config is the `pack` block in `vite.config.ts`: entry `src/index.ts`, declarations, and React/UI SDK/core-ui kept external. The pack disables Rolldown's `moduleLevelDirective` check because the bundled entry preserves `"use client"`. TypeScript paths resolve `@raurus/core-ui` to its source for typechecking, while test/Storybook/typecheck scripts build `@raurus/core-ui` first because Vite resolves its `dist/` exports.
-- Keep this package free of Local editing persistence and dependencies. React Local editing bindings (`useRaurusLocal`, `RaurusLocalProvider`) live in the optional `@raurus/local-react` package over `@raurus/local` and `@raurus/react`; see ADR-0009.
+- Keep this package free of Browser editing persistence and dependencies. React Browser editing bindings (`useRaurusBrowser`, `RaurusBrowserProvider`) live in the optional `@raurus/browser-react` package over `@raurus/browser` and `@raurus/react`; see ADR-0009.
 
 ## Testing
 
