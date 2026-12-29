@@ -1,17 +1,18 @@
 # TanStack Start (React)
 
-Meta-framework integration for Raurus using React on TanStack Start. Base framework: [React](react.md). Last updated: 2026-12-29.
+Meta-framework integration for Raurus using React on TanStack Start. Base framework: [React](react.md). Last updated: 2026-12-30.
 
 ## Packages
 
 | Package | Description |
 | --- | --- |
 | `@raurus/tstart-react` | Server Page snapshot loader, provider wiring with TanStack Router navigation blockers, and `@raurus/react` client API re-exports |
+| `@raurus/paraglide` | Paraglide JS adapter for Raurus Page path policies using the generated `deLocalizeUrl`/`localizeUrl` helpers |
 
 ## Examples
 
-- [`examples/tstart`](../../examples/tstart) — TanStack Start + React 19 on Vite+ with local SQLite content storage, local file storage, Paraglide JS (`en`/`de`) localization, and a dynamic `/blog/$slug` route.
-- [`examples/tstart-cf`](../../examples/tstart-cf) — TanStack Start on Cloudflare Workers with D1 and R2; mounts the admin surface through `[_]raurus` routes and adds Paraglide JS (`en`/`de`) localization and a dynamic `/blog/$slug` route behind a custom `src/server.ts` middleware worker entrypoint.
+- [`examples/tstart`](../../examples/tstart) — TanStack Start + React 19 on Vite+ with local SQLite content storage, local file storage, Paraglide JS (`en`/`de`) localization via `@raurus/paraglide`, and a dynamic `/blog/$slug` route.
+- [`examples/tstart-cf`](../../examples/tstart-cf) — TanStack Start on Cloudflare Workers with D1 and R2; mounts the admin surface through `[_]raurus` routes and adds Paraglide JS (`en`/`de`) localization via `@raurus/paraglide` and a dynamic `/blog/$slug` route behind a custom `src/server.ts` middleware worker entrypoint.
 
 ## Capabilities
 
@@ -21,7 +22,7 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 | --- | --- | --- | --- |
 | Server Page snapshot loader | Implemented | `@raurus/tstart-react/server` (`loadRaurusStartSnapshot`, `RaurusStartSnapshotError`), `RaurusStartProvider` | Root-route/server-function snapshot loading forwards session `Set-Cookie`; provider remounts by pathname and flushes drafts before client navigation with `useBlocker` |
 | Admin route mounting | Implemented | [`examples/tstart`](../../examples/tstart), [`examples/tstart-cf`](../../examples/tstart-cf) `[_]raurus` routes | Routes `/_raurus` and nested admin/API paths; shared mounting helpers remain roadmap work |
-| Dynamic paths and i18n routing | Implemented | `@raurus/tstart-react/server` and `RaurusStartProvider` `pagePaths`/`locale`; `@raurus/core/page-paths`; [`examples/tstart`](../../examples/tstart) and [`examples/tstart-cf`](../../examples/tstart-cf) Paraglide JS integration | Server loader resolves public request pathname and locale; client uses browser-facing `location.publicHref` instead of internal rewritten pathname; examples use locale-qualified Page ids (`/en/...`, `/de/...`) with Paraglide localized public paths (`/de/funktionen`, `/de/neuigkeiten/:slug`), localized app content/navigation, and separate English/German drafts for `/blog/hello-world` and `/de/neuigkeiten/hello-world`; Raurus interface copy and Admin/API paths stay English-only and unlocalized |
+| Dynamic paths and i18n routing | Implemented | `@raurus/tstart-react/server` and `RaurusStartProvider` `pagePaths`/`locale`; `@raurus/paraglide` (`createParaglideRaurusPagePaths`); [`examples/tstart`](../../examples/tstart) and [`examples/tstart-cf`](../../examples/tstart-cf) Paraglide JS integration | Server loader resolves public request pathname and locale; client uses browser-facing `location.publicHref` instead of internal rewritten pathname; examples use locale-qualified Page ids (`/en/...`, `/de/...`) with Paraglide localized public paths (`/de/funktionen`, `/de/neuigkeiten/:slug`), localized app content/navigation, and separate English/German drafts for `/blog/hello-world` and `/de/neuigkeiten/hello-world`; `@raurus/paraglide` derives the path policy from the generated runtime helpers so apps do not declare/import `@raurus/core` directly; Raurus interface copy and Admin/API paths stay English-only and unlocalized |
 
 React framework binding, Browser editing via `@raurus/browser-react`, and the server-backed page client are inherited from [React](react.md); there is no dedicated TanStack Start Browser editing example yet.
 

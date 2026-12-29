@@ -1,8 +1,8 @@
 # Plain HTML / Web Components
 
-Baseline integration for Raurus Web Components without a framework. Last updated: 2026-12-29.
+Baseline integration for Raurus Web Components without a framework. Last updated: 2026-12-30.
 
-All integrations consume `@raurus/core` Web Components as the framework-agnostic baseline.
+All integrations consume `@raurus/core` Web Components as the framework-agnostic baseline. Apps that use Paraglide JS, next-intl, or i18next can install the corresponding `@raurus/*` adapter for Page paths without declaring `@raurus/core` directly for path contracts.
 
 ## Packages
 
@@ -22,7 +22,7 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 | Capability | Status | Evidence | Notes |
 | --- | --- | --- | --- |
 | Browser editing | Implemented | `@raurus/browser` DOM wiring (`connectBrowserRaurus`); [`examples/plain-html-no-server`](../../examples/plain-html-no-server) | Browser storage per origin; no Owner or Admin surface; `pagePaths`/`locale` supported for Page identity |
-| Dynamic paths and i18n routing | Implemented | `connectBrowserRaurus` `pagePaths`, `locale`; `@raurus/core/page-paths`; [`examples/plain-html-no-server`](../../examples/plain-html-no-server) dynamic URL nav | Same Page path policy as server/React integrations; each concrete pathname (`/`, `/blog/hello-world`, `/blog/second-post`) keeps isolated IndexedDB Draft/Published content; Raurus interface copy is English-only |
+| Dynamic paths and i18n routing | Implemented | `connectBrowserRaurus` `pagePaths`, `locale`; `@raurus/core/page-paths` and `@raurus/paraglide`/`@raurus/next-intl`/`@raurus/i18next` adapters; [`examples/plain-html-no-server`](../../examples/plain-html-no-server) dynamic URL nav | Same Page path policy as server/React integrations; each concrete pathname (`/`, `/blog/hello-world`, `/blog/second-post`) keeps isolated IndexedDB Draft/Published content; apps using Paraglide JS, next-intl, or i18next install the adapter package without declaring `@raurus/core` directly for Page paths; Raurus interface copy is English-only |
 | Server-backed page client | Planned | — | Non-React server-backed page client and session-binding parity with `useRaurusPage`/`RaurusPageProvider` in [Shared foundations](../roadmap.md#1-shared-foundations) |
 
 ## Related

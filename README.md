@@ -4,7 +4,7 @@
 
 Framework-agnostic visual editing library for React and plain HTML sites. Let the site owner edit text, links, and images directly on the page, autosave drafts, and publish changes when ready. Browser editing can also run entirely in the browser with IndexedDB and no server.
 
-Raurus ships web components at its core, a React client, Browser editing persistence with opt-in React bindings for no-server use, and adapters for TanStack Start and Vinext / Next App Router, plus a fetch-first backend with built-in owner setup and admin dashboard.
+Raurus ships web components at its core, a React client, Browser editing persistence with opt-in React bindings for no-server use, and adapters for TanStack Start and Vinext / Next App Router, plus i18n library adapters for Paraglide JS, next-intl, and i18next, and a fetch-first backend with built-in owner setup and admin dashboard.
 
 ## Packages
 
@@ -17,6 +17,11 @@ Raurus ships web components at its core, a React client, Browser editing persist
 | `@raurus/server` | Fetch-first backend for page content, asset uploads, and the owner admin surface |
 | `@raurus/tstart-react` | TanStack Start server snapshot loader, provider, and client API re-exports |
 | `@raurus/vinext` | Vinext / Next App Router server snapshot loader, provider, and client API re-exports |
+| `@raurus/paraglide` | Paraglide JS adapter for Raurus Page paths: locale-qualified/shared/cookie Page ids with generated localized URL helpers |
+| `@raurus/next-intl` | next-intl routing adapter for Raurus Page paths: locale prefixes, custom prefixes, and localized `pathnames` |
+| `@raurus/i18next` | i18next adapter for Raurus Page paths: locale/prefix policy derived from an i18next instance with optional route hooks |
+
+Apps using Paraglide JS, next-intl, or i18next install the matching `@raurus/*` adapter package for Page paths. Adapters depend on `@raurus/core` transitively and re-export the `RaurusPagePaths` contract types, so apps do not need to declare or import `@raurus/core` directly for dynamic paths and i18n; `@raurus/core` is still needed directly when an app renders its Web Components or stylesheet itself (for example plain HTML setups).
 
 ## Try it locally
 

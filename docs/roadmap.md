@@ -1,6 +1,6 @@
 # Roadmap
 
-Unscheduled future recommendations for Raurus. Items here are not v1 commitments; move them into an ADR and implementation plan only when scheduled. Groups are ordered from foundational dependencies to later follow-ups; work top to bottom. Last updated: 2026-12-28.
+Unscheduled future recommendations for Raurus. Items here are not v1 commitments; move them into an ADR and implementation plan only when scheduled. Groups are ordered from foundational dependencies to later follow-ups; work top to bottom. Last updated: 2026-12-30.
 
 Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-browser-password-recovery.md), [ADR-0005](adr/0005-draft-published-page-snapshots.md), [ADR-0006](adr/0006-drawer-position-modes-and-controls.md), [ADR-0007](adr/0007-client-side-dashboard-editing.md), [ADR-0008](adr/0008-browser-editing-without-server.md), [ADR-0009](adr/0009-separate-browser-framework-adapters.md), [ADR-0010](adr/0010-dynamic-paths-and-i18n.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md), [browser editing research](research/browser-editing-without-server.md), [dynamic paths and i18n research](research/dynamic-paths-and-i18n.md), [integrations](integrations/README.md).
 
@@ -13,7 +13,7 @@ Extract seams, extend adapters, and close integration and deployment gaps that l
 - [ ] Extract the shared `PageStore` seam for HTTP and browser adapters.
 - [ ] Share placeholder shape/URL validation rules with `@raurus/server`.
 - [x] Support custom `basePath`, i18n, and path rewrite handling in Page id normalization when needed. See [ADR-0010](adr/0010-dynamic-paths-and-i18n.md) and [research](research/dynamic-paths-and-i18n.md#recommended-interface-shape).
-- [ ] Add optional i18n library integration adapter packages as adopters need them (for example Paraglide, next-intl, and i18next adapters across supported frameworks), built on `@raurus/core/page-paths` locale policies and kept in dedicated adapter packages separate from Raurus core packages; Raurus interface copy stays English-only and apps own locale detection, routing, redirects, and content translation.
+- [x] Add optional i18n library integration adapters (`@raurus/paraglide`, `@raurus/next-intl`, and `@raurus/i18next`), built on `@raurus/core/page-paths` locale policies and kept in dedicated adapter packages separate from Raurus core packages. Apps install the adapter package for their library without declaring or importing `@raurus/core` directly; adapters consume the library's routing/language config, do not own locale detection, routing, redirects, or content translation, and keep Raurus interface copy English-only.
 - [ ] Adopt `better-auth/minimal` exports and replace Kysely with a Drizzle client for all SQL-based storage, including schema migrations; research how non-SQL drivers such as MongoDB fit (`better-auth/minimal` ships Better Auth without the Kysely client or code).
 - [ ] Expand database/storage adapter coverage and automated schema migration helpers.
 - [ ] Add admin route mounting helpers for frameworks where the configured admin prefix collides with file-system routing conventions.

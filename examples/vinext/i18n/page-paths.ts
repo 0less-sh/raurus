@@ -1,4 +1,4 @@
-import { createLocaleQualifiedRaurusPagePaths } from "@raurus/core/page-paths";
+import { createNextIntlRaurusPagePaths } from "@raurus/next-intl";
 
 import { routing } from "./routing";
 
@@ -8,8 +8,4 @@ import { routing } from "./routing";
  * while public URLs use next-intl's `as-needed` locale prefix (`/about`,
  * `/de/about`).
  */
-export const pagePaths = createLocaleQualifiedRaurusPagePaths({
-    locales: routing.locales,
-    defaultLocale: routing.defaultLocale,
-    localePrefix: "as-needed",
-});
+export const pagePaths = createNextIntlRaurusPagePaths({ routing });

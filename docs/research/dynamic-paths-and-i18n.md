@@ -1,6 +1,6 @@
 # Research: dynamic paths, Page identity, and i18n integration
 
-> **Status (2026-12-29): implemented.** The `@raurus/core/page-paths` Page path contract, core/server/React/Browser/framework-adapter integration, and Admin `viewSiteHref` configuration now ship per [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md). Raurus's own interface copy is English-only; the UI-copy translator/message-catalog proposal below was not adopted. Examples demonstrate Paraglide JS (`tstart`/`tstart-cf`) and next-intl (`vinext`) localized dynamic routes with locale-qualified Page drafts and localized app content, plus dynamic URL Browser editing (`plain-html-no-server`/`react-no-server`). This note remains the research record; the ADR records the shipped decisions and deferred migration/i18n-adapter follow-ups.
+> **Status (2026-12-29; updated 2026-12-30): implemented.** The `@raurus/core/page-paths` Page path contract, core/server/React/Browser/framework-adapter integration, and Admin `viewSiteHref` configuration now ship per [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md), along with separate i18n library adapters `@raurus/paraglide`, `@raurus/next-intl`, and `@raurus/i18next` (apps install an adapter without declaring/importing `@raurus/core` directly). Raurus's own interface copy is English-only; the UI-copy translator/message-catalog proposal below was not adopted. Examples demonstrate Paraglide JS (`tstart`/`tstart-cf`) and next-intl (`vinext`) localized dynamic routes with locale-qualified Page drafts and localized app content, plus dynamic URL Browser editing (`plain-html-no-server`/`react-no-server`). This note remains the research record; the ADR records the shipped decisions and deferred migration follow-ups.
 
 Research date: 2026-12-28. Status: historical research note; implemented by ADR-0010.
 
@@ -169,7 +169,7 @@ Important properties:
 
 ## i18n integration interface
 
-> **Adopted scope (2026-12-29):** only the Page path resolver shipped, in `@raurus/core/page-paths`. Raurus's own interface copy is English-only, so the Raurus UI translator/message-catalog proposal in this historical research section was not adopted, and `getPageSnapshot`/snapshots carry no locale. The library notes remain useful for future optional adapter packages (kept separate from Raurus core packages) and for app-owned content localization.
+> **Adopted scope (2026-12-29; updated 2026-12-30):** the Page path resolver shipped in `@raurus/core/page-paths`, and separate adapter packages `@raurus/paraglide`, `@raurus/next-intl`, and `@raurus/i18next` now build on it (apps install an adapter rather than declaring/importing `@raurus/core` directly). Raurus's own interface copy is English-only, so the Raurus UI translator/message-catalog proposal in this historical research section was not adopted, and `getPageSnapshot`/snapshots carry no locale. The library notes remain the historical basis for the adapter packages and app-owned content localization.
 
 ### Responsibility split
 
@@ -250,7 +250,7 @@ export interface RaurusTranslator {
 
 ## Recommended interface shape
 
-> **Adopted scope (2026-12-29):** only item 1 (`RaurusPagePaths`, shipped in `@raurus/core/page-paths`) and optional `viewSiteHref` config shipped. Item 2 (`RaurusTranslator`) was dropped because Raurus interface copy is English-only; future optional i18n/framework adapter packages should stay separate from Raurus core packages and focus on Page path locale policies plus app content/navigation localization.
+> **Adopted scope (2026-12-29; updated 2026-12-30):** item 1 (`RaurusPagePaths`, shipped in `@raurus/core/page-paths`), optional `viewSiteHref` config, and separate i18n library adapters `@raurus/paraglide`, `@raurus/next-intl`, and `@raurus/i18next` shipped. Item 2 (`RaurusTranslator`) was dropped because Raurus interface copy is English-only; i18n/framework adapter packages stay separate from Raurus core packages and focus on Page path locale policies plus app content/navigation localization.
 
 Rather than a single library adapter that owns detection, routing, and copy, keep two composable pieces plus optional adapters:
 

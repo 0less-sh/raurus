@@ -43,7 +43,7 @@ Without options, `connectBrowserRaurus`:
 | --- | --- | --- |
 | `provider` | required | `<raurus-provider>` element or selector. |
 | `pageId` | resolved current pathname | Explicit canonical Page id; overrides `pagePaths`/`locale`. |
-| `pagePaths` | `createRaurusPagePaths()` | `@raurus/core/page-paths` Page path policy (`basePath`, locale policies, rewrites). |
+| `pagePaths` | `createRaurusPagePaths()` | `RaurusPagePaths` Page path policy from `@raurus/core/page-paths`, or an i18n adapter package (`@raurus/paraglide`, `@raurus/next-intl`, `@raurus/i18next`) (`basePath`, locale policies, rewrites). |
 | `locale` | none | App-resolved locale passed to `resolvePageId`. |
 | `canEdit` | `true` | **Edit capability** for browser editing (no auth boundary). |
 | `debounceMs` | `400` | Draft autosave debounce. |

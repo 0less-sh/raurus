@@ -1,0 +1,49 @@
+{
+    "name": "@raurus/paraglide",
+    "version": "0.0.0",
+    "description": "Paraglide JS i18n adapter for Raurus Page paths and locale policies",
+    "homepage": "https://github.com/0less-sh/raurus#readme",
+    "bugs": {
+        "url": "https://github.com/0less-sh/raurus/issues"
+    },
+    "license": "MIT",
+    "author": "Rayhan Hamada <rayhanhamada@gmail.com>",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/0less-sh/raurus.git",
+        "directory": "packages/paraglide"
+    },
+    "files": [
+        "dist"
+    ],
+    "type": "module",
+    "sideEffects": false,
+    "exports": {
+        ".": "./dist/index.js",
+        "./package.json": "./package.json"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "build": "vp pack",
+        "dev": "vp pack --watch",
+        "test": "vp run @raurus/core#build && vp test run",
+        "typecheck": "vp run @raurus/core#build && tsc --noEmit",
+        "prepublishOnly": "vp run build"
+    },
+    "dependencies": {
+        "@raurus/core": "workspace:*"
+    },
+    "devDependencies": {
+        "@inlang/paraglide-js": "^3.5.1",
+        "@tsconfig/strictest": "^2.0.9",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vite-plus": "catalog:",
+        "vitest": "catalog:"
+    },
+    "peerDependencies": {
+        "@inlang/paraglide-js": "^3.5.1"
+    }
+}

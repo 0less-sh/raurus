@@ -14,6 +14,6 @@ pnpm add @raurus/vinext vinext react react-dom
 
 - `@raurus/vinext` — exports `RaurusVinextProvider` and re-exports the `@raurus/react` client API (editable components, providers, hooks, and types).
 - `@raurus/vinext/style.css` — forwards `@raurus/react/style.css`.
-- `@raurus/vinext/server` — exports `loadRaurusVinextSnapshot`, `loadRaurusVinextSnapshotResult`, `createRaurusPathnameRequestHeaders`, `RAURUS_PATHNAME_HEADER`, `RaurusVinextSnapshotError`, snapshot/header/cookie types, and `@raurus/core/page-paths` `RaurusPagePaths` helpers. Loaders accept `pagePaths` and `locale`; providers accept the same client options.
+- `@raurus/vinext/server` — exports `loadRaurusVinextSnapshot`, `loadRaurusVinextSnapshotResult`, `createRaurusPathnameRequestHeaders`, `RAURUS_PATHNAME_HEADER`, `RaurusVinextSnapshotError`, snapshot/header/cookie types, and `@raurus/core/page-paths` `RaurusPagePaths` helpers. Loaders accept `pagePaths` and `locale`; providers accept the same client options. Apps using next-intl can install `@raurus/next-intl` and pass its `createNextIntlRaurusPagePaths({ routing })` policy without declaring `@raurus/core` directly.
 
 See `examples/vinext` for a complete integration.
