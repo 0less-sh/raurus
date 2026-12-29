@@ -48,6 +48,12 @@ html.dark body {
     padding-bottom: 16px;
 }
 
+.masthead-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
 html.dark .masthead {
     border-color: #27272a;
 }

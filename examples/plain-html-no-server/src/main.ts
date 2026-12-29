@@ -1,7 +1,47 @@
 import "@raurus/core";
 import { connectBrowserRaurus } from "@raurus/browser";
 
+const APP_THEME_STORAGE_KEY = "app-theme";
+
+type AppTheme = "dark" | "light";
+
+const isAppTheme = (value: string | null): value is AppTheme =>
+    value === "dark" || value === "light";
+
+const initializeAppTheme = (): void => {
+    const themeToggle =
+        document.querySelector<HTMLButtonElement>("#app-theme-toggle");
+    const applyAppTheme = (theme: AppTheme): void => {
+        document.documentElement.classList.toggle("dark", theme === "dark");
+
+        if (themeToggle !== null) {
+            themeToggle.textContent =
+                theme === "dark" ? "Site theme: Dark" : "Site theme: Light";
+        }
+    };
+    const storedTheme = window.localStorage.getItem(APP_THEME_STORAGE_KEY);
+    const initialTheme: AppTheme = isAppTheme(storedTheme)
+        ? storedTheme
+        : document.documentElement.classList.contains("dark")
+          ? "dark"
+          : "light";
+
+    applyAppTheme(initialTheme);
+    themeToggle?.addEventListener("click", () => {
+        const nextTheme: AppTheme = document.documentElement.classList.contains(
+            "dark"
+        )
+            ? "light"
+            : "dark";
+
+        applyAppTheme(nextTheme);
+        window.localStorage.setItem(APP_THEME_STORAGE_KEY, nextTheme);
+    });
+};
+
 const main = async (): Promise<void> => {
+    initializeAppTheme();
+
     const pagePathElement = document.querySelector<HTMLElement>("#page-path");
 
     if (pagePathElement !== null) {

@@ -25,7 +25,7 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 
 ## Workspace
 
-- `packages/core/` — `@raurus/core`, core Raurus package: framework-agnostic UI SDK Web Components (no React imports or dependencies) plus pure isomorphic Page path and i18n locale contracts/factories (`RaurusPagePaths`, `normalizePageId`), exported at root and via the server-safe `@raurus/core/page-paths` subpath; Raurus interface copy is English-only (`packages/core/AGENTS.md`).
+- `packages/core/` — `@raurus/core`, core Raurus package: framework-agnostic UI SDK Web Components (no React imports or dependencies) plus pure isomorphic Page path/i18n locale contracts/factories (`RaurusPagePaths`, `normalizePageId`) and theme preference helpers, exported at root and via the server-safe `@raurus/core/page-paths` and `@raurus/core/theme` subpaths; Raurus interface copy is English-only (`packages/core/AGENTS.md`).
 - `packages/react/` — `@raurus/react`, React 19 components and server-backed page hooks derived from the `@raurus/core` primitive with `@ui-sdk/react/primitive`, plus Storybook (`packages/react/AGENTS.md`).
 - `packages/browser/` — `@raurus/browser`, Browser editing Draft/Published page persistence using IndexedDB and object-URL Browser assets, headless controller plus `<raurus-provider>` wiring with `connectBrowserRaurus` (`packages/browser/AGENTS.md`).
 - `packages/browser-react/` — `@raurus/browser-react`, optional React 19 Browser editing bindings (`useRaurusBrowser`, `RaurusBrowserProvider`) composing `@raurus/browser` with `@raurus/react` (`packages/browser-react/AGENTS.md`).

@@ -65,7 +65,11 @@ export default defineConfig({
         css: {
             transformer: "postcss",
         },
-        entry: ["./src/index.ts", "./src/util/page-paths.ts"],
+        entry: [
+            "./src/index.ts",
+            "./src/util/page-paths.ts",
+            "./src/util/theme.ts",
+        ],
         plugins: [tailwindPlugin(), injectCssPlugin()],
         deps: {
             resolveDepSubpath: true,

@@ -1,4 +1,15 @@
 import {
+    applyDocumentTheme,
+    getDocumentTheme,
+    isTheme,
+    readStoredTheme,
+    THEME_ENUM,
+    THEME_STORAGE_KEY,
+    toggleTheme,
+    writeStoredTheme,
+} from "@raurus/core/theme";
+import type { Theme } from "@raurus/core/theme";
+import {
     QueryClient,
     QueryClientProvider,
     queryOptions,
@@ -340,6 +351,116 @@ const PlaceholderPreviewImage = ({ url, alt }: { url: string; alt: string }) =>
         src: url,
         alt,
     });
+
+const ThemeIcon = ({ theme }: { theme: Theme }) =>
+    theme === THEME_ENUM.DARK ? (
+        <svg
+            aria-hidden="true"
+            data-raurus-theme-icon="moon"
+            fill="none"
+            focusable="false"
+            height="15"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            viewBox="0 0 24 24"
+            width="15"
+        >
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z" />
+        </svg>
+    ) : (
+        <svg
+            aria-hidden="true"
+            data-raurus-theme-icon="sun"
+            fill="none"
+            focusable="false"
+            height="15"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            viewBox="0 0 24 24"
+            width="15"
+        >
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" />
+            <path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" />
+            <path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" />
+            <path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" />
+            <path d="m19.07 4.93-1.41 1.41" />
+        </svg>
+    );
+
+const getStoredWindowTheme = () => {
+    const storedTheme = readStoredTheme(window);
+
+    if (storedTheme !== null) {
+        applyDocumentTheme(document, storedTheme);
+    }
+};
+
+const useDashboardTheme = () => {
+    const [theme, setTheme] = useState(() => getDocumentTheme(document));
+
+    useEffect(() => {
+        const handleStorage = (event: StorageEvent) => {
+            const nextTheme = event.newValue;
+
+            if (event.key !== THEME_STORAGE_KEY || !isTheme(nextTheme)) {
+                return;
+            }
+
+            applyDocumentTheme(document, nextTheme);
+            setTheme(nextTheme);
+        };
+
+        window.addEventListener("storage", handleStorage);
+
+        return () => {
+            window.removeEventListener("storage", handleStorage);
+        };
+    }, []);
+
+    const toggle = () => {
+        const nextTheme = toggleTheme(theme);
+
+        applyDocumentTheme(document, nextTheme);
+        writeStoredTheme(window, nextTheme);
+        setTheme(nextTheme);
+    };
+
+    return { theme, toggle };
+};
+
+const ThemeToggleButton = ({
+    theme,
+    onToggle,
+}: {
+    theme: Theme;
+    onToggle: () => void;
+}) => {
+    const darkTheme = theme === THEME_ENUM.DARK;
+    const action = darkTheme ? "Switch to light theme" : "Switch to dark theme";
+    const label = darkTheme ? "Dark" : "Light";
+
+    return (
+        <button
+            aria-label={`Theme mode: ${label}. ${action}`}
+            className={`${ADMIN_BUTTON_VARIANT_ENUM.SECONDARY} theme-toggle`}
+            data-raurus-dashboard-theme-toggle=""
+            type="button"
+            title={action}
+            onClick={onToggle}
+        >
+            <ThemeIcon theme={theme} />
+            <span>{`Theme: ${label}`}</span>
+        </button>
+    );
+};
 
 const PlaceholderCard = ({
     path,
@@ -737,7 +858,9 @@ const Dashboard = ({
     viewSiteHref: string;
 }) => {
     const { page, q, updateUrl } = useDashboardUrlState();
+    const { theme, toggle } = useDashboardTheme();
     const pagesQuery = useQuery(pagesQueryOptions(path));
+
     const pages = pagesQuery.data?.pages ?? [];
 
     const selectedPageId =
@@ -830,6 +953,7 @@ const Dashboard = ({
                             },
                             "View site"
                         )}
+                        <ThemeToggleButton theme={theme} onToggle={toggle} />
                     </div>
                 </header>
                 <section className="dashboard-grid" aria-label="Overview">
@@ -922,6 +1046,8 @@ const Dashboard = ({
 const rootElement = document.querySelector("#raurus-dashboard-root");
 
 if (rootElement instanceof HTMLElement) {
+    getStoredWindowTheme();
+
     const queryClient = new QueryClient({
         defaultOptions: {
             queries: {

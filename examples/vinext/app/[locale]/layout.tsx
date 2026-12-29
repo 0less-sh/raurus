@@ -58,7 +58,7 @@ const LocaleLayout = async ({
         pagePaths,
     });
     return (
-        <html className="dark" lang={locale}>
+        <html className="dark" data-raurus-theme="dark" lang={locale}>
             <body className="min-h-screen bg-zinc-50 font-sans text-black antialiased dark:bg-zinc-950 dark:text-zinc-50">
                 <NextIntlClientProvider locale={locale} messages={messages}>
                     <SiteLayout>

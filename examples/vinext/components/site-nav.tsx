@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
 
 import { Link, usePathname } from "@/i18n/navigation";
 import { pagePaths } from "@/i18n/page-paths";
@@ -22,10 +23,39 @@ const inactiveClass =
 const activeClass =
     "bg-zinc-950 text-zinc-50 dark:bg-zinc-50 dark:text-zinc-950";
 
+const APP_THEME_STORAGE_KEY = "app-theme";
+
+type AppTheme = "dark" | "light";
+
+const isAppTheme = (value: string | null): value is AppTheme =>
+    value === "dark" || value === "light";
+
+const applyAppTheme = (theme: AppTheme) => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+};
+
 export const SiteNav = () => {
     const pathname = usePathname();
     const locale = useLocale();
     const t = useTranslations();
+    const [appTheme, setAppTheme] = useState<AppTheme>("dark");
+
+    useEffect(() => {
+        const stored = window.localStorage.getItem(APP_THEME_STORAGE_KEY);
+
+        if (isAppTheme(stored)) {
+            applyAppTheme(stored);
+            setAppTheme(stored);
+        }
+    }, []);
+
+    const toggleAppTheme = () => {
+        const nextTheme: AppTheme = appTheme === "dark" ? "light" : "dark";
+
+        applyAppTheme(nextTheme);
+        window.localStorage.setItem(APP_THEME_STORAGE_KEY, nextTheme);
+        setAppTheme(nextTheme);
+    };
 
     return (
         <nav
@@ -50,7 +80,19 @@ export const SiteNav = () => {
                     </Link>
                 );
             })}
-            <span className="ml-auto flex items-center gap-1.5">
+            <span className="ml-auto flex flex-wrap items-center gap-1.5">
+                <button
+                    className={`${linkClass} ${inactiveClass} cursor-pointer border-0 bg-transparent`}
+                    data-app-theme-toggle=""
+                    type="button"
+                    onClick={toggleAppTheme}
+                >
+                    {t(
+                        appTheme === "dark"
+                            ? "theme_app_dark"
+                            : "theme_app_light"
+                    )}
+                </button>
                 <span className="text-xs text-zinc-500 dark:text-zinc-400">
                     {t("locale_label")}
                 </span>

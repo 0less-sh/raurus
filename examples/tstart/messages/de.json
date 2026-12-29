@@ -9,6 +9,8 @@
     "locale_label": "Sprache",
     "locale_en": "English",
     "locale_de": "Deutsch",
+    "theme_app_dark": "Website-Theme: Dunkel",
+    "theme_app_light": "Website-Theme: Hell",
     "blog_badge": "Dynamische URL",
     "blog_heading": "Beitrag: {slug}",
     "blog_intro": "Diese Seite wird anhand des konkreten URL-Slugs gespeichert, sodass jeder Beitrag eigene Entwurfs- und veröffentlichte Platzhalter behält. Englische und deutsche Beiträge werden pro Sprache getrennt gespeichert.",

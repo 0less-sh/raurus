@@ -2,6 +2,15 @@ import type { SlotFactory } from "@ui-sdk/core";
 
 import type { Data } from "@/ui/placeholders";
 import { PLACEHOLDER_TYPE_ENUM } from "@/ui/placeholders/constants";
+import {
+    applyDocumentTheme,
+    getDocumentTheme,
+    isTheme,
+    THEME_ENUM,
+    THEME_STORAGE_KEY,
+    toggleTheme,
+    writeStoredTheme,
+} from "@/util/theme";
 
 import {
     DEFAULT_DRAWER_HINT,
@@ -362,6 +371,17 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 positionLabel
             );
 
+            const themeToggle = doc.createElement("button");
+            themeToggle.type = "button";
+            themeToggle.dataset["raurusDrawerThemeToggle"] = "";
+            themeToggle.setAttribute("role", "menuitem");
+            const themeLabel = doc.createElement("span");
+            themeLabel.dataset["raurusDrawerMenuLabel"] = "";
+            themeToggle.append(
+                createIcon(doc, ICON_NAME_ENUM.SUN, 13),
+                themeLabel
+            );
+
             const dashboardLink = doc.createElement("a");
             dashboardLink.dataset["raurusDrawerDashboard"] = "";
             dashboardLink.setAttribute("role", "menuitem");
@@ -395,7 +415,36 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
             );
             logoutForm.append(logoutButton);
 
-            menu.append(positionToggle, dashboardLink, logoutForm);
+            const syncThemeToggle = () => {
+                const theme = getDocumentTheme(doc);
+                const dark = theme === THEME_ENUM.DARK;
+                const icon = dark ? ICON_NAME_ENUM.MOON : ICON_NAME_ENUM.SUN;
+
+                themeLabel.textContent = `Theme: ${dark ? "Dark" : "Light"}`;
+                themeToggle.title = dark
+                    ? "Switch to light theme"
+                    : "Switch to dark theme";
+                themeToggle.setAttribute(
+                    "aria-label",
+                    dark
+                        ? "Theme mode: Dark. Switch to light theme"
+                        : "Theme mode: Light. Switch to dark theme"
+                );
+
+                if (
+                    themeToggle.querySelector<SVGElement>("svg")?.dataset[
+                        "raurusIcon"
+                    ] !== icon
+                ) {
+                    themeToggle.replaceChildren(
+                        createIcon(doc, icon, 13),
+                        themeLabel
+                    );
+                }
+            };
+
+            syncThemeToggle();
+            menu.append(dashboardLink, positionToggle, themeToggle, logoutForm);
             menuWrap.append(menuToggle, menu);
 
             const handle = doc.createElement("button");
@@ -1683,6 +1732,8 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 const state = part.store.get();
                 const { hasAdminSurface } = state;
 
+                syncThemeToggle();
+
                 if (dashboardLink.hidden === hasAdminSurface) {
                     dashboardLink.hidden = !hasAdminSurface;
                 }
@@ -1816,6 +1867,15 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 sync();
             });
 
+            themeToggle.addEventListener("click", () => {
+                const nextTheme = toggleTheme(getDocumentTheme(doc));
+
+                applyDocumentTheme(doc, nextTheme);
+                writeStoredTheme(view, nextTheme);
+                syncThemeToggle();
+                setMenuOpen(false, true);
+            });
+
             dashboardLink.addEventListener("click", () => {
                 setMenuOpen(false);
             });
@@ -1888,9 +1948,21 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 }
             );
 
+            const onStorageTheme = (event: StorageEvent) => {
+                const nextTheme = event.newValue;
+
+                if (event.key !== THEME_STORAGE_KEY || !isTheme(nextTheme)) {
+                    return;
+                }
+
+                applyDocumentTheme(doc, nextTheme);
+                syncThemeToggle();
+            };
+
             if (view) {
                 view.addEventListener("resize", onViewportChange);
                 view.addEventListener("scroll", onViewportChange, true);
+                view.addEventListener("storage", onStorageTheme);
             }
 
             sync();
@@ -1912,6 +1984,7 @@ export const createDrawerSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 if (view) {
                     view.removeEventListener("resize", onViewportChange);
                     view.removeEventListener("scroll", onViewportChange, true);
+                    view.removeEventListener("storage", onStorageTheme);
                 }
             };
         },

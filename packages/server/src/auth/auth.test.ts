@@ -1,5 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 
+import { THEME_STORAGE_KEY } from "@raurus/core/theme";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { PlaceholderData } from "../placeholders";
@@ -408,6 +409,8 @@ describe("createRaurusAuth routes", () => {
             email: dashboardHtml.includes('data-email="owner@example.com"'),
             loading: dashboardHtml.includes("Loading dashboard…"),
             script: dashboardHtml.includes('src="/_raurus/dashboard.js"'),
+            themeAttribute: dashboardHtml.includes('data-raurus-theme="dark"'),
+            appClassAbsent: !dashboardHtml.includes('class="dark"'),
             scriptCsp: csp.includes("script-src 'self'"),
             connectCsp: csp.includes("connect-src 'self'"),
             imgCsp: csp.includes("img-src 'self' data: http: https:"),
@@ -417,6 +420,8 @@ describe("createRaurusAuth routes", () => {
             email: true,
             loading: true,
             script: true,
+            themeAttribute: true,
+            appClassAbsent: true,
             scriptCsp: true,
             connectCsp: true,
             imgCsp: true,
@@ -486,6 +491,9 @@ describe("createRaurusAuth routes", () => {
             hasDashboardApi: script.includes("/dashboard/api/pages"),
             hasSearchUi: script.includes("Search placeholders by ID"),
             hasAltField: script.includes("Alt text"),
+            hasThemeToggle:
+                script.includes("Switch to light theme") &&
+                script.includes(THEME_STORAGE_KEY),
             noReload: !script.includes("window.location.reload()"),
             bundled: script.length > 10_000,
         }).toStrictEqual({
@@ -494,6 +502,7 @@ describe("createRaurusAuth routes", () => {
             hasDashboardApi: true,
             hasSearchUi: true,
             hasAltField: true,
+            hasThemeToggle: true,
             noReload: true,
             bundled: true,
         });

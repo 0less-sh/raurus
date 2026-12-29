@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import type { Data } from "@/ui/placeholders";
 
-import "../../index";
+import { THEME_ATTRIBUTE, THEME_ENUM, THEME_STORAGE_KEY } from "../../index";
 
 const DRAWER_MODE_STORAGE_KEY = "raurus.drawer.mode";
 const DRAWER_POSITION_STORAGE_KEY = "raurus.drawer.position";
@@ -45,6 +45,17 @@ const readStoredJson = (key: string) => {
     // SAFETY: JSON.parse returns an arbitrary JSON value; tests only compare the parsed structure.
     return stored === null ? null : (JSON.parse(stored) as unknown);
 };
+
+const readThemeButtonState = (button: HTMLButtonElement) => ({
+    role: button.getAttribute("role"),
+    text: button.textContent,
+    icon: button.querySelector("svg")?.dataset["raurusIcon"],
+    label: button.getAttribute("aria-label"),
+    title: button.title,
+    themeAttribute: document.documentElement.getAttribute(THEME_ATTRIBUTE),
+    appDark: document.documentElement.classList.contains("dark"),
+    stored: localStorage.getItem(THEME_STORAGE_KEY),
+});
 
 const query = (selector: string) => {
     const element = document.querySelector<HTMLElement>(selector);
@@ -161,17 +172,23 @@ describe("raurus", () => {
     beforeEach(() => {
         document.body.innerHTML = "";
         document.head.innerHTML = "";
+        document.documentElement.classList.remove("dark");
+        document.documentElement.removeAttribute(THEME_ATTRIBUTE);
         window.scrollTo(0, 0);
         localStorage.removeItem(DRAWER_MODE_STORAGE_KEY);
         localStorage.removeItem(DRAWER_POSITION_STORAGE_KEY);
         localStorage.removeItem(DRAWER_SIZE_STORAGE_KEY);
+        localStorage.removeItem(THEME_STORAGE_KEY);
     });
 
     afterEach(() => {
         document.body.innerHTML = "";
+        document.documentElement.classList.remove("dark");
+        document.documentElement.removeAttribute(THEME_ATTRIBUTE);
         localStorage.removeItem(DRAWER_MODE_STORAGE_KEY);
         localStorage.removeItem(DRAWER_POSITION_STORAGE_KEY);
         localStorage.removeItem(DRAWER_SIZE_STORAGE_KEY);
+        localStorage.removeItem(THEME_STORAGE_KEY);
     });
 
     it("registers elements and captures initial placeholder HTML", async () => {
@@ -1564,13 +1581,18 @@ describe("raurus", () => {
                 items: [
                     {
                         role: "menuitem",
+                        text: "Open dashboard",
+                        icon: null,
+                    },
+                    {
+                        role: "menuitem",
                         text: "Position: Auto",
                         icon: "pin",
                     },
                     {
                         role: "menuitem",
-                        text: "Open dashboard",
-                        icon: null,
+                        text: "Theme: Light",
+                        icon: "sun",
                     },
                     {
                         role: "menuitem",
@@ -1582,6 +1604,93 @@ describe("raurus", () => {
             opened: { expanded: "true", hidden: false },
             closedByOutside: { expanded: "false", hidden: true },
             closedByEscape: { expanded: "false", hidden: true },
+        });
+    });
+
+    it("toggles and persists the Raurus theme independently from the app dark class", async () => {
+        document.documentElement.classList.add("dark");
+        await mountProvider();
+        let drawer = query("raurus-drawer");
+
+        let toggle = drawer.querySelector<HTMLButtonElement>(
+            "[data-raurus-drawer-theme-toggle]"
+        );
+
+        if (!(toggle instanceof HTMLButtonElement)) {
+            throw new TypeError("Missing drawer theme toggle");
+        }
+
+        expect(readThemeButtonState(toggle)).toStrictEqual({
+            role: "menuitem",
+            text: "Theme: Light",
+            icon: "sun",
+            label: "Theme mode: Light. Switch to dark theme",
+            title: "Switch to dark theme",
+            themeAttribute: null,
+            appDark: true,
+            stored: null,
+        });
+
+        toggle.click();
+        await flush();
+
+        expect({
+            ...readThemeButtonState(toggle),
+            menuHidden: query("[data-raurus-drawer-menu]").hasAttribute(
+                "hidden"
+            ),
+            focused:
+                document.activeElement ===
+                query("[data-raurus-drawer-menu-toggle]"),
+        }).toStrictEqual({
+            role: "menuitem",
+            text: "Theme: Dark",
+            icon: "moon",
+            label: "Theme mode: Dark. Switch to light theme",
+            title: "Switch to light theme",
+            themeAttribute: THEME_ENUM.DARK,
+            appDark: true,
+            stored: THEME_ENUM.DARK,
+            menuHidden: true,
+            focused: true,
+        });
+
+        document.body.innerHTML = "";
+        document.documentElement.classList.remove("dark");
+        document.documentElement.removeAttribute(THEME_ATTRIBUTE);
+        await mountProvider();
+        drawer = query("raurus-drawer");
+        toggle = drawer.querySelector<HTMLButtonElement>(
+            "[data-raurus-drawer-theme-toggle]"
+        );
+
+        if (!(toggle instanceof HTMLButtonElement)) {
+            throw new TypeError("Missing drawer theme toggle");
+        }
+
+        expect(readThemeButtonState(toggle)).toStrictEqual({
+            role: "menuitem",
+            text: "Theme: Dark",
+            icon: "moon",
+            label: "Theme mode: Dark. Switch to light theme",
+            title: "Switch to light theme",
+            themeAttribute: THEME_ENUM.DARK,
+            appDark: false,
+            stored: THEME_ENUM.DARK,
+        });
+
+        toggle.click();
+        await flush();
+
+        expect(readThemeButtonState(toggle)).toStrictEqual({
+            role: "menuitem",
+            text: "Theme: Light",
+            icon: "sun",
+            label: "Theme mode: Light. Switch to dark theme",
+            title: "Switch to dark theme",
+            themeAttribute: THEME_ENUM.LIGHT,
+            appDark: false,
+            stored: THEME_ENUM.LIGHT,
         });
     });
 

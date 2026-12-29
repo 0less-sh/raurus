@@ -18,7 +18,7 @@ const Document = ({
     wide?: boolean;
     children: ReactNode;
 }) => (
-    <html lang="en" className="dark">
+    <html lang="en" data-raurus-theme="dark">
         {createElement(
             "head",
             null,

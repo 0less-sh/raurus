@@ -1,5 +1,5 @@
 <!doctype html>
-<html class="dark" lang="en">
+<html class="dark" data-raurus-theme="dark" lang="en">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -17,7 +17,17 @@
         <div class="page">
             <header class="masthead">
                 <span class="brand">Raurus</span>
-                <span class="badge">Plain HTML · no server</span>
+                <div class="masthead-actions">
+                    <span class="badge">Plain HTML · no server</span>
+                    <button
+                        class="reset"
+                        id="app-theme-toggle"
+                        data-app-theme-toggle
+                        type="button"
+                    >
+                        Site theme: Dark
+                    </button>
+                </div>
             </header>
 
             <nav class="page-nav" aria-label="Dynamic URL examples">

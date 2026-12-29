@@ -109,6 +109,21 @@ export type {
     RaurusUrlContext,
 } from "@raurus/core/page-paths";
 
+export {
+    applyDocumentTheme,
+    getDocumentTheme,
+    isTheme,
+    readStoredTheme,
+    THEME_ATTRIBUTE,
+    THEME_ENUM,
+    THEME_STORAGE_KEY,
+    THEMES,
+    toggleTheme,
+    writeStoredTheme,
+} from "@raurus/core";
+
+export type { Theme } from "@raurus/core";
+
 export { useRaurusPage } from "./hooks/use-raurus-page";
 
 export type {

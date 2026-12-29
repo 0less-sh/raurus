@@ -400,6 +400,125 @@ describe("tstart server-backed editing E2E", () => {
         expect(await page.locator("html").getAttribute("lang")).toBe("de");
     });
 
+    it("keeps the app theme switcher separate from the Drawer and Dashboard theme switches", async () => {
+        const readThemeState = () =>
+            page.evaluate(() => ({
+                appDark: document.documentElement.classList.contains("dark"),
+                raurusTheme:
+                    document.documentElement.getAttribute("data-raurus-theme"),
+                appThemeStored: localStorage.getItem("app-theme"),
+                raurusThemeStored: localStorage.getItem("raurus.theme"),
+            }));
+
+        await page.goto("/");
+        await page
+            .locator("[data-raurus-launcher] button")
+            .waitFor({ state: "visible" });
+        expect(await readThemeState()).toStrictEqual({
+            appDark: true,
+            raurusTheme: "dark",
+            appThemeStored: null,
+            raurusThemeStored: null,
+        });
+        const appThemeToggle = page.locator("[data-app-theme-toggle]");
+        expect(await appThemeToggle.textContent()).toBe("Site theme: Dark");
+
+        await appThemeToggle.click();
+        await page.waitForFunction(
+            () => !document.documentElement.classList.contains("dark")
+        );
+        expect(await readThemeState()).toStrictEqual({
+            appDark: false,
+            raurusTheme: "dark",
+            appThemeStored: "light",
+            raurusThemeStored: null,
+        });
+
+        await enterEditMode(page);
+        await page.locator("[data-raurus-drawer-menu-toggle]").click();
+        const drawerTheme = page.locator("[data-raurus-drawer-theme-toggle]");
+        expect(await drawerTheme.textContent()).toBe("Theme: Dark");
+
+        await drawerTheme.click();
+        await page.waitForFunction(
+            () =>
+                document.documentElement.getAttribute("data-raurus-theme") ===
+                "light"
+        );
+        expect(await readThemeState()).toStrictEqual({
+            appDark: false,
+            raurusTheme: "light",
+            appThemeStored: "light",
+            raurusThemeStored: "light",
+        });
+
+        await page.locator("[data-raurus-drawer-menu-toggle]").click();
+        expect(await drawerTheme.textContent()).toBe("Theme: Light");
+        await exitEditMode(page);
+
+        await page.reload();
+        await page
+            .locator("[data-raurus-launcher] button")
+            .waitFor({ state: "visible" });
+        await page.waitForFunction(
+            () =>
+                !document.documentElement.classList.contains("dark") &&
+                document.documentElement.getAttribute("data-raurus-theme") ===
+                    "light"
+        );
+        expect(
+            await page.locator("[data-app-theme-toggle]").textContent()
+        ).toBe("Site theme: Light");
+
+        await page.goto("/_raurus/dashboard");
+        await page.locator(".admin-shell").waitFor({ state: "visible" });
+        expect(await readThemeState()).toStrictEqual({
+            appDark: false,
+            raurusTheme: "light",
+            appThemeStored: "light",
+            raurusThemeStored: "light",
+        });
+        const dashboardTheme = page.locator(
+            "[data-raurus-dashboard-theme-toggle]"
+        );
+        expect(await dashboardTheme.textContent()).toContain("Theme: Light");
+
+        await dashboardTheme.click();
+        await page.waitForFunction(
+            () =>
+                document.documentElement.getAttribute("data-raurus-theme") ===
+                "dark"
+        );
+        expect(await dashboardTheme.textContent()).toContain("Theme: Dark");
+        expect(await readThemeState()).toStrictEqual({
+            appDark: false,
+            raurusTheme: "dark",
+            appThemeStored: "light",
+            raurusThemeStored: "dark",
+        });
+
+        await page.goto("/");
+        await page
+            .locator("[data-raurus-launcher] button")
+            .waitFor({ state: "visible" });
+        await page.waitForFunction(
+            () =>
+                !document.documentElement.classList.contains("dark") &&
+                document.documentElement.getAttribute("data-raurus-theme") ===
+                    "dark"
+        );
+        await page.locator("[data-app-theme-toggle]").click();
+        await page.waitForFunction(() =>
+            document.documentElement.classList.contains("dark")
+        );
+        expect(await readThemeState()).toStrictEqual({
+            appDark: true,
+            raurusTheme: "dark",
+            appThemeStored: "dark",
+            raurusThemeStored: "dark",
+        });
+    });
+
     it("logs out from the Drawer, rejects a wrong password, and logs back in", async () => {
         await page.goto("/");
         await page

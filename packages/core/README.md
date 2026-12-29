@@ -1,9 +1,10 @@
 # @raurus/core
 
-Core Raurus package: framework-agnostic visual editing Web Components plus pure Page path and i18n locale contracts. Source is grouped under `src/ui/` (Web Components, primitive, placeholders, styles) and `src/util/` (pure Page path contracts).
+Core Raurus package: framework-agnostic visual editing Web Components plus pure Page path/i18n locale contracts and theme helpers. Source is grouped under `src/ui/` (Web Components, primitive, placeholders, styles) and `src/util/` (pure Page path and theme helpers).
 
-- `@raurus/core` — browser entry that registers and exports the editing elements, `raurus` primitive helpers, types, user-facing constants, and the Page path contracts.
+- `@raurus/core` — browser entry that registers and exports the editing elements, `raurus` primitive helpers, types, user-facing constants, the Page path contracts, and theme helpers.
 - `@raurus/core/page-paths` — pure, server-safe subpath exporting the Page path and identity contracts (`RaurusPagePaths`, `normalizePageId`, path-policy factories) without loading DOM, CSS, or UI SDK code.
+- `@raurus/core/theme` — pure theme contract/helpers (`THEME_ENUM`, `THEMES`, `THEME_ATTRIBUTE`, `THEME_STORAGE_KEY`, read/write/apply helpers) without loading DOM, CSS, or UI SDK code.
 - `@raurus/core/style.css` — bundled core stylesheet.
 
 ## Page paths
@@ -42,6 +43,27 @@ The contract is `resolvePageId({ pathname, locale? })` and `resolveHref({ pageId
 
 `normalizePageId(pathname)` exposes the shared normalization rule; every Raurus package delegates to it.
 
+## Theme
+
+Raurus UI theme is separate from the host app's theme. The Drawer options menu includes a `Theme: Light` / `Theme: Dark` switch (after the Dashboard link and Position switch) and the `@raurus/server` Admin Dashboard header includes a matching theme button. Both set `data-raurus-theme="light"` / `"dark"` on `document.documentElement`, persist the choice in `localStorage["raurus.theme"]`, sync storage changes from other tabs, and apply a stored preference when the provider or dashboard starts. The bundled stylesheet scopes Raurus dark styles under `data-raurus-theme="dark"` and the admin stylesheet uses `:root[data-raurus-theme="dark"]`; they never toggle the app's own `.dark` class or storage key. An absent `data-raurus-theme` attribute uses Raurus's light styles; render an initial `data-raurus-theme="dark"` attribute on `<html>` when dark should be the server-rendered default (as the examples do). Apps remain responsible for their own theme switcher (for example a `.dark` class plus app-owned storage).
+
+Apps can share the Raurus theme contract through `@raurus/core/theme`:
+
+```ts
+import {
+    applyDocumentTheme,
+    getDocumentTheme,
+    readStoredTheme,
+    THEME_ATTRIBUTE,
+    THEME_ENUM,
+} from "@raurus/core/theme";
+
+const storedTheme = readStoredTheme(window);
+applyDocumentTheme(document, storedTheme ?? THEME_ENUM.DARK);
+document.documentElement.getAttribute(THEME_ATTRIBUTE); // "dark" | "light"
+getDocumentTheme(document); // "dark" | "light"
+```
+
 ## Scope
 
-Raurus's own interface (Launcher, Drawer, Admin surface, Dashboard) is English-only; this package contains no UI copy catalog or translator. `@raurus/core/page-paths` keeps server and framework adapters free of browser UI dependencies while `@raurus/core` also renders the Web Components.
+Raurus's own interface (Launcher, Drawer, Admin surface, Dashboard) is English-only; this package contains no UI copy catalog or translator. `@raurus/core/page-paths` and `@raurus/core/theme` keep server and framework adapters free of browser UI dependencies while `@raurus/core` also renders the Web Components.

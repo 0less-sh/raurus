@@ -256,4 +256,55 @@ describe("plain-html-no-server browser editing E2E", () => {
             "Hello world Page draft"
         );
     });
+
+    it("switches the app theme separately from the Raurus Drawer theme", async () => {
+        const readThemeState = () =>
+            page.evaluate(() => ({
+                appDark: document.documentElement.classList.contains("dark"),
+                raurusTheme:
+                    document.documentElement.getAttribute("data-raurus-theme"),
+                appThemeStored: localStorage.getItem("app-theme"),
+                raurusThemeStored: localStorage.getItem("raurus.theme"),
+            }));
+
+        await page.goto("/");
+        await page
+            .locator("[data-raurus-launcher] button")
+            .waitFor({ state: "visible" });
+        expect(await readThemeState()).toStrictEqual({
+            appDark: true,
+            raurusTheme: "dark",
+            appThemeStored: null,
+            raurusThemeStored: null,
+        });
+
+        await page.locator("#app-theme-toggle").click();
+        await page.waitForFunction(
+            () => !document.documentElement.classList.contains("dark")
+        );
+        expect(await readThemeState()).toStrictEqual({
+            appDark: false,
+            raurusTheme: "dark",
+            appThemeStored: "light",
+            raurusThemeStored: null,
+        });
+
+        await enterEditMode(page);
+        await page.locator("[data-raurus-drawer-menu-toggle]").click();
+        const drawerTheme = page.locator("[data-raurus-drawer-theme-toggle]");
+        expect(await drawerTheme.textContent()).toBe("Theme: Dark");
+
+        await drawerTheme.click();
+        await page.waitForFunction(
+            () =>
+                document.documentElement.getAttribute("data-raurus-theme") ===
+                "light"
+        );
+        expect(await readThemeState()).toStrictEqual({
+            appDark: false,
+            raurusTheme: "light",
+            appThemeStored: "light",
+            raurusThemeStored: "light",
+        });
+    });
 });

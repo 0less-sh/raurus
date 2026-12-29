@@ -48,7 +48,7 @@ const NotFound = () => (
 const RootDocument = ({ children }: Readonly<{ children: ReactNode }>) => {
     const snapshot = Route.useLoaderData();
     return (
-        <html className="dark" lang={getLocale()}>
+        <html className="dark" data-raurus-theme="dark" lang={getLocale()}>
             <head>
                 <HeadContent />
             </head>

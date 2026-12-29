@@ -9,6 +9,8 @@
     "locale_label": "Language",
     "locale_en": "English",
     "locale_de": "Deutsch",
+    "theme_app_dark": "Site theme: Dark",
+    "theme_app_light": "Site theme: Light",
     "blog_badge": "Dynamic URL",
     "blog_heading": "Article: {slug}",
     "blog_intro": "This Page is stored per concrete URL slug, so every article keeps its own Draft and Published placeholders. English and German articles are stored separately per locale.",

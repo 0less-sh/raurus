@@ -103,3 +103,18 @@ export type {
     RaurusPagePathsOptions,
     RaurusUrlContext,
 } from "./util/page-paths";
+
+export {
+    applyDocumentTheme,
+    getDocumentTheme,
+    isTheme,
+    readStoredTheme,
+    THEME_ATTRIBUTE,
+    THEME_ENUM,
+    THEME_STORAGE_KEY,
+    THEMES,
+    toggleTheme,
+    writeStoredTheme,
+} from "./util/theme";
+
+export type { Theme } from "./util/theme";
