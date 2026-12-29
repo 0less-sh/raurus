@@ -1,6 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
 
-import { THEME_STORAGE_KEY } from "@raurus/core/theme";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { PlaceholderData } from "../placeholders";
@@ -12,6 +11,7 @@ import type {
     RaurusAuthOptions,
     RaurusPasswordResetEmail,
 } from "./admin";
+import { ADMIN_THEME_STORAGE_KEY } from "./constants";
 
 const BASE_URL = "http://localhost:3000";
 const ORIGIN = BASE_URL;
@@ -493,7 +493,7 @@ describe("createRaurusAuth routes", () => {
             hasAltField: script.includes("Alt text"),
             hasThemeToggle:
                 script.includes("Switch to light theme") &&
-                script.includes(THEME_STORAGE_KEY),
+                script.includes(ADMIN_THEME_STORAGE_KEY),
             noReload: !script.includes("window.location.reload()"),
             bundled: script.length > 10_000,
         }).toStrictEqual({

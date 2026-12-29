@@ -1,15 +1,4 @@
 import {
-    applyDocumentTheme,
-    getDocumentTheme,
-    isTheme,
-    readStoredTheme,
-    THEME_ENUM,
-    THEME_STORAGE_KEY,
-    toggleTheme,
-    writeStoredTheme,
-} from "@raurus/core/theme";
-import type { Theme } from "@raurus/core/theme";
-import {
     QueryClient,
     QueryClientProvider,
     queryOptions,
@@ -26,10 +15,14 @@ import type { PlaceholderData } from "../placeholders";
 import { PLACEHOLDER_TYPE_ENUM } from "../placeholders/constants";
 import {
     ADMIN_BUTTON_VARIANT_ENUM,
+    ADMIN_THEME_ATTRIBUTE,
+    ADMIN_THEME_ENUM,
+    ADMIN_THEME_STORAGE_KEY,
+    ADMIN_THEMES,
     DASHBOARD_QUERY_KEY_PREFIX,
     HISTORY_MODE_ENUM,
 } from "./constants";
-import type { HistoryMode } from "./constants";
+import type { AdminTheme, HistoryMode } from "./constants";
 
 interface DashboardPagesResponse {
     pages: PageSummary[];
@@ -352,8 +345,8 @@ const PlaceholderPreviewImage = ({ url, alt }: { url: string; alt: string }) =>
         alt,
     });
 
-const ThemeIcon = ({ theme }: { theme: Theme }) =>
-    theme === THEME_ENUM.DARK ? (
+const ThemeIcon = ({ theme }: { theme: AdminTheme }) =>
+    theme === ADMIN_THEME_ENUM.DARK ? (
         <svg
             aria-hidden="true"
             data-raurus-theme-icon="moon"
@@ -395,26 +388,75 @@ const ThemeIcon = ({ theme }: { theme: Theme }) =>
         </svg>
     );
 
+const isAdminTheme = (value: string | null): value is AdminTheme =>
+    ADMIN_THEMES.some((theme) => theme === value);
+
+const toggleAdminTheme = (theme: AdminTheme) =>
+    theme === ADMIN_THEME_ENUM.DARK
+        ? ADMIN_THEME_ENUM.LIGHT
+        : ADMIN_THEME_ENUM.DARK;
+
+const getDocumentAdminTheme = (doc: Document) =>
+    doc.documentElement.getAttribute(ADMIN_THEME_ATTRIBUTE) ===
+    ADMIN_THEME_ENUM.DARK
+        ? ADMIN_THEME_ENUM.DARK
+        : ADMIN_THEME_ENUM.LIGHT;
+
+const applyDocumentAdminTheme = (doc: Document, theme: AdminTheme) => {
+    doc.documentElement.setAttribute(ADMIN_THEME_ATTRIBUTE, theme);
+};
+
+const readStoredAdminTheme = (view: Window | null) => {
+    if (view === null) {
+        return null;
+    }
+
+    try {
+        const stored = view.localStorage.getItem(ADMIN_THEME_STORAGE_KEY);
+
+        return isAdminTheme(stored) ? stored : null;
+    } catch {
+        return null;
+    }
+};
+
+const writeStoredAdminTheme = (view: Window | null, theme: AdminTheme) => {
+    if (view === null) {
+        return;
+    }
+
+    try {
+        view.localStorage.setItem(ADMIN_THEME_STORAGE_KEY, theme);
+    } catch (error: unknown) {
+        if (!(error instanceof DOMException)) {
+            throw error;
+        }
+    }
+};
+
 const getStoredWindowTheme = () => {
-    const storedTheme = readStoredTheme(window);
+    const storedTheme = readStoredAdminTheme(window);
 
     if (storedTheme !== null) {
-        applyDocumentTheme(document, storedTheme);
+        applyDocumentAdminTheme(document, storedTheme);
     }
 };
 
 const useDashboardTheme = () => {
-    const [theme, setTheme] = useState(() => getDocumentTheme(document));
+    const [theme, setTheme] = useState(() => getDocumentAdminTheme(document));
 
     useEffect(() => {
         const handleStorage = (event: StorageEvent) => {
             const nextTheme = event.newValue;
 
-            if (event.key !== THEME_STORAGE_KEY || !isTheme(nextTheme)) {
+            if (
+                event.key !== ADMIN_THEME_STORAGE_KEY ||
+                !isAdminTheme(nextTheme)
+            ) {
                 return;
             }
 
-            applyDocumentTheme(document, nextTheme);
+            applyDocumentAdminTheme(document, nextTheme);
             setTheme(nextTheme);
         };
 
@@ -426,10 +468,10 @@ const useDashboardTheme = () => {
     }, []);
 
     const toggle = () => {
-        const nextTheme = toggleTheme(theme);
+        const nextTheme = toggleAdminTheme(theme);
 
-        applyDocumentTheme(document, nextTheme);
-        writeStoredTheme(window, nextTheme);
+        applyDocumentAdminTheme(document, nextTheme);
+        writeStoredAdminTheme(window, nextTheme);
         setTheme(nextTheme);
     };
 
@@ -440,10 +482,10 @@ const ThemeToggleButton = ({
     theme,
     onToggle,
 }: {
-    theme: Theme;
+    theme: AdminTheme;
     onToggle: () => void;
 }) => {
-    const darkTheme = theme === THEME_ENUM.DARK;
+    const darkTheme = theme === ADMIN_THEME_ENUM.DARK;
     const action = darkTheme ? "Switch to light theme" : "Switch to dark theme";
     const label = darkTheme ? "Dark" : "Light";
 

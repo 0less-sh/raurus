@@ -1,5 +1,21 @@
 export const DEFAULT_ADMIN_PATH = "/_raurus";
 
+export const ADMIN_THEME_ATTRIBUTE = "data-raurus-theme";
+export const ADMIN_THEME_STORAGE_KEY = "raurus.theme";
+
+export const ADMIN_THEME_ENUM = {
+    LIGHT: "light",
+    DARK: "dark",
+} as const;
+
+export type AdminTheme =
+    (typeof ADMIN_THEME_ENUM)[keyof typeof ADMIN_THEME_ENUM];
+
+export const ADMIN_THEMES = [
+    ADMIN_THEME_ENUM.LIGHT,
+    ADMIN_THEME_ENUM.DARK,
+] as const satisfies readonly AdminTheme[];
+
 export const SETUP_CLAIM_ID = "raurus:setup-claim";
 export const MAX_ADMIN_BODY_BYTES = 64 * 1024;
 export const SETUP_CLAIM_TTL_MS = 10 * 60 * 1000;
