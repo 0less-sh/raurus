@@ -1,6 +1,6 @@
 # Raurus Monorepo
 
-Raurus is a TypeScript monorepo for a framework-agnostic visual editing library on UI SDK Web Components. `@raurus/core-ui` renders editable HTML elements backed by page-local placeholder metadata; `examples/plain-html-no-server` and `examples/react-no-server` demonstrate Browser editing (browser storage, no server or framework backend), while `examples/vinext`, `examples/tstart`, and `examples/tstart-cf` demonstrate server-backed framework integrations. Shared conventions live here; package and example `AGENTS.md` files hold local context only and reference this file.
+Raurus is a TypeScript monorepo for a framework-agnostic visual editing library on UI SDK Web Components. `@raurus/core` renders editable HTML elements backed by page-local placeholder metadata; `examples/plain-html-no-server` and `examples/react-no-server` demonstrate Browser editing (browser storage, no server or framework backend), while `examples/vinext`, `examples/tstart`, and `examples/tstart-cf` demonstrate server-backed framework integrations. Shared conventions live here; package and example `AGENTS.md` files hold local context only and reference this file.
 
 ## Commands
 
@@ -25,9 +25,8 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 
 ## Workspace
 
-- `packages/shared/` — `@raurus/shared`, pure isomorphic Page path contracts/factories (`RaurusPagePaths`, `normalizePageId`) and Raurus UI copy i18n contracts/catalog (`RaurusTranslator`, `raurus.*` keys) shared by all packages (`packages/shared/AGENTS.md`).
-- `packages/core-ui/` — `@raurus/core-ui`, framework-agnostic UI SDK Web Components; no React imports or dependencies (`packages/core-ui/AGENTS.md`).
-- `packages/react/` — `@raurus/react`, React 19 components and server-backed page hooks derived from the `@raurus/core-ui` primitive with `@ui-sdk/react/primitive`, plus Storybook (`packages/react/AGENTS.md`).
+- `packages/core/` — `@raurus/core`, core Raurus package: framework-agnostic UI SDK Web Components (no React imports or dependencies) plus pure isomorphic Page path and i18n locale contracts/factories (`RaurusPagePaths`, `normalizePageId`), exported at root and via the server-safe `@raurus/core/page-paths` subpath; Raurus interface copy is English-only (`packages/core/AGENTS.md`).
+- `packages/react/` — `@raurus/react`, React 19 components and server-backed page hooks derived from the `@raurus/core` primitive with `@ui-sdk/react/primitive`, plus Storybook (`packages/react/AGENTS.md`).
 - `packages/browser/` — `@raurus/browser`, Browser editing Draft/Published page persistence using IndexedDB and object-URL Browser assets, headless controller plus `<raurus-provider>` wiring with `connectBrowserRaurus` (`packages/browser/AGENTS.md`).
 - `packages/browser-react/` — `@raurus/browser-react`, optional React 19 Browser editing bindings (`useRaurusBrowser`, `RaurusBrowserProvider`) composing `@raurus/browser` with `@raurus/react` (`packages/browser-react/AGENTS.md`).
 - `packages/server/` — `@raurus/server`, fetch-first backend with object storage/content adapters, integrated Better Auth owner setup/admin surface, and the `createRaurus` entry (`packages/server/AGENTS.md`).
@@ -38,7 +37,7 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 - `examples/vinext/` — vinext App Router integration on Vite+ deployed on Cloudflare Workers with `@cloudflare/vite-plugin`, D1, R2, next-intl locale routing (`app/[locale]`), and dynamic `/blog/[slug]` route (`examples/vinext/AGENTS.md`).
 - `examples/tstart/` — TanStack Start + React integration on Vite+ with Paraglide JS locale routing and dynamic `/blog/$slug` route (`examples/tstart/AGENTS.md`).
 - `examples/tstart-cf/` — TanStack Start on Cloudflare Workers with D1/R2 bindings, Paraglide JS locale routing, dynamic `/blog/$slug` route, and custom `src/server.ts` middleware entrypoint (`examples/tstart-cf/AGENTS.md`).
-- `examples/plain-html-no-server/` — plain HTML + `@raurus/core-ui` + `@raurus/browser` with dynamic URL nav, Browser editing IndexedDB Draft/Published page persistence, and Browser assets, no server (`examples/plain-html-no-server/AGENTS.md`).
+- `examples/plain-html-no-server/` — plain HTML + `@raurus/core` + `@raurus/browser` with dynamic URL nav, Browser editing IndexedDB Draft/Published page persistence, and Browser assets, no server (`examples/plain-html-no-server/AGENTS.md`).
 - `examples/react-no-server/` — Vite+ React 19 + `@raurus/react` + `@raurus/browser-react` + `@raurus/browser` with dynamic URL nav, Browser editing IndexedDB Draft/Published page persistence, and Browser assets, no server (`examples/react-no-server/AGENTS.md`).
 - `docs/agents/` — issue tracker, triage, and domain workflow docs; `CONTEXT.md` — domain language.
 

@@ -1,5 +1,5 @@
 ---
-"@raurus/core-ui": minor
+"@raurus/core": minor
 ---
 
 Polish the Drawer editing experience:

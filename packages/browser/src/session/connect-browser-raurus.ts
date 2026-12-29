@@ -1,11 +1,10 @@
-import { SAVE_STATUS_ENUM } from "@raurus/core-ui";
-import type { Data } from "@raurus/core-ui";
-import { translateRaurusMessage } from "@raurus/shared";
+import { SAVE_STATUS_ENUM } from "@raurus/core";
+import type { Data } from "@raurus/core";
 
 import { isPlaceholderInput } from "@/placeholders/data";
 
 import { createBrowserRaurusController } from "./browser-raurus-controller";
-import { DEFAULT_BROWSER_DRAWER_HINT_KEY } from "./constants";
+import { DEFAULT_BROWSER_DRAWER_HINT } from "./constants";
 import type {
     BrowserRaurusControllerOptions,
     BrowserRaurusProviderElement,
@@ -115,7 +114,7 @@ export const connectBrowserRaurus = async (
 
     if (customElements.get("raurus-provider") === undefined) {
         throw new Error(
-            'Raurus Provider elements are not defined. Import "@raurus/core-ui" before calling connectBrowserRaurus.'
+            'Raurus Provider elements are not defined. Import "@raurus/core" before calling connectBrowserRaurus.'
         );
     }
 
@@ -125,7 +124,7 @@ export const connectBrowserRaurus = async (
 
     if (api === undefined) {
         throw new Error(
-            "The Raurus Provider did not initialize. Make sure it is connected to the document and @raurus/core-ui is imported."
+            "The Raurus Provider did not initialize. Make sure it is connected to the document and @raurus/core is imported."
         );
     }
 
@@ -184,20 +183,7 @@ export const connectBrowserRaurus = async (
     const canEdit = options.canEdit ?? true;
     const hasAdminSurface = options.hasAdminSurface ?? false;
 
-    const drawerHint =
-        options.drawerHint ??
-        translateRaurusMessage(
-            options.translator,
-            DEFAULT_BROWSER_DRAWER_HINT_KEY
-        );
-
-    if (options.locale !== undefined) {
-        provider.locale = options.locale;
-    }
-
-    if (options.translator !== undefined) {
-        provider.translator = options.translator;
-    }
+    const drawerHint = options.drawerHint ?? DEFAULT_BROWSER_DRAWER_HINT;
 
     provider.canEdit = canEdit;
 
@@ -239,8 +225,6 @@ export const connectBrowserRaurus = async (
             provider.resolveImage = undefined;
             provider.hasUnpublishedDraft = false;
             provider.saveStatus = SAVE_STATUS_ENUM.IDLE;
-            provider.locale = undefined;
-            provider.translator = undefined;
             provider.drawerHint = undefined;
             provider.setAttribute("publishable", "false");
         },

@@ -1,4 +1,3 @@
-import type { RaurusTranslator } from "@raurus/shared";
 import { type } from "arktype";
 import { betterAuth } from "better-auth";
 import type { Auth, BetterAuthOptions } from "better-auth";
@@ -85,14 +84,8 @@ export interface RaurusAuthOptions {
     ) => void | Promise<void>;
     appName?: string;
     cookiePrefix?: string;
-    /** Locale-bound Raurus UI copy translator for Admin surface pages and the Dashboard. */
-    translator?: RaurusTranslator;
-    /** Per-request translator resolver for applications with request locale detection. */
-    getTranslator?: (request: Request) => RaurusTranslator;
     /** Target for the Dashboard "View site" link. Defaults to `/`. */
     viewSiteHref?: string | ((request: Request) => string);
-    /** HTML lang attribute for Admin surface pages. Defaults to `en`. */
-    adminLocale?: string;
     /** Allow public reads of page and asset content. Defaults to true. */
     publicReads?: boolean;
     /** Allow anonymous reads of the content API docs. Defaults to false. */
@@ -642,10 +635,6 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
 ) => {
     const adminPath = normalizeAdminPath(options.path ?? DEFAULT_ADMIN_PATH);
     const { baseURL, secret } = options;
-    const adminLocale = options.adminLocale ?? "en";
-
-    const resolveTranslator = (request: Request) =>
-        options.getTranslator?.(request) ?? options.translator;
 
     const resolveViewSiteHref = (request: Request) =>
         isViewSiteResolver(options.viewSiteHref)
@@ -825,8 +814,6 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
             renderSetupPage({
                 path: adminPath,
                 token,
-                locale: adminLocale,
-                translator: resolveTranslator(request),
             })
         );
     };
@@ -871,8 +858,6 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
                     token: "",
                     email,
                     error: "Invalid setup token.",
-                    locale: adminLocale,
-                    translator: resolveTranslator(request),
                 }),
                 400
             );
@@ -885,8 +870,6 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
                     token,
                     email,
                     error: "Enter a valid email address.",
-                    locale: adminLocale,
-                    translator: resolveTranslator(request),
                 }),
                 400
             );
@@ -902,8 +885,6 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
                     token,
                     email,
                     error: `Password must be ${MIN_PASSWORD_LENGTH}–${MAX_PASSWORD_LENGTH} characters.`,
-                    locale: adminLocale,
-                    translator: resolveTranslator(request),
                 }),
                 400
             );
@@ -1037,8 +1018,6 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
                         ? next
                         : `${adminPath}/dashboard`,
                 showForgotPassword: passwordRecoveryEnabled,
-                locale: adminLocale,
-                translator: resolveTranslator(request),
                 notice:
                     url.searchParams.get("reset") === "1"
                         ? "Password updated. Log in with your new password."
@@ -1096,8 +1075,6 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
                     next,
                     email,
                     error: "Enter your email and password.",
-                    locale: adminLocale,
-                    translator: resolveTranslator(request),
                 }),
                 400
             );
@@ -1128,8 +1105,6 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
                         next,
                         email,
                         error: "Too many attempts. Try again later.",
-                        locale: adminLocale,
-                        translator: resolveTranslator(request),
                     }),
                     429
                 );
@@ -1141,8 +1116,6 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
                     next,
                     email,
                     error: "Invalid email or password.",
-                    locale: adminLocale,
-                    translator: resolveTranslator(request),
                 }),
                 401
             );
@@ -1177,8 +1150,6 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
         return htmlResponse(
             renderForgotPasswordPage({
                 path: adminPath,
-                locale: adminLocale,
-                translator: resolveTranslator(request),
             })
         );
     };
@@ -1242,8 +1213,6 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
                     path: adminPath,
                     email,
                     error: "Enter a valid email address.",
-                    locale: adminLocale,
-                    translator: resolveTranslator(request),
                 }),
                 400
             );
@@ -1311,8 +1280,6 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
             renderResetPasswordPage({
                 path: adminPath,
                 token,
-                locale: adminLocale,
-                translator: resolveTranslator(request),
             })
         );
     };
@@ -1369,8 +1336,6 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
                     path: adminPath,
                     token: "",
                     error: "This reset link is invalid or expired. Request a new one.",
-                    locale: adminLocale,
-                    translator: resolveTranslator(request),
                 }),
                 400
             );
@@ -1385,8 +1350,6 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
                     path: adminPath,
                     token,
                     error: `Password must be ${MIN_PASSWORD_LENGTH}–${MAX_PASSWORD_LENGTH} characters.`,
-                    locale: adminLocale,
-                    translator: resolveTranslator(request),
                 }),
                 400
             );
@@ -1412,8 +1375,6 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
                         path: adminPath,
                         token,
                         error: "This reset link is invalid or expired. Request a new one.",
-                        locale: adminLocale,
-                        translator: resolveTranslator(request),
                     }),
                     400
                 );
@@ -1493,8 +1454,6 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
                 path: adminPath,
                 email: state.session.user.email,
                 viewSiteHref: resolveViewSiteHref(request),
-                locale: adminLocale,
-                translator: resolveTranslator(request),
             }),
             200,
             { setCookies: state.headers }

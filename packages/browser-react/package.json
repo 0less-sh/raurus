@@ -28,14 +28,13 @@
         "build": "vp pack",
         "dev": "vp pack --watch",
         "test": "vp test run",
-        "typecheck": "vp run @raurus/core-ui#build && vp run @raurus/browser#build && tsc --noEmit",
+        "typecheck": "vp run @raurus/core#build && vp run @raurus/browser#build && tsc --noEmit",
         "prepublishOnly": "vp run build"
     },
     "dependencies": {
         "@raurus/browser": "workspace:*",
-        "@raurus/core-ui": "workspace:*",
-        "@raurus/react": "workspace:*",
-        "@raurus/shared": "workspace:*"
+        "@raurus/core": "workspace:*",
+        "@raurus/react": "workspace:*"
     },
     "devDependencies": {
         "@tsconfig/strictest": "^2.0.9",

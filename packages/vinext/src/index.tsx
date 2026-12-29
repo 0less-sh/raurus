@@ -1,8 +1,11 @@
 "use client";
 
+import {
+    createRaurusPagePaths,
+    normalizePageId,
+} from "@raurus/core/page-paths";
 import { RaurusPageProvider } from "@raurus/react";
 import type { RaurusPageSnapshot } from "@raurus/react";
-import { createRaurusPagePaths, normalizePageId } from "@raurus/shared";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";

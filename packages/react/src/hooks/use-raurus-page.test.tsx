@@ -1,8 +1,4 @@
-import {
-    createLocaleQualifiedRaurusPagePaths,
-    createRaurusTranslator,
-    RAURUS_MESSAGE_KEY_ENUM,
-} from "@raurus/shared";
+import { createLocaleQualifiedRaurusPagePaths } from "@raurus/core/page-paths";
 import { act, createElement } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -306,7 +302,7 @@ describe("useRaurusPage session revalidation", () => {
 });
 
 describe("useRaurusPage path and locale integration", () => {
-    it("resolves localized Page ids through pagePaths and forwards translator and locale", async () => {
+    it("resolves localized Page ids through pagePaths", async () => {
         const state = { loggedOut: false };
         const { fetcher, requests } = createFetcher(state);
 
@@ -317,18 +313,6 @@ describe("useRaurusPage path and locale integration", () => {
             localePrefix: "as-needed",
             rewrites: { "/ueber-uns": "/about" },
         });
-
-        const translator = createRaurusTranslator({
-            [RAURUS_MESSAGE_KEY_ENUM.LAUNCHER_EDIT_PAGE]: "Seite bearbeiten",
-        });
-
-        let context: RaurusContextValue | undefined;
-
-        const Capture = () => {
-            context = useRaurus();
-
-            return null;
-        };
 
         window.history.replaceState(null, "", "/docs/de/ueber-uns/");
         const container = document.createElement("div");
@@ -342,9 +326,7 @@ describe("useRaurusPage path and locale integration", () => {
                         fetcher={fetcher}
                         locale="de"
                         pagePaths={pagePaths}
-                        translator={translator}
                     >
-                        <Capture />
                         <RaurusEditable id="hero">
                             <h1>Welcome</h1>
                         </RaurusEditable>
@@ -357,12 +339,10 @@ describe("useRaurusPage path and locale integration", () => {
             await settle();
 
             expect(requests).toContain("/_raurus/api/pages/%2Fde%2Fabout");
-            expect(context?.state.locale).toBe("de");
-            expect(context?.state.translator).toBe(translator);
             expect(
                 document.querySelector("[data-raurus-launcher-button]")
                     ?.textContent
-            ).toBe("Seite bearbeiten");
+            ).toBe("Edit page");
         } finally {
             await act(async () => {
                 current.unmount();

@@ -11,8 +11,8 @@
         "test": "vp run @raurus/e2e#build && vp test run"
     },
     "dependencies": {
+        "@raurus/core": "workspace:*",
         "@raurus/server": "workspace:*",
-        "@raurus/shared": "workspace:*",
         "@raurus/tstart-react": "workspace:*",
         "@t3-oss/env-core": "catalog:",
         "@tailwindcss/vite": "^4.3.5",

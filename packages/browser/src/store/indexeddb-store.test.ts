@@ -1,5 +1,5 @@
 // oxlint-disable vitest/max-expects -- store integration tests assert persistence, cleanup, and validation outcomes together.
-import type { Data } from "@raurus/core-ui";
+import type { Data } from "@raurus/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { createBrowserAssetUrl } from "@/assets/browser-asset-url";

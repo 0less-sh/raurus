@@ -17,7 +17,7 @@ Private internal Playwright + Vitest E2E harness for Raurus examples. Shared wor
 - Tests own their lifecycle explicitly: start server + browser in `beforeAll`, create a fresh browser context/page in `beforeEach`, close the context in `afterEach`, then close browser/stop server/remove temporary state in `afterAll`.
 - Server-backed example tests isolate storage per suite (temporary SQLite/uploads for `tstart`; `RAURUS_E2E_STATE_DIR` temp state for Cloudflare examples) and reuse owner `storageState` across tests that need an owner session.
 - Keep fixture files real and valid: uploaded image fixtures must decode in Chromium, and `disallowed.svg` exercises MIME-type rejection.
-- Playwright browsers are cached in CI by `.github/workflows/ci.yml` (covered by the Playwright cache); locally install Chromium once with `pnpm exec --filter @raurus/core-ui -- playwright install chromium`.
+- Playwright browsers are cached in CI by `.github/workflows/ci.yml` (covered by the Playwright cache); locally install Chromium once with `pnpm exec --filter @raurus/core -- playwright install chromium`.
 
 ## Testing
 

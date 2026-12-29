@@ -1,4 +1,3 @@
-import type { RaurusTranslator } from "@raurus/shared";
 import type { ChangeDetails } from "@ui-sdk/core";
 
 import type { Data } from "@/placeholders";
@@ -45,10 +44,6 @@ export interface RaurusOptions {
     hasAdminSurface?: boolean;
     /** Hint copy shown in the Drawer when a Placeholder is selected. */
     drawerHint?: string;
-    /** Resolved UI locale. Used by bindings to re-sync localized copy. */
-    locale?: string;
-    /** Locale-bound Raurus UI copy translator. Defaults to the English catalog. */
-    translator?: RaurusTranslator;
     /** Visible save status shown in the Drawer. Defaults to `idle`. */
     saveStatus?: SaveStatus;
     /** Called when the Drawer saves draft changes or exits Edit mode; throw to keep the Drawer open. */
@@ -92,8 +87,6 @@ export interface RaurusState {
     canEdit: boolean;
     hasAdminSurface: boolean;
     drawerHint: string;
-    locale: string | null;
-    translator: RaurusTranslator;
     saveStatus: SaveStatus;
     publishable: boolean;
     hasUnpublishedDraft: boolean;

@@ -1,6 +1,6 @@
 # Drawer positioning modes and editing controls
 
-> Status: implemented 2026-12-26 (`@raurus/core-ui`, `@raurus/react`, examples). Supersedes the Drawer positioning/drag behavior, placement of logout, and manual `Save changes` action from [ADR-0003](0003-raurus-admin-surface.md) §3–§4.
+> Status: implemented 2026-12-26 (`@raurus/core`, `@raurus/react`, examples). Supersedes the Drawer positioning/drag behavior, placement of logout, and manual `Save changes` action from [ADR-0003](0003-raurus-admin-surface.md) §3–§4.
 >
 > Update 2026-12-26: the Dashboard link and logout form are hidden when `hasAdminSurface` is false for **Browser editing**; see [ADR-0008](0008-browser-editing-without-server.md). The remaining options menu controls and behavior below stand.
 

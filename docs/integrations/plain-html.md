@@ -2,18 +2,18 @@
 
 Baseline integration for Raurus Web Components without a framework. Last updated: 2026-12-29.
 
-All integrations consume `@raurus/core-ui` Web Components as the framework-agnostic baseline.
+All integrations consume `@raurus/core` Web Components as the framework-agnostic baseline.
 
 ## Packages
 
 | Package | Description |
 | --- | --- |
-| `@raurus/core-ui` | Framework-agnostic visual editing elements built with UI SDK Web Components |
+| `@raurus/core` | Core Raurus package: framework-agnostic visual editing elements built with UI SDK Web Components plus Page path contracts (`@raurus/core/page-paths`) |
 | `@raurus/browser` | Browser editing Draft/Published page persistence and Browser assets in IndexedDB |
 
 ## Examples
 
-- [`examples/plain-html-no-server`](../../examples/plain-html-no-server) — vanilla TypeScript + HTML using `@raurus/core-ui` and `@raurus/browser` with no server; includes dynamic URL navigation (`/`, `/blog/hello-world`, `/blog/second-post`) with per-Page Browser content and displayed Page path.
+- [`examples/plain-html-no-server`](../../examples/plain-html-no-server) — vanilla TypeScript + HTML using `@raurus/core` and `@raurus/browser` with no server; includes dynamic URL navigation (`/`, `/blog/hello-world`, `/blog/second-post`) with per-Page Browser content and displayed Page path.
 
 ## Capabilities
 
@@ -21,8 +21,8 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 
 | Capability | Status | Evidence | Notes |
 | --- | --- | --- | --- |
-| Browser editing | Implemented | `@raurus/browser` DOM wiring (`connectBrowserRaurus`); [`examples/plain-html-no-server`](../../examples/plain-html-no-server) | Browser storage per origin; no Owner or Admin surface; `pagePaths`/`locale`/`translator` supported |
-| Dynamic paths and i18n copy | Implemented | `connectBrowserRaurus` `pagePaths`, `locale`, `translator`; `@raurus/shared`; [`examples/plain-html-no-server`](../../examples/plain-html-no-server) dynamic URL nav | Same Page path policy and locale-bound Raurus UI copy as server/React integrations; each concrete pathname (`/`, `/blog/hello-world`, `/blog/second-post`) keeps isolated IndexedDB Draft/Published content |
+| Browser editing | Implemented | `@raurus/browser` DOM wiring (`connectBrowserRaurus`); [`examples/plain-html-no-server`](../../examples/plain-html-no-server) | Browser storage per origin; no Owner or Admin surface; `pagePaths`/`locale` supported for Page identity |
+| Dynamic paths and i18n routing | Implemented | `connectBrowserRaurus` `pagePaths`, `locale`; `@raurus/core/page-paths`; [`examples/plain-html-no-server`](../../examples/plain-html-no-server) dynamic URL nav | Same Page path policy as server/React integrations; each concrete pathname (`/`, `/blog/hello-world`, `/blog/second-post`) keeps isolated IndexedDB Draft/Published content; Raurus interface copy is English-only |
 | Server-backed page client | Planned | — | Non-React server-backed page client and session-binding parity with `useRaurusPage`/`RaurusPageProvider` in [Shared foundations](../roadmap.md#1-shared-foundations) |
 
 ## Related

@@ -4,16 +4,19 @@ import {
     PLACEHOLDER_CHANGE_REASON_ENUM,
     PLACEHOLDER_TYPE_ENUM,
     SAVE_STATUS_ENUM,
-} from "@raurus/core-ui";
+} from "@raurus/core";
 import type {
     Data,
     ImageResolver,
     RaurusOptions,
     SaveHandler,
     SaveStatus,
-} from "@raurus/core-ui";
-import { createRaurusPagePaths, normalizePageId } from "@raurus/shared";
-import type { RaurusPagePaths, RaurusTranslator } from "@raurus/shared";
+} from "@raurus/core";
+import {
+    createRaurusPagePaths,
+    normalizePageId,
+} from "@raurus/core/page-paths";
+import type { RaurusPagePaths } from "@raurus/core/page-paths";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -46,8 +49,6 @@ export interface RaurusPageSnapshot {
     canEdit: boolean;
     /** Owner-only hint computed server-side; custom snapshots may omit it. */
     hasUnpublishedDraft?: boolean;
-    /** Locale resolved by the server adapter for this snapshot. */
-    locale?: string;
 }
 
 const DEFAULT_PAGE_PATHS = createRaurusPagePaths();
@@ -588,8 +589,6 @@ export interface UseRaurusPageOptions {
     pagePaths?: RaurusPagePaths;
     /** Locale resolved by the application i18n runtime for the current Page. */
     locale?: string;
-    /** Locale-bound Raurus UI copy translator forwarded to the Provider. */
-    translator?: RaurusTranslator;
     /** Serializable server snapshot for the initial render. */
     initialSnapshot?: RaurusPageSnapshot | null;
     /** Notifies the caller whether unsaved draft changes are pending. */
@@ -602,7 +601,6 @@ export interface UseRaurusPageOptions {
 
 export interface UseRaurusPageResult {
     pageId: string;
-    locale: string | null;
     loading: boolean;
     error: string | null;
     initialPlaceholders: Map<string, Data> | null;
@@ -1440,7 +1438,6 @@ export const useRaurusPage = (options: UseRaurusPageOptions = {}) => {
 
     return {
         pageId,
-        locale: options.locale ?? null,
         loading: current.loading,
         error: current.error,
         initialPlaceholders: current.initialPlaceholders,

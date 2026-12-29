@@ -35,9 +35,9 @@ export const raurus = createRaurus({
 
 ## Localization and dynamic routes
 
-- Paraglide JS is configured by `project.inlang/settings.json` and the flat underscore message catalogs in `messages/en.json` and `messages/de.json` (including the full Raurus `raurus_*` UI copy catalog). Generated `src/paraglide/` output is gitignored.
+- Paraglide JS is configured by `project.inlang/settings.json` and the flat underscore message catalogs for site content and navigation in `messages/en.json` and `messages/de.json`. Raurus interface copy is English-only. Generated `src/paraglide/` output is gitignored.
 - `src/server.ts` wraps the TanStack Start server handler with `paraglideMiddleware` using the original request, while `src/router.tsx` configures `rewrite.input = deLocalizeUrl` and `rewrite.output = localizeUrl`; `vite.config.ts` maps localized paths such as `/de/funktionen` ↔ `/features` and `/de/neuigkeiten/:slug` ↔ `/blog/:slug` and excludes `/_raurus` admin/API routes from Paraglide routing.
-- `src/i18n/page-paths.ts` builds the shared locale-qualified Page path policy (`/en/...`, `/de/...` canonical route ids) with `@raurus/shared`, and `src/i18n/translator.ts` binds the Raurus UI copy keys to Paraglide messages. `src/components/raurus-start-provider.tsx` passes the resolved locale, Page paths, and translator to `RaurusStartProvider`.
+- `src/i18n/page-paths.ts` builds the locale-qualified Page path policy (`/en/...`, `/de/...` canonical route ids) with `@raurus/core/page-paths`, and `src/components/raurus-start-provider.tsx` passes the resolved locale and Page paths to `RaurusStartProvider`.
 - `src/routes/blog.$slug.tsx` is the dynamic URL example: `/blog/hello-world` and `/de/neuigkeiten/hello-world` resolve to separate locale-qualified Pages, so each slug and locale keeps its own Draft and Published placeholders. `src/components/site-nav.tsx` provides localized navigation and locale switcher links.
 
 ## Owner flow
@@ -53,4 +53,4 @@ export const raurus = createRaurus({
 - `pnpm dev` — Vite+ dev server on port 3000
 - `pnpm build` — production build
 - `pnpm preview` — preview the production build
-- `pnpm test` — Playwright + Vitest Node E2E suite with temporary SQLite/uploads state, including localized dynamic `/blog/hello-world` ↔ `/de/neuigkeiten/hello-world` routing, translated controls, locale links, localized client navigation, and separate English/German Page drafts
+- `pnpm test` — Playwright + Vitest Node E2E suite with temporary SQLite/uploads state, including localized dynamic `/blog/hello-world` ↔ `/de/neuigkeiten/hello-world` routing, locale links, localized site content and client navigation, and separate English/German Page drafts

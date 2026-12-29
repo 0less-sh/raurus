@@ -66,11 +66,11 @@ export default defineConfig({
         css: {
             transformer: "postcss",
         },
-        entry: ["./src/index.ts"],
+        entry: ["./src/index.ts", "./src/page-paths.ts"],
         plugins: [tailwindPlugin(), injectCssPlugin()],
         deps: {
             resolveDepSubpath: true,
-            neverBundle: ["@raurus/shared", "@ui-sdk/core", "@ui-sdk/web"],
+            neverBundle: ["@ui-sdk/core", "@ui-sdk/web"],
         },
     },
 });

@@ -25,7 +25,7 @@ export default defineConfig({
         },
         entry: ["./src/index.ts"],
         deps: {
-            neverBundle: ["@raurus/core-ui", "@raurus/shared"],
+            neverBundle: ["@raurus/core", "@raurus/core/page-paths"],
         },
     },
 });

@@ -14,8 +14,8 @@ export default defineConfig({
             "@raurus/browser": fileURLToPath(
                 new URL("../browser/src/index.ts", import.meta.url)
             ),
-            "@raurus/shared": fileURLToPath(
-                new URL("../shared/src/index.ts", import.meta.url)
+            "@raurus/core/page-paths": fileURLToPath(
+                new URL("../core/src/page-paths.ts", import.meta.url)
             ),
         },
         include: ["src/**/*.test.tsx"],
@@ -40,9 +40,9 @@ export default defineConfig({
         deps: {
             resolveDepSubpath: true,
             neverBundle: [
-                "@raurus/core-ui",
+                "@raurus/core",
                 "@raurus/browser",
-                "@raurus/shared",
+                "@raurus/core/page-paths",
                 "@raurus/react",
                 "react",
                 "react-dom",

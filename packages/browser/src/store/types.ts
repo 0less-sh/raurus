@@ -1,4 +1,4 @@
-import type { Data } from "@raurus/core-ui";
+import type { Data } from "@raurus/core";
 
 export interface BrowserPageRecord {
     pageId: string;

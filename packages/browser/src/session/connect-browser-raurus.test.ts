@@ -1,11 +1,7 @@
 // oxlint-disable vitest/max-expects -- browser integration tests assert storage, Provider, DOM, and asset outcomes together.
-import "@raurus/core-ui";
-import type { Data } from "@raurus/core-ui";
-import {
-    createLocaleQualifiedRaurusPagePaths,
-    createRaurusTranslator,
-    RAURUS_MESSAGE_KEY_ENUM,
-} from "@raurus/shared";
+import "@raurus/core";
+import type { Data } from "@raurus/core";
+import { createLocaleQualifiedRaurusPagePaths } from "@raurus/core/page-paths";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { BROWSER_ASSET_URL_PREFIX } from "@/assets/browser-asset-url";
@@ -305,14 +301,9 @@ describe(connectBrowserRaurus, () => {
         });
     });
 
-    it("resolves custom Page paths and locale, and applies translated Browser copy", async () => {
+    it("resolves custom Page paths and locale", async () => {
         const databaseName = registerDatabase();
         const provider = mountProvider();
-
-        const translator = createRaurusTranslator({
-            [RAURUS_MESSAGE_KEY_ENUM.DRAWER_HINT_BROWSER]:
-                "Lokaler Entwurf im Browser.",
-        });
 
         const pagePaths = createLocaleQualifiedRaurusPagePaths({
             basePath: "/docs",
@@ -329,21 +320,16 @@ describe(connectBrowserRaurus, () => {
                 debounceMs: 5,
                 locale: "de",
                 pagePaths,
-                translator,
             });
 
             sessions.push(session);
 
             expect({
                 pageId: session.pageId,
-                locale: provider.locale,
-                translator: provider.translator === translator,
                 drawerHint: provider.drawerHint,
             }).toStrictEqual({
                 pageId: "/de/about",
-                locale: "de",
-                translator: true,
-                drawerHint: "Lokaler Entwurf im Browser.",
+                drawerHint: DEFAULT_BROWSER_DRAWER_HINT,
             });
         } finally {
             window.history.replaceState(null, "", "/");

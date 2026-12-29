@@ -1,6 +1,6 @@
+import { createRaurusPagePaths } from "@raurus/core/page-paths";
+import type { RaurusPagePaths } from "@raurus/core/page-paths";
 import type { Raurus } from "@raurus/server";
-import { createRaurusPagePaths } from "@raurus/shared";
-import type { RaurusPagePaths } from "@raurus/shared";
 import {
     appendResponseHeader,
     getRequest,
@@ -48,12 +48,7 @@ export const loadRaurusStartSnapshot = async (
             : { locale: input.locale, pathname }
     );
 
-    const result =
-        input.locale === undefined
-            ? await raurus.getPageSnapshot(request, pageId)
-            : await raurus.getPageSnapshot(request, pageId, {
-                  locale: input.locale,
-              });
+    const result = await raurus.getPageSnapshot(request, pageId);
 
     if (!result.ok) {
         throw new RaurusStartSnapshotError(
@@ -74,6 +69,6 @@ export {
     createLocaleQualifiedRaurusPagePaths,
     createRaurusPagePaths,
     createSharedLocaleRaurusPagePaths,
-} from "@raurus/shared";
+} from "@raurus/core/page-paths";
 
-export type { RaurusPagePaths } from "@raurus/shared";
+export type { RaurusPagePaths } from "@raurus/core/page-paths";

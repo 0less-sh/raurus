@@ -2,9 +2,9 @@ import {
     PLACEHOLDER_CHANGE_REASON_ENUM,
     PLACEHOLDER_TYPE_ENUM,
     SAVE_STATUS_ENUM,
-} from "@raurus/core-ui";
-import type { Data, SaveStatus } from "@raurus/core-ui";
-import { createRaurusPagePaths } from "@raurus/shared";
+} from "@raurus/core";
+import type { Data, SaveStatus } from "@raurus/core";
+import { createRaurusPagePaths } from "@raurus/core/page-paths";
 
 import {
     createBrowserAssetUrl,

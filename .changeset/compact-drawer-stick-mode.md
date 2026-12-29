@@ -1,5 +1,5 @@
 ---
-"@raurus/core-ui": minor
+"@raurus/core": minor
 ---
 
 Make the Drawer compact and replace the old bottom-stuck layout with a position mode.

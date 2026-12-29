@@ -1,7 +1,7 @@
 {
     "name": "@raurus/react",
     "version": "0.0.0",
-    "description": "React components and hooks for Raurus visual editing built on @raurus/core-ui",
+    "description": "React components and hooks for Raurus visual editing built on @raurus/core",
     "homepage": "https://github.com/0less-sh/raurus#readme",
     "bugs": {
         "url": "https://github.com/0less-sh/raurus/issues"
@@ -30,15 +30,14 @@
         "build": "vp pack",
         "dev": "vp pack --watch",
         "play": "vp dev",
-        "test": "vp run @raurus/core-ui#build && vp test run",
-        "typecheck": "vp run @raurus/core-ui#build && tsc --noEmit",
+        "test": "vp run @raurus/core#build && vp test run",
+        "typecheck": "vp run @raurus/core#build && tsc --noEmit",
         "release": "bumpp",
-        "storybook": "vp run @raurus/shared#build && vp run @raurus/core-ui#build && storybook dev -p 6007",
-        "build-storybook": "vp run @raurus/shared#build && vp run @raurus/core-ui#build && storybook build"
+        "storybook": "vp run @raurus/core#build && storybook dev -p 6007",
+        "build-storybook": "vp run @raurus/core#build && storybook build"
     },
     "dependencies": {
-        "@raurus/core-ui": "workspace:*",
-        "@raurus/shared": "workspace:*",
+        "@raurus/core": "workspace:*",
         "@ui-sdk/react": "0.1.0-beta.25"
     },
     "devDependencies": {

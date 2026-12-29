@@ -1,12 +1,12 @@
 "use client";
 
-import { RaurusPageProvider } from "@raurus/react";
-import type { RaurusPageSnapshot } from "@raurus/react";
 import {
     createRaurusPagePaths,
     getRaurusPathname,
     normalizePageId,
-} from "@raurus/shared";
+} from "@raurus/core/page-paths";
+import { RaurusPageProvider } from "@raurus/react";
+import type { RaurusPageSnapshot } from "@raurus/react";
 import { useBlocker, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useCallback, useRef, useState } from "react";

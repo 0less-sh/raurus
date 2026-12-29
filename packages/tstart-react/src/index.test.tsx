@@ -1,7 +1,7 @@
+import { createSharedLocaleRaurusPagePaths } from "@raurus/core/page-paths";
 // oxlint-disable vitest/max-expects -- unit and integration tests assert related positive, negative, and edge outcomes together.
 import { RaurusEditableText, useRaurus } from "@raurus/react";
 import type { RaurusPageSnapshot, UseRaurusPageOptions } from "@raurus/react";
-import { createSharedLocaleRaurusPagePaths } from "@raurus/shared";
 import {
     createMemoryHistory,
     createRootRoute,
@@ -133,7 +133,7 @@ describe(RaurusStartProvider, () => {
     });
 
     it("resolves shared-locale basePath Page ids on the client", async () => {
-        const snapshot = createSnapshot({ pageId: "/about", locale: "de" });
+        const snapshot = createSnapshot({ pageId: "/about" });
 
         const pagePaths = createSharedLocaleRaurusPagePaths({
             basePath: "/docs",

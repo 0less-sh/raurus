@@ -1,15 +1,11 @@
 "use client";
 
-import { createRaurusTranslator } from "@raurus/shared";
 import { RaurusVinextProvider } from "@raurus/vinext";
 import type { RaurusPageSnapshot } from "@raurus/vinext";
-import { useLocale, useMessages } from "next-intl";
+import { useLocale } from "next-intl";
 import type { ReactNode } from "react";
-import { useMemo } from "react";
 
 import { pagePaths } from "@/i18n/page-paths";
-
-const toMessageId = (key: string) => key.replaceAll(".", "_");
 
 export const ExampleRaurusProvider = ({
     snapshot,
@@ -21,16 +17,6 @@ export const ExampleRaurusProvider = ({
     children?: ReactNode;
 }) => {
     const locale = useLocale();
-    const messages = useMessages();
-    const translator = useMemo(
-        () =>
-            createRaurusTranslator((key, values) => {
-                const message = messages[toMessageId(key)];
-
-                return typeof message === "string" ? message : undefined;
-            }),
-        [messages]
-    );
 
     return (
         <RaurusVinextProvider
@@ -38,7 +24,6 @@ export const ExampleRaurusProvider = ({
             locale={locale}
             pagePaths={pagePaths}
             snapshot={snapshot}
-            translator={translator}
         >
             {children}
         </RaurusVinextProvider>

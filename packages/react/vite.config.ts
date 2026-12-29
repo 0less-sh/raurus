@@ -64,8 +64,8 @@ export default defineConfig({
         deps: {
             resolveDepSubpath: true,
             neverBundle: [
-                "@raurus/core-ui",
-                "@raurus/shared",
+                "@raurus/core",
+                "@raurus/core/page-paths",
                 "@ui-sdk/core",
                 "@ui-sdk/react",
                 "react",

@@ -4,11 +4,11 @@ Browser editing persistence for **Draft** and **Published page** values plus **B
 
 ## Usage
 
-Import `@raurus/core-ui` for the `<raurus-provider>` elements, then connect the Provider to browser storage:
+Import `@raurus/core` for the `<raurus-provider>` elements, then connect the Provider to browser storage:
 
 ```ts
-import "@raurus/core-ui";
-import "@raurus/core-ui/style.css";
+import "@raurus/core";
+import "@raurus/core/style.css";
 import { connectBrowserRaurus } from "@raurus/browser";
 
 const session = await connectBrowserRaurus({
@@ -43,9 +43,8 @@ Without options, `connectBrowserRaurus`:
 | --- | --- | --- |
 | `provider` | required | `<raurus-provider>` element or selector. |
 | `pageId` | resolved current pathname | Explicit canonical Page id; overrides `pagePaths`/`locale`. |
-| `pagePaths` | `createRaurusPagePaths()` | `@raurus/shared` Page path policy (`basePath`, locale policies, rewrites). |
-| `locale` | none | App-resolved locale passed to `resolvePageId` and Provider copy. |
-| `translator` | English catalog | Locale-bound Raurus UI copy translator (`raurus.*` keys). |
+| `pagePaths` | `createRaurusPagePaths()` | `@raurus/core/page-paths` Page path policy (`basePath`, locale policies, rewrites). |
+| `locale` | none | App-resolved locale passed to `resolvePageId`. |
 | `canEdit` | `true` | **Edit capability** for browser editing (no auth boundary). |
 | `debounceMs` | `400` | Draft autosave debounce. |
 | `databaseName` | `raurus-browser` | IndexedDB database name. |
@@ -57,7 +56,7 @@ Without options, `connectBrowserRaurus`:
 | `drawerHint` | browser Drawer copy | Drawer hint text. |
 | `onError` | `console.error` | Receives load/save/publish/clear errors, including Browser asset load/delete failures. `resolveImage` rejections are thrown for the Drawer to display. |
 
-Defaults are exported as `DEFAULT_BROWSER_DEBOUNCE_MS`, `DEFAULT_BROWSER_MAX_ASSET_BYTES`, `DEFAULT_BROWSER_ALLOWED_IMAGE_TYPES`, `DEFAULT_BROWSER_DATABASE_NAME`, and `DEFAULT_BROWSER_DRAWER_HINT`. `normalizeBrowserPageId(pathname)` exposes Page id normalization and delegates to `@raurus/shared`'s `normalizePageId`.
+Defaults are exported as `DEFAULT_BROWSER_DEBOUNCE_MS`, `DEFAULT_BROWSER_MAX_ASSET_BYTES`, `DEFAULT_BROWSER_ALLOWED_IMAGE_TYPES`, `DEFAULT_BROWSER_DATABASE_NAME`, and `DEFAULT_BROWSER_DRAWER_HINT`. `normalizeBrowserPageId(pathname)` exposes Page id normalization and delegates to `@raurus/core/page-paths`'s `normalizePageId`.
 
 ## React
 
@@ -71,6 +70,6 @@ Use `useRaurusBrowser` or `RaurusBrowserProvider` from `@raurus/browser-react` f
 
 ## Scripts
 
-- `pnpm --filter @raurus/browser test` — build `@raurus/core-ui` and run Chromium browser tests
-- `pnpm --filter @raurus/browser typecheck` — build `@raurus/core-ui` and run TypeScript check
+- `pnpm --filter @raurus/browser test` — build `@raurus/core` and run Chromium browser tests
+- `pnpm --filter @raurus/browser typecheck` — build `@raurus/core` and run TypeScript check
 - `pnpm --filter @raurus/browser build` — build `dist/`

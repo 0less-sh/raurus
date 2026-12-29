@@ -2,14 +2,14 @@
 
 import {
     createBrowserRaurusController,
-    DEFAULT_BROWSER_DRAWER_HINT_KEY,
+    DEFAULT_BROWSER_DRAWER_HINT,
 } from "@raurus/browser";
 import type {
     BrowserPageStore,
     BrowserRaurusController,
     BrowserRaurusControllerOptions,
 } from "@raurus/browser";
-import { SAVE_STATUS_ENUM } from "@raurus/core-ui";
+import { SAVE_STATUS_ENUM } from "@raurus/core";
 import type {
     Data,
     ImageResolver,
@@ -17,14 +17,13 @@ import type {
     RaurusOptions,
     SaveHandler,
     SaveStatus,
-} from "@raurus/core-ui";
-import { usePathname } from "@raurus/react";
+} from "@raurus/core";
 import {
     createRaurusPagePaths,
     normalizePageId,
-    translateRaurusMessage,
-} from "@raurus/shared";
-import type { RaurusPagePaths, RaurusTranslator } from "@raurus/shared";
+} from "@raurus/core/page-paths";
+import type { RaurusPagePaths } from "@raurus/core/page-paths";
+import { usePathname } from "@raurus/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 export interface UseRaurusBrowserOptions {
@@ -34,8 +33,6 @@ export interface UseRaurusBrowserOptions {
     pagePaths?: RaurusPagePaths;
     /** Locale resolved by the application i18n runtime. */
     locale?: string;
-    /** Locale-bound Raurus UI copy translator. */
-    translator?: RaurusTranslator;
     /** Whether this viewer may edit in this browser. Defaults to true. */
     canEdit?: boolean;
     /** Debounce before autosaving Draft changes. Defaults to 400 ms. */
@@ -52,7 +49,7 @@ export interface UseRaurusBrowserOptions {
     allowedImageTypes?: readonly string[];
     /** Whether the Drawer exposes Dashboard/logout controls. Defaults to false. */
     hasAdminSurface?: boolean;
-    /** Drawer hint copy override. Defaults to translated browser storage copy. */
+    /** Drawer hint copy. Defaults to browser storage copy. */
     drawerHint?: string;
     /** Receives load, save, publish, clear, and Browser asset lifecycle errors. */
     onError?: (error: Error) => void;
@@ -63,8 +60,6 @@ export interface BrowserRaurusProviderProps {
     canEdit: boolean;
     hasAdminSurface: boolean;
     drawerHint: string;
-    locale?: string;
-    translator?: RaurusTranslator;
     saveStatus: SaveStatus;
     publishable: boolean;
     hasUnpublishedDraft: boolean;
@@ -131,12 +126,7 @@ export const useRaurusBrowser = (options: UseRaurusBrowserOptions = {}) => {
     const canEdit = options.canEdit ?? true;
     const hasAdminSurface = options.hasAdminSurface ?? false;
 
-    const drawerHint =
-        options.drawerHint ??
-        translateRaurusMessage(
-            options.translator,
-            DEFAULT_BROWSER_DRAWER_HINT_KEY
-        );
+    const drawerHint = options.drawerHint ?? DEFAULT_BROWSER_DRAWER_HINT;
 
     const [state, setState] = useState<BrowserProviderState>(INITIAL_STATE);
     const [providerGeneration, setProviderGeneration] = useState(0);
@@ -319,8 +309,8 @@ export const useRaurusBrowser = (options: UseRaurusBrowserOptions = {}) => {
         setProviderGeneration((generation) => generation + 1);
     }, []);
 
-    const providerProps = useMemo<BrowserRaurusProviderProps>(() => {
-        const props: BrowserRaurusProviderProps = {
+    const providerProps = useMemo<BrowserRaurusProviderProps>(
+        () => ({
             initialPlaceholders: state.placeholders ?? EMPTY_PLACEHOLDERS,
             canEdit,
             hasAdminSurface,
@@ -333,33 +323,22 @@ export const useRaurusBrowser = (options: UseRaurusBrowserOptions = {}) => {
             onSave: handleSave,
             onPublish: handlePublish,
             resolveImage,
-        };
-
-        if (options.locale !== undefined) {
-            props.locale = options.locale;
-        }
-
-        if (options.translator !== undefined) {
-            props.translator = options.translator;
-        }
-
-        return props;
-    }, [
-        state.placeholders,
-        state.saveStatus,
-        state.publishable,
-        state.hasUnpublishedDraft,
-        canEdit,
-        hasAdminSurface,
-        drawerHint,
-        options.locale,
-        options.translator,
-        handleEditModeChange,
-        handlePlaceholderChange,
-        handleSave,
-        handlePublish,
-        resolveImage,
-    ]);
+        }),
+        [
+            state.placeholders,
+            state.saveStatus,
+            state.publishable,
+            state.hasUnpublishedDraft,
+            canEdit,
+            hasAdminSurface,
+            drawerHint,
+            handleEditModeChange,
+            handlePlaceholderChange,
+            handleSave,
+            handlePublish,
+            resolveImage,
+        ]
+    );
 
     return {
         ready: !state.loading && state.placeholders !== null,

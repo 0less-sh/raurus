@@ -272,9 +272,9 @@ importers:
       '@raurus/browser':
         specifier: workspace:*
         version: link:../../packages/browser
-      '@raurus/core-ui':
+      '@raurus/core':
         specifier: workspace:*
-        version: link:../../packages/core-ui
+        version: link:../../packages/core
     devDependencies:
       '@raurus/e2e':
         specifier: workspace:*
@@ -334,12 +334,12 @@ importers:
 
   examples/tstart:
     dependencies:
+      '@raurus/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@raurus/server':
         specifier: workspace:*
         version: link:../../packages/server
-      '@raurus/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       '@raurus/tstart-react':
         specifier: workspace:*
         version: link:../../packages/tstart-react
@@ -401,12 +401,12 @@ importers:
 
   examples/tstart-cf:
     dependencies:
+      '@raurus/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@raurus/server':
         specifier: workspace:*
         version: link:../../packages/server
-      '@raurus/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       '@raurus/tstart-react':
         specifier: workspace:*
         version: link:../../packages/tstart-react
@@ -474,12 +474,12 @@ importers:
 
   examples/vinext:
     dependencies:
+      '@raurus/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@raurus/server':
         specifier: workspace:*
         version: link:../../packages/server
-      '@raurus/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       '@raurus/vinext':
         specifier: workspace:*
         version: link:../../packages/vinext
@@ -553,12 +553,9 @@ importers:
 
   packages/browser:
     dependencies:
-      '@raurus/core-ui':
+      '@raurus/core':
         specifier: workspace:*
-        version: link:../core-ui
-      '@raurus/shared':
-        specifier: workspace:*
-        version: link:../shared
+        version: link:../core
     devDependencies:
       '@tsconfig/strictest':
         specifier: ^2.0.9
@@ -590,15 +587,12 @@ importers:
       '@raurus/browser':
         specifier: workspace:*
         version: link:../browser
-      '@raurus/core-ui':
+      '@raurus/core':
         specifier: workspace:*
-        version: link:../core-ui
+        version: link:../core
       '@raurus/react':
         specifier: workspace:*
         version: link:../react
-      '@raurus/shared':
-        specifier: workspace:*
-        version: link:../shared
     devDependencies:
       '@tsconfig/strictest':
         specifier: ^2.0.9
@@ -640,11 +634,8 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@7.1.2)(yaml@2.9.1))
 
-  packages/core-ui:
+  packages/core:
     dependencies:
-      '@raurus/shared':
-        specifier: workspace:*
-        version: link:../shared
       '@ui-sdk/core':
         specifier: 0.1.0-beta.25
         version: 0.1.0-beta.25
@@ -737,12 +728,9 @@ importers:
 
   packages/react:
     dependencies:
-      '@raurus/core-ui':
+      '@raurus/core':
         specifier: workspace:*
-        version: link:../core-ui
-      '@raurus/shared':
-        specifier: workspace:*
-        version: link:../shared
+        version: link:../core
       '@ui-sdk/react':
         specifier: 0.1.0-beta.25
         version: 0.1.0-beta.25(@types/react@19.3.4)(@ui-sdk/core@0.1.0-beta.25)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -825,9 +813,9 @@ importers:
       '@orpc/server':
         specifier: 2.0.0-beta.55
         version: 2.0.0-beta.55
-      '@raurus/shared':
+      '@raurus/core':
         specifier: workspace:*
-        version: link:../shared
+        version: link:../core
       better-auth:
         specifier: 'catalog:'
         version: 1.7.30(c2c8735e3dc2751fac7a364bd7396a32)
@@ -878,38 +866,17 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@7.1.2)(yaml@2.9.1))
 
-  packages/shared:
-    devDependencies:
-      '@tsconfig/strictest':
-        specifier: ^2.0.9
-        version: 2.0.9
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
-      vite:
-        specifier: 'catalog:'
-        version: '@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@7.1.2)(yaml@2.9.1)'
-      vite-plus:
-        specifier: 'catalog:'
-        version: 1.11.1(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@7.1.2)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(playwright@1.66.0)(terser@5.51.4)(typescript@7.1.2)(vitest@5.1.2)(yaml@2.9.1)
-      vitest:
-        specifier: 5.1.2
-        version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@7.1.2)(yaml@2.9.1))
-
   packages/tstart-react:
     dependencies:
+      '@raurus/core':
+        specifier: workspace:*
+        version: link:../core
       '@raurus/react':
         specifier: workspace:*
         version: link:../react
       '@raurus/server':
         specifier: workspace:*
         version: link:../server
-      '@raurus/shared':
-        specifier: workspace:*
-        version: link:../shared
       '@tanstack/react-router':
         specifier: ^1.171.0
         version: 1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -944,15 +911,15 @@ importers:
 
   packages/vinext:
     dependencies:
+      '@raurus/core':
+        specifier: workspace:*
+        version: link:../core
       '@raurus/react':
         specifier: workspace:*
         version: link:../react
       '@raurus/server':
         specifier: workspace:*
         version: link:../server
-      '@raurus/shared':
-        specifier: workspace:*
-        version: link:../shared
       react:
         specifier: '>=19'
         version: 19.3.1

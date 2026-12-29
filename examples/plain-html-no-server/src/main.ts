@@ -1,4 +1,4 @@
-import "@raurus/core-ui";
+import "@raurus/core";
 import { connectBrowserRaurus } from "@raurus/browser";
 
 const main = async (): Promise<void> => {

@@ -1,6 +1,6 @@
 # Research: dynamic paths, Page identity, and i18n integration
 
-> **Status (2026-12-29): implemented.** The `@raurus/shared` Page path and translator contracts, core-ui/server/React/Browser/framework-adapter integration, and Admin Dashboard localization/view-site configuration now ship per [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md). Examples also demonstrate Paraglide JS (`tstart`/`tstart-cf`) and next-intl (`vinext`) localized dynamic routes with locale-qualified Page drafts, plus dynamic URL Browser editing (`plain-html-no-server`/`react-no-server`). This note remains the research record; the ADR records the shipped decisions and deferred migration/i18n-adapter follow-ups.
+> **Status (2026-12-29): implemented.** The `@raurus/core/page-paths` Page path contract, core/server/React/Browser/framework-adapter integration, and Admin `viewSiteHref` configuration now ship per [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md). Raurus's own interface copy is English-only; the UI-copy translator/message-catalog proposal below was not adopted. Examples demonstrate Paraglide JS (`tstart`/`tstart-cf`) and next-intl (`vinext`) localized dynamic routes with locale-qualified Page drafts and localized app content, plus dynamic URL Browser editing (`plain-html-no-server`/`react-no-server`). This note remains the research record; the ADR records the shipped decisions and deferred migration/i18n-adapter follow-ups.
 
 Research date: 2026-12-28. Status: historical research note; implemented by ADR-0010.
 
@@ -19,7 +19,7 @@ Two roadmap items in Shared foundations:
 - Add one small, pure, isomorphic Page-path contract shared by the server snapshot loader, client hooks/providers, **Browser editing**, and admin link generation. It resolves a browser-facing pathname plus the app-resolved locale to a canonical **Page** id, and optionally resolves a Page id back to a localized browser path. Raurus must not import an i18n library or call framework-only pathname APIs inside this contract.
 - Locale is explicit data, not ambient state. The app's i18n library owns locale detection; the framework adapter passes the resolved locale into Raurus alongside the resolved Page id. A **Page snapshot** should carry the resolved `locale` for SSR/UI copy parity, but Raurus must not implement its own `Accept-Language`, cookie, or redirect negotiation.
 - Decide content locale policy explicitly per app: locale-qualified Page ids for independently translated content, locale-stripped Page ids only when all locales genuinely share the same overrides, and locale-qualified ids for cookie-only localized content. Locale in a URL is not enough by itself; cookie-only localization needs the same isolation.
-- i18n integration should be two narrow interfaces, not one large adapter: a **Page path resolver** (identity and localized link resolution) and a **Raurus UI translator** (locale-bound copy lookup keyed by stable `raurus.*` keys). Locale detection, app navigation/link components, and translated content remain owned by the application's framework and i18n library.
+- i18n integration should keep the **Page path resolver** (identity and localized link resolution) narrow and library-agnostic. Raurus's own interface copy is English-only, so no Raurus UI translator contract is needed; locale detection, app navigation/link components, translated site content, and framework-specific i18n adapters remain owned by the application or separate adapter packages.
 - Content API and **Admin surface** paths stay fixed and unlocalized. i18n middleware/proxies must exclude them, and admin links must not run through localized `<Link>`/locale-prefix helpers. The Dashboard "View site" link, currently hardcoded to `/`, needs a configurable localized/basePath-aware target.
 - Existing stored Drafts, Published pages, asset metadata, and Browser content are keyed by the old pathname-derived Page id. Changing Page identity rules is a data-keying change and needs an explicit migration or compatibility strategy.
 
@@ -65,7 +65,7 @@ Raurus currently mixes these sources: Vinext reads a middleware-injected `x-raur
 
 - The Drawer's "Open dashboard" link uses `dashboardUrl` (from `adminPath`, default `/_raurus`) and its logout form posts to `${adminPath}/logout`. These are fixed Admin surface routes today.
 - The Dashboard "View site" link is hardcoded to `/` in `packages/server/src/auth/dashboard-client.tsx`, so it ignores `basePath` and the current locale.
-- Admin HTML and Dashboard strings are hardcoded English; core-ui's Drawer, Launcher, save copy, and React hook error copy are also hardcoded English. There is no message key/translation seam.
+- Admin HTML and Dashboard strings are hardcoded English; core's Drawer, Launcher, save copy, and React hook error copy are also hardcoded English. There is no message key/translation seam.
 - Browser editing has no locale concept; IndexedDB stores Page records under the pathname-derived id. The controller normalizes even an explicitly supplied `pageId`. If locale-qualified Page ids are introduced, existing browser records and asset references are keyed to the old ids.
 - `connectBrowserRaurus`, `useRaurusBrowser`, `useRaurusPage`, and the framework providers all need the same resolver; currently each assumes normalized URL pathnames.
 
@@ -106,7 +106,7 @@ An app needs one explicit policy. All three are supported by the same resolver c
 | Policy | Canonical Page id | Draft / Published / Browser content | When to use |
 | --- | --- | --- | --- |
 | **Per-locale content** (recommended default for localized public pages) | Locale-qualified canonical route, e.g. `/${locale}${canonicalPath}` (`/de/about`) or a deterministic equivalent. It need not equal the localized public URL (`/de/über-uns`). | Independent per locale; translating content means editing each locale's Page; Dashboard lists each locale separately. | Marketing/docs pages whose text differs by language. |
-| **Shared content across locales** | Locale-stripped canonical route, e.g. `/about` or `/account`. | One Page shared by all locale URLs; switching locale shows the same overrides with localized Raurus UI copy. | Shared boilerplate/brand/media content, or a single-copy site with translated navigation/URLs. |
+| **Shared content across locales** | Locale-stripped canonical route, e.g. `/about` or `/account`. | One Page shared by all locale URLs; switching locale shows the same overrides while Raurus interface copy stays English-only. | Shared boilerplate/brand/media content, or a single-copy site with translated navigation/URLs. |
 | **Cookie-only locale, no locale URL** | Pathname alone is ambiguous; qualify with resolved locale, e.g. `/${locale}${pathname}`. | Independent per locale even though URLs are identical. | next-intl `localePrefix: 'never'`, next-i18next cookie-only/no-locale-path mode, Paraglide cookie strategies without URL patterns. |
 
 A visible locale prefix does not prove content should be independent (some sites share one Page across locales), and no visible prefix does not prove content is shared (cookie-only sites usually still have translated copy). The ADR should pick a default; per-locale isolation is the safer default because it prevents one locale from overwriting another's Draft/Published page.
@@ -159,15 +159,17 @@ Important properties:
 | Boundary | Requirement |
 | --- | --- |
 | Content API (`@raurus/server`) | Treat `{pageId}` as an opaque encoded key after resolution. Content API and Admin routes stay unlocalized and outside i18n rewrites. Validate final id length consistently (currently `Identifier` caps at 255; decide whether long paths are rejected or the limit changes). |
-| Server `getPageSnapshot` | Accept the already-resolved canonical Page id (and optional locale for snapshot UI copy) rather than re-normalizing with a conflicting path rule. Callers loading from a raw URL resolve first with the shared resolver. |
-| Framework snapshot loaders | Capture the public pathname before rewrites, resolve `{ pathname, locale }` to `pageId` with the same shared policy, pass that id to `getPageSnapshot`, and return `{ pageId, locale, placeholders, canEdit, hasUnpublishedDraft }`. Stale-snapshot checks compare resolved Page ids, not raw internal pathnames. |
-| React server/client hooks and providers | Accept a resolver + explicit locale (or explicit pre-resolved `pageId`), key Provider state by resolved Page id, and flush dirty edits before navigation to a different Page. A locale switch that maps to the same Page id (shared content) must not reset the Placeholder store or lose Draft edits; it should update localized UI copy instead. |
-| Browser editing (`@raurus/browser`, `@raurus/browser-react`) | Use the same resolver or explicit resolved Page id in `createBrowserRaurusController`, `connectBrowserRaurus`, and `useRaurusBrowser`; do not re-normalize explicit ids. Same Page id = same IndexedDB record; locale-qualified ids create separate Browser content per locale. Localized Browser copy uses the same translator contract. |
+| Server `getPageSnapshot` | Accept the already-resolved canonical Page id rather than re-normalizing with a conflicting path rule. Callers loading from a raw URL resolve first with the shared resolver. |
+| Framework snapshot loaders | Capture the public pathname before rewrites, resolve `{ pathname, locale }` to `pageId` with the same shared policy, pass that id to `getPageSnapshot`, and return `{ pageId, placeholders, canEdit, hasUnpublishedDraft }`. Stale-snapshot checks compare resolved Page ids, not raw internal pathnames. |
+| React server/client hooks and providers | Accept a resolver + explicit locale (or explicit pre-resolved `pageId`), key Provider state by resolved Page id, and flush dirty edits before navigation to a different Page. A locale switch that maps to the same Page id (shared content) must not reset the Placeholder store or lose Draft edits. Raurus UI copy stays English-only. |
+| Browser editing (`@raurus/browser`, `@raurus/browser-react`) | Use the same resolver or explicit resolved Page id in `createBrowserRaurusController`, `connectBrowserRaurus`, and `useRaurusBrowser`; do not re-normalize explicit ids. Same Page id = same IndexedDB record; locale-qualified ids create separate Browser content per locale. Browser Drawer copy stays English-only. |
 | Admin surface and Dashboard | Keep admin routes unlocalized. Drawer Dashboard/logout links stay fixed `adminPath` links. Replace hardcoded Dashboard "View site" `/` with a configured or resolved locale/basePath-aware target. Page links use canonical Page id in Admin query state; future page-management links use `resolveHref` to open the public localized URL. |
 | i18n framework middleware/proxy | Exclude `adminPath`, `apiPath`, static assets, and framework internals from locale redirects/rewrites (Next `proxy` matcher, Paraglide `routeStrategies` with `exclude: true`, next-intl matcher, equivalent for other frameworks). Custom paths must generate matching exclusions. |
 | SSR/cache boundaries | Snapshots already carry per-session `canEdit` and are `no-store`. If locale is included, keep it request-scoped; future cacheable/ISR HTML must vary by locale and still avoid leaking owner state. |
 
 ## i18n integration interface
+
+> **Adopted scope (2026-12-29):** only the Page path resolver shipped, in `@raurus/core/page-paths`. Raurus's own interface copy is English-only, so the Raurus UI translator/message-catalog proposal in this historical research section was not adopted, and `getPageSnapshot`/snapshots carry no locale. The library notes remain useful for future optional adapter packages (kept separate from Raurus core packages) and for app-owned content localization.
 
 ### Responsibility split
 
@@ -175,10 +177,10 @@ Important properties:
 | --- | --- | --- |
 | Locale detection and persistence | App's i18n library/framework routing | Consume the resolved locale; never implement detection, cookies, or redirects |
 | Localized route resolution, rewrites, app links | Framework router + i18n library | Use the shared Page path resolver; do not import the library or replace the app's `Link`/router APIs |
-| Raurus UI copy | Raurus message contract + app translator | Render `raurus.*` keys via a supplied translator, with English fallbacks |
-| Page content translation | **Placeholder** overrides per Page/locale | Store and edit content under the resolved Page id; do not send Placeholder values through UI message catalogs |
+| Raurus UI copy | English-only Raurus interface | Render English strings directly; no translator or message catalog |
+| Page content translation | **Placeholder** overrides per Page/locale | Store and edit content under the resolved Page id; do not send Placeholder values through UI catalogs |
 | Link Placeholder values | Developer-authored or owner-edited content | Do not automatically localize stored `link` values; authors/app markup choose localized URLs |
-| Admin copy and links | App config + Raurus message contract | Localize Admin UI copy via its own locale/translator; keep Admin routes/links unlocalized |
+| Admin copy and links | App config + fixed English Raurus copy | Keep Admin interface copy English-only and Admin routes/links unlocalized; configure `viewSiteHref` for the site link |
 
 ### Locale propagation
 
@@ -186,12 +188,14 @@ Add an optional resolved locale wherever Raurus renders or loads a Page:
 
 - **Server**: framework adapter resolves locale once per request (for example next-intl `getLocale()`, Paraglide `getLocale()` within middleware context, next-i18next/request locale, i18next `getFixedT`/request-scoped instance) and passes it with the resolved `pageId` to `getPageSnapshot` / snapshot loader. `RaurusPageSnapshot` gains optional `locale?: string`.
 - **React client**: hooks/providers accept `locale?: string` and receive `locale` from the app's library (`useLocale()`, Paraglide `getLocale()`, `useTranslation().i18n.language`, route context). The hook uses the current locale for resolver input and passes it to Provider for UI copy; hydration must not silently switch locale content mid-render.
-- **Browser editing**: `useRaurusBrowser`, `createBrowserRaurusController`, and `connectBrowserRaurus` accept explicit locale/resolved Page id (or resolver), and Provider receives locale + translator. Plain HTML examples can resolve `pageId` from `location` and their library before calling `connectBrowserRaurus`.
-- **Admin surface**: resolve an Admin UI locale independently (configured locale or request/cookie/Accept-Language as the app chooses). Do not derive it implicitly from a content Page id, which may encode a different locale or be shared across locales.
+- **Browser editing**: `useRaurusBrowser`, `createBrowserRaurusController`, and `connectBrowserRaurus` accept explicit locale/resolved Page id (or resolver) for Page identity; Browser Drawer copy stays English-only. Plain HTML examples can resolve `pageId` from `location` and their routing library before calling `connectBrowserRaurus`.
+- **Admin surface**: Raurus Admin interface copy stays English-only and `<html lang>` stays `en`; configure `viewSiteHref` rather than adding an Admin locale.
 
 Full document navigation is the safest locale-change behavior for URL-routed SSR (next-intl and Paraglide both recommend/document full reloads or redirects for URL locale changes). In-app locale switches that keep the same Page id must still flush dirty edits and update copy without resetting content.
 
 ### Raurus UI copy contract
+
+> **Not adopted (2026-12-29):** Raurus interface copy is English-only, so no translator contract or `raurus.*` catalog is implemented. The proposal below is retained as historical research only.
 
 Define stable, versioned message keys in Raurus, namespaced under `raurus.*` (for example `raurus.launcher.editPage`, `raurus.launcher.draftSaved`, `raurus.drawer.exitEditMode`, `raurus.drawer.hint`, `raurus.drawer.position.auto`, `raurus.drawer.status.saving`, `raurus.drawer.status.saved`, `raurus.drawer.status.published`, `raurus.drawer.status.nothingToPublish`, `raurus.drawer.publishFailed`, `raurus.drawer.image.import`, `raurus.save.failed`, `raurus.admin.viewSite`, `raurus.admin.signIn`). Ship an English fallback catalog and export the key union + parameter types.
 
@@ -210,7 +214,7 @@ export interface RaurusTranslator {
 
 - The app binds the translator to its library and locale: i18next `i18next.t(key, values)` or a fixed-`lng` `t`, next-intl `useTranslations("raurus")`/`getTranslations("raurus")` (keys renamed without the prefix if desired), Paraglide generated message functions mapped by key, or a plain object/presence fallback with no i18n library.
 - Keep values to plain strings/numbers and named interpolation (`{count}`, `{id}`). The app's translator handles ICU/plural rules. Raurus renders returned strings as text/attributes (`textContent`, `aria-label`, `title`), never as HTML; no React nodes cross the message boundary.
-- Pass `translator` and `locale` to the Provider (core-ui / React / Browser adapters) so Drawer, Launcher, status copy, and error copy update when locale changes. Keep `drawerHint` as an explicit custom-copy override for backward compatibility, with translator keys supplying default and Browser-specific hints.
+- Pass `translator` and `locale` to the Provider (core / React / Browser adapters) so Drawer, Launcher, status copy, and error copy update when locale changes. Keep `drawerHint` as an explicit custom-copy override for backward compatibility, with translator keys supplying default and Browser-specific hints.
 - Server-rendered Admin pages use a per-request translator with the same keys. The prebuilt Dashboard client receives its resolved message set from the server shell or an authenticated bootstrap payload (no new i18n runtime bundled into the Dashboard script). Admin locale selection remains independent from content locale.
 - Placeholder text is content, not Raurus UI copy. Do not translate it through this catalog or mutate stored link Placeholder values. Core wording in validation/server API errors can remain stable English for compatibility while client bindings map error codes/messages to localized `raurus.*` copy where UX requires it.
 - RTL/document direction (`dir`, `lang`) stays the app's responsibility on `<html>`; the translator contract only covers Raurus-owned strings and labels.
@@ -246,6 +250,8 @@ export interface RaurusTranslator {
 
 ## Recommended interface shape
 
+> **Adopted scope (2026-12-29):** only item 1 (`RaurusPagePaths`, shipped in `@raurus/core/page-paths`) and optional `viewSiteHref` config shipped. Item 2 (`RaurusTranslator`) was dropped because Raurus interface copy is English-only; future optional i18n/framework adapter packages should stay separate from Raurus core packages and focus on Page path locale policies plus app content/navigation localization.
+
 Rather than a single library adapter that owns detection, routing, and copy, keep two composable pieces plus optional adapters:
 
 1. **`RaurusPagePaths`** (above): pure identity/URL mapping. Create it once in shared app config. Pass it to server snapshot helpers, framework providers, React hooks, Browser hooks/controllers, and Admin link config. Default factory preserves current pathname ids. Provide helper factories/recipes, not framework imports in core, for:
@@ -260,7 +266,7 @@ Rather than a single library adapter that owns detection, routing, and copy, kee
    - snapshot result includes resolved `pageId` and optional `locale`;
    - Admin config accepts localized copy translator and `viewSiteHref`/resolved home link.
 
-This keeps core-ui free of `fetch`, i18n packages, and framework router imports; keeps `@raurus/server` framework-agnostic; and lets non-React bindings and Browser adapters consume the same two contracts.
+This keeps the core Page path module free of `fetch`, i18n libraries, and framework router imports; keeps `@raurus/server` framework/DOM-agnostic by importing only `@raurus/core/page-paths`; and lets non-React bindings and Browser adapters consume the same Page path contract.
 
 ## Open questions for an ADR
 
@@ -305,4 +311,4 @@ Repository evidence:
 - Storage/API identity: `packages/server/src/router.ts`, `packages/server/src/raurus.ts`, `packages/server/src/placeholders/index.ts`, `packages/react/src/hooks/use-raurus-page.ts`, `packages/browser/src/session/browser-raurus-controller.ts`.
 - Framework pathname wiring: `packages/vinext/src/server.ts`, `packages/vinext/src/index.tsx`, `packages/tstart-react/src/server.ts`, `packages/tstart-react/src/index.tsx`.
 - Browser bindings: `packages/browser-react/src/hooks/use-raurus-browser.ts`, `packages/browser/src/session/connect-browser-raurus.ts`.
-- Admin links/copy: `packages/server/src/auth/dashboard-client.tsx`, `packages/core-ui/src/raurus/slots/drawer.ts`, `packages/core-ui/src/raurus/slots/launcher.ts`, `packages/core-ui/src/raurus/constants.ts`.
+- Admin links/copy: `packages/server/src/auth/dashboard-client.tsx`, `packages/core/src/raurus/slots/drawer.ts`, `packages/core/src/raurus/slots/launcher.ts`, `packages/core/src/raurus/constants.ts`.

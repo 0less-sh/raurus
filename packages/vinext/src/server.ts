@@ -1,8 +1,8 @@
+import { createRaurusPagePaths } from "@raurus/core/page-paths";
+import type { RaurusPagePaths } from "@raurus/core/page-paths";
 import type { RaurusPageSnapshot } from "@raurus/react";
 import { normalizePageId } from "@raurus/server";
 import type { Raurus } from "@raurus/server";
-import { createRaurusPagePaths } from "@raurus/shared";
-import type { RaurusPagePaths } from "@raurus/shared";
 
 export const RAURUS_PATHNAME_HEADER = "x-raurus-pathname";
 const VINEXT_INVOKE_PATH_HEADER = "x-invoke-path";
@@ -108,12 +108,7 @@ export const loadRaurusVinextSnapshotResult = async (
         { headers: forwardedHeaders }
     );
 
-    const result =
-        input.locale === undefined
-            ? await raurus.getPageSnapshot(request, pageId)
-            : await raurus.getPageSnapshot(request, pageId, {
-                  locale: input.locale,
-              });
+    const result = await raurus.getPageSnapshot(request, pageId);
 
     if (!result.ok) {
         throw new RaurusVinextSnapshotError(
@@ -145,6 +140,6 @@ export {
     createLocaleQualifiedRaurusPagePaths,
     createRaurusPagePaths,
     createSharedLocaleRaurusPagePaths,
-} from "@raurus/shared";
+} from "@raurus/core/page-paths";
 
-export type { RaurusPagePaths } from "@raurus/shared";
+export type { RaurusPagePaths } from "@raurus/core/page-paths";

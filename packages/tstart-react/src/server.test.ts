@@ -1,6 +1,6 @@
+import { createSharedLocaleRaurusPagePaths } from "@raurus/core/page-paths";
 // oxlint-disable vitest/max-expects -- unit and integration tests assert related positive, negative, and edge outcomes together.
 import type { Raurus, RaurusPageSnapshotResult } from "@raurus/server";
-import { createSharedLocaleRaurusPagePaths } from "@raurus/shared";
 import {
     createServerEntry,
     getResponseHeaders,
@@ -10,7 +10,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { loadRaurusStartSnapshot, RaurusStartSnapshotError } from "./server";
 
 const fakeRaurus = (result: RaurusPageSnapshotResult) => {
-    const calls: { url: string; cookie: string | null; locale?: string }[] = [];
+    const calls: { url: string; cookie: string | null }[] = [];
 
     const raurus: Raurus = {
         fetch: async () => {
@@ -18,19 +18,13 @@ const fakeRaurus = (result: RaurusPageSnapshotResult) => {
 
             return new Response(null, { status: 204 });
         },
-        getPageSnapshot: async (request, pageId, options) => {
+        getPageSnapshot: async (request, pageId) => {
             await Promise.resolve();
 
-            const call = {
+            calls.push({
                 url: pageId,
                 cookie: request.headers.get("cookie"),
-            };
-
-            calls.push(
-                options?.locale === undefined
-                    ? call
-                    : { ...call, locale: options.locale }
-            );
+            });
 
             return result;
         },
@@ -94,13 +88,12 @@ describe("tstart-react adapter", () => {
         expect(calls).toStrictEqual([{ url: "/about", cookie: "session=abc" }]);
     });
 
-    it("resolves shared-locale Page paths and forwards the resolved locale", async () => {
+    it("resolves shared-locale Page paths from the public pathname and locale", async () => {
         const snapshot = {
             pageId: "/about",
             placeholders: [],
             canEdit: false,
             hasUnpublishedDraft: false,
-            locale: "de",
         };
 
         const { raurus, calls } = fakeRaurus({
@@ -126,7 +119,6 @@ describe("tstart-react adapter", () => {
         expect(calls).toStrictEqual([
             {
                 url: "/about",
-                locale: "de",
                 cookie: null,
             },
         ]);

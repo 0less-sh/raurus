@@ -43,12 +43,6 @@ export const RaurusPageProvider = ({
             saveStatus={page.saveStatus}
             publishable={page.hasUnpublishedDraft && !page.isDirty}
             hasUnpublishedDraft={page.hasUnpublishedDraft}
-            {...(options.locale === undefined
-                ? {}
-                : { locale: options.locale })}
-            {...(options.translator === undefined
-                ? {}
-                : { translator: options.translator })}
             onEditModeChange={page.handleEditModeChange}
             onPlaceholderChange={page.handlePlaceholderChange}
             onSelectedChange={page.handleSelectedChange}

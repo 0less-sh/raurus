@@ -20,7 +20,6 @@ export type { PlaceholderType } from "./placeholders/constants";
 export {
     DEFAULT_DASHBOARD_URL,
     DEFAULT_DRAWER_HINT,
-    DEFAULT_DRAWER_HINT_KEY,
     EDITING_CHANGE_REASON_ENUM,
     EDITING_CHANGE_REASONS,
     EDIT_MODE_CHANGE_REASON_ENUM,
@@ -57,20 +56,6 @@ export { resolvePlaceholderRender } from "./placeholders";
 
 export type { PlaceholderRender } from "./placeholders";
 
-export {
-    createRaurusTranslator,
-    RAURUS_MESSAGES_EN,
-    RAURUS_MESSAGE_KEYS,
-    RAURUS_MESSAGE_KEY_ENUM,
-    translateRaurusMessage,
-} from "@raurus/shared";
-
-export type {
-    RaurusMessageKey,
-    RaurusMessageValues,
-    RaurusTranslator,
-} from "@raurus/shared";
-
 export type {
     EditableProps,
     EditModeChangeReason,
@@ -95,3 +80,26 @@ export type {
     LinkContent,
     TextContent,
 } from "./placeholders";
+
+export {
+    createCookieLocaleRaurusPagePaths,
+    createLocaleQualifiedRaurusPagePaths,
+    createRaurusPagePaths,
+    createSharedLocaleRaurusPagePaths,
+    getRaurusPathname,
+    joinLocalePageId,
+    normalizeBasePath,
+    normalizePageId,
+    stripBasePath,
+    stripRaurusQueryAndHash,
+    withBasePath,
+} from "./page-paths";
+
+export type {
+    RaurusHrefContext,
+    RaurusLocalizedPagePathsOptions,
+    RaurusLocalePrefixMode,
+    RaurusPagePaths,
+    RaurusPagePathsOptions,
+    RaurusUrlContext,
+} from "./page-paths";

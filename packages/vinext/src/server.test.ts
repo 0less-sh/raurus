@@ -1,6 +1,6 @@
+import { createLocaleQualifiedRaurusPagePaths } from "@raurus/core/page-paths";
 // oxlint-disable vitest/max-expects -- unit and integration tests assert related positive, negative, and edge outcomes together.
 import type { Raurus, RaurusPageSnapshotResult } from "@raurus/server";
-import { createLocaleQualifiedRaurusPagePaths } from "@raurus/shared";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -16,7 +16,6 @@ const fakeRaurus = (result: RaurusPageSnapshotResult) => {
         url: string;
         cookie: string | null;
         origin: string;
-        locale?: string;
     }[] = [];
 
     const raurus: Raurus = {
@@ -25,20 +24,14 @@ const fakeRaurus = (result: RaurusPageSnapshotResult) => {
 
             return new Response(null, { status: 204 });
         },
-        getPageSnapshot: async (request, pageId, options) => {
+        getPageSnapshot: async (request, pageId) => {
             await Promise.resolve();
 
-            const call = {
+            calls.push({
                 url: pageId,
                 cookie: request.headers.get("cookie"),
                 origin: new URL(request.url).origin,
-            };
-
-            calls.push(
-                options?.locale === undefined
-                    ? call
-                    : { ...call, locale: options.locale }
-            );
+            });
 
             return result;
         },
@@ -242,7 +235,6 @@ describe("vinext adapter", () => {
             placeholders: [],
             canEdit: false,
             hasUnpublishedDraft: false,
-            locale: "de",
         };
 
         const { raurus, calls } = fakeRaurus({
@@ -272,7 +264,6 @@ describe("vinext adapter", () => {
         expect(calls).toStrictEqual([
             {
                 url: "/de/about",
-                locale: "de",
                 cookie: null,
                 origin: "https://preview.example",
             },

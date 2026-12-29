@@ -1,13 +1,3 @@
-import {
-    getRaurusDashboardMessages,
-    RAURUS_MESSAGE_KEY_ENUM,
-    translateRaurusMessage,
-} from "@raurus/shared";
-import type {
-    RaurusMessageKey,
-    RaurusMessageValues,
-    RaurusTranslator,
-} from "@raurus/shared";
 import { createElement } from "react";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -15,28 +5,20 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ADMIN_BUTTON_VARIANT_ENUM } from "./constants";
 import type { AdminButtonVariant } from "./constants";
 
-type Copy = (key: RaurusMessageKey, values?: RaurusMessageValues) => string;
-
-const createCopy: (translator: RaurusTranslator | undefined) => Copy =
-    (translator) => (key, values) =>
-        translateRaurusMessage(translator, key, values);
-
 const Document = ({
     path,
     title,
     dashboard = false,
     wide = false,
-    locale = "en",
     children,
 }: {
     path: string;
     title: string;
     dashboard?: boolean;
     wide?: boolean;
-    locale?: string;
     children: ReactNode;
 }) => (
-    <html lang={locale} className="dark">
+    <html lang="en" className="dark">
         {createElement(
             "head",
             null,
@@ -61,17 +43,10 @@ const renderPage = (
     title: string,
     children: ReactNode,
     dashboard = false,
-    wide = false,
-    locale?: string
+    wide = false
 ) =>
     `<!doctype html>${renderToStaticMarkup(
-        <Document
-            path={path}
-            title={title}
-            dashboard={dashboard}
-            wide={wide}
-            {...(locale === undefined ? {} : { locale })}
-        >
+        <Document path={path} title={title} dashboard={dashboard} wide={wide}>
             {children}
         </Document>
     )}`;
@@ -154,8 +129,6 @@ export interface SetupPageInput {
     token: string;
     email?: string | undefined;
     error?: string | undefined;
-    locale?: string | undefined;
-    translator?: RaurusTranslator | undefined;
 }
 
 export const renderSetupPage = ({
@@ -163,30 +136,27 @@ export const renderSetupPage = ({
     token,
     email = "",
     error,
-    locale,
-    translator,
-}: SetupPageInput) => {
-    const t = createCopy(translator);
-
-    return renderPage(
+}: SetupPageInput) =>
+    renderPage(
         path,
-        t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_SETUP_TITLE),
+        "Set up Raurus",
         <>
-            <h1>{t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_SETUP_TITLE)}</h1>
+            <h1>Set up Raurus</h1>
             <p className="muted">
-                {t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_SETUP_DESCRIPTION)}
+                Create the owner account for this site. This setup page works
+                once and closes after the first user is created.
             </p>
             {error === undefined ? null : <Alert message={error} />}
             <section className="card">
                 <Form action={`${path}/setup`}>
                     <Field
-                        label={t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_SETUP_TOKEN)}
+                        label="Setup token"
                         name="token"
                         defaultValue={token}
                         autoComplete="off"
                     />
                     <Field
-                        label={t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_EMAIL)}
+                        label="Email"
                         name="email"
                         type="email"
                         defaultValue={email}
@@ -194,24 +164,18 @@ export const renderSetupPage = ({
                         maxLength={254}
                     />
                     <Field
-                        label={t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_PASSWORD)}
+                        label="Password"
                         name="password"
                         type="password"
                         autoComplete="new-password"
                         minLength={8}
                         maxLength={128}
                     />
-                    <SubmitButton>
-                        {t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_CREATE_OWNER)}
-                    </SubmitButton>
+                    <SubmitButton>Create owner account</SubmitButton>
                 </Form>
             </section>
-        </>,
-        false,
-        false,
-        locale
+        </>
     );
-};
 
 export interface LoginPageInput {
     path: string;
@@ -220,8 +184,6 @@ export interface LoginPageInput {
     error?: string | undefined;
     notice?: string | undefined;
     showForgotPassword?: boolean | undefined;
-    locale?: string | undefined;
-    translator?: RaurusTranslator | undefined;
 }
 
 export const renderLoginPage = ({
@@ -231,18 +193,14 @@ export const renderLoginPage = ({
     error,
     notice,
     showForgotPassword = false,
-    locale,
-    translator,
-}: LoginPageInput) => {
-    const t = createCopy(translator);
-
-    return renderPage(
+}: LoginPageInput) =>
+    renderPage(
         path,
-        t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_LOGIN_TITLE),
+        "Log in to Raurus",
         <>
-            <h1>{t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_LOGIN_TITLE)}</h1>
+            <h1>Log in to Raurus</h1>
             <p className="muted">
-                {t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_LOGIN_DESCRIPTION)}
+                Sign in to edit this site and open the owner dashboard.
             </p>
             {notice === undefined ? null : <Notice message={notice} />}
             {error === undefined ? null : <Alert message={error} />}
@@ -250,7 +208,7 @@ export const renderLoginPage = ({
                 <Form action={`${path}/login`}>
                     <HiddenField name="next" defaultValue={next} />
                     <Field
-                        label={t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_EMAIL)}
+                        label="Email"
                         name="email"
                         type="email"
                         defaultValue={email}
@@ -258,182 +216,137 @@ export const renderLoginPage = ({
                         maxLength={254}
                     />
                     <Field
-                        label={t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_PASSWORD)}
+                        label="Password"
                         name="password"
                         type="password"
                         autoComplete="current-password"
                         maxLength={128}
                     />
-                    <SubmitButton>
-                        {t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_LOGIN_SUBMIT)}
-                    </SubmitButton>
+                    <SubmitButton>Log in</SubmitButton>
                 </Form>
                 {showForgotPassword ? (
                     <p className="muted">
-                        <a href={`${path}/forgot-password`}>
-                            {t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_FORGOT_PASSWORD)}
-                        </a>
+                        <a href={`${path}/forgot-password`}>Forgot password?</a>
                     </p>
                 ) : null}
             </section>
-        </>,
-        false,
-        false,
-        locale
+        </>
     );
-};
 
 export interface ForgotPasswordPageInput {
     path: string;
     email?: string | undefined;
     error?: string | undefined;
-    locale?: string | undefined;
-    translator?: RaurusTranslator | undefined;
 }
 
 export const renderForgotPasswordPage = ({
     path,
     email = "",
     error,
-    locale,
-    translator,
-}: ForgotPasswordPageInput) => {
-    const t = createCopy(translator);
-
-    return renderPage(
+}: ForgotPasswordPageInput) =>
+    renderPage(
         path,
-        t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_FORGOT_TITLE),
+        "Recover your Raurus password",
         <>
-            <h1>{t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_FORGOT_HEADING)}</h1>
+            <h1>Recover your password</h1>
             <p className="muted">
-                {t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_FORGOT_DESCRIPTION)}
+                Enter the owner email address for this site. If it matches an
+                account, we will send a one-time password reset link.
             </p>
             {error === undefined ? null : <Alert message={error} />}
             <section className="card">
                 <Form action={`${path}/forgot-password`}>
                     <Field
-                        label={t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_EMAIL)}
+                        label="Email"
                         name="email"
                         type="email"
                         defaultValue={email}
                         autoComplete="username"
                         maxLength={254}
                     />
-                    <SubmitButton>
-                        {t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_SEND_RESET_LINK)}
-                    </SubmitButton>
+                    <SubmitButton>Send reset link</SubmitButton>
                 </Form>
                 <p className="muted">
-                    <a href={`${path}/login`}>
-                        {t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_BACK_TO_LOGIN)}
-                    </a>
+                    <a href={`${path}/login`}>Back to login</a>
                 </p>
             </section>
-        </>,
-        false,
-        false,
-        locale
+        </>
     );
-};
 
 export interface ResetPasswordPageInput {
     path: string;
     token: string;
     error?: string | undefined;
-    locale?: string | undefined;
-    translator?: RaurusTranslator | undefined;
 }
 
 export const renderResetPasswordPage = ({
     path,
     token,
     error,
-    locale,
-    translator,
-}: ResetPasswordPageInput) => {
-    const t = createCopy(translator);
-
-    return renderPage(
+}: ResetPasswordPageInput) =>
+    renderPage(
         path,
-        t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_RESET_TITLE),
+        "Reset your Raurus password",
         <>
-            <h1>{t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_RESET_HEADING)}</h1>
+            <h1>Reset your password</h1>
             <p className="muted">
-                {t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_RESET_DESCRIPTION)}
+                Enter a new password for the owner account. Resetting the
+                password logs out existing sessions.
             </p>
             {error === undefined ? null : <Alert message={error} />}
             <section className="card">
                 <Form action={`${path}/reset-password`}>
                     <HiddenField name="token" defaultValue={token} />
                     <Field
-                        label={t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_NEW_PASSWORD)}
+                        label="New password"
                         name="password"
                         type="password"
                         autoComplete="new-password"
                         minLength={8}
                         maxLength={128}
                     />
-                    <SubmitButton>
-                        {t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_UPDATE_PASSWORD)}
-                    </SubmitButton>
+                    <SubmitButton>Update password</SubmitButton>
                 </Form>
                 <p className="muted">
                     <a href={`${path}/forgot-password`}>
-                        {t(RAURUS_MESSAGE_KEY_ENUM.ADMIN_REQUEST_NEW_RESET)}
+                        Request a new reset link
                     </a>
                 </p>
             </section>
-        </>,
-        false,
-        false,
-        locale
+        </>
     );
-};
 
 export interface DashboardPageInput {
     path: string;
     email: string;
     viewSiteHref?: string | undefined;
-    locale?: string | undefined;
-    translator?: RaurusTranslator | undefined;
 }
 
 export const renderDashboardPage = ({
     path,
     email,
     viewSiteHref = "/",
-    locale,
-    translator,
-}: DashboardPageInput) => {
-    const t = createCopy(translator);
-    const messages = getRaurusDashboardMessages(translator);
-
-    return renderPage(
+}: DashboardPageInput) =>
+    renderPage(
         path,
-        t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_DOCUMENT_TITLE),
+        "Raurus dashboard",
         <div
             id="raurus-dashboard-root"
             data-admin-path={path}
             data-email={email}
             data-view-site-href={viewSiteHref}
-            data-raurus-messages={JSON.stringify(messages)}
         >
-            <p className="muted">
-                {t(RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_LOADING)}
-            </p>
+            <p className="muted">Loading dashboard…</p>
         </div>,
         true,
-        true,
-        locale
+        true
     );
-};
 
 export interface NoticePageInput {
     path: string;
     title: string;
     message: string;
     link?: { href: string; label: string } | undefined;
-    locale?: string | undefined;
 }
 
 export const renderNoticePage = ({
@@ -441,7 +354,6 @@ export const renderNoticePage = ({
     title,
     message,
     link,
-    locale,
 }: NoticePageInput) =>
     renderPage(
         path,
@@ -458,8 +370,5 @@ export const renderNoticePage = ({
                     </p>
                 )}
             </section>
-        </>,
-        false,
-        false,
-        locale
+        </>
     );

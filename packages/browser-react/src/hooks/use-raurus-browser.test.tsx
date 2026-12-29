@@ -5,12 +5,8 @@ import type {
     BrowserPageRecord,
     BrowserPageStore,
 } from "@raurus/browser";
-import type { Data } from "@raurus/core-ui";
-import {
-    createLocaleQualifiedRaurusPagePaths,
-    createRaurusTranslator,
-    RAURUS_MESSAGE_KEY_ENUM,
-} from "@raurus/shared";
+import type { Data } from "@raurus/core";
+import { createLocaleQualifiedRaurusPagePaths } from "@raurus/core/page-paths";
 import { StrictMode, act, useEffect } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -337,7 +333,7 @@ describe(useRaurusBrowser, () => {
         );
     });
 
-    it("resolves custom Page paths and locale and forwards the translator", async () => {
+    it("resolves custom Page paths and locale", async () => {
         window.history.replaceState(null, "", "/docs/de/ueber-uns/");
 
         const { store, calls } = createMemoryStore({
@@ -356,15 +352,10 @@ describe(useRaurusBrowser, () => {
             rewrites: { "/ueber-uns": "/about" },
         });
 
-        const translator = createRaurusTranslator({
-            [RAURUS_MESSAGE_KEY_ENUM.DRAWER_HINT_BROWSER]: "Lokaler Entwurf.",
-        });
-
         const hook = await renderHook({
             store,
             pagePaths,
             locale: "de",
-            translator,
         });
 
         expect(calls.loadPage).toStrictEqual(["/de/about"]);
@@ -372,9 +363,9 @@ describe(useRaurusBrowser, () => {
         expect(hook.latest().placeholders?.get("hero")).toStrictEqual(
             text("hero", "Localized hero")
         );
-        expect(hook.latest().providerProps.locale).toBe("de");
-        expect(hook.latest().providerProps.translator).toBe(translator);
-        expect(hook.latest().providerProps.drawerHint).toBe("Lokaler Entwurf.");
+        expect(hook.latest().providerProps.drawerHint).toBe(
+            DEFAULT_BROWSER_DRAWER_HINT
+        );
     });
 
     it("wires Draft edits, save flushing, image resolution, publish, and clear", async () => {

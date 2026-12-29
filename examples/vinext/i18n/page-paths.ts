@@ -1,4 +1,4 @@
-import { createLocaleQualifiedRaurusPagePaths } from "@raurus/shared";
+import { createLocaleQualifiedRaurusPagePaths } from "@raurus/core/page-paths";
 
 import { routing } from "./routing";
 

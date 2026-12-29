@@ -1,7 +1,7 @@
 {
-    "name": "@raurus/core-ui",
+    "name": "@raurus/core",
     "version": "0.0.0",
-    "description": "Framework-agnostic visual editing elements built with UI SDK Web Components",
+    "description": "Core Raurus package: framework-agnostic visual editing Web Components plus Page path and i18n locale contracts",
     "homepage": "https://github.com/0less-sh/raurus#readme",
     "bugs": {
         "url": "https://github.com/0less-sh/raurus/issues"
@@ -11,7 +11,7 @@
     "repository": {
         "type": "git",
         "url": "git+https://github.com/0less-sh/raurus.git",
-        "directory": "packages/core-ui"
+        "directory": "packages/core"
     },
     "files": [
         "dist"
@@ -19,6 +19,7 @@
     "type": "module",
     "exports": {
         ".": "./dist/index.js",
+        "./page-paths": "./dist/page-paths.js",
         "./package.json": "./package.json",
         "./style.css": "./dist/style.css"
     },
@@ -32,11 +33,10 @@
         "test": "vp test run",
         "typecheck": "tsc --noEmit",
         "prepublishOnly": "vp run build",
-        "storybook": "vp run @raurus/shared#build && storybook dev -p 6006",
-        "build-storybook": "vp run @raurus/shared#build && storybook build"
+        "storybook": "storybook dev -p 6006",
+        "build-storybook": "storybook build"
     },
     "dependencies": {
-        "@raurus/shared": "workspace:*",
         "@ui-sdk/core": "0.1.0-beta.25",
         "@ui-sdk/web": "0.1.0-beta.25"
     },

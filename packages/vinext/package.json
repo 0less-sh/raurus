@@ -32,9 +32,9 @@
         "test": "vp test run"
     },
     "dependencies": {
+        "@raurus/core": "workspace:*",
         "@raurus/react": "workspace:*",
-        "@raurus/server": "workspace:*",
-        "@raurus/shared": "workspace:*"
+        "@raurus/server": "workspace:*"
     },
     "devDependencies": {
         "@tsconfig/strictest": "^2.0.9",

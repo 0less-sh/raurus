@@ -17,7 +17,7 @@ Single-context repo:
 /
 ├── CONTEXT.md
 ├── packages/
-│   └── core-ui/
+│   └── core/
 └── examples/
     └── vinext/
 ```

@@ -6,7 +6,7 @@ Framework integration for Raurus. Last updated: 2026-12-29.
 
 | Package | Description |
 | --- | --- |
-| `@raurus/react` | React 19 components and server-backed page hooks over `@raurus/core-ui` |
+| `@raurus/react` | React 19 components and server-backed page hooks over `@raurus/core` |
 | `@raurus/browser-react` | Optional React 19 Browser editing bindings over `@raurus/browser` and `@raurus/react` |
 
 ## Examples
@@ -20,10 +20,10 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 
 | Capability | Status | Evidence | Notes |
 | --- | --- | --- | --- |
-| Framework binding | Implemented | `@raurus/react` | React 19 components and hooks over `@raurus/core-ui` |
+| Framework binding | Implemented | `@raurus/react` | React 19 components and hooks over `@raurus/core` |
 | Browser editing | Implemented | `@raurus/browser-react`; [`examples/react-no-server`](../../examples/react-no-server) | Separate opt-in adapter package per [ADR-0009](../adr/0009-separate-browser-framework-adapters.md) |
 | Server-backed page client | Implemented | `useRaurusPage`, `RaurusPageProvider` | Exercised through the Vinext and TanStack Start examples |
-| Dynamic paths and i18n copy | Implemented | `useRaurusPage`/`RaurusPageProvider` `pagePaths`, `locale`, `translator`; `@raurus/shared`; [`examples/react-no-server`](../../examples/react-no-server) dynamic URL nav | Resolves basePath, locale Page id policies, rewrites, and locale-bound Raurus UI copy; snapshots carry optional `locale`; dynamic URL nav demonstrates isolated IndexedDB Browser content per concrete pathname |
+| Dynamic paths and i18n routing | Implemented | `useRaurusPage`/`RaurusPageProvider` `pagePaths`, `locale`; `@raurus/core/page-paths`; [`examples/react-no-server`](../../examples/react-no-server) dynamic URL nav | Resolves basePath, locale Page id policies, and rewrites; dynamic URL nav demonstrates isolated IndexedDB Browser content per concrete pathname; Raurus interface copy is English-only |
 
 ## Meta-framework integrations
 

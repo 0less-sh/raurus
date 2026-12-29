@@ -299,7 +299,7 @@ describe("vinext server-backed editing E2E", () => {
         }
     });
 
-    it("serves localized dynamic blog routes with separate Page drafts and translated controls", async () => {
+    it("serves localized dynamic blog routes with separate Page drafts", async () => {
         const title = page.locator('[data-raurus-id="vinext-blog-title"]');
 
         await page.goto("/blog/hello-world");
@@ -332,7 +332,7 @@ describe("vinext server-backed editing E2E", () => {
         expect(await title.textContent()).toBe("Beitrag: hello-world");
         expect(
             await page.locator("[data-raurus-launcher] button").textContent()
-        ).toBe("Seite bearbeiten");
+        ).toBe("Edit page");
         expect(
             await page.locator('a[hrefLang="en"]').getAttribute("href")
         ).toBe("/blog/hello-world");
@@ -347,10 +347,10 @@ describe("vinext server-backed editing E2E", () => {
             await page
                 .locator("[data-raurus-drawer-close]")
                 .getAttribute("aria-label")
-        ).toBe("Bearbeitungsmodus beenden");
+        ).toBe("Exit edit mode");
         expect(
             await page.locator("[data-raurus-publish]").textContent()
-        ).toContain("Veröffentlichen");
+        ).toContain("Publish");
         await editTextOnPage(
             page,
             "vinext-blog-title",

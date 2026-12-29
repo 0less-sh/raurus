@@ -1,10 +1,10 @@
 # Browser editing without a server
 
-> **Status (2026-12-26): implemented.** Browser editing ships as `@raurus/browser` (IndexedDB **Draft**/**Published page** persistence, **Browser asset** blobs + object URLs, `createBrowserRaurusController`, and `connectBrowserRaurus`), with `@raurus/core-ui` Admin-surface capability + Drawer hint copy, React `useRaurusBrowser`/`RaurusBrowserProvider` bindings in `@raurus/browser-react` (including `providerKey` remounting to restore authored React JSX after `clear()`; moved out of `@raurus/react` by [ADR-0009](../adr/0009-separate-browser-framework-adapters.md)), and `examples/plain-html-no-server` + `examples/react-no-server` using the package. The decision and shipped behavior are in [ADR-0008](../adr/0008-browser-editing-without-server.md); this note remains the research record. Export/import, dev-time file persistence, multi-tab sync, server sync and asset migration, storage persistence requests and shared validation/`PageStore` seams remain follow-ups; custom `basePath`/i18n Page ids now follow [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md).
+> **Status (2026-12-26): implemented.** Browser editing ships as `@raurus/browser` (IndexedDB **Draft**/**Published page** persistence, **Browser asset** blobs + object URLs, `createBrowserRaurusController`, and `connectBrowserRaurus`), with `@raurus/core` Admin-surface capability + Drawer hint copy, React `useRaurusBrowser`/`RaurusBrowserProvider` bindings in `@raurus/browser-react` (including `providerKey` remounting to restore authored React JSX after `clear()`; moved out of `@raurus/react` by [ADR-0009](../adr/0009-separate-browser-framework-adapters.md)), and `examples/plain-html-no-server` + `examples/react-no-server` using the package. The decision and shipped behavior are in [ADR-0008](../adr/0008-browser-editing-without-server.md); this note remains the research record. Export/import, dev-time file persistence, multi-tab sync, server sync and asset migration, storage persistence requests and shared validation/`PageStore` seams remain follow-ups; custom `basePath`/i18n Page ids now follow [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md).
 >
 > Related: [ADR-0001](../adr/0001-framework-agnostic-ui-sdk-web-components.md), [ADR-0002](../adr/0002-fetch-first-backend-server.md), [ADR-0003](../adr/0003-raurus-admin-surface.md), [ADR-0005](../adr/0005-draft-published-page-snapshots.md), [ADR-0008](../adr/0008-browser-editing-without-server.md), [ADR-0009](../adr/0009-separate-browser-framework-adapters.md), [roadmap](../roadmap.md).
 
-Question: should `@raurus/core-ui` be separated from the API client so Raurus can edit **Editable fields** without `@raurus/server`, persisting in browser storage with IndexedDB and resolving imported images with `URL.createObjectURL`? Does that feature make sense, and for what use cases?
+Question: should `@raurus/core` be separated from the API client so Raurus can edit **Editable fields** without `@raurus/server`, persisting in browser storage with IndexedDB and resolving imported images with `URL.createObjectURL`? Does that feature make sense, and for what use cases?
 
 ## Vocabulary
 
@@ -14,9 +14,9 @@ The provisional vocabulary proposed during research was accepted into [CONTEXT.m
 
 > These findings describe the pre-implementation state that motivated ADR-0008. Since implementation, the Drawer/Launcher capability and copy gaps below are resolved by `hasAdminSurface`/`drawerHint`, placeholder validation landed in `@raurus/browser`'s store/session boundary, and browser storage lives in `@raurus/browser`; the shared HTTP/browser editing session remains deferred.
 
-- `@raurus/core-ui` is already free of HTTP and page-content persistence. Its only runtime dependencies are `@ui-sdk/core` and `@ui-sdk/web`; it has no `fetch`, content API paths, React, or `@raurus/server` imports. It uses browser `localStorage` only for Drawer presentation preferences (position mode, pinned position, and size), guarded when storage is unavailable.
+- `@raurus/core` is already free of HTTP and page-content persistence. Its only runtime dependencies are `@ui-sdk/core` and `@ui-sdk/web`; it has no `fetch`, content API paths, React, or `@raurus/server` imports. It uses browser `localStorage` only for Drawer presentation preferences (position mode, pinned position, and size), guarded when storage is unavailable.
 - The HTTP client lives in `packages/react/src/hooks/use-raurus-page.ts`: published/Draft/snapshot loading, session checks (`GET {adminPath}/session` on load and on window focus/visibility), debounced save queue that `PUT`s drained placeholders sequentially with rollback, upload protocol, Publish, dirty tracking, Draft status checks, and flush hooks for exit, unmount, manual save, Publish, and framework navigation, plus a `beforeunload` dirty warning. Save and authorization error copy also assumes the Dashboard (“Open the dashboard in a new tab to sign in”). `RaurusPageProvider` binds that hook to `RaurusProvider`; framework providers pass server snapshots through it, and TanStack Start adds router blockers/flush registration.
-- `RaurusApi` in core-ui is the **Provider**'s UI/control facade, not an API client. Content persistence enters core-ui only through options and API calls:
+- `RaurusApi` in core is the **Provider**'s UI/control facade, not an API client. Content persistence enters core only through options and API calls:
   - `initialPlaceholders` seeds the **Placeholder store**, and `replacePlaceholders` swaps page content;
   - `onPlaceholderChange` observes edits (including **Capture**, which save wiring ignores by reason), while `onSave` and `onPublish` observe explicit actions;
   - `resolveImage(file)` resolves an imported image (defaults to a `FileReader` data URL);
@@ -27,7 +27,7 @@ The provisional vocabulary proposed during research was accepted into [CONTEXT.m
 
 ## Verdict
 
-No package split was needed to separate core-ui from the API client: there is no API client inside core-ui. ADR-0008 shipped **Browser editing** as an additive `@raurus/browser` adapter for browser authoring workflows (prototypes, demos, static previews, browser authoring), not as a replacement for the server-backed **Draft** / **Published page** and **Owner** model.
+No package split was needed to separate core from the API client: there is no API client inside core. ADR-0008 shipped **Browser editing** as an additive `@raurus/browser` adapter for browser authoring workflows (prototypes, demos, static previews, browser authoring), not as a replacement for the server-backed **Draft** / **Published page** and **Owner** model.
 
 Beyond the browser adapter itself, two structural gaps needed work:
 
@@ -54,7 +54,7 @@ These were the use cases considered when scoping **Browser editing**; ADR-0008 k
 
 ## Implemented shape (ADR-0008, amended by ADR-0009)
 
-- `@raurus/core-ui` remains pure UI/editing state (Drawer `localStorage` presentation preferences remain the existing exception); no `fetch` or IndexedDB was added. Drawer and Launcher capability/copy are driven by `hasAdminSurface` and `drawerHint` options, with server defaults preserved.
+- `@raurus/core` remains pure UI/editing state (Drawer `localStorage` presentation preferences remain the existing exception); no `fetch` or IndexedDB was added. Drawer and Launcher capability/copy are driven by `hasAdminSurface` and `drawerHint` options, with server defaults preserved.
 - `@raurus/browser` exports the headless `createBrowserRaurusController`, the `<raurus-provider>` DOM adapter `connectBrowserRaurus`, and `createIndexedDbBrowserStore` implementing `BrowserPageStore` over IndexedDB database `raurus-browser` (`pages` and `assets` stores). Pages key separate **Draft** and **Published page** values by normalized Page id; **Publish** atomically copies Draft to Published and no-ops (`false`) when equal; **Browser assets** are stored as blobs and referenced by stable `browser-asset:<id>` identities, with cached runtime object URLs translated at the save boundary. Stored and written shapes/URL schemes are validated; `canEdit` defaults to true because there is no **Owner** or **Admin surface**.
 - `@raurus/browser-react` provides `useRaurusBrowser`/`RaurusBrowserProvider` over the same controller and `@raurus/react` Provider APIs; `providerKey` remounts Provider children after `clear()` so authored React JSX is restored.
 - Deferred follow-ups: shared HTTP/browser editing-session extraction (`PageStore` seam), export/import, dev-time file persistence, multi-tab conflict/sync handling, server sync/asset migration, storage persistence requests, shared validation rules, and custom `basePath`/i18n Page ids.
@@ -63,7 +63,7 @@ These were the use cases considered when scoping **Browser editing**; ADR-0008 k
 
 An image needs durable identity separate from its runtime URL. A `blob:` URL is scoped to the document, dies on reload, and is rejected by server URL validation, so it must not be persisted as image identity or sent to the server.
 
-The browser adapter owns this boundary, not core-ui:
+The browser adapter owns this boundary, not core:
 
 - Store imported image bytes in IndexedDB as a **Browser asset** under a stable asset id, recording content type/filename/size as needed for export and re-upload.
 - Keep in-memory **Placeholder** data rendered with a cached object URL; persist a stable `browser-asset:<id>` reference at the save boundary. Store the blob before committing content that references it, and remove orphaned blobs only after content no longer references them.

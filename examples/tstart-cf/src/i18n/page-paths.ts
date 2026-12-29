@@ -1,4 +1,4 @@
-import { createLocaleQualifiedRaurusPagePaths } from "@raurus/shared";
+import { createLocaleQualifiedRaurusPagePaths } from "@raurus/core/page-paths";
 
 import type { Locale } from "../paraglide/runtime.js";
 import {

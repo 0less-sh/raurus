@@ -5,7 +5,6 @@ import type { RaurusPageSnapshot } from "@raurus/tstart-react";
 import type { ReactNode } from "react";
 
 import { pagePaths } from "@/i18n/page-paths";
-import { translator } from "@/i18n/translator";
 import { getLocale } from "@/paraglide/runtime.js";
 
 export const ExampleRaurusStartProvider = ({
@@ -22,7 +21,6 @@ export const ExampleRaurusStartProvider = ({
         locale={getLocale()}
         pagePaths={pagePaths}
         snapshot={snapshot}
-        translator={translator}
     >
         {children}
     </RaurusStartProvider>

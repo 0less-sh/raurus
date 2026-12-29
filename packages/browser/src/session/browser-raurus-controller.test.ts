@@ -1,7 +1,7 @@
-import type { Data } from "@raurus/core-ui";
+import type { Data } from "@raurus/core";
 // oxlint-disable vitest/max-expects -- unit and integration tests assert related positive, negative, and edge outcomes together.
 // oxlint-disable eslint/no-script-url -- validates rejection of unsafe URL schemes.
-import { createLocaleQualifiedRaurusPagePaths } from "@raurus/shared";
+import { createLocaleQualifiedRaurusPagePaths } from "@raurus/core/page-paths";
 import {
     afterEach,
     beforeEach,

@@ -1,7 +1,7 @@
+import { createLocaleQualifiedRaurusPagePaths } from "@raurus/core/page-paths";
 // oxlint-disable vitest/max-expects -- unit and integration tests assert related positive, negative, and edge outcomes together.
 import { RaurusEditableText, useRaurus } from "@raurus/react";
 import type { RaurusPageSnapshot, UseRaurusPageOptions } from "@raurus/react";
-import { createLocaleQualifiedRaurusPagePaths } from "@raurus/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setNavigationContext } from "vinext/shims/navigation";
 import { afterEach, describe, expect, it } from "vite-plus/test";
@@ -43,7 +43,6 @@ const ProviderContext = () => {
         <output
             data-admin={context.getDashboardUrl()}
             data-can-edit={String(context.state.canEdit)}
-            data-locale={context.state.locale ?? ""}
         >
             Page content
         </output>
@@ -119,7 +118,6 @@ describe(RaurusVinextProvider, () => {
         });
 
         expect(markup).toContain("Published hero");
-        expect(markup).toContain('data-locale="de"');
     });
 
     it("normalizes the client pathname and discards mismatched or missing snapshots", () => {

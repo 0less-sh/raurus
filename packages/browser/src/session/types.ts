@@ -5,8 +5,8 @@ import type {
     RaurusApi,
     SaveHandler,
     SaveStatus,
-} from "@raurus/core-ui";
-import type { RaurusPagePaths, RaurusTranslator } from "@raurus/shared";
+} from "@raurus/core";
+import type { RaurusPagePaths } from "@raurus/core/page-paths";
 
 import type { PlaceholderInput } from "../placeholders/data";
 import type { BrowserPageStore } from "../store/types";
@@ -21,8 +21,6 @@ export interface BrowserRaurusProviderElement extends HTMLElement {
     hasUnpublishedDraft?: boolean;
     hasAdminSurface?: boolean;
     drawerHint?: string | undefined;
-    locale?: string | undefined;
-    translator?: RaurusTranslator | undefined;
 }
 
 export interface ConnectBrowserRaurusOptions {
@@ -50,10 +48,8 @@ export interface ConnectBrowserRaurusOptions {
     allowedImageTypes?: readonly string[];
     /** Whether the Drawer exposes Dashboard/logout controls. Defaults to false. */
     hasAdminSurface?: boolean;
-    /** Drawer hint copy. Defaults to translated browser storage copy. */
+    /** Drawer hint copy. Defaults to browser storage copy. */
     drawerHint?: string;
-    /** Locale-bound Raurus UI copy translator. */
-    translator?: RaurusTranslator;
     /** Receives load, save, publish, clear, and Browser asset lifecycle errors. */
     onError?: (error: Error) => void;
 }

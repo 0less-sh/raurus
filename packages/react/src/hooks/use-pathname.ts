@@ -1,6 +1,6 @@
 "use client";
 
-import { normalizePageId } from "@raurus/shared";
+import { normalizePageId } from "@raurus/core/page-paths";
 import { useCallback, useSyncExternalStore } from "react";
 
 type PathListener = () => void;

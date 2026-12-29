@@ -45,9 +45,9 @@ export {
     SAVE_STATUSES,
     SELECTED_CHANGE_REASON_ENUM,
     SELECTED_CHANGE_REASONS,
-} from "@raurus/core-ui";
+} from "@raurus/core";
 
-export type { DrawerMode, DrawerSide, PlaceholderType } from "@raurus/core-ui";
+export type { DrawerMode, DrawerSide, PlaceholderType } from "@raurus/core";
 
 export { RaurusDrawer } from "./components/drawer";
 
@@ -97,25 +97,17 @@ export {
     createCookieLocaleRaurusPagePaths,
     createLocaleQualifiedRaurusPagePaths,
     createRaurusPagePaths,
-    createRaurusTranslator,
     createSharedLocaleRaurusPagePaths,
     normalizePageId,
-    RAURUS_MESSAGES_EN,
-    RAURUS_MESSAGE_KEYS,
-    RAURUS_MESSAGE_KEY_ENUM,
-    translateRaurusMessage,
-} from "@raurus/shared";
+} from "@raurus/core/page-paths";
 
 export type {
     RaurusHrefContext,
     RaurusLocalizedPagePathsOptions,
-    RaurusMessageKey,
-    RaurusMessageValues,
     RaurusPagePaths,
     RaurusPagePathsOptions,
-    RaurusTranslator,
     RaurusUrlContext,
-} from "@raurus/shared";
+} from "@raurus/core/page-paths";
 
 export { useRaurusPage } from "./hooks/use-raurus-page";
 
@@ -145,4 +137,4 @@ export type {
     SaveStatus,
     SelectedChangeReason,
     TextContent,
-} from "@raurus/core-ui";
+} from "@raurus/core";

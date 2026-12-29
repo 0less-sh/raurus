@@ -1,5 +1,3 @@
-import { RAURUS_MESSAGES_EN, RAURUS_MESSAGE_KEY_ENUM } from "@raurus/shared";
-
 export const DEFAULT_BROWSER_DEBOUNCE_MS = 400;
 export const DEFAULT_BROWSER_MAX_ASSET_BYTES = 10 * 1024 * 1024;
 
@@ -22,8 +20,5 @@ export const DEFAULT_BROWSER_ALLOWED_IMAGE_TYPES = [
     BROWSER_IMAGE_TYPE_ENUM.AVIF,
 ] as const satisfies readonly BrowserImageType[];
 
-export const DEFAULT_BROWSER_DRAWER_HINT_KEY =
-    RAURUS_MESSAGE_KEY_ENUM.DRAWER_HINT_BROWSER;
-
 export const DEFAULT_BROWSER_DRAWER_HINT =
-    RAURUS_MESSAGES_EN[DEFAULT_BROWSER_DRAWER_HINT_KEY];
+    "Edits autosave in this browser. Publish copies the saved draft to the published page stored in this browser. Placeholders you haven't edited keep their authored content.";

@@ -13,10 +13,11 @@ Extract seams, extend adapters, and close integration and deployment gaps that l
 - [ ] Extract the shared `PageStore` seam for HTTP and browser adapters.
 - [ ] Share placeholder shape/URL validation rules with `@raurus/server`.
 - [x] Support custom `basePath`, i18n, and path rewrite handling in Page id normalization when needed. See [ADR-0010](adr/0010-dynamic-paths-and-i18n.md) and [research](research/dynamic-paths-and-i18n.md#recommended-interface-shape).
+- [ ] Add optional i18n library integration adapter packages as adopters need them (for example Paraglide, next-intl, and i18next adapters across supported frameworks), built on `@raurus/core/page-paths` locale policies and kept in dedicated adapter packages separate from Raurus core packages; Raurus interface copy stays English-only and apps own locale detection, routing, redirects, and content translation.
 - [ ] Adopt `better-auth/minimal` exports and replace Kysely with a Drizzle client for all SQL-based storage, including schema migrations; research how non-SQL drivers such as MongoDB fit (`better-auth/minimal` ships Better Auth without the Kysely client or code).
 - [ ] Expand database/storage adapter coverage and automated schema migration helpers.
 - [ ] Add admin route mounting helpers for frameworks where the configured admin prefix collides with file-system routing conventions.
-- [ ] Add non-React server-backed page client and session-binding parity with `useRaurusPage`/`RaurusPageProvider` (core-ui already ships custom-element launcher, editable, and Drawer elements, and `@raurus/browser` covers Browser editing DOM wiring).
+- [ ] Add non-React server-backed page client and session-binding parity with `useRaurusPage`/`RaurusPageProvider` (core already ships custom-element launcher, editable, and Drawer elements, and `@raurus/browser` covers Browser editing DOM wiring).
 - [ ] Research support for additional framework bindings beyond React: Vue, Svelte, and Solid, including shared binding structure and Browser editing adapters.
 - [ ] Research meta-framework integrations for those bindings and other frameworks: Nuxt, SvelteKit, SolidStart, Astro, and similar, including Page snapshot loaders and admin route integration.
 - [ ] Lazy-load editor overlays and their bundles only for owner sessions to reduce visitor payload.
@@ -51,7 +52,7 @@ Extend the editing experience after the content operations and history work abov
 - [ ] Add undo/redo or change history.
 - [ ] Research multifield list editable content: a container component whose list items have developer-defined fields (for example, a User card item with text `username`, text `email`, and link `linkedinUrl` fields), with a Standard Schema-compatible validation library specifying fields for type safety and add-item validation.
   - **Backend:** storage and validation shape for item lists, Draft/Published page and Publish behavior, Browser editing support, and SSR/Page snapshot data.
-  - **Client:** core-ui and framework binding APIs for defining item fields, rendering items, mirroring edits, and handling validation errors.
+  - **Client:** core and framework binding APIs for defining item fields, rendering items, mirroring edits, and handling validation errors.
   - **Drawer and Dashboard UX:** item list controls (adding, removing, reordering, and selecting items) and item field forms and validation errors in both surfaces.
 - [ ] Add more on-page workflows that are not simple Placeholder replacement, once Dashboard scope grows.
 

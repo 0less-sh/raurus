@@ -1,9 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
 
-import {
-    createRaurusTranslator,
-    RAURUS_MESSAGE_KEY_ENUM,
-} from "@raurus/shared";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { PlaceholderData } from "../placeholders";
@@ -432,20 +428,9 @@ describe("createRaurusAuth routes", () => {
         );
     });
 
-    it("localizes Admin copy and uses the configured Dashboard View site target", async () => {
-        const translator = createRaurusTranslator({
-            [RAURUS_MESSAGE_KEY_ENUM.ADMIN_VIEW_SITE]: "Website öffnen",
-            [RAURUS_MESSAGE_KEY_ENUM.ADMIN_SETUP_TITLE]: "Raurus einrichten",
-            [RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_LOADING]:
-                "Dashboard wird geladen…",
-            [RAURUS_MESSAGE_KEY_ENUM.DASHBOARD_SEARCH_LABEL]:
-                "Platzhalter nach ID suchen",
-        });
-
+    it("uses the configured Dashboard View site target with English-only Admin copy", async () => {
         const { instance } = await createTestAuth({
-            translator,
             viewSiteHref: "/docs/de/",
-            adminLocale: "de",
         });
 
         const setupPage = await instance.fetch(
@@ -456,8 +441,8 @@ describe("createRaurusAuth routes", () => {
 
         expect({
             status: setupPage.status,
-            lang: setupHtml.includes('<html lang="de"'),
-            heading: setupHtml.includes("Raurus einrichten"),
+            lang: setupHtml.includes('<html lang="en"'),
+            heading: setupHtml.includes("Set up Raurus"),
         }).toStrictEqual({ status: 200, lang: true, heading: true });
 
         const { cookie } = await completeSetup(instance);
@@ -477,15 +462,11 @@ describe("createRaurusAuth routes", () => {
             viewSiteHref: dashboardHtml.includes(
                 'data-view-site-href="/docs/de/"'
             ),
-            loading: dashboardHtml.includes("Dashboard wird geladen…"),
-            viewSiteMessage: dashboardHtml.includes("Website öffnen"),
-            searchMessage: dashboardHtml.includes("Platzhalter nach ID suchen"),
+            loading: dashboardHtml.includes("Loading dashboard…"),
         }).toStrictEqual({
             status: 200,
             viewSiteHref: true,
             loading: true,
-            viewSiteMessage: true,
-            searchMessage: true,
         });
     });
 

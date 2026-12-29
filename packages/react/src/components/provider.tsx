@@ -1,12 +1,7 @@
 "use client";
 
-import { raurus } from "@raurus/core-ui";
-import type {
-    Data,
-    RaurusApi,
-    RaurusOptions,
-    RaurusState,
-} from "@raurus/core-ui";
+import { raurus } from "@raurus/core";
+import type { Data, RaurusApi, RaurusOptions, RaurusState } from "@raurus/core";
 import { usePart, usePrimitive } from "@ui-sdk/react/primitive";
 import type { PartProps } from "@ui-sdk/react/primitive";
 import {
@@ -57,7 +52,7 @@ export interface RaurusPlaceholderRegistry {
 export const RaurusPlaceholderRegistryContext =
     createContext<RaurusPlaceholderRegistry | null>(null);
 
-// oxlint-disable-next-line eslint/complexity -- forwards the full Provider option surface to the core-ui primitive.
+// oxlint-disable-next-line eslint/complexity -- forwards the full Provider option surface to the core primitive.
 export const RaurusProvider = ({
     children,
     className,
@@ -66,8 +61,6 @@ export const RaurusProvider = ({
     dashboardUrl,
     hasAdminSurface,
     drawerHint,
-    locale,
-    translator,
     saveStatus,
     publishable,
     hasUnpublishedDraft,
@@ -102,14 +95,6 @@ export const RaurusProvider = ({
 
     if (drawerHint !== undefined) {
         options.drawerHint = drawerHint;
-    }
-
-    if (locale !== undefined) {
-        options.locale = locale;
-    }
-
-    if (translator !== undefined) {
-        options.translator = translator;
     }
 
     if (saveStatus !== undefined) {
