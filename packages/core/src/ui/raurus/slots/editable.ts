@@ -154,6 +154,17 @@ export const createEditableSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
 
                 api.handleClick(id, event, el);
             },
+            dblclick: (event, { api, el }) => {
+                if (api.getEditMode() || !api.getCanEdit()) {
+                    return;
+                }
+
+                if (el?.tagName === "A") {
+                    event.preventDefault();
+                }
+
+                api.setEditMode(true, event);
+            },
             focusout: (event, { api, el, key, props }) => {
                 const next = event.relatedTarget;
 

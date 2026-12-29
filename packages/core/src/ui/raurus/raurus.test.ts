@@ -2301,6 +2301,102 @@ describe("raurus", () => {
         expect(provider.api.getSelectedId()).toBe("link");
     });
 
+    it("enters edit mode on double-click for owners without selecting or editing", async () => {
+        const { hero, link, provider } = await mountProvider("");
+        const launcher = query("raurus-launcher");
+        const drawer = query("raurus-drawer");
+        const modes: unknown[] = [];
+
+        provider.addEventListener("editmodechange", (event) => {
+            modes.push(eventValue(event));
+        });
+        provider.setAttribute("can-edit", "true");
+        await flush();
+
+        expect({
+            editMode: provider.api.getEditMode(),
+            drawerHidden: drawer.hidden,
+            launcherHidden: launcher.hidden,
+            highlighted: Object.hasOwn(hero.dataset, "raurusEditMode"),
+        }).toStrictEqual({
+            editMode: false,
+            drawerHidden: true,
+            launcherHidden: false,
+            highlighted: false,
+        });
+
+        const doubleClick = new MouseEvent("dblclick", {
+            bubbles: true,
+            cancelable: true,
+        });
+
+        hero.dispatchEvent(doubleClick);
+        await flush();
+
+        expect({
+            editMode: provider.api.getEditMode(),
+            modes,
+            drawerHidden: drawer.hidden,
+            launcherHidden: launcher.hidden,
+            selected: provider.api.getSelectedId(),
+            editing: provider.api.getEditingId(),
+            heroHighlighted: Object.hasOwn(hero.dataset, "raurusEditMode"),
+            linkHighlighted: Object.hasOwn(link.dataset, "raurusEditMode"),
+        }).toStrictEqual({
+            editMode: true,
+            modes: [true],
+            drawerHidden: false,
+            launcherHidden: true,
+            selected: null,
+            editing: null,
+            heroHighlighted: true,
+            linkHighlighted: true,
+        });
+
+        provider.removeAttribute("can-edit");
+        await flush();
+
+        const replay = new MouseEvent("dblclick", {
+            bubbles: true,
+            cancelable: true,
+        });
+
+        link.dispatchEvent(replay);
+
+        expect({
+            editMode: provider.api.getEditMode(),
+            drawerHidden: drawer.hidden,
+            defaultPrevented: replay.defaultPrevented,
+        }).toStrictEqual({
+            editMode: false,
+            drawerHidden: true,
+            defaultPrevented: false,
+        });
+    });
+
+    it("ignores editable double-clicks when the viewer is not an owner", async () => {
+        const { hero, provider } = await mountProvider("");
+        const drawer = query("raurus-drawer");
+
+        const doubleClick = new MouseEvent("dblclick", {
+            bubbles: true,
+            cancelable: true,
+        });
+
+        hero.dispatchEvent(doubleClick);
+        await flush();
+
+        expect({
+            editMode: provider.api.getEditMode(),
+            drawerHidden: drawer.hidden,
+            highlighted: Object.hasOwn(hero.dataset, "raurusEditMode"),
+        }).toStrictEqual({
+            editMode: false,
+            drawerHidden: true,
+            highlighted: false,
+        });
+    });
+
     it("view mode ignores editable clicks", async () => {
         const { hero, provider } = await mountProvider("");
 

@@ -519,6 +519,33 @@ describe("tstart server-backed editing E2E", () => {
         });
     });
 
+    it("enters edit mode by double-clicking an editable element as the owner", async () => {
+        await page.goto("/");
+        await page
+            .locator("[data-raurus-launcher] button")
+            .waitFor({ state: "visible" });
+        const hero = page.locator('[data-raurus-id="tanstack-hero-title"]');
+        const drawer = page.locator("[data-raurus-drawer]");
+
+        expect(await drawer.isHidden()).toBeTruthy();
+        expect(await hero.getAttribute("data-raurus-edit-mode")).toBeNull();
+
+        await hero.dblclick();
+        await drawer.waitFor({ state: "visible" });
+        await page
+            .locator("[data-raurus-launcher] button")
+            .waitFor({ state: "hidden" });
+
+        expect(await hero.getAttribute("data-raurus-selected")).toBeNull();
+        expect(await hero.getAttribute("data-raurus-editing")).toBeNull();
+        expect(
+            await page
+                .locator("[data-raurus-id]")
+                .first()
+                .getAttribute("data-raurus-edit-mode")
+        ).not.toBeNull();
+    });
+
     it("logs out from the Drawer, rejects a wrong password, and logs back in", async () => {
         await page.goto("/");
         await page
