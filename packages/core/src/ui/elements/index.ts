@@ -1,6 +1,6 @@
 import { createParts } from "@ui-sdk/web";
 
-import { raurus } from "@/raurus";
+import { raurus } from "@/ui/raurus";
 
 const editableTarget = (el: HTMLElement) => {
     const child = el.firstElementChild;

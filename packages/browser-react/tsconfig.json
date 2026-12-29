@@ -15,7 +15,7 @@
         "paths": {
             "@/*": ["./src/*", "../core/src/*"],
             "@raurus/core": ["../core/src/index.ts"],
-            "@raurus/core/page-paths": ["../core/src/page-paths.ts"],
+            "@raurus/core/page-paths": ["../core/src/util/page-paths.ts"],
             "@raurus/react": ["../react/src/index.ts"]
         }
     },

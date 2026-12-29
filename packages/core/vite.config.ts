@@ -62,11 +62,10 @@ export default defineConfig({
         dts: {
             generator: "tsrs",
         },
-        exports: true,
         css: {
             transformer: "postcss",
         },
-        entry: ["./src/index.ts", "./src/page-paths.ts"],
+        entry: ["./src/index.ts", "./src/util/page-paths.ts"],
         plugins: [tailwindPlugin(), injectCssPlugin()],
         deps: {
             resolveDepSubpath: true,

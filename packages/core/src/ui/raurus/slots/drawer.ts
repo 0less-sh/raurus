@@ -1,7 +1,7 @@
 import type { SlotFactory } from "@ui-sdk/core";
 
-import type { Data } from "@/placeholders";
-import { PLACEHOLDER_TYPE_ENUM } from "@/placeholders/constants";
+import type { Data } from "@/ui/placeholders";
+import { PLACEHOLDER_TYPE_ENUM } from "@/ui/placeholders/constants";
 
 import {
     DEFAULT_DRAWER_HINT,

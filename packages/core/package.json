@@ -19,7 +19,7 @@
     "type": "module",
     "exports": {
         ".": "./dist/index.js",
-        "./page-paths": "./dist/page-paths.js",
+        "./page-paths": "./dist/util/page-paths.js",
         "./package.json": "./package.json",
         "./style.css": "./dist/style.css"
     },

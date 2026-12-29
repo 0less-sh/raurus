@@ -1,4 +1,4 @@
-import "./styles/index.css";
+import "./ui/styles/index.css";
 
 export {
     RaurusDrawerElement,
@@ -6,16 +6,16 @@ export {
     RaurusIdTooltipElement,
     RaurusLauncherElement,
     RaurusProviderElement,
-} from "./elements";
+} from "./ui/elements";
 
-export { raurus } from "./raurus";
+export { raurus } from "./ui/raurus";
 
 export {
     PLACEHOLDER_TYPE_ENUM,
     PLACEHOLDER_TYPES,
-} from "./placeholders/constants";
+} from "./ui/placeholders/constants";
 
-export type { PlaceholderType } from "./placeholders/constants";
+export type { PlaceholderType } from "./ui/placeholders/constants";
 
 export {
     DEFAULT_DASHBOARD_URL,
@@ -32,7 +32,7 @@ export {
     SAVE_STATUSES,
     SELECTED_CHANGE_REASON_ENUM,
     SELECTED_CHANGE_REASONS,
-} from "./raurus/constants";
+} from "./ui/raurus/constants";
 
 export {
     DRAWER_DEFAULT_HEIGHT,
@@ -48,13 +48,13 @@ export {
     DRAWER_SIDE_ENUM,
     DRAWER_SIDES,
     DRAWER_SIZE_STORAGE_KEY,
-} from "./raurus/slots/constants";
+} from "./ui/raurus/slots/constants";
 
-export type { DrawerMode, DrawerSide } from "./raurus/slots/constants";
+export type { DrawerMode, DrawerSide } from "./ui/raurus/slots/constants";
 
-export { resolvePlaceholderRender } from "./placeholders";
+export { resolvePlaceholderRender } from "./ui/placeholders";
 
-export type { PlaceholderRender } from "./placeholders";
+export type { PlaceholderRender } from "./ui/placeholders";
 
 export type {
     EditableProps,
@@ -72,14 +72,14 @@ export type {
     SaveRequestReason,
     SaveStatus,
     SelectedChangeReason,
-} from "./raurus";
+} from "./ui/raurus";
 
 export type {
     Data,
     ImageContent,
     LinkContent,
     TextContent,
-} from "./placeholders";
+} from "./ui/placeholders";
 
 export {
     createCookieLocaleRaurusPagePaths,
@@ -93,7 +93,7 @@ export {
     stripBasePath,
     stripRaurusQueryAndHash,
     withBasePath,
-} from "./page-paths";
+} from "./util/page-paths";
 
 export type {
     RaurusHrefContext,
@@ -102,4 +102,4 @@ export type {
     RaurusPagePaths,
     RaurusPagePathsOptions,
     RaurusUrlContext,
-} from "./page-paths";
+} from "./util/page-paths";

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import type { Data } from "@/placeholders";
+import type { Data } from "@/ui/placeholders";
 
-import "../index";
+import "../../index";
 
 const DRAWER_MODE_STORAGE_KEY = "raurus.drawer.mode";
 const DRAWER_POSITION_STORAGE_KEY = "raurus.drawer.position";

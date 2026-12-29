@@ -1,6 +1,6 @@
 # @raurus/core
 
-Core Raurus package: framework-agnostic visual editing Web Components plus pure Page path and i18n locale contracts.
+Core Raurus package: framework-agnostic visual editing Web Components plus pure Page path and i18n locale contracts. Source is grouped under `src/ui/` (Web Components, primitive, placeholders, styles) and `src/util/` (pure Page path contracts).
 
 - `@raurus/core` — browser entry that registers and exports the editing elements, `raurus` primitive helpers, types, user-facing constants, and the Page path contracts.
 - `@raurus/core/page-paths` — pure, server-safe subpath exporting the Page path and identity contracts (`RaurusPagePaths`, `normalizePageId`, path-policy factories) without loading DOM, CSS, or UI SDK code.

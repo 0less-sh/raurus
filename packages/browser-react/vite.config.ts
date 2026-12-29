@@ -15,7 +15,7 @@ export default defineConfig({
                 new URL("../browser/src/index.ts", import.meta.url)
             ),
             "@raurus/core/page-paths": fileURLToPath(
-                new URL("../core/src/page-paths.ts", import.meta.url)
+                new URL("../core/src/util/page-paths.ts", import.meta.url)
             ),
         },
         include: ["src/**/*.test.tsx"],

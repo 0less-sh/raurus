@@ -1,6 +1,9 @@
 import type { SlotFactory } from "@ui-sdk/core";
 
-import { applyPlaceholderData, readPlaceholderData } from "@/placeholders/data";
+import {
+    applyPlaceholderData,
+    readPlaceholderData,
+} from "@/ui/placeholders/data";
 
 import { PLACEHOLDER_CHANGE_REASON_ENUM } from "../constants";
 import type { EditableProps, RaurusApi, RaurusState } from "../types";
