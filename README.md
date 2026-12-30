@@ -33,7 +33,7 @@ cp examples/vinext/.env.example examples/vinext/.env
 pnpm --filter vinext-example dev
 ```
 
-Open `/_raurus` to create the owner account, then use **Edit page** on any page. For Browser editing with no server, run `pnpm --filter plain-html-no-server-example dev` (`http://localhost:3002/`) or `pnpm --filter react-no-server-example dev` (`http://localhost:3004/`). See the example apps in [`examples/vinext`](examples/vinext), [`examples/tstart`](examples/tstart), [`examples/tstart-cf`](examples/tstart-cf), [`examples/plain-html-no-server`](examples/plain-html-no-server), and [`examples/react-no-server`](examples/react-no-server) for complete integrations.
+Open `/_raurus` to create the owner account, then use **Edit page** on any page (or double-click an editable field to enter edit mode; press Escape to exit while staying signed in). Raurus UI theme switching in the Drawer and Admin Dashboard is separate from each app's own **Site theme** switcher. For Browser editing with no server, run `pnpm --filter plain-html-no-server-example dev` (`http://localhost:3002/`) or `pnpm --filter react-no-server-example dev` (`http://localhost:3004/`). See the example apps in [`examples/vinext`](examples/vinext), [`examples/tstart`](examples/tstart), [`examples/tstart-cf`](examples/tstart-cf), [`examples/plain-html-no-server`](examples/plain-html-no-server), and [`examples/react-no-server`](examples/react-no-server) for complete integrations.
 
 ## Development
 

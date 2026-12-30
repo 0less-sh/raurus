@@ -2,7 +2,7 @@
 
 Status: implemented (v1) on 2026-12-22. Decisions recorded 2026-12-21; see "Decisions" below.
 
-> Update 2026-12-26: later decisions changed parts of the v1 record below. Page snapshots now include the owner-only `hasUnpublishedDraft` hint and Draft/Published page semantics follow [ADR-0005](../adr/0005-draft-published-page-snapshots.md); Drawer controls follow [ADR-0006](../adr/0006-drawer-position-modes-and-controls.md); the Dashboard is client-side per [ADR-0007](../adr/0007-client-side-dashboard-editing.md); and Browser editing adds a no-server path per [ADR-0008](../adr/0008-browser-editing-without-server.md). Current behavior lives in the ADRs and package `AGENTS.md` files; the text below remains the original 2026-12-21 research record.
+> Update 2026-12-26: later decisions changed parts of the v1 record below. Page snapshots now include the owner-only `hasUnpublishedDraft` hint and Draft/Published page semantics follow [ADR-0005](../adr/0005-draft-published-page-snapshots.md); Drawer controls follow [ADR-0006](../adr/0006-drawer-position-modes-and-controls.md); the Dashboard is client-side per [ADR-0007](../adr/0007-client-side-dashboard-editing.md); Browser editing adds a no-server path per [ADR-0008](../adr/0008-browser-editing-without-server.md); `basePath`/rewrites/locale Page paths and i18n library adapters follow [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md); and separate Raurus UI theme switching follows [ADR-0011](../adr/0011-separate-raurus-ui-theme.md). Current behavior lives in the ADRs and package `AGENTS.md` files; the text below remains the original 2026-12-21 research record.
 
 ## Question
 
@@ -56,7 +56,7 @@ Scope: remove the initial client fetch when a framework can fetch on the server;
 
 - Provider lives at the root and derives the page id from the resolved dynamic route (server pathname via framework server function/headers/middleware; client `usePathname()`). Since root layouts/routes persist across client navigation, per-route loaders must supply the new snapshot (context/route data) or the client refetches; the root server code does not re-run per navigation.
 - Dirty edits flush before client navigation where the router supports blockers (TanStack Start) and best-effort on unmount/navigation where it does not (Next App Router); `beforeunload` warns on hard unload. A failed flush should block navigation when a blocker exists.
-- Query params are not part of page identity: `/search?q=1` and `/search?q=2` share one page. Custom `basePath`/rewrites/i18n pathname divergence is deferred; document the limitation.
+- Query params are not part of page identity: `/search?q=1` and `/search?q=2` share one page. Custom `basePath`/rewrites/i18n pathname divergence was deferred in this original plan; [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md) now supports them through shared Page paths.
 
 ### Draft and publish
 
@@ -111,7 +111,7 @@ Framework notes:
 
 ## Known edge cases and remaining open questions
 
-Resolved by the decisions above: scope (#1), data (#2: placeholders + capability; assets/dashboard lists out of scope), pathname parity rules and query identity (#3, #4 partial), caching posture (#6), authorization/errors (#7, #10), serialization/XSS/URLs (#8, #11), save lifecycle/navigation flush (#9), request isolation (#12), compatibility (#13), and testing targets (#14). Still open/deferred: custom `basePath`/rewrites/i18n pathname handling; cacheable HTML modes (ISR/CDN/static with capability resolved client-side); revision conflict checks for drafts; draft-asset access hardening; bounded backend cache for multi-origin dynamic `baseURL`.
+Resolved by the decisions above: scope (#1), data (#2: placeholders + capability; assets/dashboard lists out of scope), pathname parity rules and query identity (#3, #4 partial), caching posture (#6), authorization/errors (#7, #10), serialization/XSS/URLs (#8, #11), save lifecycle/navigation flush (#9), request isolation (#12), compatibility (#13), and testing targets (#14). `basePath`/rewrites/i18n pathname handling was deferred in this original plan and is now supported through shared Page paths per [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md). Still open/deferred: cacheable HTML modes (ISR/CDN/static with capability resolved client-side); revision conflict checks for drafts; draft-asset access hardening; bounded backend cache for multi-origin dynamic `baseURL`.
 
 Original unresolved list retained below for reference.
 

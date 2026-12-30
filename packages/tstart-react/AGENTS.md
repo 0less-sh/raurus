@@ -24,5 +24,5 @@ TanStack Start React adapter for Raurus server-side page snapshots and client ed
 
 ## Testing
 
-- `vp test run` covers snapshot loading, cookie propagation, pathname normalization, status errors, and blocker wiring; `src/index.test.tsx` renders through a real memory-history router for provider snapshot/options/blocker coverage and `src/server.test.ts` runs inside the real Start server request scope (`createServerEntry`) for active request defaults, Set-Cookie forwarding, and 401/403 errors.
+- `vp test run` covers snapshot loading, cookie propagation, pathname normalization, custom `pagePaths`/locale/shared-locale resolution, status errors, and blocker wiring; `src/index.test.tsx` renders through a real memory-history router for provider snapshot/options/blocker coverage and `src/server.test.ts` runs inside the real Start server request scope (`createServerEntry`) for active request defaults, Set-Cookie forwarding, and 401/403 errors.
 - `pnpm --filter @raurus/tstart-react typecheck` checks types; build with `pnpm --filter @raurus/tstart-react build`. The pack disables Rolldown's `moduleLevelDirective` check because the bundled entry preserves `"use client"`.

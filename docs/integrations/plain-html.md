@@ -8,12 +8,12 @@ All integrations consume `@raurus/core` Web Components as the framework-agnostic
 
 | Package | Description |
 | --- | --- |
-| `@raurus/core` | Core Raurus package: framework-agnostic visual editing elements built with UI SDK Web Components plus Page path contracts (`@raurus/core/page-paths`) |
+| `@raurus/core` | Core Raurus package: framework-agnostic visual editing elements built with UI SDK Web Components plus Page path contracts (`@raurus/core/page-paths`) and theme helpers (`@raurus/core/theme`) |
 | `@raurus/browser` | Browser editing Draft/Published page persistence and Browser assets in IndexedDB |
 
 ## Examples
 
-- [`examples/plain-html-no-server`](../../examples/plain-html-no-server) — vanilla TypeScript + HTML using `@raurus/core` and `@raurus/browser` with no server; includes dynamic URL navigation (`/`, `/blog/hello-world`, `/blog/second-post`) with per-Page Browser content and displayed Page path.
+- [`examples/plain-html-no-server`](../../examples/plain-html-no-server) — vanilla TypeScript + HTML using `@raurus/core` and `@raurus/browser` with no server; includes dynamic URL navigation (`/`, `/blog/hello-world`, `/blog/second-post`) with per-Page Browser content, displayed Page path, separate Site theme and Raurus UI theme switchers, and library-provided double-click/Escape Edit mode shortcuts.
 
 ## Capabilities
 
@@ -31,4 +31,5 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 - [ADR-0008](../adr/0008-browser-editing-without-server.md)
 - [ADR-0009](../adr/0009-separate-browser-framework-adapters.md)
 - [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md)
+- [ADR-0011](../adr/0011-separate-raurus-ui-theme.md)
 - [`@raurus/browser` README](../../packages/browser/README.md)

@@ -1,6 +1,6 @@
 # @raurus/server
 
-Fetch-first backend for Raurus placeholder content, asset uploads, and the optional Better Auth owner/admin surface. Shared workspace conventions in [AGENTS.md](../../AGENTS.md). Design: [ADR-0002](../../docs/adr/0002-fetch-first-backend-server.md), [ADR-0003](../../docs/adr/0003-raurus-admin-surface.md), [ADR-0005](../../docs/adr/0005-draft-published-page-snapshots.md), and [ADR-0007](../../docs/adr/0007-client-side-dashboard-editing.md). Environment variables: [`docs/environment.md`](../../docs/environment.md).
+Fetch-first backend for Raurus placeholder content, asset uploads, and the optional Better Auth owner/admin surface. Shared workspace conventions in [AGENTS.md](../../AGENTS.md). Design: [ADR-0002](../../docs/adr/0002-fetch-first-backend-server.md), [ADR-0003](../../docs/adr/0003-raurus-admin-surface.md), [ADR-0005](../../docs/adr/0005-draft-published-page-snapshots.md), [ADR-0007](../../docs/adr/0007-client-side-dashboard-editing.md), and [ADR-0011](../../docs/adr/0011-separate-raurus-ui-theme.md). Environment variables: [`docs/environment.md`](../../docs/environment.md).
 
 ## Stack
 
@@ -35,7 +35,7 @@ export const fetch = raurus.fetch;
 - `src/page-id.ts` — `normalizePageId` re-exporting `@raurus/core/page-paths` normalizePageId (single Page identity rule), shared by the snapshot loader and framework adapters.
 - `src/type-guards.ts` — shared `JsonValue`/`JsonObject` contracts, named type predicates, and `getSetCookieValues` helper for `Set-Cookie` extraction across server/auth adapters.
 - `src/index.ts` — public entry; exports `createRaurus`, server/auth/authorizer helpers and types, user-facing constants, placeholder types/cloning, repository/storage seams, memory/SQL repository factories, and re-exported `@raurus/core/page-paths` Page path helpers and types.
-- `src/auth/constants.ts` — default admin path, auth/session/recovery limits, CSP, admin button variant and history mode enums/lists/types, redirect statuses, and the dashboard query key prefix.
+- `src/auth/constants.ts` — default admin path, `ADMIN_THEME_ATTRIBUTE`/`ADMIN_THEME_STORAGE_KEY`/`ADMIN_THEME_ENUM`/`ADMIN_THEMES`/`AdminTheme` shared Raurus UI theme contract values, auth/session/recovery limits, CSP, admin button variant and history mode enums/lists/types, redirect statuses, and the dashboard query key prefix.
 - `src/database/constants.ts` — default/in-memory database paths, SQL/Mongo collection and column identifiers, asset status and SQL dialect enums/lists/types.
 - `src/storage/constants.ts` — default upload path/storage directory/limits, content types/extensions, and upload method enum/list/type.
 - `src/authorization.ts` — operation enum/list/type, authorize statuses, operation-aware `authorize` types, path/operation resolver, Origin/Fetch Metadata CSRF check, and default-deny mutation policy.

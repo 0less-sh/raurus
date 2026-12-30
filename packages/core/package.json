@@ -1,7 +1,7 @@
 {
     "name": "@raurus/core",
     "version": "0.0.0",
-    "description": "Core Raurus package: framework-agnostic visual editing Web Components plus Page path and i18n locale contracts",
+    "description": "Core Raurus package: framework-agnostic visual editing Web Components plus Page path/i18n locale contracts and theme helpers",
     "homepage": "https://github.com/0less-sh/raurus#readme",
     "bugs": {
         "url": "https://github.com/0less-sh/raurus/issues"

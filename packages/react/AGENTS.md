@@ -1,6 +1,6 @@
 # @raurus/react
 
-React 19 components derived from the `raurus` primitive in `@raurus/core`. Shared workspace conventions in [AGENTS.md](../../AGENTS.md).
+React 19 components derived from the `raurus` primitive in `@raurus/core`. Shared workspace conventions in [AGENTS.md](../../AGENTS.md); Raurus UI theme contract in [ADR-0011](../../docs/adr/0011-separate-raurus-ui-theme.md).
 
 ## Layout
 
@@ -35,5 +35,5 @@ React 19 components derived from the `raurus` primitive in `@raurus/core`. Share
 
 ## Testing
 
-- `pnpm --filter @raurus/react test` builds `@raurus/core`, then runs unit and Storybook projects (including `use-pathname.test.tsx`, `use-raurus-page.test.tsx`, and `raurus-page-provider.test.tsx` hook/provider coverage); `vp test run --project unit` and `--project storybook` narrow them.
+- `pnpm --filter @raurus/react test` builds `@raurus/core`, then runs unit and Storybook projects (including `use-pathname.test.tsx`, `use-raurus-page.test.tsx` with Page path/locale resolution, and `raurus-page-provider.test.tsx` hook/provider coverage); `vp test run --project unit` and `--project storybook` narrow them.
 - `pnpm --filter @raurus/react typecheck` builds `@raurus/core` then checks types; root `pnpm check` covers formatting, lint, and types.

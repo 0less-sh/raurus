@@ -24,7 +24,7 @@ await session.clear(); // delete this Page's Draft/Published values and stored B
 await session.disconnect(); // flush, remove listeners, revoke object URLs, close owned store
 ```
 
-`provider` accepts a `<raurus-provider>` element (or CSS selector). By default the **Page** id is the current normalized pathname; pass `pageId` for explicit routing. Browser editing uses IndexedDB database `raurus-browser` with **Draft** and **Published page** values keyed by **Page** id, plus an asset store for image blobs.
+`provider` accepts a `<raurus-provider>` element (or CSS selector). By default the **Page** id resolves the current browser pathname through `pagePaths` (default `createRaurusPagePaths()`) and optional app-resolved `locale`; pass `pageId` for explicit routing. Browser editing uses IndexedDB database `raurus-browser` with **Draft** and **Published page** values keyed by **Page** id, plus an asset store for image blobs.
 
 Without options, `connectBrowserRaurus`:
 
@@ -33,7 +33,7 @@ Without options, `connectBrowserRaurus`:
 - validates stored shapes and safe URL schemes (relative/http(s)/data images; relative/http(s)/mailto/tel links), and rejects unsafe URLs on save with a message the Drawer can display;
 - imports images through IndexedDB as blobs, displays them with session-cached `blob:` object URLs, persists only stable `browser-asset:<id>` references, and removes replaced or cleared assets; object URLs are revoked when no longer referenced;
 - implements **Publish** by copying the saved Draft to the Published page (returns `false` for a no-op), shows the Launcher “Draft saved — publish to go live” cue only for saved Draft changes, and reports save/publish/load failures through `saveStatus` and `onError` without dropping dirty edits;
-- enables **Edit capability** by default (`canEdit: true`), hides the Drawer's Dashboard/logout controls (`hasAdminSurface: false`), and supplies browser Drawer hint copy. There is no **Owner**, session, or **Admin surface** boundary.
+- enables **Edit capability** by default (`canEdit: true`), hides the Drawer's Dashboard/logout controls while keeping the position and Raurus UI theme menu switches (`hasAdminSurface: false`), and supplies browser Drawer hint copy. There is no **Owner**, session, or **Admin surface** boundary.
 
 **Browser content** is per browser and origin. IndexedDB can be cleared or evicted, `blob:` object URLs are runtime handles and never persisted, and **Browser editing** is not a replacement for the server-backed **Owner**/**Draft**/**Published page** model. Export/import and multi-tab sync are not implemented yet.
 
@@ -64,7 +64,7 @@ Use `useRaurusBrowser` or `RaurusBrowserProvider` from `@raurus/browser-react` f
 
 ## Low-level store and controller
 
-`createBrowserRaurusController({ pageId?, store?, databaseName?, indexedDB?, debounceMs?, maxAssetBytes?, allowedImageTypes?, onError?, onPlaceholdersChange?, onStateChange? })` returns the headless controller (`initialize`, `getState`, `isDirty`, `handlePlaceholderChange`, `handleEditModeChange`, `flush`, `publish`, `resolveImage`, `clear`, `dispose`); use it for other framework adapters without duplicating browser editing state. It owns an IndexedDB store unless `store` is provided and closes it on `dispose`.
+`createBrowserRaurusController({ pageId?, pagePaths?, locale?, store?, databaseName?, indexedDB?, debounceMs?, maxAssetBytes?, allowedImageTypes?, onError?, onPlaceholdersChange?, onStateChange? })` returns the headless controller (`initialize`, `getState`, `isDirty`, `handlePlaceholderChange`, `handleEditModeChange`, `flush`, `publish`, `resolveImage`, `clear`, `dispose`); use it for other framework adapters without duplicating browser editing state. It owns an IndexedDB store unless `store` is provided and closes it on `dispose`.
 
 `createIndexedDbBrowserStore({ databaseName?, indexedDB? })` returns a `BrowserPageStore` with `loadPage`, `saveDraft`, `publishPage`, `clearPage`, `createAsset`, `getAsset`, `deleteAsset`, and `close`. Stored Page content uses `browser-asset:<assetId>` image URLs (exported as `BROWSER_ASSET_URL_PREFIX`); the controller translates them to object URLs for the Provider and back at the save boundary. Inject a custom store through `store` when you need another browser storage backend. Storage failures throw `BrowserStorageError`.
 

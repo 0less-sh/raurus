@@ -2,7 +2,7 @@
 
 Unscheduled future recommendations for Raurus. Items here are not v1 commitments; move them into an ADR and implementation plan only when scheduled. Groups are ordered from foundational dependencies to later follow-ups; work top to bottom. Last updated: 2026-12-30.
 
-Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-browser-password-recovery.md), [ADR-0005](adr/0005-draft-published-page-snapshots.md), [ADR-0006](adr/0006-drawer-position-modes-and-controls.md), [ADR-0007](adr/0007-client-side-dashboard-editing.md), [ADR-0008](adr/0008-browser-editing-without-server.md), [ADR-0009](adr/0009-separate-browser-framework-adapters.md), [ADR-0010](adr/0010-dynamic-paths-and-i18n.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md), [browser editing research](research/browser-editing-without-server.md), [dynamic paths and i18n research](research/dynamic-paths-and-i18n.md), [integrations](integrations/README.md).
+Related: [ADR-0003](adr/0003-raurus-admin-surface.md), [ADR-0004](adr/0004-browser-password-recovery.md), [ADR-0005](adr/0005-draft-published-page-snapshots.md), [ADR-0006](adr/0006-drawer-position-modes-and-controls.md), [ADR-0007](adr/0007-client-side-dashboard-editing.md), [ADR-0008](adr/0008-browser-editing-without-server.md), [ADR-0009](adr/0009-separate-browser-framework-adapters.md), [ADR-0010](adr/0010-dynamic-paths-and-i18n.md), [ADR-0011](adr/0011-separate-raurus-ui-theme.md), [owner onboarding research](research/owner-onboarding-login-edit-mode.md), [browser editing research](research/browser-editing-without-server.md), [dynamic paths and i18n research](research/dynamic-paths-and-i18n.md), [integrations](integrations/README.md).
 
 ## 1. Shared foundations
 
@@ -47,7 +47,9 @@ Extend the editing experience after the content operations and history work abov
 
 - [ ] Add Drawer layout presets or docking options beyond auto and draggable position modes.
 - [ ] Give the editable text field in the Drawer its own simple rich text editor (dedicated editing surface and basic formatting controls).
-- [ ] Add optional persistent Edit mode per owner session/tab, authenticated deep links, and keyboard shortcuts for entering/exiting.
+- [x] Let owners enter Edit mode by double-clicking an Editable field in view mode and exit with Escape while keeping the owner session (closing an open Drawer menu first).
+- [x] Add separate light/dark Raurus UI theme switching for the Drawer and Admin Dashboard, independent from app-owned Site themes (see [ADR-0011](adr/0011-separate-raurus-ui-theme.md)).
+- [ ] Add optional persistent Edit mode per owner session/tab, authenticated deep links, and additional keyboard shortcuts for entering/exiting.
 - [ ] Add explicit-only Save mode (edits currently autosave).
 - [ ] Add undo/redo or change history.
 - [ ] Research multifield list editable content: a container component whose list items have developer-defined fields (for example, a User card item with text `username`, text `email`, and link `linkedinUrl` fields), with a Standard Schema-compatible validation library specifying fields for type safety and add-item validation.
@@ -73,5 +75,5 @@ Harden accounts and sessions before expanding roles, custom admin pages, and hos
 - [ ] Add login and recovery options beyond email password reset: recovery codes for deployments without email delivery, magic-link login, OAuth/social providers, passkey-first onboarding, and MFA.
 - [ ] Add active-session management and audit logs.
 - [ ] Support additional owner/editor roles, invitations, ownership transfer, and per-page permissions.
-- [ ] Add theming, white-labeling, or headless component APIs for framework-owned setup/login/dashboard pages when the built-in admin surface is too rigid.
+- [ ] Add app branding, white-labeling, or headless component APIs for framework-owned setup/login/dashboard pages when the built-in admin surface is too rigid.
 - [ ] Provide a Raurus-hosted account service for teams that do not want to operate auth infrastructure.

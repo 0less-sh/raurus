@@ -32,6 +32,7 @@ Open `http://localhost:3004/`.
     ```
 
 - `src/App.tsx` renders the app-owned **Site theme: Dark/Light** button (`data-app-theme-toggle`; toggles `.dark` on `<html>` and persists `localStorage["app-theme"]`, independent from Raurus UI `data-raurus-theme`/`raurus.theme`), plus `@raurus/react/style.css` with a small React CSS theme; no Tailwind build step and no server runtime.
+- Double-clicking any editable field enters Edit mode, and Escape exits it (closing an open Drawer menu first) while edit capability stays enabled, matching the server-backed owner flow.
 - A dynamic URL demo nav links between `/`, `/blog/hello-world`, and `/blog/second-post` and displays the current Page id derived from `browser.providerKey`; each concrete pathname keeps separate Browser Draft/Published IndexedDB content (Vite's dev/preview fallback serves `index.html` for nested paths).
 
 ## Scripts

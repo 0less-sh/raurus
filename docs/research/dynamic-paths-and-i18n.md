@@ -184,6 +184,8 @@ Important properties:
 
 ### Locale propagation
 
+> **Adopted shape (2026-12-30):** locale is passed only into the Page path policy at server, client, and Browser editing boundaries; Page snapshots still carry no `locale` field, and Raurus UI copy stays English-only. The propagation notes below remain the original research proposal.
+
 Add an optional resolved locale wherever Raurus renders or loads a Page:
 
 - **Server**: framework adapter resolves locale once per request (for example next-intl `getLocale()`, Paraglide `getLocale()` within middleware context, next-i18next/request locale, i18next `getFixedT`/request-scoped instance) and passes it with the resolved `pageId` to `getPageSnapshot` / snapshot loader. `RaurusPageSnapshot` gains optional `locale?: string`.
@@ -307,8 +309,8 @@ Primary external sources accessed 2026-12-28:
 
 Repository evidence:
 
-- Page normalization: `packages/server/src/page-id.ts`, `packages/react/src/hooks/use-pathname.ts`, `packages/browser/src/page-id.ts`, and their tests.
+- Page normalization: `packages/core/src/util/page-paths.ts`, `packages/server/src/page-id.ts`, `packages/react/src/hooks/use-pathname.ts`, `packages/browser/src/page-id.ts`, and their tests.
 - Storage/API identity: `packages/server/src/router.ts`, `packages/server/src/raurus.ts`, `packages/server/src/placeholders/index.ts`, `packages/react/src/hooks/use-raurus-page.ts`, `packages/browser/src/session/browser-raurus-controller.ts`.
 - Framework pathname wiring: `packages/vinext/src/server.ts`, `packages/vinext/src/index.tsx`, `packages/tstart-react/src/server.ts`, `packages/tstart-react/src/index.tsx`.
 - Browser bindings: `packages/browser-react/src/hooks/use-raurus-browser.ts`, `packages/browser/src/session/connect-browser-raurus.ts`.
-- Admin links/copy: `packages/server/src/auth/dashboard-client.tsx`, `packages/core/src/raurus/slots/drawer.ts`, `packages/core/src/raurus/slots/launcher.ts`, `packages/core/src/raurus/constants.ts`.
+- Admin links/copy: `packages/server/src/auth/dashboard-client.tsx`, `packages/core/src/ui/raurus/slots/drawer.ts`, `packages/core/src/ui/raurus/slots/launcher.ts`, `packages/core/src/ui/raurus/constants.ts`.

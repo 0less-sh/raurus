@@ -13,6 +13,8 @@ Meta-framework integration for Raurus on Vinext / Next App Router. Base framewor
 
 - [`examples/vinext`](../../examples/vinext) — Vinext App Router on Vite+ deployed on Cloudflare Workers with D1 and R2; mounts the admin surface through a `%5Fraurus` route and adds next-intl (`en`/`de`) `app/[locale]` routing via `@raurus/next-intl` and a dynamic `/blog/[slug]` route.
 
+The example hosts its own **Site theme** switcher (`.dark`/`app-theme`) separately from the Raurus UI theme (`data-raurus-theme`/`raurus.theme`) in the Drawer and Dashboard.
+
 ## Capabilities
 
 Status: **Implemented** means a shipped package or example exists; **Planned** means an implementation roadmap task covers it; **Research** means a roadmap research item covers it; **Partial** means only part of the capability is available.
@@ -38,4 +40,5 @@ React framework binding, Browser editing via `@raurus/browser-react`, and the se
 - [Server-side data fetch research](../research/server-side-data-fetch.md)
 - [Dynamic paths and i18n research](../research/dynamic-paths-and-i18n.md)
 - [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md)
+- [ADR-0011](../adr/0011-separate-raurus-ui-theme.md)
 - [`@raurus/vinext` README](../../packages/vinext/README.md)

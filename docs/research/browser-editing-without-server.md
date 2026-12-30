@@ -2,7 +2,7 @@
 
 > **Status (2026-12-26): implemented.** Browser editing ships as `@raurus/browser` (IndexedDB **Draft**/**Published page** persistence, **Browser asset** blobs + object URLs, `createBrowserRaurusController`, and `connectBrowserRaurus`), with `@raurus/core` Admin-surface capability + Drawer hint copy, React `useRaurusBrowser`/`RaurusBrowserProvider` bindings in `@raurus/browser-react` (including `providerKey` remounting to restore authored React JSX after `clear()`; moved out of `@raurus/react` by [ADR-0009](../adr/0009-separate-browser-framework-adapters.md)), and `examples/plain-html-no-server` + `examples/react-no-server` using the package. The decision and shipped behavior are in [ADR-0008](../adr/0008-browser-editing-without-server.md); this note remains the research record. Export/import, dev-time file persistence, multi-tab sync, server sync and asset migration, storage persistence requests and shared validation/`PageStore` seams remain follow-ups; custom `basePath`/i18n Page ids now follow [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md).
 >
-> Related: [ADR-0001](../adr/0001-framework-agnostic-ui-sdk-web-components.md), [ADR-0002](../adr/0002-fetch-first-backend-server.md), [ADR-0003](../adr/0003-raurus-admin-surface.md), [ADR-0005](../adr/0005-draft-published-page-snapshots.md), [ADR-0008](../adr/0008-browser-editing-without-server.md), [ADR-0009](../adr/0009-separate-browser-framework-adapters.md), [roadmap](../roadmap.md).
+> Related: [ADR-0001](../adr/0001-framework-agnostic-ui-sdk-web-components.md), [ADR-0002](../adr/0002-fetch-first-backend-server.md), [ADR-0003](../adr/0003-raurus-admin-surface.md), [ADR-0005](../adr/0005-draft-published-page-snapshots.md), [ADR-0008](../adr/0008-browser-editing-without-server.md), [ADR-0009](../adr/0009-separate-browser-framework-adapters.md), [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md), [roadmap](../roadmap.md).
 
 Question: should `@raurus/core` be separated from the API client so Raurus can edit **Editable fields** without `@raurus/server`, persisting in browser storage with IndexedDB and resolving imported images with `URL.createObjectURL`? Does that feature make sense, and for what use cases?
 
@@ -23,7 +23,7 @@ The provisional vocabulary proposed during research was accepted into [CONTEXT.m
   - `canEdit` and `enableEdit` gate **Edit capability** and **Edit mode**;
   - `dashboardUrl`, `saveStatus`, `publishable`, and `hasUnpublishedDraft` drive Drawer/Launcher admin controls and copy.
 - The **Drawer** and **Launcher** still carried server-admin assumptions. The Drawer menu always contained the Dashboard link and a `<form method="post" action="${dashboardUrl}/logout">`; because `dashboardUrl` defaults to `/_raurus`, omitting it does not hide them. Drawer hint, close-title, status, and Publish copy assumed **Draft** and **Publish** (“Edits autosave as drafts; publish when ready”, “Exit edit mode (saves draft changes)”, “Draft saved”, “Published”, “Nothing to publish yet”). The **Launcher** cue was likewise hard-coded “Draft saved — publish to go live” when `hasUnpublishedDraft` is true. Even without `onPublish`, a browser Provider could surface “Draft saved” or “Nothing to publish yet” rather than neutral browser copy.
-- Server placeholder validation (`PlaceholderDataSchema` and `isSafePlaceholderUrl` in `packages/server/src/placeholders.ts`) accepts scheme-less relative URLs, `http(s)`, and `data:image/*` for images (and relative URLs, `http(s)`, `mailto:`, and `tel:` for links), but rejects `blob:`; Browser asset references would also need translation before server save or Publish. Core-ui only trusts `Data` at compile time and has no runtime placeholder validation.
+- Server placeholder validation (`PlaceholderDataSchema` and `isSafePlaceholderUrl` in `packages/server/src/placeholders.ts`) accepts scheme-less relative URLs, `http(s)`, and `data:image/*` for images (and relative URLs, `http(s)`, `mailto:`, and `tel:` for links), but rejects `blob:`; Browser asset references would also need translation before server save or Publish. `@raurus/core` only trusts `Data` at compile time and has no runtime placeholder validation.
 
 ## Verdict
 
@@ -52,12 +52,12 @@ These were the use cases considered when scoping **Browser editing**; ADR-0008 k
 - **Trusting Browser content as durable.** IndexedDB can be evicted or fail (private/restricted contexts, quota), and object URLs die on reload; export/import or another durable copy is required for real authoring workflows. Surface storage failures instead of silently losing edits.
 - **Treating Browser content as trusted input.** Server shape and URL checks do not run without `@raurus/server`, and text **Placeholder** content is applied as HTML; `@raurus/browser` validates stored and written shapes and safe URL schemes at its store/session boundary, but import/export, custom stores, and browser storage written by other code need their own validation, and exported content should be reviewable like source.
 
-## Implemented shape (ADR-0008, amended by ADR-0009)
+## Implemented shape (ADR-0008, amended by ADR-0009 and ADR-0010)
 
-- `@raurus/core` remains pure UI/editing state (Drawer `localStorage` presentation preferences remain the existing exception); no `fetch` or IndexedDB was added. Drawer and Launcher capability/copy are driven by `hasAdminSurface` and `drawerHint` options, with server defaults preserved.
-- `@raurus/browser` exports the headless `createBrowserRaurusController`, the `<raurus-provider>` DOM adapter `connectBrowserRaurus`, and `createIndexedDbBrowserStore` implementing `BrowserPageStore` over IndexedDB database `raurus-browser` (`pages` and `assets` stores). Pages key separate **Draft** and **Published page** values by normalized Page id; **Publish** atomically copies Draft to Published and no-ops (`false`) when equal; **Browser assets** are stored as blobs and referenced by stable `browser-asset:<id>` identities, with cached runtime object URLs translated at the save boundary. Stored and written shapes/URL schemes are validated; `canEdit` defaults to true because there is no **Owner** or **Admin surface**.
+- `@raurus/core` remains pure UI/editing state (Drawer `localStorage` presentation/theme preferences remain the existing exception); no `fetch` or IndexedDB was added. Drawer and Launcher capability/copy are driven by `hasAdminSurface` and `drawerHint` options, with server defaults preserved.
+- `@raurus/browser` exports the headless `createBrowserRaurusController`, the `<raurus-provider>` DOM adapter `connectBrowserRaurus`, and `createIndexedDbBrowserStore` implementing `BrowserPageStore` over IndexedDB database `raurus-browser` (`pages` and `assets` stores). Pages key separate **Draft** and **Published page** values by resolved Page id (`pagePaths`/`locale` or explicit `pageId`); **Publish** atomically copies Draft to Published and no-ops (`false`) when equal; **Browser assets** are stored as blobs and referenced by stable `browser-asset:<id>` identities, with cached runtime object URLs translated at the save boundary. Stored and written shapes/URL schemes are validated; `canEdit` defaults to true because there is no **Owner** or **Admin surface**.
 - `@raurus/browser-react` provides `useRaurusBrowser`/`RaurusBrowserProvider` over the same controller and `@raurus/react` Provider APIs; `providerKey` remounts Provider children after `clear()` so authored React JSX is restored.
-- Deferred follow-ups: shared HTTP/browser editing-session extraction (`PageStore` seam), export/import, dev-time file persistence, multi-tab conflict/sync handling, server sync/asset migration, storage persistence requests, shared validation rules, and custom `basePath`/i18n Page ids.
+- Deferred follow-ups: shared HTTP/browser editing-session extraction (`PageStore` seam), export/import, dev-time file persistence, multi-tab conflict/sync handling, server sync/asset migration, storage persistence requests, and shared validation rules.
 
 ### Image identity with `createObjectURL` + IndexedDB
 
@@ -74,7 +74,7 @@ The browser adapter owns this boundary, not core:
 
 ## Open questions and follow-ups
 
-Resolved by ADR-0008: browser editing scope (additive per-browser authoring/preview), separate Browser Draft/Published page values, Publish no-op semantics, `@raurus/browser` package placement, `canEdit` default/no Owner boundary, Page id normalization, Drawer/Launcher capability options, object-URL cache/lifecycle, and storage error handling.
+Resolved by ADR-0008: browser editing scope (additive per-browser authoring/preview), separate Browser Draft/Published page values, Publish no-op semantics, `@raurus/browser` package placement, `canEdit` default/no Owner boundary, Page id normalization, Drawer/Launcher capability options, object-URL cache/lifecycle, and storage error handling. Resolved by ADR-0010: custom `basePath`/rewrites/locale Page id resolution through `@raurus/core/page-paths` and `pagePaths`/`locale` options.
 
 Still open:
 
@@ -83,5 +83,5 @@ Still open:
 - How are asset lifecycle and storage limits handled for durability and quota/eviction UX (optional `navigator.storage.persist()`; behavior when IndexedDB or object URLs are unavailable)?
 - Is multi-tab behavior last-write-wins, or should cross-tab notification (for example `BroadcastChannel`) or revision checks sync/guard tabs? Is any server sync/asset-upload migration path expected later?
 - Should placeholder validation and URL rules be shared with `@raurus/server`, and should the shared HTTP/browser `PageStore` seam be extracted if contract/test duplication grows?
-- What custom `basePath`/i18n Page id normalization is needed beyond matching the current pathname rules? How do origin changes (localhost ports, preview domains) and per-origin storage affect stored content?
+- How do origin changes (localhost ports, preview domains) and per-origin storage affect stored content?
 - What gating guidance should be documented for deployed static sites that enable Browser editing (build-time flag versus intentional per-visitor personalization), given there is no Owner or authorization boundary?

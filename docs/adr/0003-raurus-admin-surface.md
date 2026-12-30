@@ -13,8 +13,10 @@
 > Update 2026-12-26: §5's v1 Dashboard scope (page list and Placeholder overview only) and server-rendered Dashboard presentation are superseded by client-side search and inline Draft editing; see [ADR-0007](0007-client-side-dashboard-editing.md).
 >
 > Update 2026-12-26: Browser editing adds a no-server, no-Owner path with `hasAdminSurface`/`drawerHint` capability and copy seams; see [ADR-0008](0008-browser-editing-without-server.md). The server-backed admin surface and owner model below still stand.
+>
+> Update 2026-12-30: §3's Edit mode entry/exit gains two owner shortcuts in `@raurus/core`: when `canEdit` is true, double-clicking an **Editable field** in view mode enters **Edit mode** without selecting or editing it (ignored for anonymous viewers and while Edit mode is already on; handled link double-clicks prevent the link default), and pressing Escape exits Edit mode while keeping the owner session (closing an open Drawer options menu first). The Launcher and `X` flows below still stand.
 
-Raurus needs an owner-facing path for first-time setup, login, and operations that do not belong in the on-page editor. Today `@raurus/server` has no authentication or authorization boundary, `@raurus/core` owns **Edit mode**, Selection, Editing, the **Drawer**, and the in-memory **Placeholder store**, and both examples enable Edit mode unconditionally. The owner journey also needs a way to connect page content to the server, upload images, and show save state without making every visitor an editor.
+Raurus needs an owner-facing path for first-time setup, login, and operations that do not belong in the on-page editor. At the time of this decision, `@raurus/server` had no authentication or authorization boundary, `@raurus/core` owned **Edit mode**, Selection, Editing, the **Drawer**, and the in-memory **Placeholder store**, and both examples enabled Edit mode unconditionally. The owner journey also needed a way to connect page content to the server, upload images, and show save state without making every visitor an editor.
 
 The product direction after research review is:
 

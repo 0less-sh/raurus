@@ -14,7 +14,7 @@ Vinext / Next App Router adapter for Raurus server-side page snapshots and clien
 - `src/server.ts` — `loadRaurusVinextSnapshot(raurus, { headers, cookies?, origin?, pathname?, locale?, pagePaths? })` resolves the public pathname through `pagePaths` and locale to a canonical Page id, calls `getPageSnapshot(request, pageId)`, and returns the serializable snapshot for Server Components; `loadRaurusVinextSnapshotResult` additionally returns `setCookies` for route handlers/actions that can mutate response cookies; `createRaurusPathnameRequestHeaders(pathname, requestHeaders)` builds middleware's `NextResponse.next({ request: { headers } })` headers; exports `RAURUS_PATHNAME_HEADER = "x-raurus-pathname"` and `RaurusVinextSnapshotError` (status on 401/403); pathname fallback headers and default snapshot origin are module-local constants.
 - App usage imports `RaurusVinextProvider` and editable components from `@raurus/vinext`, styles from `@raurus/vinext/style.css`, and server helpers from `@raurus/vinext/server`.
 - Root layout pattern: `const requestHeaders = await headers(); const cookieStore = await cookies(); const snapshot = await loadRaurusVinextSnapshot(raurus, { headers: requestHeaders, cookies: cookieStore.getAll(), origin })` then render `<RaurusVinextProvider snapshot={snapshot}>`. Root layouts do not run again on client navigation; later routes fetch on the client via `usePathname()` from `next/navigation` (provided by Vinext/Next).
-- Proxy/middleware (`proxy.ts` in examples) sets `x-raurus-pathname` from `new URL(request.url).pathname` for page routes, excluding `/_raurus` and `/_next`.
+- Proxy/middleware (`proxy.ts` in examples) composes `createRaurusPathnameRequestHeaders(pathname, request.headers)` with next-intl middleware (or equivalent) so the original browser pathname survives rewrites, excluding `/_raurus`, `/_next`, and static assets.
 
 ## Behavior
 
@@ -26,5 +26,5 @@ Vinext / Next App Router adapter for Raurus server-side page snapshots and clien
 
 ## Testing
 
-- `vp test run` covers pathname header normalization, cookie forwarding, snapshot loading, invoke-path/header fallbacks, explicit cookie overrides, and 401/403 status errors; `src/index.test.tsx` renders the real provider and vinext navigation shim to cover snapshot/options forwarding and stale snapshot handling.
+- `vp test run` covers pathname header normalization, cookie forwarding, snapshot loading, custom `pagePaths`/locale/rewrite resolution, invoke-path/header fallbacks, explicit cookie overrides, and 401/403 status errors; `src/index.test.tsx` renders the real provider and vinext navigation shim to cover snapshot/options forwarding and stale snapshot handling.
 - `pnpm --filter @raurus/vinext typecheck` checks types; build with `pnpm --filter @raurus/vinext build`. The pack disables Rolldown's `moduleLevelDirective` check because the bundled entry preserves `"use client"`.
