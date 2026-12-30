@@ -6,6 +6,10 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+    build: {
+        // The client entry includes Raurus's editing UI and widget bundle.
+        chunkSizeWarningLimit: 600,
+    },
     resolve: {
         tsconfigPaths: true,
     },

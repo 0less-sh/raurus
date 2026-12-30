@@ -11,6 +11,10 @@ const e2eStateDir = process.env["RAURUS_E2E_STATE_DIR"];
 export default defineConfig(({ mode }) => {
     const isTest = mode === "test";
     return {
+        build: {
+            // The client entry includes Raurus's editing UI and widget bundle.
+            chunkSizeWarningLimit: 600,
+        },
         resolve: {
             tsconfigPaths: true,
         },
