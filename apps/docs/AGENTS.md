@@ -19,5 +19,5 @@ Fumadocs documentation site built with Astro and deployed statically to GitHub P
 ## Verification
 
 - Build with `pnpm --filter @raurus/docs build`, dev with `pnpm --filter @raurus/docs dev`, typecheck with `pnpm --filter @raurus/docs typecheck`.
-- CI runs root `vp run -r --cache build` (including docs) and `vp check`; `.github/workflows/release.yml` builds and deploys docs to GitHub Pages only when `needs.release.outputs.published == 'true'` from Changesets. No separate push-based docs workflow.
+- CI runs root `vp run -r --cache build` (including docs) and `vp check`; `.github/workflows/deploy-docs.yml` builds and deploys docs to GitHub Pages. It is reused by `.github/workflows/release.yml` only when `needs.release.outputs.published == 'true'` from Changesets, and can also be triggered manually via `workflow_dispatch` from the Actions tab (pick the branch/ref). No separate push-based docs workflow.
 - Smoke-check generated output in `apps/docs/dist`: homepage `/raurus/`, docs `/raurus/docs/`, `sitemap.xml`, `robots.txt`, `llms.txt`, `llm.txt`, `llms-full.txt`, static search `api/search`, and OG images. Ensure links include the `/raurus` base path and that the dark theme is active by default.

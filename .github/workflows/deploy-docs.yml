@@ -1,0 +1,64 @@
+name: Deploy docs
+
+on:
+    workflow_dispatch:
+    workflow_call:
+
+# Page deployments go through the `github-pages` environment, so only one
+# deployment can be in flight. Never cancel a publish mid-deploy.
+concurrency:
+    group: github-pages
+    cancel-in-progress: false
+
+permissions:
+    contents: read
+
+jobs:
+    docs_build:
+        name: Build docs
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        permissions:
+            contents: read
+            pages: write
+            id-token: write
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: voidzero-dev/setup-vp@v1.23.2
+              with:
+                  node-version: "24.24.0"
+                  cache: true
+                  cache-toolchain: true
+
+            - name: Configure GitHub Pages
+              id: pages
+              uses: actions/configure-pages@v5
+
+            - name: Build docs
+              # The docs app imports workspace packages by their built dist
+              # exports, so build those package dependencies first.
+              run: vp run --filter '@raurus/docs...' build
+              env:
+                  PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+                  PUBLIC_SITE_URL: ${{ steps.pages.outputs.origin }}
+
+            - name: Upload Pages artifact
+              uses: actions/upload-pages-artifact@v4
+              with:
+                  path: apps/docs/dist
+
+    docs_deploy:
+        name: Deploy docs to GitHub Pages
+        needs: docs_build
+        runs-on: ubuntu-latest
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        permissions:
+            pages: write
+            id-token: write
+        steps:
+            - name: Deploy to GitHub Pages
+              id: deployment
+              uses: actions/deploy-pages@v4
