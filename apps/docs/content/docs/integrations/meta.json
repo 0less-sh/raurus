@@ -1,0 +1,17 @@
+{
+    "title": "Integrations",
+    "defaultOpen": true,
+    "pages": [
+        "index",
+        "---Framework & meta-framework---",
+        "plain-html",
+        "react",
+        "vinext",
+        "tanstack-start",
+        "---i18n---",
+        "page-paths",
+        "paraglide",
+        "next-intl",
+        "i18next"
+    ]
+}

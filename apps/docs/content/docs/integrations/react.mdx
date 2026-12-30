@@ -1,0 +1,18 @@
+---
+title: React
+description: React 19 components and hooks from @raurus/react.
+---
+
+`@raurus/react` provides components over the core primitive:
+
+- `RaurusProvider`, `RaurusEditable`, `RaurusEditableText`, `RaurusEditableImage`, and `RaurusEditableLink`
+- `RaurusDrawer`, `RaurusLauncher`, and `RaurusIdTooltip`
+- `useRaurus`, `useRaurusPage`, and `RaurusPageProvider`
+- Page path and Raurus UI theme re-exports from `@raurus/core`
+
+Two optional additions sit on top:
+
+- **`@raurus/browser-react`** adds `useRaurusBrowser` and `RaurusBrowserProvider` for Browser editing. React apps without Browser editing do not install it.
+- **Server-backed React** uses `RaurusPageProvider` directly, or a meta-framework adapter that loads a Page snapshot on the server first.
+
+Start with the [React no-server example](/docs/examples#react), or read [Server-backed editing](/docs/server-backend).

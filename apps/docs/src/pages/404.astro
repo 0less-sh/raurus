@@ -1,0 +1,17 @@
+---
+import { NotFound } from "@/components/home";
+import Layout from "@/layouts/layout.astro";
+import { appName, stripBasePath } from "@/lib/shared";
+---
+
+<Layout
+    title={`Not Found | ${appName}`}
+    description="The page you were looking for does not exist."
+    noindex
+>
+    <NotFound
+        client:load
+        pathname={stripBasePath(Astro.url.pathname)}
+        params={Astro.params}
+    />
+</Layout>

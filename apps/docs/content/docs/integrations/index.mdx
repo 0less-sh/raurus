@@ -1,0 +1,36 @@
+---
+title: Integrations overview
+description: Framework, meta-framework, and i18n adapters for Raurus.
+---
+
+`@raurus/core` is framework-agnostic Web Components. Everything else is a thin adapter around it, grouped into two families:
+
+- **Framework & meta-framework integrations** connect Raurus to a rendering framework or full-stack meta-framework.
+- **i18n integrations** produce the Page path policy for a localization library. They do not render UI.
+
+## Framework & meta-framework
+
+<Cards>
+  <Card title="Plain HTML / Web Components" description="Use @raurus/core directly in static HTML, with Browser editing or your own server handler." href="/docs/integrations/plain-html" />
+  <Card title="React" description="React 19 components and hooks, with optional Browser editing or server-backed snapshots." href="/docs/integrations/react" />
+  <Card title="Vinext / Next App Router" description="Server snapshot loader, proxy helper, client provider, and client API re-exports." href="/docs/integrations/vinext" />
+  <Card title="TanStack Start" description="Server snapshot loader, flush-aware client provider, and client API re-exports." href="/docs/integrations/tanstack-start" />
+</Cards>
+
+## i18n
+
+<Cards>
+  <Card title="Page paths contract" description="The RaurusPagePaths policy shared by every i18n adapter." href="/docs/integrations/page-paths" />
+  <Card title="Paraglide JS" description="Use your generated Paraglide runtime and URL helpers." href="/docs/integrations/paraglide" />
+  <Card title="next-intl" description="Use next-intl routing config, including prefixes and localized pathnames." href="/docs/integrations/next-intl" />
+  <Card title="i18next" description="Use an initialized i18next instance and optional path hooks." href="/docs/integrations/i18next" />
+</Cards>
+
+## Which packages go where
+
+| Group | Packages |
+| --- | --- |
+| Framework & meta-framework | `@raurus/core`, `@raurus/react`, `@raurus/browser-react`, `@raurus/vinext`, `@raurus/tstart-react` |
+| i18n | `@raurus/paraglide`, `@raurus/next-intl`, `@raurus/i18next` |
+
+Server-backed editing lives in `@raurus/server` and is shared by the React meta-framework adapters. Browser editing persistence lives in `@raurus/browser`; the React binding is the optional `@raurus/browser-react` package.

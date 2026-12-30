@@ -1,0 +1,99 @@
+---
+title: Examples
+description: Five complete apps to run, copy, and learn from.
+---
+
+Every example in [`examples/`](https://github.com/0less-sh/raurus/tree/main/examples) is a complete app with its own README and end-to-end tests. Clone the repo, install dependencies once, and run the one you need.
+
+```bash
+pnpm install
+```
+
+Requires Node.js 24+ and pnpm 12+.
+
+## Plain HTML without a server [#plain-html]
+
+**Path:** [`examples/plain-html-no-server`](https://github.com/0less-sh/raurus/tree/main/examples/plain-html-no-server)
+
+Static HTML with `<raurus-provider>` and `<raurus-editable>` fields, typed by one small TypeScript module. Uses `@raurus/browser` to keep Drafts, Published pages, and Browser assets in IndexedDB, with no React or Raurus server.
+
+```bash
+pnpm --filter plain-html-no-server-example dev
+```
+
+Open [http://localhost:3002/](http://localhost:3002/).
+
+- Includes text, image, and link Placeholders, a dynamic URL nav (`/`, `/blog/hello-world`, `/blog/second-post`), and per-page browser content.
+- Double-click any editable field to enter Edit mode, press `Escape` to exit, and use **Clear browser content** to restore the authored HTML.
+- Keeps the app's own **Site theme** switch separate from the Drawer's **Raurus UI theme** switch.
+
+## React without a server [#react]
+
+**Path:** [`examples/react-no-server`](https://github.com/0less-sh/raurus/tree/main/examples/react-no-server)
+
+Vite+ and React 19 using `RaurusEditableText`, `RaurusEditableImage`, and `RaurusEditableLink` from `@raurus/react`, with `useRaurusBrowser` from `@raurus/browser-react` for IndexedDB Drafts and Published pages. No Raurus server.
+
+```bash
+pnpm --filter react-no-server-example dev
+```
+
+Open [http://localhost:3004/](http://localhost:3004/).
+
+- Uses `browser.providerKey` on `<RaurusProvider>` so **Clear browser content** restores authored JSX.
+- Works under React `StrictMode`; the hook and controller clean up after themselves.
+- Also shows a dynamic URL nav and separate app and Raurus UI themes.
+
+## Vinext / Next App Router + Cloudflare Workers [#vinext]
+
+**Path:** [`examples/vinext`](https://github.com/0less-sh/raurus/tree/main/examples/vinext)
+
+Server-backed editing on Vinext with D1 for content and auth, R2 for asset uploads, and `@raurus/next-intl` for English and German routes.
+
+```bash
+cp examples/vinext/.env.example examples/vinext/.env
+pnpm --filter vinext-example dev
+```
+
+Open [http://localhost:3001/_raurus](http://localhost:3001/_raurus) to create the Owner, then edit pages from the Launcher or double-click an editable field.
+
+- Loads the Page snapshot in the server layout with `loadRaurusVinextSnapshot`.
+- Uses `createRaurusPathnameRequestHeaders` in the proxy so the original public pathname survives i18n rewrites.
+- Mounts the admin surface through `app/%5Fraurus/[[...path]]/route.ts`.
+
+## TanStack Start [#tanstack-start]
+
+**Path:** [`examples/tstart`](https://github.com/0less-sh/raurus/tree/main/examples/tstart)
+
+TanStack Start on Vite+ with local SQLite content storage, local file uploads, and Paraglide JS (`en` / `de`) via `@raurus/paraglide`, including a dynamic `/blog/$slug` route.
+
+```bash
+cp examples/tstart/.env.example examples/tstart/.env
+pnpm --filter tanstack-start-example dev
+```
+
+Open [http://localhost:3000/_raurus](http://localhost:3000/_raurus) for first-owner Setup.
+
+- Loads the snapshot in a root-route server function with `loadRaurusStartSnapshot`.
+- Wraps pages in `RaurusStartProvider`, which flushes pending Draft saves before client navigation.
+- Mounts admin handlers at `/_raurus`.
+
+## TanStack Start on Cloudflare Workers [#tanstack-start-cf]
+
+**Path:** [`examples/tstart-cf`](https://github.com/0less-sh/raurus/tree/main/examples/tstart-cf)
+
+The same TanStack Start integration on Cloudflare Workers with D1 and R2 bindings, Paraglide JS, a dynamic blog route, and a custom `src/server.ts` middleware entrypoint.
+
+```bash
+cp examples/tstart-cf/.env.example examples/tstart-cf/.env
+pnpm --filter tstart-cf-example dev
+```
+
+Open [http://localhost:3000/_raurus](http://localhost:3000/_raurus) for Setup.
+
+- Uses `d1Repository` and `r2BucketStorage` from `@raurus/server` subpaths.
+- Forwards requests through Paraglide middleware without rewriting the original URL, so TanStack Router keeps control of routing.
+- Shows how `baseURL` can be resolved per request on Workers.
+
+<Callout title="Browser editing is browser-local">
+The two no-server examples enable editing for every visitor as a demo shortcut. Browser content is stored per browser and origin in IndexedDB and can be cleared or evicted. For shared content and a real Owner boundary, use the server-backed examples.
+</Callout>

@@ -1,0 +1,17 @@
+{
+    "title": "Raurus",
+    "description": "Documentation for Raurus, a framework-agnostic visual editing library for React and plain HTML sites.",
+    "pages": [
+        "index",
+        "getting-started",
+        "examples",
+        "---Guides---",
+        "concepts",
+        "browser-editing",
+        "server-backend",
+        "---Integrations---",
+        "integrations",
+        "---Architecture---",
+        "architecture"
+    ]
+}

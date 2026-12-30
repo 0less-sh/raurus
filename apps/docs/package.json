@@ -1,0 +1,35 @@
+{
+    "name": "@raurus/docs",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "astro dev",
+        "build": "astro build",
+        "preview": "astro preview",
+        "typecheck": "astro sync && tsrs --noEmit --incremental false"
+    },
+    "dependencies": {
+        "@astrojs/react": "^7.1.11",
+        "@fontsource-variable/archivo": "^5.3.1",
+        "@fontsource-variable/martian-mono": "^5.3.1",
+        "@fumadocs/astro": "^0.5.0",
+        "@raurus/browser-react": "workspace:*",
+        "@raurus/react": "workspace:*",
+        "astro": "^7.5.3",
+        "fumadocs-core": "17.0.3",
+        "fumadocs-ui": "17.0.3",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "takumi-js": "^2.23.2"
+    },
+    "devDependencies": {
+        "@tailwindcss/vite": "^4.3.5",
+        "@types/mdx": "^2.0.14",
+        "@types/node": "^26.6.12",
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "tailwindcss": "^4.3.5",
+        "tsrs": "catalog:",
+        "typescript": "catalog:"
+    }
+}

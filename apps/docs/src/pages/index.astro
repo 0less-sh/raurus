@@ -1,0 +1,25 @@
+---
+import { Home } from "@/components/home";
+import Layout from "@/layouts/layout.astro";
+import { homeJsonLd } from "@/lib/seo";
+import {
+    appName,
+    homeImageUrl,
+    siteDescription,
+    stripBasePath,
+} from "@/lib/shared";
+---
+
+<Layout
+    title={`${appName} — Make your site editable, right on the page.`}
+    description={siteDescription}
+    image={homeImageUrl()}
+    imageAlt="Raurus documentation — visual editing right on the page"
+    jsonLd={homeJsonLd()}
+>
+    <Home
+        client:load
+        pathname={stripBasePath(Astro.url.pathname)}
+        params={Astro.params}
+    />
+</Layout>

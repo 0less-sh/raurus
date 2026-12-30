@@ -1,0 +1,128 @@
+---
+title: Architecture
+description: How Raurus is put together, from authored markup to Published pages.
+---
+
+Raurus is small on purpose. One Provider primitive in `@raurus/core` owns the editing session; the other packages add persistence, server routes, and framework wiring around it.
+
+## The layers
+
+| Layer | Packages | Job |
+| --- | --- | --- |
+| Editing primitive and UI | `@raurus/core` | Provider state, Editable fields, Launcher, IdTooltip, Drawer, Page path and theme contracts |
+| React binding | `@raurus/react` | React 19 components and server-backed hooks over the core primitive |
+| Server backend | `@raurus/server` | Fetch handler, owner auth, admin surface, content API, repository and storage seams |
+| Browser persistence | `@raurus/browser`, `@raurus/browser-react` | IndexedDB Drafts, Published pages, and Browser assets |
+| Framework adapters | `@raurus/tstart-react`, `@raurus/vinext` | Server Page snapshot loaders and client Providers |
+| i18n adapters | `@raurus/paraglide`, `@raurus/next-intl`, `@raurus/i18next` | Turn a library's routing config into a Page path policy |
+
+The content flow is the same in every setup:
+
+```text
+Authored JSX / HTML
+        │ capture
+        ▼
+Provider ── Placeholder store ── edit ──► Draft ── autosave ──► storage
+   ▲                                         │
+   └────────────── render ───────────────────┼── Publish
+                                             ▼
+                                      Published page
+```
+
+Storage is the only difference: `@raurus/server` plus a repository and object storage, or `@raurus/browser` plus IndexedDB.
+
+## One primitive, small parts
+
+`@raurus/core` defines a `raurus` primitive with the UI SDK. It has five slots: `root`, `editable`, `id-tooltip`, `launcher`, and `drawer`. The package turns those slots into the `<raurus-provider>`, `<raurus-editable>`, `<raurus-id-tooltip>`, `<raurus-launcher>`, and `<raurus-drawer>` Web Components.
+
+The primitive's state is deliberately plain:
+
+- `editMode`, `selected`, `editing`, and `hoveredId`
+- `canEdit`, `saveStatus`, `publishable`, `hasUnpublishedDraft`
+- Provider options like `drawerHint`, `hasAdminSurface`, and callbacks
+
+The core API (`RaurusApi`) handles selecting, entering edit mode, starting and stopping inline editing, reading and upserting Placeholders, requesting Save or Publish, and resolving images. React does not reimplement any of this. `@raurus/react` calls `usePrimitive` and `usePart` from the UI SDK, binds the same slots, and exposes the shared state and API through `useRaurus`.
+
+That is why plain HTML and React behave the same way: both are driving one primitive.
+
+## Capture, then mirror edits
+
+An Editable field starts with authored content. The first time the Provider sees it, it captures that content into the Placeholder store under the field's `id`. A Capture is not a user edit: it never marks the Draft dirty, changes save status, or calls the network.
+
+When a server snapshot or stored page arrives instead, the Provider hydrates the store with `replacePlaceholders` and renders those values before paint. On the server, React uses `getInitialPlaceholder` and the pure `resolvePlaceholderRender` helper so the first HTML already contains the right text, image, or link.
+
+During editing, inline edits and the Drawer form both write through the same Placeholder callbacks. The Provider updates the store, applies the value to matching DOM elements, and notifies listeners. The Drawer is a mirror editor, not a second source of truth.
+
+Defaults live in code. Edits are stored overrides. Publish promotes saved overrides. If an id has no stored override, the authored content renders again.
+
+## Drafts, saves, and Publish
+
+Editing changes the Draft. Saving writes the Draft; Publish promotes the saved Draft to the Published page.
+
+Server-backed clients (`useRaurusPage` and the meta-framework Providers) and Browser editing share the same rules:
+
+- Draft writes are debounced. Exiting Edit mode or hiding the page flushes pending changes.
+- Image edits upload first, then save the returned URL and alt text.
+- Publish is explicit. When Draft equals Published, it is a no-op and writes nothing.
+- Published reads never expose Draft content. An owner-only `hasUnpublishedDraft` hint tells the Launcher whether a saved Draft is waiting.
+- Client code validates responses before changing visible state, so a malformed 200 cannot pretend to have published.
+
+On the server, a Published page is a per-page snapshot with a revision and timestamp. Publishing replaces the snapshot when the stored Draft differs from it.
+
+## The server backend
+
+`@raurus/server` is fetch-first: `createRaurus` returns `{ fetch, getPageSnapshot }`, and `fetch` is a standard `Request → Response` handler.
+
+Inside, two handlers are composed:
+
+- **`createRaurusServer`** serves the content API on `path` (default `/_raurus/api`) using oRPC, ArkType validation, and an OpenAPI handler with generated spec and docs. Repositories and storage are interfaces; adapters for memory, SQL, D1, Turso, Postgres, MongoDB, local SQLite, local files, R2, and S3-compatible storage are subpaths with structural clients and no bundled drivers.
+- **`createRaurusAuth`** wraps Better Auth on `adminPath` (default `/_raurus`). It disables public signup, adds one-time Setup, renders the login, recovery, and dashboard pages as React HTML, and serves a small bundled dashboard client that edits Drafts through the repository.
+
+Uploads use a three-step flow: the server creates a pending asset and a short-lived signed upload target, the browser uploads the bytes, then the server checks the object and marks it ready. Local and R2 bucket storage can handle the signed PUT themselves, keeping uploads same-origin with no bucket CORS setup. S3mini covers external S3-compatible buckets.
+
+Unsafe admin and API requests are checked against the request origin, Fetch Metadata, and optional `trustedOrigins`. The backend reads no environment variables itself: apps pass `baseURL`, `secret`, and the other options explicitly. `baseURL` can be a function so one app can serve multiple origins, such as per-request Worker origins.
+
+`getPageSnapshot` is the loader seam. Framework adapters call it directly instead of looping back through HTTP. It authorizes the read, returns Published Placeholders plus `canEdit` and session cookies, and for owners adds the `hasUnpublishedDraft` hint after comparing Draft rows — never the Draft content itself.
+
+## Browser editing
+
+`@raurus/browser` swaps the server client for a local store.
+
+`connectBrowserRaurus` wires a DOM Provider; `createBrowserRaurusController` does the same work for React or custom integrations. Both use the same editing contract and a `BrowserPageStore`. The default store is IndexedDB and keeps:
+
+- One record per Page id with its `draft` and `published` Placeholder arrays.
+- Image blobs as Browser assets. Placeholder values store a stable `browser-asset:<id>` reference; the UI sees a cached `blob:` object URL created at runtime and never persisted.
+
+Browser editing defaults `canEdit` to `true`, hides the Drawer's server-only Dashboard and logout controls, and stores content per browser and origin. There is no Owner boundary, and browser data can be cleared or evicted. The controller still validates shapes and URLs, ignores captures, debounces Draft saves, flushes on exit, and returns `false` for a no-op Publish.
+
+## Page identity and i18n
+
+Page identity lives in `src/util/page-paths.ts` inside `@raurus/core`, exported at the root and as the pure `@raurus/core/page-paths` subpath. That subpath has no DOM, CSS, framework, or i18n imports, so server code and adapters can use it anywhere.
+
+`normalizePageId` is the single normalization rule: decode when possible, ensure a leading slash, remove trailing slashes, keep `/` for the root. Query strings and hashes are stripped before Page resolution; `%2F` stays encoded.
+
+The factory functions compose that rule into a `RaurusPagePaths` object with two methods:
+
+- `resolvePageId({ pathname, locale })` for browser pathname → canonical Page id.
+- `resolveHref({ pageId, locale })` for canonical Page id → public pathname with `basePath`.
+
+Locale policies can be independent per locale, shared across locales, or cookie-only. Optional `deLocalizePath` and `localizePath` hooks translate path spelling. The i18n adapters exist only to fill those hooks with a library's routing config: Paraglide's generated URL helpers, next-intl's `defineRouting` config, or an initialized i18next instance.
+
+Raurus never guesses a locale, sets a locale cookie, redirects, or translates content. The app and its framework own routing; Raurus just receives the resolved locale and pathname. Raurus's own interface copy is English-only, so there is no message catalog or locale option to maintain.
+
+## Framework adapters
+
+The React meta-framework packages stay thin because the hard part — capturing editing state and applying Placeholders — already lives in core.
+
+- `@raurus/vinext` reads headers and cookies in a Server Component via `loadRaurusVinextSnapshot`, seeds `RaurusVinextProvider`, and remounts by Page id on navigation. Its proxy helper preserves the public pathname in a header when middleware rewrites it.
+- `@raurus/tstart-react` loads the same snapshot in a TanStack Start server function, seeds `RaurusStartProvider`, and blocks client navigation until pending Draft saves flush.
+
+Both adapters re-export the full `@raurus/react` client API, so an app imports editable components from its adapter package. Browser editing stays opt-in through `@raurus/browser-react` rather than being pulled into every React app.
+
+Snapshots make server-rendered pages fast and private: the first HTML contains the Published content and correct Edit capability, without a client fetch waterfall or leaked Draft content.
+
+## Docs and releases
+
+The public packages are prepared for npm publication and released through Changesets and GitHub Actions. These docs are built with Astro and Fumadocs as a static site and deployed to GitHub Pages only when a Changeset release publishes packages.
+
+These docs describe the latest source on `main`, including unreleased changes. Per-package-version documentation is a planned enhancement and will use a Fumadocs-native approach when scheduled.

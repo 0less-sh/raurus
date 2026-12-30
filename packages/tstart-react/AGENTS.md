@@ -4,7 +4,7 @@ TanStack Start React adapter for Raurus server-side page snapshots and client ed
 
 ## Peer dependencies
 
-- `@tanstack/react-start` and `@tanstack/react-router` are peer dependencies, declared by host TanStack Start applications in addition to `react`/`react-dom`. They are also listed in `devDependencies` for local typecheck, tests, and builds.
+- `@tanstack/react-start` and `@tanstack/react-router` are peer dependencies, declared by host TanStack Start applications in addition to `react`/`react-dom`. pnpm installs and links them for local typecheck, tests, and builds.
 - `README.md` documents the required peer dependencies and package entrypoints.
 
 ## Layout

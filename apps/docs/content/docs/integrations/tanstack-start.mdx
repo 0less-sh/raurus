@@ -1,0 +1,40 @@
+---
+title: TanStack Start
+description: Server snapshot loader and client provider for TanStack Start and Router.
+---
+
+**Package:** `@raurus/tstart-react`
+
+`@raurus/tstart-react` integrates Raurus with TanStack Start and Router.
+
+- **Server loader** — `loadRaurusStartSnapshot` in a server function or root-route loader. It reads the active request, forwards session cookies, and throws `RaurusStartSnapshotError` with the HTTP status on failure.
+- **Client provider** — `RaurusStartProvider` seeds the snapshot, remounts by Page id, and blocks client navigation until pending Draft saves flush. It re-exports the full `@raurus/react` client API.
+- **Styles** — import `@raurus/tstart-react/style.css`.
+
+```tsx
+import { loadRaurusStartSnapshot } from "@raurus/tstart-react/server";
+import { createServerFn } from "@tanstack/react-start";
+
+const getPageSnapshot = createServerFn({ method: "GET" }).handler(async () =>
+    loadRaurusStartSnapshot(raurus, {
+        locale: getLocale(),
+        pagePaths,
+    })
+);
+```
+
+```tsx
+"use client";
+
+import { RaurusStartProvider } from "@raurus/tstart-react";
+
+export const PageProvider = ({ snapshot, locale, children }) => (
+    <RaurusStartProvider locale={locale} pagePaths={pagePaths} snapshot={snapshot}>
+        {children}
+    </RaurusStartProvider>
+);
+```
+
+TanStack Router uses `[_]raurus` route files to mount the admin surface and its catch-all `$` route. Pass `@tanstack/react-start` and `@tanstack/react-router` as host peer dependencies.
+
+Run the [TanStack Start example](/docs/examples#tanstack-start) or the [Cloudflare Workers variant](/docs/examples#tanstack-start-cf).

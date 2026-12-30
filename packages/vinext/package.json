@@ -7,6 +7,7 @@
         "url": "https://github.com/0less-sh/raurus/issues"
     },
     "license": "MIT",
+    "author": "Rayhan Hamada <rayhanhamada@gmail.com>",
     "repository": {
         "type": "git",
         "url": "git+https://github.com/0less-sh/raurus.git",
@@ -29,7 +30,8 @@
     "scripts": {
         "build": "vp pack",
         "typecheck": "tsc --noEmit",
-        "test": "vp test run"
+        "test": "vp test run",
+        "prepublishOnly": "vp run build"
     },
     "dependencies": {
         "@raurus/core": "workspace:*",

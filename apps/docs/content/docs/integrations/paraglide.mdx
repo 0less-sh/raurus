@@ -1,0 +1,37 @@
+---
+title: Paraglide JS
+description: Paraglide JS Page path adapter for Raurus.
+---
+
+**Package:** `@raurus/paraglide` · **Peer dependency:** `@inlang/paraglide-js`
+
+[Paraglide JS](https://inlang.com/m/gerre34r/library-inlang-paraglideJs) adapter for the [Page paths contract](/docs/integrations/page-paths).
+
+```ts
+import { createParaglideRaurusPagePaths } from "@raurus/paraglide";
+
+import {
+    baseLocale,
+    deLocalizeUrl,
+    getLocale,
+    localizeUrl,
+    locales,
+} from "./paraglide/runtime.js";
+
+export const pagePaths = createParaglideRaurusPagePaths({
+    locales,
+    defaultLocale: baseLocale,
+    deLocalizeUrl,
+    localizeUrl,
+    getLocale, // optional fallback when resolveHref omits a locale
+});
+```
+
+Page ids stay canonical routes with a locale (`/en/about`, `/de/about`); `resolveHref` uses Paraglide's generated `localizeUrl` patterns for the public spelling.
+
+Other exports:
+
+- `createSharedLocaleParaglideRaurusPagePaths(options)` — shared Page id across locales.
+- `createCookieLocaleParaglideRaurusPagePaths(options)` — locale-qualified ids with no public locale segment.
+
+Used by the [TanStack Start](/docs/examples#tanstack-start) and [TanStack Start CF](/docs/examples#tanstack-start-cf) examples.

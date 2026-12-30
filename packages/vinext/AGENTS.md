@@ -4,7 +4,7 @@ Vinext / Next App Router adapter for Raurus server-side page snapshots and clien
 
 ## Peer dependencies
 
-- `vinext` is a peer dependency, declared by host Vinext applications in addition to `react`/`react-dom`. It is also listed in `devDependencies` for local typecheck, tests, and builds.
+- `vinext` is a peer dependency, declared by host Vinext applications in addition to `react`/`react-dom`. pnpm installs and links it for local typecheck, tests, and builds.
 - `README.md` documents the required peer dependency and package entrypoints.
 
 ## Layout
