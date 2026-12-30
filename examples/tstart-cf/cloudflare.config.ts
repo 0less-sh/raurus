@@ -5,7 +5,7 @@ export default defineConfig(({ mode }) => ({
         name: "tstart-cf-example",
         compatibilityDate: "2026-12-20",
         compatibilityFlags: ["nodejs_compat"],
-        entrypoint: "@tanstack/react-start/server-entry",
+        entrypoint: "./src/server.ts",
         observability: {
             enabled: true,
         },

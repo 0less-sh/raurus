@@ -13,8 +13,9 @@
         "emitDeclarationOnly": true,
         "verbatimModuleSyntax": true,
         "paths": {
-            "@/*": ["./src/*", "../core-ui/src/*"],
-            "@raurus/core-ui": ["../core-ui/src/index.ts"]
+            "@/*": ["./src/*", "../core/src/*"],
+            "@raurus/core": ["../core/src/index.ts"],
+            "@raurus/core/page-paths": ["../core/src/util/page-paths.ts"]
         }
     },
     "include": ["src", ".storybook/**/*"]

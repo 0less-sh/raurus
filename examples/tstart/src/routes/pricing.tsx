@@ -1,29 +1,26 @@
-import {
-    RaurusEditableImage,
-    RaurusEditableLink,
-    RaurusEditableText,
-} from "@raurus/tstart-react";
+import { RaurusEditableLink, RaurusEditableText } from "@raurus/tstart-react";
 import { createFileRoute } from "@tanstack/react-router";
+
+import * as m from "@/paraglide/messages.js";
 
 const PricingPage = () => (
     <>
         <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
-            Pricing
+            {m.pricing_eyebrow()}
         </p>
         <RaurusEditableText
             as="h1"
             className="text-4xl font-semibold tracking-tight"
             id="tanstack-pricing-title"
         >
-            Simple plans for every stage
+            {m.pricing_title()}
         </RaurusEditableText>
         <RaurusEditableText
             as="p"
             className="text-lg text-zinc-600 dark:text-zinc-300"
             id="tanstack-pricing-intro"
         >
-            Every plan name, price, and description on this page is an editable
-            placeholder.
+            {m.pricing_intro()}
         </RaurusEditableText>
         <section className="flex flex-col gap-2">
             <RaurusEditableText
@@ -31,15 +28,14 @@ const PricingPage = () => (
                 className="text-xl font-semibold tracking-tight"
                 id="tanstack-pricing-starter-title"
             >
-                Starter - Free
+                {m.pricing_starter_title()}
             </RaurusEditableText>
             <RaurusEditableText
                 as="p"
                 className="text-base text-zinc-600 dark:text-zinc-300"
                 id="tanstack-pricing-starter-text"
             >
-                For personal sites and prototypes. Includes browser editing,
-                drafts, and publishing.
+                {m.pricing_starter_text()}
             </RaurusEditableText>
         </section>
         <section className="flex flex-col gap-2">
@@ -48,15 +44,14 @@ const PricingPage = () => (
                 className="text-xl font-semibold tracking-tight"
                 id="tanstack-pricing-team-title"
             >
-                Team - $19 / month
+                {m.pricing_team_title()}
             </RaurusEditableText>
             <RaurusEditableText
                 as="p"
                 className="text-base text-zinc-600 dark:text-zinc-300"
                 id="tanstack-pricing-team-text"
             >
-                For teams collaborating on marketing pages with a shared owner
-                account and review workflow.
+                {m.pricing_team_text()}
             </RaurusEditableText>
         </section>
         <section className="flex flex-col gap-2">
@@ -65,15 +60,14 @@ const PricingPage = () => (
                 className="text-xl font-semibold tracking-tight"
                 id="tanstack-pricing-studio-title"
             >
-                Studio - Custom
+                {m.pricing_studio_title()}
             </RaurusEditableText>
             <RaurusEditableText
                 as="p"
                 className="text-base text-zinc-600 dark:text-zinc-300"
                 id="tanstack-pricing-studio-text"
             >
-                For agencies managing many sites with custom storage and
-                deployment targets.
+                {m.pricing_studio_text()}
             </RaurusEditableText>
         </section>
         <RaurusEditableLink
@@ -81,7 +75,7 @@ const PricingPage = () => (
             href="/contact"
             id="tanstack-pricing-link"
         >
-            Talk to us
+            {m.pricing_link()}
         </RaurusEditableLink>
     </>
 );

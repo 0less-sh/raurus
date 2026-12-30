@@ -1,5 +1,5 @@
-import { SAVE_STATUS_ENUM } from "@raurus/core-ui";
-import type { Data } from "@raurus/core-ui";
+import { SAVE_STATUS_ENUM } from "@raurus/core";
+import type { Data } from "@raurus/core";
 
 import { isPlaceholderInput } from "@/placeholders/data";
 
@@ -43,55 +43,27 @@ const resolveProvider = (provider: ConnectBrowserRaurusOptions["provider"]) => {
     return element;
 };
 
-/**
- * Connects a `<raurus-provider>` to Browser editing Draft and Published content
- * persisted in IndexedDB, including image blobs resolved to object URLs.
- */
-export const connectBrowserRaurus = async (
-    options: ConnectBrowserRaurusOptions
+const buildControllerOptions = (
+    options: ConnectBrowserRaurusOptions,
+    callbacks: Pick<
+        BrowserRaurusControllerOptions,
+        "onPlaceholdersChange" | "onStateChange"
+    >
 ) => {
-    if (
-        typeof window === "undefined" ||
-        typeof document === "undefined" ||
-        typeof customElements === "undefined"
-    ) {
-        throw new TypeError("connectBrowserRaurus can only run in a browser.");
-    }
-
-    if (customElements.get("raurus-provider") === undefined) {
-        throw new Error(
-            'Raurus Provider elements are not defined. Import "@raurus/core-ui" before calling connectBrowserRaurus.'
-        );
-    }
-
-    const provider = resolveProvider(options.provider);
-    await Promise.resolve();
-    const { api } = provider;
-
-    if (api === undefined) {
-        throw new Error(
-            "The Raurus Provider did not initialize. Make sure it is connected to the document and @raurus/core-ui is imported."
-        );
-    }
-
     const controllerOptions: BrowserRaurusControllerOptions = {
-        onPlaceholdersChange: (placeholders) => {
-            api.replacePlaceholders(placeholders);
-        },
-        onStateChange: (state) => {
-            provider.saveStatus = state.saveStatus;
-            provider.hasUnpublishedDraft = state.hasUnpublishedDraft;
-
-            if (state.publishable) {
-                provider.removeAttribute("publishable");
-            } else {
-                provider.setAttribute("publishable", "false");
-            }
-        },
+        ...callbacks,
     };
 
     if (options.pageId !== undefined) {
         controllerOptions.pageId = options.pageId;
+    }
+
+    if (options.pagePaths !== undefined) {
+        controllerOptions.pagePaths = options.pagePaths;
+    }
+
+    if (options.locale !== undefined) {
+        controllerOptions.locale = options.locale;
     }
 
     if (options.debounceMs !== undefined) {
@@ -121,6 +93,56 @@ export const connectBrowserRaurus = async (
     if (options.onError !== undefined) {
         controllerOptions.onError = options.onError;
     }
+
+    return controllerOptions;
+};
+
+/**
+ * Connects a `<raurus-provider>` to Browser editing Draft and Published content
+ * persisted in IndexedDB, including image blobs resolved to object URLs.
+ */
+export const connectBrowserRaurus = async (
+    options: ConnectBrowserRaurusOptions
+) => {
+    if (
+        typeof window === "undefined" ||
+        typeof document === "undefined" ||
+        typeof customElements === "undefined"
+    ) {
+        throw new TypeError("connectBrowserRaurus can only run in a browser.");
+    }
+
+    if (customElements.get("raurus-provider") === undefined) {
+        throw new Error(
+            'Raurus Provider elements are not defined. Import "@raurus/core" before calling connectBrowserRaurus.'
+        );
+    }
+
+    const provider = resolveProvider(options.provider);
+    await Promise.resolve();
+    const { api } = provider;
+
+    if (api === undefined) {
+        throw new Error(
+            "The Raurus Provider did not initialize. Make sure it is connected to the document and @raurus/core is imported."
+        );
+    }
+
+    const controllerOptions = buildControllerOptions(options, {
+        onPlaceholdersChange: (placeholders) => {
+            api.replacePlaceholders(placeholders);
+        },
+        onStateChange: (state) => {
+            provider.saveStatus = state.saveStatus;
+            provider.hasUnpublishedDraft = state.hasUnpublishedDraft;
+
+            if (state.publishable) {
+                provider.removeAttribute("publishable");
+            } else {
+                provider.setAttribute("publishable", "false");
+            }
+        },
+    });
 
     const controller = createBrowserRaurusController(controllerOptions);
 
@@ -160,6 +182,7 @@ export const connectBrowserRaurus = async (
 
     const canEdit = options.canEdit ?? true;
     const hasAdminSurface = options.hasAdminSurface ?? false;
+
     const drawerHint = options.drawerHint ?? DEFAULT_BROWSER_DRAWER_HINT;
 
     provider.canEdit = canEdit;
@@ -202,6 +225,7 @@ export const connectBrowserRaurus = async (
             provider.resolveImage = undefined;
             provider.hasUnpublishedDraft = false;
             provider.saveStatus = SAVE_STATUS_ENUM.IDLE;
+            provider.drawerHint = undefined;
             provider.setAttribute("publishable", "false");
         },
     };

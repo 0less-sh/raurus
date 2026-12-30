@@ -61,7 +61,7 @@ oRPC's `OpenAPIReferenceHandlerPlugin` serves the Scalar API reference at `{path
 
 ### HTTP API
 
-Placeholder payloads mirror `@raurus/core-ui`'s `Data` union (`text`, `image`, `link`) and are validated at the boundary. `pageId` and `placeholderId` are URL-encoded path segments; split the raw pathname before decoding so an encoded `/` stays inside one segment. Pages are namespaces, not stored entities: a page with no placeholders returns 200 with an empty array.
+Placeholder payloads mirror `@raurus/core`'s `Data` union (`text`, `image`, `link`) and are validated at the boundary. `pageId` and `placeholderId` are URL-encoded path segments; split the raw pathname before decoding so an encoded `/` stays inside one segment. Pages are namespaces, not stored entities: a page with no placeholders returns 200 with an empty array.
 
 | Method | Path | Body / Result |
 | --- | --- | --- |
@@ -212,7 +212,7 @@ The handler is tested directly through its interface with `createMemoryRepositor
 - **Pending assets are not garbage-collected.** An upload that is never completed leaves a pending metadata row and an unreferenced object; a cleanup job is future work. Local development persists these under `.data` until it is deleted.
 - **Pre-signed PUTs do not enforce size client-side at storage.** `maxBytes` is checked at completion; an oversized object can temporarily exist until `complete` deletes it (or bucket-side policies are added). Local upload handling checks `Content-Length` and the received byte count before writing.
 - **Node-only local adapters.** `@raurus/server/storage/local` and `@raurus/server/database/local` use Node built-ins and `node:sqlite` (Node >= 22.5, release-candidate stability upstream); they are subpath exports and must not be imported in Workers or browser bundles. The core handler and other adapters stay Web-API-only.
-- **Image transformation, page registry/listing, multi-tenant isolation, versioning/migrations beyond lazy table creation, and shared client/server schema generation** are out of scope. Placeholder wire types duplicate `@raurus/core-ui`'s discriminated union; extract a shared schema package if the contract grows.
+- **Image transformation, page registry/listing, multi-tenant isolation, versioning/migrations beyond lazy table creation, and shared client/server schema generation** are out of scope. Placeholder wire types duplicate `@raurus/core`'s discriminated union; extract a shared schema package if the contract grows.
 
 ## References
 

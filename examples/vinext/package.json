@@ -11,10 +11,12 @@
         "test": "vp run @raurus/e2e#build && vp test run"
     },
     "dependencies": {
+        "@raurus/next-intl": "workspace:*",
         "@raurus/server": "workspace:*",
         "@raurus/vinext": "workspace:*",
         "@t3-oss/env-core": "catalog:",
         "arktype": "catalog:",
+        "next-intl": "^4.17.5",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "react-server-dom-webpack": "^19.3.1",

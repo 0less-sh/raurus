@@ -5,31 +5,32 @@ import {
 } from "@raurus/tstart-react";
 import { createFileRoute } from "@tanstack/react-router";
 
+import * as m from "@/paraglide/messages.js";
+
 const featureImage =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Crect width='1200' height='400' fill='%230d9488'/%3E%3C/svg%3E";
 
 const FeaturesPage = () => (
     <>
         <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
-            Features
+            {m.features_eyebrow()}
         </p>
         <RaurusEditableText
             as="h1"
             className="text-4xl font-semibold tracking-tight"
             id="tanstack-features-title"
         >
-            Everything you need to edit pages in place
+            {m.features_title()}
         </RaurusEditableText>
         <RaurusEditableText
             as="p"
             className="text-lg text-zinc-600 dark:text-zinc-300"
             id="tanstack-features-intro"
         >
-            Raurus keeps editable content next to the components that render it,
-            while the admin surface manages drafts and publishing.
+            {m.features_intro()}
         </RaurusEditableText>
         <RaurusEditableImage
-            alt="Features overview"
+            alt={m.features_cover_alt()}
             className="h-40 w-full rounded-xl object-cover"
             id="tanstack-features-image"
             src={featureImage}
@@ -40,15 +41,14 @@ const FeaturesPage = () => (
                 className="text-xl font-semibold tracking-tight"
                 id="tanstack-features-visual-title"
             >
-                Visual editing
+                {m.features_visual_title()}
             </RaurusEditableText>
             <RaurusEditableText
                 as="p"
                 className="text-base text-zinc-600 dark:text-zinc-300"
                 id="tanstack-features-visual-text"
             >
-                Select an editable field on the page and edit it directly, with
-                the Drawer kept in sync.
+                {m.features_visual_text()}
             </RaurusEditableText>
         </section>
         <section className="flex flex-col gap-2">
@@ -57,15 +57,14 @@ const FeaturesPage = () => (
                 className="text-xl font-semibold tracking-tight"
                 id="tanstack-features-draft-title"
             >
-                Draft and publish
+                {m.features_draft_title()}
             </RaurusEditableText>
             <RaurusEditableText
                 as="p"
                 className="text-base text-zinc-600 dark:text-zinc-300"
                 id="tanstack-features-draft-text"
             >
-                Owners save changes as drafts and publish a page snapshot when
-                the content is ready.
+                {m.features_draft_text()}
             </RaurusEditableText>
         </section>
         <section className="flex flex-col gap-2">
@@ -74,15 +73,14 @@ const FeaturesPage = () => (
                 className="text-xl font-semibold tracking-tight"
                 id="tanstack-features-adapters-title"
             >
-                Framework adapters
+                {m.features_adapters_title()}
             </RaurusEditableText>
             <RaurusEditableText
                 as="p"
                 className="text-base text-zinc-600 dark:text-zinc-300"
                 id="tanstack-features-adapters-text"
             >
-                Load page snapshots from your server and keep navigation in sync
-                with the current URL.
+                {m.features_adapters_text()}
             </RaurusEditableText>
         </section>
         <RaurusEditableLink
@@ -90,7 +88,7 @@ const FeaturesPage = () => (
             href="/guide"
             id="tanstack-features-link"
         >
-            Read the guide
+            {m.features_link()}
         </RaurusEditableLink>
     </>
 );

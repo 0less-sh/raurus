@@ -15,10 +15,14 @@ import type { PlaceholderData } from "../placeholders";
 import { PLACEHOLDER_TYPE_ENUM } from "../placeholders/constants";
 import {
     ADMIN_BUTTON_VARIANT_ENUM,
+    ADMIN_THEME_ATTRIBUTE,
+    ADMIN_THEME_ENUM,
+    ADMIN_THEME_STORAGE_KEY,
+    ADMIN_THEMES,
     DASHBOARD_QUERY_KEY_PREFIX,
     HISTORY_MODE_ENUM,
 } from "./constants";
-import type { HistoryMode } from "./constants";
+import type { AdminTheme, HistoryMode } from "./constants";
 
 interface DashboardPagesResponse {
     pages: PageSummary[];
@@ -340,6 +344,165 @@ const PlaceholderPreviewImage = ({ url, alt }: { url: string; alt: string }) =>
         src: url,
         alt,
     });
+
+const ThemeIcon = ({ theme }: { theme: AdminTheme }) =>
+    theme === ADMIN_THEME_ENUM.DARK ? (
+        <svg
+            aria-hidden="true"
+            data-raurus-theme-icon="moon"
+            fill="none"
+            focusable="false"
+            height="15"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            viewBox="0 0 24 24"
+            width="15"
+        >
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z" />
+        </svg>
+    ) : (
+        <svg
+            aria-hidden="true"
+            data-raurus-theme-icon="sun"
+            fill="none"
+            focusable="false"
+            height="15"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            viewBox="0 0 24 24"
+            width="15"
+        >
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" />
+            <path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" />
+            <path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" />
+            <path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" />
+            <path d="m19.07 4.93-1.41 1.41" />
+        </svg>
+    );
+
+const isAdminTheme = (value: string | null): value is AdminTheme =>
+    ADMIN_THEMES.some((theme) => theme === value);
+
+const toggleAdminTheme = (theme: AdminTheme) =>
+    theme === ADMIN_THEME_ENUM.DARK
+        ? ADMIN_THEME_ENUM.LIGHT
+        : ADMIN_THEME_ENUM.DARK;
+
+const getDocumentAdminTheme = (doc: Document) =>
+    doc.documentElement.getAttribute(ADMIN_THEME_ATTRIBUTE) ===
+    ADMIN_THEME_ENUM.DARK
+        ? ADMIN_THEME_ENUM.DARK
+        : ADMIN_THEME_ENUM.LIGHT;
+
+const applyDocumentAdminTheme = (doc: Document, theme: AdminTheme) => {
+    doc.documentElement.setAttribute(ADMIN_THEME_ATTRIBUTE, theme);
+};
+
+const readStoredAdminTheme = (view: Window | null) => {
+    if (view === null) {
+        return null;
+    }
+
+    try {
+        const stored = view.localStorage.getItem(ADMIN_THEME_STORAGE_KEY);
+
+        return isAdminTheme(stored) ? stored : null;
+    } catch {
+        return null;
+    }
+};
+
+const writeStoredAdminTheme = (view: Window | null, theme: AdminTheme) => {
+    if (view === null) {
+        return;
+    }
+
+    try {
+        view.localStorage.setItem(ADMIN_THEME_STORAGE_KEY, theme);
+    } catch (error: unknown) {
+        if (!(error instanceof DOMException)) {
+            throw error;
+        }
+    }
+};
+
+const getStoredWindowTheme = () => {
+    const storedTheme = readStoredAdminTheme(window);
+
+    if (storedTheme !== null) {
+        applyDocumentAdminTheme(document, storedTheme);
+    }
+};
+
+const useDashboardTheme = () => {
+    const [theme, setTheme] = useState(() => getDocumentAdminTheme(document));
+
+    useEffect(() => {
+        const handleStorage = (event: StorageEvent) => {
+            const nextTheme = event.newValue;
+
+            if (
+                event.key !== ADMIN_THEME_STORAGE_KEY ||
+                !isAdminTheme(nextTheme)
+            ) {
+                return;
+            }
+
+            applyDocumentAdminTheme(document, nextTheme);
+            setTheme(nextTheme);
+        };
+
+        window.addEventListener("storage", handleStorage);
+
+        return () => {
+            window.removeEventListener("storage", handleStorage);
+        };
+    }, []);
+
+    const toggle = () => {
+        const nextTheme = toggleAdminTheme(theme);
+
+        applyDocumentAdminTheme(document, nextTheme);
+        writeStoredAdminTheme(window, nextTheme);
+        setTheme(nextTheme);
+    };
+
+    return { theme, toggle };
+};
+
+const ThemeToggleButton = ({
+    theme,
+    onToggle,
+}: {
+    theme: AdminTheme;
+    onToggle: () => void;
+}) => {
+    const darkTheme = theme === ADMIN_THEME_ENUM.DARK;
+    const action = darkTheme ? "Switch to light theme" : "Switch to dark theme";
+    const label = darkTheme ? "Dark" : "Light";
+
+    return (
+        <button
+            aria-label={`Theme mode: ${label}. ${action}`}
+            className={`${ADMIN_BUTTON_VARIANT_ENUM.SECONDARY} theme-toggle`}
+            data-raurus-dashboard-theme-toggle=""
+            type="button"
+            title={action}
+            onClick={onToggle}
+        >
+            <ThemeIcon theme={theme} />
+            <span>{`Theme: ${label}`}</span>
+        </button>
+    );
+};
 
 const PlaceholderCard = ({
     path,
@@ -727,9 +890,19 @@ const PlaceholderResults = ({
     );
 };
 
-const Dashboard = ({ path, email }: { path: string; email: string }) => {
+const Dashboard = ({
+    path,
+    email,
+    viewSiteHref,
+}: {
+    path: string;
+    email: string;
+    viewSiteHref: string;
+}) => {
     const { page, q, updateUrl } = useDashboardUrlState();
+    const { theme, toggle } = useDashboardTheme();
     const pagesQuery = useQuery(pagesQueryOptions(path));
+
     const pages = pagesQuery.data?.pages ?? [];
 
     const selectedPageId =
@@ -818,10 +991,11 @@ const Dashboard = ({ path, email }: { path: string; email: string }) => {
                             "a",
                             {
                                 className: `button ${ADMIN_BUTTON_VARIANT_ENUM.SECONDARY}`,
-                                href: "/",
+                                href: viewSiteHref,
                             },
                             "View site"
                         )}
+                        <ThemeToggleButton theme={theme} onToggle={toggle} />
                     </div>
                 </header>
                 <section className="dashboard-grid" aria-label="Overview">
@@ -914,6 +1088,8 @@ const Dashboard = ({ path, email }: { path: string; email: string }) => {
 const rootElement = document.querySelector("#raurus-dashboard-root");
 
 if (rootElement instanceof HTMLElement) {
+    getStoredWindowTheme();
+
     const queryClient = new QueryClient({
         defaultOptions: {
             queries: {
@@ -930,6 +1106,7 @@ if (rootElement instanceof HTMLElement) {
             <Dashboard
                 path={rootElement.dataset["adminPath"] ?? "/_raurus"}
                 email={rootElement.dataset["email"] ?? ""}
+                viewSiteHref={rootElement.dataset["viewSiteHref"] ?? "/"}
             />
         </QueryClientProvider>
     );

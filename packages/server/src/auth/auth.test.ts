@@ -11,6 +11,7 @@ import type {
     RaurusAuthOptions,
     RaurusPasswordResetEmail,
 } from "./admin";
+import { ADMIN_THEME_STORAGE_KEY } from "./constants";
 
 const BASE_URL = "http://localhost:3000";
 const ORIGIN = BASE_URL;
@@ -408,6 +409,8 @@ describe("createRaurusAuth routes", () => {
             email: dashboardHtml.includes('data-email="owner@example.com"'),
             loading: dashboardHtml.includes("Loading dashboard…"),
             script: dashboardHtml.includes('src="/_raurus/dashboard.js"'),
+            themeAttribute: dashboardHtml.includes('data-raurus-theme="dark"'),
+            appClassAbsent: !dashboardHtml.includes('class="dark"'),
             scriptCsp: csp.includes("script-src 'self'"),
             connectCsp: csp.includes("connect-src 'self'"),
             imgCsp: csp.includes("img-src 'self' data: http: https:"),
@@ -417,6 +420,8 @@ describe("createRaurusAuth routes", () => {
             email: true,
             loading: true,
             script: true,
+            themeAttribute: true,
+            appClassAbsent: true,
             scriptCsp: true,
             connectCsp: true,
             imgCsp: true,
@@ -426,6 +431,48 @@ describe("createRaurusAuth routes", () => {
             await instance.fetch(getRequest("/_raurus/session", loginCookie)),
             { authenticated: true, canEdit: true }
         );
+    });
+
+    it("uses the configured Dashboard View site target with English-only Admin copy", async () => {
+        const { instance } = await createTestAuth({
+            viewSiteHref: "/docs/de/",
+        });
+
+        const setupPage = await instance.fetch(
+            getRequest(`/_raurus/setup?token=${SETUP_TOKEN}`)
+        );
+
+        const setupHtml = await setupPage.text();
+
+        expect({
+            status: setupPage.status,
+            lang: setupHtml.includes('<html lang="en"'),
+            heading: setupHtml.includes("Set up Raurus"),
+        }).toStrictEqual({ status: 200, lang: true, heading: true });
+
+        const { cookie } = await completeSetup(instance);
+
+        if (cookie === undefined) {
+            throw new Error("Missing setup cookie");
+        }
+
+        const dashboard = await instance.fetch(
+            getRequest("/_raurus/dashboard", cookie)
+        );
+
+        const dashboardHtml = await dashboard.text();
+
+        expect({
+            status: dashboard.status,
+            viewSiteHref: dashboardHtml.includes(
+                'data-view-site-href="/docs/de/"'
+            ),
+            loading: dashboardHtml.includes("Loading dashboard…"),
+        }).toStrictEqual({
+            status: 200,
+            viewSiteHref: true,
+            loading: true,
+        });
     });
 
     it("serves the dashboard client bundle", async () => {
@@ -444,6 +491,9 @@ describe("createRaurusAuth routes", () => {
             hasDashboardApi: script.includes("/dashboard/api/pages"),
             hasSearchUi: script.includes("Search placeholders by ID"),
             hasAltField: script.includes("Alt text"),
+            hasThemeToggle:
+                script.includes("Switch to light theme") &&
+                script.includes(ADMIN_THEME_STORAGE_KEY),
             noReload: !script.includes("window.location.reload()"),
             bundled: script.length > 10_000,
         }).toStrictEqual({
@@ -452,6 +502,7 @@ describe("createRaurusAuth routes", () => {
             hasDashboardApi: true,
             hasSearchUi: true,
             hasAltField: true,
+            hasThemeToggle: true,
             noReload: true,
             bundled: true,
         });

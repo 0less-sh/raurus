@@ -84,6 +84,8 @@ export interface RaurusAuthOptions {
     ) => void | Promise<void>;
     appName?: string;
     cookiePrefix?: string;
+    /** Target for the Dashboard "View site" link. Defaults to `/`. */
+    viewSiteHref?: string | ((request: Request) => string);
     /** Allow public reads of page and asset content. Defaults to true. */
     publicReads?: boolean;
     /** Allow anonymous reads of the content API docs. Defaults to false. */
@@ -104,6 +106,10 @@ export interface RaurusAuth {
     readonly adminPath: string;
     readonly getSession: (request: Request) => Promise<RaurusSession>;
 }
+
+const isViewSiteResolver = (
+    value: RaurusAuthOptions["viewSiteHref"]
+): value is (request: Request) => string => typeof value === "function";
 
 const normalizeAdminPath = (path: string) => {
     const trimmed = path.trim();
@@ -629,6 +635,12 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
 ) => {
     const adminPath = normalizeAdminPath(options.path ?? DEFAULT_ADMIN_PATH);
     const { baseURL, secret } = options;
+
+    const resolveViewSiteHref = (request: Request) =>
+        isViewSiteResolver(options.viewSiteHref)
+            ? options.viewSiteHref(request)
+            : (options.viewSiteHref ?? "/");
+
     const configuredToken = options.setupToken;
     const { sendResetPassword } = options;
     const passwordRecoveryEnabled = sendResetPassword !== undefined;
@@ -798,7 +810,12 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
 
         const token = new URL(request.url).searchParams.get("token") ?? "";
 
-        return htmlResponse(renderSetupPage({ path: adminPath, token }));
+        return htmlResponse(
+            renderSetupPage({
+                path: adminPath,
+                token,
+            })
+        );
     };
 
     const handleSetupPost = async (request: Request) => {
@@ -1130,7 +1147,11 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
             );
         }
 
-        return htmlResponse(renderForgotPasswordPage({ path: adminPath }));
+        return htmlResponse(
+            renderForgotPasswordPage({
+                path: adminPath,
+            })
+        );
     };
 
     const handleForgotPasswordPost = async (request: Request) => {
@@ -1256,7 +1277,10 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
         }
 
         return htmlResponse(
-            renderResetPasswordPage({ path: adminPath, token })
+            renderResetPasswordPage({
+                path: adminPath,
+                token,
+            })
         );
     };
 
@@ -1429,6 +1453,7 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
             renderDashboardPage({
                 path: adminPath,
                 email: state.session.user.email,
+                viewSiteHref: resolveViewSiteHref(request),
             }),
             200,
             { setCookies: state.headers }

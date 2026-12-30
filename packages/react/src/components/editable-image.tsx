@@ -1,6 +1,6 @@
 "use client";
 
-import { raurus } from "@raurus/core-ui";
+import { raurus } from "@raurus/core";
 import type { PartProps } from "@ui-sdk/react/primitive";
 import { usePart } from "@ui-sdk/react/primitive";
 import { Fragment } from "react";

@@ -12,7 +12,7 @@
     },
     "dependencies": {
         "@raurus/browser": "workspace:*",
-        "@raurus/core-ui": "workspace:*"
+        "@raurus/core": "workspace:*"
     },
     "devDependencies": {
         "@raurus/e2e": "workspace:*",

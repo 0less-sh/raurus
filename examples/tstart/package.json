@@ -10,6 +10,7 @@
         "test": "vp run @raurus/e2e#build && vp test run"
     },
     "dependencies": {
+        "@raurus/paraglide": "workspace:*",
         "@raurus/server": "workspace:*",
         "@raurus/tstart-react": "workspace:*",
         "@t3-oss/env-core": "catalog:",
@@ -23,6 +24,7 @@
     },
     "devDependencies": {
         "@ark/aot": "catalog:",
+        "@inlang/paraglide-js": "^3.5.1",
         "@raurus/e2e": "workspace:*",
         "@types/node": "^26.6.12",
         "@types/react": "^19.3.4",

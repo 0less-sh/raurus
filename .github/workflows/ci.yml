@@ -38,7 +38,7 @@ jobs:
 
             - name: Resolve Playwright version
               id: playwright
-              run: echo "version=$(vp exec --filter @raurus/core-ui -- playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+              run: echo "version=$(vp exec --filter @raurus/core -- playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
 
             - name: Cache Playwright browsers
               id: playwright-cache
@@ -53,7 +53,7 @@ jobs:
 
             - name: Install Playwright Chromium
               if: steps.playwright-cache.outputs.cache-hit != 'true'
-              run: vp exec --filter @raurus/core-ui -- playwright install --with-deps chromium
+              run: vp exec --filter @raurus/core -- playwright install --with-deps chromium
 
             - run: vp run -r --cache test
 

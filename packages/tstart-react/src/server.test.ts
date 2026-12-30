@@ -1,3 +1,4 @@
+import { createSharedLocaleRaurusPagePaths } from "@raurus/core/page-paths";
 // oxlint-disable vitest/max-expects -- unit and integration tests assert related positive, negative, and edge outcomes together.
 import type { Raurus, RaurusPageSnapshotResult } from "@raurus/server";
 import {
@@ -19,6 +20,7 @@ const fakeRaurus = (result: RaurusPageSnapshotResult) => {
         },
         getPageSnapshot: async (request, pageId) => {
             await Promise.resolve();
+
             calls.push({
                 url: pageId,
                 cookie: request.headers.get("cookie"),
@@ -84,6 +86,42 @@ describe("tstart-react adapter", () => {
 
         expect(loaded).toStrictEqual(snapshot);
         expect(calls).toStrictEqual([{ url: "/about", cookie: "session=abc" }]);
+    });
+
+    it("resolves shared-locale Page paths from the public pathname and locale", async () => {
+        const snapshot = {
+            pageId: "/about",
+            placeholders: [],
+            canEdit: false,
+            hasUnpublishedDraft: false,
+        };
+
+        const { raurus, calls } = fakeRaurus({
+            ok: true,
+            snapshot,
+            setCookies: [],
+        });
+
+        const pagePaths = createSharedLocaleRaurusPagePaths({
+            basePath: "/docs",
+            locales: ["en", "de"],
+            localePrefix: "always",
+        });
+
+        const loaded = await loadRaurusStartSnapshot(raurus, {
+            request: new Request("https://example.com/docs/de/about/"),
+            pathname: "/docs/de/about/",
+            locale: "de",
+            pagePaths,
+        });
+
+        expect(loaded).toStrictEqual(snapshot);
+        expect(calls).toStrictEqual([
+            {
+                url: "/about",
+                cookie: null,
+            },
+        ]);
     });
 
     it("throws a status-carrying error when the snapshot is unauthorized", async () => {

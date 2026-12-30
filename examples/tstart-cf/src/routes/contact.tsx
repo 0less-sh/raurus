@@ -5,31 +5,32 @@ import {
 } from "@raurus/tstart-react";
 import { createFileRoute } from "@tanstack/react-router";
 
+import * as m from "@/paraglide/messages.js";
+
 const contactImage =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Crect width='1200' height='400' fill='%23e11d48'/%3E%3C/svg%3E";
 
 const ContactPage = () => (
     <>
         <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
-            Contact
+            {m.contact_eyebrow()}
         </p>
         <RaurusEditableText
             as="h1"
             className="text-4xl font-semibold tracking-tight"
             id="tanstack-cf-contact-title"
         >
-            Get in touch
+            {m.contact_title()}
         </RaurusEditableText>
         <RaurusEditableText
             as="p"
             className="text-lg text-zinc-600 dark:text-zinc-300"
             id="tanstack-cf-contact-intro"
         >
-            Questions about Raurus or this example? Use the details below or
-            explore the rest of the site.
+            {m.contact_intro()}
         </RaurusEditableText>
         <RaurusEditableImage
-            alt="Contact Raurus"
+            alt={m.contact_cover_alt()}
             className="h-40 w-full rounded-xl object-cover"
             id="tanstack-cf-contact-image"
             src={contactImage}
@@ -40,14 +41,14 @@ const ContactPage = () => (
                 className="text-xl font-semibold tracking-tight"
                 id="tanstack-cf-contact-email-title"
             >
-                Email
+                {m.contact_email_title()}
             </RaurusEditableText>
             <RaurusEditableText
                 as="p"
                 className="text-base text-zinc-600 dark:text-zinc-300"
                 id="tanstack-cf-contact-email-text"
             >
-                hello@raurus.dev
+                {m.contact_email_text()}
             </RaurusEditableText>
         </section>
         <section className="flex flex-col gap-2">
@@ -56,14 +57,14 @@ const ContactPage = () => (
                 className="text-xl font-semibold tracking-tight"
                 id="tanstack-cf-contact-community-title"
             >
-                Community
+                {m.contact_community_title()}
             </RaurusEditableText>
             <RaurusEditableText
                 as="p"
                 className="text-base text-zinc-600 dark:text-zinc-300"
                 id="tanstack-cf-contact-community-text"
             >
-                Open an issue or start a discussion in the repository.
+                {m.contact_community_text()}
             </RaurusEditableText>
         </section>
         <section className="flex flex-col gap-2">
@@ -72,14 +73,14 @@ const ContactPage = () => (
                 className="text-xl font-semibold tracking-tight"
                 id="tanstack-cf-contact-location-title"
             >
-                Location
+                {m.contact_location_title()}
             </RaurusEditableText>
             <RaurusEditableText
                 as="p"
                 className="text-base text-zinc-600 dark:text-zinc-300"
                 id="tanstack-cf-contact-location-text"
             >
-                Remote-first, built for teams anywhere.
+                {m.contact_location_text()}
             </RaurusEditableText>
         </section>
         <RaurusEditableLink
@@ -87,7 +88,7 @@ const ContactPage = () => (
             href="mailto:hello@raurus.dev"
             id="tanstack-cf-contact-link"
         >
-            Email us
+            {m.contact_link()}
         </RaurusEditableLink>
     </>
 );

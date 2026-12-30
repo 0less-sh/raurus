@@ -9,7 +9,7 @@ import type {
     BrowserRaurusController,
     BrowserRaurusControllerOptions,
 } from "@raurus/browser";
-import { SAVE_STATUS_ENUM } from "@raurus/core-ui";
+import { SAVE_STATUS_ENUM } from "@raurus/core";
 import type {
     Data,
     ImageResolver,
@@ -17,13 +17,22 @@ import type {
     RaurusOptions,
     SaveHandler,
     SaveStatus,
-} from "@raurus/core-ui";
-import { normalizePathname, usePathname } from "@raurus/react";
+} from "@raurus/core";
+import {
+    createRaurusPagePaths,
+    normalizePageId,
+} from "@raurus/core/page-paths";
+import type { RaurusPagePaths } from "@raurus/core/page-paths";
+import { usePathname } from "@raurus/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 export interface UseRaurusBrowserOptions {
-    /** Normalized Page id. Defaults to the current pathname. */
+    /** Explicit resolved Page id. Defaults to resolving the current browser pathname. */
     pageId?: string;
+    /** Page path policy used to resolve the current pathname and locale. */
+    pagePaths?: RaurusPagePaths;
+    /** Locale resolved by the application i18n runtime. */
+    locale?: string;
     /** Whether this viewer may edit in this browser. Defaults to true. */
     canEdit?: boolean;
     /** Debounce before autosaving Draft changes. Defaults to 400 ms. */
@@ -91,14 +100,19 @@ const INITIAL_STATE: BrowserProviderState = {
 };
 
 const EMPTY_PLACEHOLDERS = new Map<string, Data>();
+const DEFAULT_PAGE_PATHS = createRaurusPagePaths();
 
 export const useRaurusBrowser = (options: UseRaurusBrowserOptions = {}) => {
     const pathname = usePathname();
 
     const pageId =
         options.pageId === undefined
-            ? pathname
-            : normalizePathname(options.pageId);
+            ? (options.pagePaths ?? DEFAULT_PAGE_PATHS).resolvePageId(
+                  options.locale === undefined
+                      ? { pathname }
+                      : { locale: options.locale, pathname }
+              )
+            : normalizePageId(options.pageId);
 
     const {
         allowedImageTypes,
@@ -111,6 +125,7 @@ export const useRaurusBrowser = (options: UseRaurusBrowserOptions = {}) => {
 
     const canEdit = options.canEdit ?? true;
     const hasAdminSurface = options.hasAdminSurface ?? false;
+
     const drawerHint = options.drawerHint ?? DEFAULT_BROWSER_DRAWER_HINT;
 
     const [state, setState] = useState<BrowserProviderState>(INITIAL_STATE);

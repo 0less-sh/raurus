@@ -4,14 +4,19 @@ import {
     PLACEHOLDER_CHANGE_REASON_ENUM,
     PLACEHOLDER_TYPE_ENUM,
     SAVE_STATUS_ENUM,
-} from "@raurus/core-ui";
+} from "@raurus/core";
 import type {
     Data,
     ImageResolver,
     RaurusOptions,
     SaveHandler,
     SaveStatus,
-} from "@raurus/core-ui";
+} from "@raurus/core";
+import {
+    createRaurusPagePaths,
+    normalizePageId,
+} from "@raurus/core/page-paths";
+import type { RaurusPagePaths } from "@raurus/core/page-paths";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -31,7 +36,7 @@ import {
     PAGE_LOAD_SOURCE_ENUM,
 } from "./constants";
 import type { PageLoadSource } from "./constants";
-import { normalizePathname, usePathname } from "./use-pathname";
+import { usePathname } from "./use-pathname";
 
 type Fetcher = (
     input: RequestInfo | URL,
@@ -45,6 +50,8 @@ export interface RaurusPageSnapshot {
     /** Owner-only hint computed server-side; custom snapshots may omit it. */
     hasUnpublishedDraft?: boolean;
 }
+
+const DEFAULT_PAGE_PATHS = createRaurusPagePaths();
 
 const trimTrailingSlash = (value: string) => {
     const trimmed = value.trim();
@@ -576,8 +583,12 @@ export interface UseRaurusPageOptions {
     adminPath?: string;
     debounceMs?: number;
     fetcher?: Fetcher;
-    /** Explicit normalized page id. Defaults to the current pathname (or snapshot page id on the server). */
+    /** Explicit resolved page id. Defaults to resolving the current browser pathname. */
     pageId?: string;
+    /** Page path policy used to resolve the current pathname and locale. */
+    pagePaths?: RaurusPagePaths;
+    /** Locale resolved by the application i18n runtime for the current Page. */
+    locale?: string;
     /** Serializable server snapshot for the initial render. */
     initialSnapshot?: RaurusPageSnapshot | null;
     /** Notifies the caller whether unsaved draft changes are pending. */
@@ -621,6 +632,14 @@ interface PageLoadState {
 // oxlint-disable-next-line eslint/complexity -- page load/edit/publish state machine
 export const useRaurusPage = (options: UseRaurusPageOptions = {}) => {
     const pathname = usePathname();
+    const pagePaths = options.pagePaths ?? DEFAULT_PAGE_PATHS;
+
+    const resolvedPageId = pagePaths.resolvePageId(
+        options.locale === undefined
+            ? { pathname }
+            : { locale: options.locale, pathname }
+    );
+
     const apiPath = trimTrailingSlash(options.apiPath ?? DEFAULT_API_PATH);
 
     const adminPath = trimTrailingSlash(
@@ -631,20 +650,20 @@ export const useRaurusPage = (options: UseRaurusPageOptions = {}) => {
     const snapshot = options.initialSnapshot ?? null;
 
     const snapshotPageId =
-        snapshot === null ? null : normalizePathname(snapshot.pageId);
+        snapshot === null ? null : normalizePageId(snapshot.pageId);
 
     const explicitPageId =
-        options.pageId === undefined ? null : normalizePathname(options.pageId);
+        options.pageId === undefined ? null : normalizePageId(options.pageId);
 
     const snapshotMatchesRoute =
         explicitPageId === null
-            ? typeof window === "undefined" || pathname === snapshotPageId
+            ? typeof window === "undefined" || resolvedPageId === snapshotPageId
             : explicitPageId === snapshotPageId;
 
     const snapshotUsable =
         snapshot !== null && snapshotPageId !== null && snapshotMatchesRoute;
 
-    let pageId = explicitPageId ?? pathname;
+    let pageId = explicitPageId ?? resolvedPageId;
 
     if (explicitPageId === null && snapshotUsable && snapshotPageId !== null) {
         pageId = snapshotPageId;

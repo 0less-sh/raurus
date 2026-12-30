@@ -6,7 +6,9 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 ### Page content
 
-**Page**: A site page identified by its normalized URL pathname, holding a **Draft** and a **Published page** of **Placeholders**. Query strings, hashes, and trailing slashes do not distinguish Pages. _Avoid_: route, document, screen
+**Page**: A site page holding a **Draft** and a **Published page** of **Placeholders**, keyed by its canonical Page id resolved through **Page paths** from its browser-facing pathname and app-resolved locale. Query strings, hashes, and trailing slashes do not distinguish Pages. _Avoid_: route, document, screen
+
+**Page paths**: The shared policy mapping a browser-facing pathname and app-resolved locale to a **Page**'s canonical id and back to a public pathname, including any deployment base path or localized path spelling. Apps own locale detection, routing, redirects, and content translation; Raurus applies the policy consistently on server, client, and **Browser editing** boundaries. _Avoid_: router, locale detector, URL translator
 
 **Placeholder**: A piece of page content addressed by a stable, page-local `id`, with text, image (including alt text), or link content. Each **Page** stores a **Draft** and a **Published page** value for it, keyed by `id`. Changing the `id` addresses a different Placeholder. Changing an **Editable field**'s target tag/type keeps the stored value under the same `id`; only content compatible with the target renders (for example, link `href` only on `a` and image content only on `img`). _Avoid_: field, slot, editable content
 
@@ -20,9 +22,9 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 **Placeholder store**: The **Provider**'s map from **Placeholder** id to the content it currently renders, seeded from the page's **Published page** values or **Authored content** and swapped to the **Draft** while in **Edit mode**. _Avoid_: cache, registry, state store
 
-**Editable field**: A `<raurus-editable>` element whose first HTML child (`div`, `span`, `blockquote`, `h1`–`h6`, `p`, `a`, `img`) renders its **Placeholder**; the child's tag decides whether the Placeholder holds text, link, or image content. _Avoid_: editable component, editable element, wrapper
+**Editable field**: A `<raurus-editable>` element whose first HTML child (`div`, `span`, `blockquote`, `h1`–`h6`, `p`, `a`, `img`) renders its **Placeholder**; the child's tag decides whether the Placeholder holds text, link, or image content. Double-clicking an Editable field in view mode enters **Edit mode** without selecting or editing it. _Avoid_: editable component, editable element, wrapper
 
-**Edit mode**: Whether **Placeholders** respond to **Selection** and **Editing** and the **Page** shows its **Draft** instead of its **Published page**. Requires **Edit capability**: entered through the **Launcher** or a controlled `enable-edit` embed, and toggled through `setEditMode` only when that attribute is absent. _Avoid_: editing state, design mode, authoring
+**Edit mode**: Whether **Placeholders** respond to **Selection** and **Editing** and the **Page** shows its **Draft** instead of its **Published page**. Requires **Edit capability**; entered through the **Launcher**, by double-clicking an **Editable field** in view mode, or through a controlled `enable-edit` embed, and toggled through `setEditMode` only when that attribute is absent. Escape exits Edit mode while keeping the owner session and returns the **Launcher**; an open **Drawer** menu closes first. _Avoid_: editing state, design mode, authoring
 
 **Selection**: The single **Placeholder** currently marked in **Edit mode**, if any. Selecting happens on the first click and does not focus or edit the placeholder. _Avoid_: active, focus, hover
 
@@ -32,7 +34,7 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 
 **IdTooltip**: The overlay showing the `id` of the hovered, selected, or edited **Placeholder** in **Edit mode**. _Avoid_: badge, label, tooltip
 
-**Drawer**: The mirror editor overlay shown in **Edit mode** for the selected **Placeholder**, with an autosaving form derived from its content type, **Publish**, and **Drawer position mode** controls, plus **Dashboard** and logout controls when an **Admin surface** exists. _Avoid_: panel, inspector, modal
+**Drawer**: The mirror editor overlay shown in **Edit mode** for the selected **Placeholder**, with an autosaving form derived from its content type, **Publish**, **Drawer position mode** and **Raurus UI theme** controls, plus **Dashboard** and logout controls when an **Admin surface** exists. _Avoid_: panel, inspector, modal
 
 **Drawer position mode**: Whether the **Drawer** positions itself automatically near the selected **Editable field** (**auto**, the default) or is docked, dragged, and resized by the viewer (**draggable**), with mode, pinned position, and size remembered across edit sessions and **Pages**. _Avoid_: drawer layout, stick mode, panel mode
 
@@ -51,6 +53,12 @@ Framework-agnostic visual editing library built with UI SDK Web Components. Raur
 **Publish**: The explicit act that replaces a **Page**'s **Published page** with its current **Draft** when they differ; server-backed publishing records a new revision. Publishing when **Draft** equals the **Published page** (including both empty) is a no-op that writes nothing and reports nothing published. _Avoid_: save, deploy, release, go live
 
 **Page snapshot**: The server-loaded initial value for a **Page**: its **Published page** **Placeholders** plus the viewer's **Edit capability** and an owner-only unpublished-Draft hint, used to start the **Provider** without a client fetch. _Avoid_: initial data, loader data, SSR state
+
+### Themes
+
+**Raurus UI theme**: The light or dark appearance of Raurus-owned interface surfaces (**Launcher**, **Drawer**, **Admin surface**, **Dashboard**), persisted separately from the host app's theme and never changing it. _Avoid_: app theme, site theme, dark mode
+
+**Site theme**: The host application's own light or dark appearance, controlled by its own switcher, document classes, and storage; Raurus UI theme changes never alter it. _Avoid_: Raurus UI theme, Raurus theme
 
 ### Browser editing
 

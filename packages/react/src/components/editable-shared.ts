@@ -1,7 +1,7 @@
 "use client";
 
-import { resolvePlaceholderRender } from "@raurus/core-ui";
-import type { Data, EditableProps, PlaceholderRender } from "@raurus/core-ui";
+import { resolvePlaceholderRender } from "@raurus/core";
+import type { Data, EditableProps, PlaceholderRender } from "@raurus/core";
 import { mergeProps } from "@ui-sdk/react/primitive";
 import type { PartProps } from "@ui-sdk/react/primitive";
 import { useContext, useEffect, useId, useState } from "react";

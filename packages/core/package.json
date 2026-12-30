@@ -1,0 +1,66 @@
+{
+    "name": "@raurus/core",
+    "version": "0.0.0",
+    "description": "Core Raurus package: framework-agnostic visual editing Web Components plus Page path/i18n locale contracts and theme helpers",
+    "homepage": "https://github.com/0less-sh/raurus#readme",
+    "bugs": {
+        "url": "https://github.com/0less-sh/raurus/issues"
+    },
+    "license": "MIT",
+    "author": "Rayhan Hamada <rayhanhamada@gmail.com>",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/0less-sh/raurus.git",
+        "directory": "packages/core"
+    },
+    "files": [
+        "dist"
+    ],
+    "type": "module",
+    "exports": {
+        ".": "./dist/index.js",
+        "./page-paths": "./dist/util/page-paths.js",
+        "./theme": "./dist/util/theme.js",
+        "./package.json": "./package.json",
+        "./style.css": "./dist/style.css"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "build": "vp pack",
+        "dev": "vp pack --watch",
+        "play": "vp dev",
+        "test": "vp test run",
+        "typecheck": "tsc --noEmit",
+        "prepublishOnly": "vp run build",
+        "storybook": "storybook dev -p 6006",
+        "build-storybook": "storybook build"
+    },
+    "dependencies": {
+        "@ui-sdk/core": "0.1.0-beta.25",
+        "@ui-sdk/web": "0.1.0-beta.25"
+    },
+    "devDependencies": {
+        "@bosh-code/tsdown-plugin-inject-css": "^2.0.0",
+        "@bosh-code/tsdown-plugin-tailwindcss": "^1.0.1",
+        "@chromatic-com/storybook": "^5.6.1",
+        "@storybook/addon-mcp": "^11.0.5",
+        "@storybook/addon-vitest": "^11.0.5",
+        "@storybook/web-components-vite": "^11.0.5",
+        "@tailwindcss/vite": "^4.3.5",
+        "@tsconfig/strictest": "^2.0.9",
+        "@types/node": "^26.6.12",
+        "@typescript/native": "catalog:",
+        "@vitest/browser-playwright": "catalog:",
+        "lit": "^3.3.3",
+        "playwright": "catalog:",
+        "postcss-import": "^17.0.1",
+        "storybook": "^11.0.5",
+        "tailwindcss": "^4.3.5",
+        "typescript": "catalog:typescript6",
+        "vite": "catalog:",
+        "vite-plus": "catalog:",
+        "vitest": "catalog:"
+    }
+}

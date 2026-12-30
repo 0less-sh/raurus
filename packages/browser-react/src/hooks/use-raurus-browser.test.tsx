@@ -5,7 +5,8 @@ import type {
     BrowserPageRecord,
     BrowserPageStore,
 } from "@raurus/browser";
-import type { Data } from "@raurus/core-ui";
+import type { Data } from "@raurus/core";
+import { createLocaleQualifiedRaurusPagePaths } from "@raurus/core/page-paths";
 import { StrictMode, act, useEffect } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -329,6 +330,41 @@ describe(useRaurusBrowser, () => {
         expect(customHook.latest().providerProps.hasAdminSurface).toBeTruthy();
         expect(customHook.latest().providerProps.drawerHint).toBe(
             "Custom browser hint"
+        );
+    });
+
+    it("resolves custom Page paths and locale", async () => {
+        window.history.replaceState(null, "", "/docs/de/ueber-uns/");
+
+        const { store, calls } = createMemoryStore({
+            initial: {
+                "/de/about": {
+                    pageId: "/de/about",
+                    draft: [text("hero", "Localized hero")],
+                    published: [text("hero", "Localized hero")],
+                },
+            },
+        });
+
+        const pagePaths = createLocaleQualifiedRaurusPagePaths({
+            basePath: "/docs",
+            locales: ["en", "de"],
+            rewrites: { "/ueber-uns": "/about" },
+        });
+
+        const hook = await renderHook({
+            store,
+            pagePaths,
+            locale: "de",
+        });
+
+        expect(calls.loadPage).toStrictEqual(["/de/about"]);
+        expect(hook.latest().providerKey.startsWith("/de/about:")).toBeTruthy();
+        expect(hook.latest().placeholders?.get("hero")).toStrictEqual(
+            text("hero", "Localized hero")
+        );
+        expect(hook.latest().providerProps.drawerHint).toBe(
+            DEFAULT_BROWSER_DRAWER_HINT
         );
     });
 

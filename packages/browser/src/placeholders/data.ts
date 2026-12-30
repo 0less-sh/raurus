@@ -1,5 +1,5 @@
-import { PLACEHOLDER_TYPE_ENUM } from "@raurus/core-ui";
-import type { Data } from "@raurus/core-ui";
+import { PLACEHOLDER_TYPE_ENUM } from "@raurus/core";
+import type { Data } from "@raurus/core";
 
 import {
     BROWSER_ASSET_URL_PREFIX,

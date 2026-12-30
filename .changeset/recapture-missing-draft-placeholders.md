@@ -1,5 +1,5 @@
 ---
-"@raurus/core-ui": patch
+"@raurus/core": patch
 "@raurus/react": patch
 ---
 

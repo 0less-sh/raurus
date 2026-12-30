@@ -32,6 +32,7 @@
         "test": "vp test run"
     },
     "dependencies": {
+        "@raurus/core": "workspace:*",
         "@raurus/react": "workspace:*",
         "@raurus/server": "workspace:*"
     },

@@ -1,6 +1,6 @@
 # Environment variables
 
-Raurus packages are configured through explicit options and read no environment variables of their own: `@raurus/server`'s `createRaurus`/`createRaurusAuth` take `baseURL`, `secret`, `authDatabase`, `setupToken`, `sendResetPassword`, and adapter options (including `signingSecret` for server local storage); `@raurus/react` defaults endpoints to `/_raurus/api` and `/_raurus`; `@raurus/browser` and `@raurus/browser-react` take only browser-storage and component options. Example apps validate environment variables in their `appenv.ts` modules (with `@t3-oss/env-core` and ArkType) before passing them as options. Empty strings are treated as undefined; invalid values fail when the env module loads.
+Raurus packages are configured through explicit options and read no environment variables of their own: `@raurus/server`'s `createRaurus`/`createRaurusAuth` take `baseURL`, `secret`, `authDatabase`, `setupToken`, `sendResetPassword`, `viewSiteHref`, and adapter options (including `signingSecret` for server local storage); `@raurus/react` defaults endpoints to `/_raurus/api` and `/_raurus` and accepts `pagePaths`/`locale` plus component options; `@raurus/browser` and `@raurus/browser-react` take browser-storage, Page path, and component options. Example apps validate environment variables in their `appenv.ts` modules (with `@t3-oss/env-core` and ArkType) before passing them as options. Empty strings are treated as undefined; invalid values fail when the env module loads.
 
 ## Production configuration
 
@@ -30,9 +30,9 @@ RAURUS_SIGNING_SECRET="$(openssl rand -base64 32)" # only if using the server lo
 
 The Node example app in `examples/tstart` reads these from `process.env`/`.env` and passes them to `createRaurus`. Local defaults cover paths and development auth; none is needed when running the core library directly. Content and auth tables share `.data/raurus.sqlite` through `repository.database`. `examples/tstart` reads `.env` through Vite+. `examples/plain-html-no-server` and `examples/react-no-server` read no environment variables and use `@raurus/browser` to persist Browser content and Browser assets in browser IndexedDB; browser storage limits, per-origin scope, and eviction risk apply.
 
-The Cloudflare examples in `examples/vinext` and `examples/tstart-cf` read secrets from `cloudflare:workers` bindings declared in `cloudflare.config.ts` (`BETTER_AUTH_SECRET`, `RAURUS_SIGNING_SECRET`, `RAURUS_SETUP_TOKEN`, and `NODE_ENV`). They derive `baseURL` from each request; copies of `.env.example` (gitignored `.env`) seed local `cf dev` and `cf deploy --secrets-file`.
+The Cloudflare examples in `examples/vinext` and `examples/tstart-cf` read secrets from `cloudflare:workers` bindings declared in `cloudflare.config.ts`: D1 `DB` and R2 `UPLOADS` for content/auth metadata and uploaded images, plus secrets `BETTER_AUTH_SECRET`, `RAURUS_SIGNING_SECRET`, optional `RAURUS_SETUP_TOKEN`, and `NODE_ENV`. They derive `baseURL` from each request; copies of `.env.example` (gitignored `.env`) seed local `cf dev` and `cf deploy --secrets-file`.
 
-| Variable | Default (TanStack Start) | Purpose |
+| Variable | Default (`tstart`) | Purpose |
 | --- | --- | --- |
 | `RAURUS_STORAGE_DIR` | `.data/uploads` | Server upload directory passed to `createLocalStorage`. |
 | `RAURUS_DATABASE_PATH` | `.data/raurus.sqlite` | Server-local SQLite file for the content repository and shared auth database (`createLocalRepository().database`). |
@@ -41,8 +41,6 @@ The Cloudflare examples in `examples/vinext` and `examples/tstart-cf` read secre
 | `RAURUS_SETUP_TOKEN` | Unset (generated and printed once) | Optional fixed first-owner setup token. |
 | `RAURUS_SIGNING_SECRET` | Unset (persisted in the storage directory) | Optional local upload URL signing secret. |
 | `NODE_ENV` | `development` in example `.env` files | When `production`, examples disable their development console reset-email sender; supply a real `sendResetPassword` callback instead. |
-
-`examples/vinext` and `examples/tstart-cf` use Cloudflare bindings instead: `cloudflare.config.ts` declares D1 `DB` and R2 `UPLOADS`, while `.env.example` lists required secrets `BETTER_AUTH_SECRET` (minimum 32 characters), `RAURUS_SIGNING_SECRET`, and `RAURUS_SETUP_TOKEN`; `NODE_ENV` is a text binding set by the config `mode`.
 
 ## Where env is validated
 

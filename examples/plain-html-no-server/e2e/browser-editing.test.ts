@@ -13,6 +13,7 @@ import {
     startAppServer,
     uploadImageInDrawer,
     waitForImageLoaded,
+    waitForPlaceholderText,
 } from "@raurus/e2e";
 import type { AppServer, Browser, BrowserContext, Page } from "@raurus/e2e";
 import {
@@ -198,5 +199,112 @@ describe("plain-html-no-server browser editing E2E", () => {
                 .locator('[data-raurus-id="hero-cover"]')
                 .getAttribute("src")
         ).toContain("data:image/svg");
+    });
+
+    it("serves dynamic URL pages with separate Browser drafts", async () => {
+        const title = page.locator('[data-raurus-id="hero-title"]');
+        const pagePath = page.locator("#page-path");
+
+        await page.goto("/");
+        await page
+            .locator("[data-raurus-launcher] button")
+            .waitFor({ state: "visible" });
+        expect(await pagePath.textContent()).toBe("/");
+        expect(await title.textContent()).toBe(ORIGINAL_TITLE);
+
+        await enterEditMode(page);
+        await editTextOnPage(page, "hero-title", "Home Page draft");
+        await exitEditMode(page);
+
+        await page
+            .getByRole("link", { name: "hello-world", exact: true })
+            .click();
+        await page.waitForURL((url) => url.pathname === "/blog/hello-world");
+        await page
+            .locator("[data-raurus-launcher] button")
+            .waitFor({ state: "visible" });
+        expect(await pagePath.textContent()).toBe("/blog/hello-world");
+        expect(await title.textContent()).toBe(ORIGINAL_TITLE);
+
+        await enterEditMode(page);
+        await editTextOnPage(page, "hero-title", "Hello world Page draft");
+        await exitEditMode(page);
+
+        await page.getByRole("link", { name: "Home", exact: true }).click();
+        await page.waitForURL((url) => url.pathname === "/");
+        await page
+            .locator("[data-raurus-launcher] button")
+            .waitFor({ state: "visible" });
+        expect(await pagePath.textContent()).toBe("/");
+        expect(await title.textContent()).toBe(ORIGINAL_TITLE);
+        await enterEditMode(page);
+        await waitForPlaceholderText(page, "hero-title", "Home Page draft");
+        await exitEditMode(page);
+
+        await page
+            .getByRole("link", { name: "hello-world", exact: true })
+            .click();
+        await page.waitForURL((url) => url.pathname === "/blog/hello-world");
+        await page
+            .locator("[data-raurus-launcher] button")
+            .waitFor({ state: "visible" });
+        expect(await pagePath.textContent()).toBe("/blog/hello-world");
+        await enterEditMode(page);
+        await waitForPlaceholderText(
+            page,
+            "hero-title",
+            "Hello world Page draft"
+        );
+    });
+
+    it("switches the app theme separately from the Raurus Drawer theme", async () => {
+        const readThemeState = () =>
+            page.evaluate(() => ({
+                appDark: document.documentElement.classList.contains("dark"),
+                raurusTheme:
+                    document.documentElement.getAttribute("data-raurus-theme"),
+                appThemeStored: localStorage.getItem("app-theme"),
+                raurusThemeStored: localStorage.getItem("raurus.theme"),
+            }));
+
+        await page.goto("/");
+        await page
+            .locator("[data-raurus-launcher] button")
+            .waitFor({ state: "visible" });
+        expect(await readThemeState()).toStrictEqual({
+            appDark: true,
+            raurusTheme: "dark",
+            appThemeStored: null,
+            raurusThemeStored: null,
+        });
+
+        await page.locator("#app-theme-toggle").click();
+        await page.waitForFunction(
+            () => !document.documentElement.classList.contains("dark")
+        );
+        expect(await readThemeState()).toStrictEqual({
+            appDark: false,
+            raurusTheme: "dark",
+            appThemeStored: "light",
+            raurusThemeStored: null,
+        });
+
+        await enterEditMode(page);
+        await page.locator("[data-raurus-drawer-menu-toggle]").click();
+        const drawerTheme = page.locator("[data-raurus-drawer-theme-toggle]");
+        expect(await drawerTheme.textContent()).toBe("Theme: Dark");
+
+        await drawerTheme.click();
+        await page.waitForFunction(
+            () =>
+                document.documentElement.getAttribute("data-raurus-theme") ===
+                "light"
+        );
+        expect(await readThemeState()).toStrictEqual({
+            appDark: false,
+            raurusTheme: "light",
+            appThemeStored: "light",
+            raurusThemeStored: "light",
+        });
     });
 });

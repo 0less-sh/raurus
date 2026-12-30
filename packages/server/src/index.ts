@@ -52,6 +52,21 @@ export type {
 export { normalizePageId } from "./page-id";
 
 export {
+    createCookieLocaleRaurusPagePaths,
+    createLocaleQualifiedRaurusPagePaths,
+    createRaurusPagePaths,
+    createSharedLocaleRaurusPagePaths,
+} from "@raurus/core/page-paths";
+
+export type {
+    RaurusHrefContext,
+    RaurusLocalizedPagePathsOptions,
+    RaurusPagePaths,
+    RaurusPagePathsOptions,
+    RaurusUrlContext,
+} from "@raurus/core/page-paths";
+
+export {
     DEFAULT_ADMIN_PATH,
     MAX_PASSWORD_LENGTH,
     MIN_PASSWORD_LENGTH,

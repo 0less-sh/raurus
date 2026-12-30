@@ -28,12 +28,12 @@
     "scripts": {
         "build": "vp pack",
         "dev": "vp pack --watch",
-        "test": "vp run @raurus/core-ui#build && vp test run",
-        "typecheck": "vp run @raurus/core-ui#build && tsc --noEmit",
+        "test": "vp run @raurus/core#build && vp test run",
+        "typecheck": "vp run @raurus/core#build && tsc --noEmit",
         "prepublishOnly": "vp run build"
     },
     "dependencies": {
-        "@raurus/core-ui": "workspace:*"
+        "@raurus/core": "workspace:*"
     },
     "devDependencies": {
         "@tsconfig/strictest": "^2.0.9",

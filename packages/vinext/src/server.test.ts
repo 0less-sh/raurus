@@ -1,3 +1,4 @@
+import { createLocaleQualifiedRaurusPagePaths } from "@raurus/core/page-paths";
 // oxlint-disable vitest/max-expects -- unit and integration tests assert related positive, negative, and edge outcomes together.
 import type { Raurus, RaurusPageSnapshotResult } from "@raurus/server";
 import { describe, expect, it } from "vite-plus/test";
@@ -11,7 +12,11 @@ import {
 } from "./server";
 
 const fakeRaurus = (result: RaurusPageSnapshotResult) => {
-    const calls: { url: string; cookie: string | null; origin: string }[] = [];
+    const calls: {
+        url: string;
+        cookie: string | null;
+        origin: string;
+    }[] = [];
 
     const raurus: Raurus = {
         fetch: async () => {
@@ -21,6 +26,7 @@ const fakeRaurus = (result: RaurusPageSnapshotResult) => {
         },
         getPageSnapshot: async (request, pageId) => {
             await Promise.resolve();
+
             calls.push({
                 url: pageId,
                 cookie: request.headers.get("cookie"),
@@ -219,6 +225,47 @@ describe("vinext adapter", () => {
                 url: "/",
                 cookie: "session=header",
                 origin: "http://raurus.local",
+            },
+        ]);
+    });
+
+    it("resolves a custom Page path policy and locale before loading the snapshot", async () => {
+        const snapshot = {
+            pageId: "/de/about",
+            placeholders: [],
+            canEdit: false,
+            hasUnpublishedDraft: false,
+        };
+
+        const { raurus, calls } = fakeRaurus({
+            ok: true,
+            snapshot,
+            setCookies: [],
+        });
+
+        const pagePaths = createLocaleQualifiedRaurusPagePaths({
+            basePath: "/docs",
+            locales: ["en", "de"],
+            defaultLocale: "en",
+            localePrefix: "as-needed",
+            rewrites: { "/ueber-uns": "/about" },
+        });
+
+        const loaded = await loadRaurusVinextSnapshot(raurus, {
+            headers: new Headers({
+                [RAURUS_PATHNAME_HEADER]: "/docs/de/ueber-uns/",
+            }),
+            locale: "de",
+            origin: "https://preview.example",
+            pagePaths,
+        });
+
+        expect(loaded).toStrictEqual(snapshot);
+        expect(calls).toStrictEqual([
+            {
+                url: "/de/about",
+                cookie: null,
+                origin: "https://preview.example",
             },
         ]);
     });

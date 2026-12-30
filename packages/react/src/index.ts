@@ -45,9 +45,9 @@ export {
     SAVE_STATUSES,
     SELECTED_CHANGE_REASON_ENUM,
     SELECTED_CHANGE_REASONS,
-} from "@raurus/core-ui";
+} from "@raurus/core";
 
-export type { DrawerMode, DrawerSide, PlaceholderType } from "@raurus/core-ui";
+export type { DrawerMode, DrawerSide, PlaceholderType } from "@raurus/core";
 
 export { RaurusDrawer } from "./components/drawer";
 
@@ -93,6 +93,37 @@ export type {
 
 export { normalizePathname, usePathname } from "./hooks/use-pathname";
 
+export {
+    createCookieLocaleRaurusPagePaths,
+    createLocaleQualifiedRaurusPagePaths,
+    createRaurusPagePaths,
+    createSharedLocaleRaurusPagePaths,
+    normalizePageId,
+} from "@raurus/core/page-paths";
+
+export type {
+    RaurusHrefContext,
+    RaurusLocalizedPagePathsOptions,
+    RaurusPagePaths,
+    RaurusPagePathsOptions,
+    RaurusUrlContext,
+} from "@raurus/core/page-paths";
+
+export {
+    applyDocumentTheme,
+    getDocumentTheme,
+    isTheme,
+    readStoredTheme,
+    THEME_ATTRIBUTE,
+    THEME_ENUM,
+    THEME_STORAGE_KEY,
+    THEMES,
+    toggleTheme,
+    writeStoredTheme,
+} from "@raurus/core";
+
+export type { Theme } from "@raurus/core";
+
 export { useRaurusPage } from "./hooks/use-raurus-page";
 
 export type {
@@ -121,4 +152,4 @@ export type {
     SaveStatus,
     SelectedChangeReason,
     TextContent,
-} from "@raurus/core-ui";
+} from "@raurus/core";

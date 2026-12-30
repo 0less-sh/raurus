@@ -117,6 +117,10 @@ const createBackend: (options: RaurusOptions, baseURL: string) => Raurus = (
         authOptions.trustedOrigins = options.trustedOrigins;
     }
 
+    if (options.viewSiteHref !== undefined) {
+        authOptions.viewSiteHref = options.viewSiteHref;
+    }
+
     const admin = createRaurusAuth(authOptions);
 
     const serverOptions: RaurusServerOptions = {
@@ -211,9 +215,16 @@ const createBackend: (options: RaurusOptions, baseURL: string) => Raurus = (
             }
         }
 
+        const snapshot: RaurusPageSnapshot = {
+            pageId,
+            placeholders,
+            canEdit,
+            hasUnpublishedDraft,
+        };
+
         return {
             ok: true,
-            snapshot: { pageId, placeholders, canEdit, hasUnpublishedDraft },
+            snapshot,
             setCookies,
         };
     };

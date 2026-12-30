@@ -47,6 +47,8 @@ permissions:
 
 # Packages allowed to run install/build scripts. Keep this list reviewed.
 allowBuilds:
+    "@parcel/watcher": true
+    "@swc/core": true
     esbuild: true
     sharp: true
     workerd: true

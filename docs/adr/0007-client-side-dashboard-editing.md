@@ -1,6 +1,6 @@
 # Client-side dashboard editing
 
-> Status: implemented 2026-12-26 (`@raurus/server`, private `@raurus/vite-custom-plugins`, examples). Supersedes the v1 **Dashboard** scope in [ADR-0003](0003-raurus-admin-surface.md) §5 and the server-rendered-only Dashboard presentation there.
+> Status: implemented 2026-12-26 (`@raurus/server`, private `@raurus/vite-custom-plugins`, examples). Supersedes the v1 **Dashboard** scope in [ADR-0003](0003-raurus-admin-surface.md) §5 and the server-rendered-only Dashboard presentation there. Amended 2026-12-30: the Dashboard header includes the Raurus UI theme switch (`data-raurus-dashboard-theme-toggle`, shared `raurus.theme` contract) per [ADR-0011](0011-separate-raurus-ui-theme.md); Admin copy remains English-only and separate from any app theme.
 
 ADR-0003 built the **Admin surface** as server-rendered React JSX pages and scoped the v1 **Dashboard** to a **Page** list and **Placeholder** overview. Owners needed to search Placeholders by id and edit **Draft** content inline without leaving the Dashboard. Server-rendered forms would reload per change and duplicate mutation/error/cache logic; a separate published dashboard app would add another package, runtime dependency, and asset pipeline. This decision keeps auth pages server-rendered and makes only the Dashboard a client-side TanStack Query app served by the same admin handler.
 
@@ -22,6 +22,7 @@ ADR-0003 built the **Admin surface** as server-rendered React JSX pages and scop
 - TanStack Query `useQuery`/`useMutation` manages fetching, saving, cache updates, and Page list invalidation, with default focus/visibility refetch. Errors remain visible in the edit form.
 - Placeholder id search is case-insensitive and stored in the `q` URL query; the selected Page is stored in `page`. Both sync with the History API (`replaceState` for search, `pushState` for Pages), and page links preserve `q`.
 - Inline editors cover text (content HTML), image (URL, alt text, and preview), and link (text and link URL).
+- The Dashboard header also renders the Raurus UI theme switch button (`data-raurus-dashboard-theme-toggle`, label `Theme: Dark` / `Theme: Light`) beside the View site link, using the shared `raurus.theme` contract from [ADR-0011](0011-separate-raurus-ui-theme.md).
 - CSP allows same-origin API fetches (`connect-src 'self'`) and image previews (`img-src 'self' data: http: https:`) alongside the existing directives.
 - Copy uses "Saved placeholders" and the mental model: defaults live in code; edits are saved overrides; Publish promotes saved overrides.
 

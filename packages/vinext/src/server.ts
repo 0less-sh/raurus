@@ -1,3 +1,5 @@
+import { createRaurusPagePaths } from "@raurus/core/page-paths";
+import type { RaurusPagePaths } from "@raurus/core/page-paths";
 import type { RaurusPageSnapshot } from "@raurus/react";
 import { normalizePageId } from "@raurus/server";
 import type { Raurus } from "@raurus/server";
@@ -34,6 +36,10 @@ export interface RaurusVinextSnapshotInput {
     origin?: string;
     /** Explicit pathname override; defaults to the middleware-injected header. */
     pathname?: string;
+    /** Locale resolved by the application i18n runtime. */
+    locale?: string;
+    /** Page path policy used to resolve the public pathname and locale. */
+    pagePaths?: RaurusPagePaths;
 }
 
 /**
@@ -76,7 +82,14 @@ export const loadRaurusVinextSnapshotResult = async (
         input.headers.get(VINEXT_INVOKE_PATH_HEADER) ??
         "/";
 
-    const pageId = normalizePageId(rawPathname);
+    const pagePaths = input.pagePaths ?? createRaurusPagePaths();
+
+    const pageId = pagePaths.resolvePageId(
+        input.locale === undefined
+            ? { pathname: rawPathname }
+            : { locale: input.locale, pathname: rawPathname }
+    );
+
     const forwardedHeaders = new Headers();
 
     const cookieHeader =
@@ -121,3 +134,12 @@ export const loadRaurusVinextSnapshot = async (
 
     return result.snapshot;
 };
+
+export {
+    createCookieLocaleRaurusPagePaths,
+    createLocaleQualifiedRaurusPagePaths,
+    createRaurusPagePaths,
+    createSharedLocaleRaurusPagePaths,
+} from "@raurus/core/page-paths";
+
+export type { RaurusPagePaths } from "@raurus/core/page-paths";

@@ -5,7 +5,8 @@ import type {
     RaurusApi,
     SaveHandler,
     SaveStatus,
-} from "@raurus/core-ui";
+} from "@raurus/core";
+import type { RaurusPagePaths } from "@raurus/core/page-paths";
 
 import type { PlaceholderInput } from "../placeholders/data";
 import type { BrowserPageStore } from "../store/types";
@@ -25,8 +26,12 @@ export interface BrowserRaurusProviderElement extends HTMLElement {
 export interface ConnectBrowserRaurusOptions {
     /** Provider element, or a CSS selector matching one. */
     provider: BrowserRaurusProviderElement | string;
-    /** Normalized Page id. Defaults to the current pathname. */
+    /** Explicit resolved Page id. Defaults to resolving the current location pathname. */
     pageId?: string;
+    /** Page path policy used to resolve the current pathname and locale. */
+    pagePaths?: RaurusPagePaths;
+    /** Locale resolved by the application i18n runtime. */
+    locale?: string;
     /** Whether this viewer may edit in this browser. Defaults to true. */
     canEdit?: boolean;
     /** Debounce before autosaving Draft changes. Defaults to 400 ms. */
@@ -56,8 +61,12 @@ export interface BrowserRaurusState {
 }
 
 export interface BrowserRaurusControllerOptions {
-    /** Normalized Page id. Defaults to the current pathname. */
+    /** Explicit resolved Page id. Defaults to resolving the current location pathname. */
     pageId?: string;
+    /** Page path policy used to resolve the current pathname and locale. */
+    pagePaths?: RaurusPagePaths;
+    /** Locale resolved by the application i18n runtime. */
+    locale?: string;
     /** Debounce before autosaving Draft changes. Defaults to 400 ms. */
     debounceMs?: number;
     /** Custom store. Defaults to IndexedDB created with `databaseName`/`indexedDB`. */

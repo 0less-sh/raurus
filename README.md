@@ -4,19 +4,24 @@
 
 Framework-agnostic visual editing library for React and plain HTML sites. Let the site owner edit text, links, and images directly on the page, autosave drafts, and publish changes when ready. Browser editing can also run entirely in the browser with IndexedDB and no server.
 
-Raurus ships web components at its core, a React client, Browser editing persistence with opt-in React bindings for no-server use, and adapters for TanStack Start and Vinext / Next App Router, plus a fetch-first backend with built-in owner setup and admin dashboard.
+Raurus ships web components at its core, a React client, Browser editing persistence with opt-in React bindings for no-server use, and adapters for TanStack Start and Vinext / Next App Router, plus i18n library adapters for Paraglide JS, next-intl, and i18next, and a fetch-first backend with built-in owner setup and admin dashboard.
 
 ## Packages
 
 | Package | Description |
 | --- | --- |
-| `@raurus/core-ui` | Framework-agnostic visual editing elements built with UI SDK Web Components |
+| `@raurus/core` | Core Raurus package: framework-agnostic visual editing elements built with UI SDK Web Components plus Page path and i18n locale contracts (`@raurus/core/page-paths`) and theme helpers (`@raurus/core/theme`) |
 | `@raurus/react` | React components and server-backed page hooks for Raurus |
 | `@raurus/browser` | Browser editing Draft/Published page persistence and Browser assets in IndexedDB for no-server editing |
 | `@raurus/browser-react` | Optional React Browser editing bindings (`useRaurusBrowser`, `RaurusBrowserProvider`) over `@raurus/browser` and `@raurus/react` |
 | `@raurus/server` | Fetch-first backend for page content, asset uploads, and the owner admin surface |
 | `@raurus/tstart-react` | TanStack Start server snapshot loader, provider, and client API re-exports |
 | `@raurus/vinext` | Vinext / Next App Router server snapshot loader, provider, and client API re-exports |
+| `@raurus/paraglide` | Paraglide JS adapter for Raurus Page paths: locale-qualified/shared/cookie Page ids with generated localized URL helpers |
+| `@raurus/next-intl` | next-intl routing adapter for Raurus Page paths: locale prefixes, custom prefixes, and localized `pathnames` |
+| `@raurus/i18next` | i18next adapter for Raurus Page paths: locale/prefix policy derived from an i18next instance with optional route hooks |
+
+Apps using Paraglide JS, next-intl, or i18next install the matching `@raurus/*` adapter package for Page paths. Adapters depend on `@raurus/core` transitively and re-export the `RaurusPagePaths` contract types, so apps do not need to declare or import `@raurus/core` directly for dynamic paths and i18n; `@raurus/core` is still needed directly when an app renders its Web Components or stylesheet itself (for example plain HTML setups).
 
 ## Try it locally
 
@@ -28,7 +33,7 @@ cp examples/vinext/.env.example examples/vinext/.env
 pnpm --filter vinext-example dev
 ```
 
-Open `/_raurus` to create the owner account, then use **Edit page** on any page. For Browser editing with no server, run `pnpm --filter plain-html-no-server-example dev` (`http://localhost:3002/`) or `pnpm --filter react-no-server-example dev` (`http://localhost:3004/`). See the example apps in [`examples/vinext`](examples/vinext), [`examples/tstart`](examples/tstart), [`examples/tstart-cf`](examples/tstart-cf), [`examples/plain-html-no-server`](examples/plain-html-no-server), and [`examples/react-no-server`](examples/react-no-server) for complete integrations.
+Open `/_raurus` to create the owner account, then use **Edit page** on any page (or double-click an editable field to enter edit mode; press Escape to exit while staying signed in). Raurus UI theme switching in the Drawer and Admin Dashboard is separate from each app's own **Site theme** switcher. For Browser editing with no server, run `pnpm --filter plain-html-no-server-example dev` (`http://localhost:3002/`) or `pnpm --filter react-no-server-example dev` (`http://localhost:3004/`). See the example apps in [`examples/vinext`](examples/vinext), [`examples/tstart`](examples/tstart), [`examples/tstart-cf`](examples/tstart-cf), [`examples/plain-html-no-server`](examples/plain-html-no-server), and [`examples/react-no-server`](examples/react-no-server) for complete integrations.
 
 ## Development
 

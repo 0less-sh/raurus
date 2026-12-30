@@ -1,5 +1,5 @@
 <!doctype html>
-<html class="dark" lang="en">
+<html class="dark" data-raurus-theme="dark" lang="en">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9,7 +9,7 @@
         />
         <title>Raurus — Plain HTML without a server</title>
         <style>
-            @import "@raurus/core-ui/style.css";
+            @import "@raurus/core/style.css";
             @import "src/style.css";
         </style>
     </head>
@@ -17,8 +17,27 @@
         <div class="page">
             <header class="masthead">
                 <span class="brand">Raurus</span>
-                <span class="badge">Plain HTML · no server</span>
+                <div class="masthead-actions">
+                    <span class="badge">Plain HTML · no server</span>
+                    <button
+                        class="reset"
+                        id="app-theme-toggle"
+                        data-app-theme-toggle
+                        type="button"
+                    >
+                        Site theme: Dark
+                    </button>
+                </div>
             </header>
+
+            <nav class="page-nav" aria-label="Dynamic URL examples">
+                <a href="/">Home</a>
+                <a href="/blog/hello-world">hello-world</a>
+                <a href="/blog/second-post">second-post</a>
+                <span class="page-path">
+                    Page: <code id="page-path">/</code>
+                </span>
+            </nav>
 
             <raurus-provider id="page-provider" data-browser-loading>
                 <main class="content">
@@ -30,7 +49,7 @@
                         <raurus-editable id="hero-subtitle">
                             <p class="lead">
                                 This example uses the
-                                <code>@raurus/core-ui</code> web components with
+                                <code>@raurus/core</code> web components with
                                 <code>@raurus/browser</code> to keep its draft,
                                 published content, and images in IndexedDB. No
                                 server, auth, or database is required.

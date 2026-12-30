@@ -1,5 +1,5 @@
-import { PLACEHOLDER_TYPE_ENUM } from "@raurus/core-ui";
-import type { Data } from "@raurus/core-ui";
+import { PLACEHOLDER_TYPE_ENUM } from "@raurus/core";
+import type { Data } from "@raurus/core";
 
 import { parseBrowserAssetUrl } from "@/assets/browser-asset-url";
 import { normalizeBrowserPageId } from "@/page-id";

@@ -834,7 +834,7 @@ describe("raurus react", () => {
         ).toStrictEqual([]);
     });
 
-    it("normalizes empty placeholder ids across React and core-ui identity", async () => {
+    it("normalizes empty placeholder ids across React and core identity", async () => {
         const warnSpy = vi.spyOn(console, "warn");
 
         let api: RaurusContextValue | undefined;

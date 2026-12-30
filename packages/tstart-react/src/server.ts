@@ -1,4 +1,5 @@
-import { normalizePageId } from "@raurus/server";
+import { createRaurusPagePaths } from "@raurus/core/page-paths";
+import type { RaurusPagePaths } from "@raurus/core/page-paths";
 import type { Raurus } from "@raurus/server";
 import {
     appendResponseHeader,
@@ -21,6 +22,10 @@ export interface RaurusStartSnapshotInput {
     request?: Request;
     /** Pathname to load; defaults to the active Start request URL pathname. */
     pathname?: string;
+    /** Locale resolved by the application i18n runtime. */
+    locale?: string;
+    /** Page path policy used to resolve the public pathname and locale. */
+    pagePaths?: RaurusPagePaths;
 }
 
 /**
@@ -35,7 +40,14 @@ export const loadRaurusStartSnapshot = async (
 ) => {
     const request = input.request ?? getRequest();
     const pathname = input.pathname ?? getRequestUrl().pathname;
-    const pageId = normalizePageId(pathname);
+    const pagePaths = input.pagePaths ?? createRaurusPagePaths();
+
+    const pageId = pagePaths.resolvePageId(
+        input.locale === undefined
+            ? { pathname }
+            : { locale: input.locale, pathname }
+    );
+
     const result = await raurus.getPageSnapshot(request, pageId);
 
     if (!result.ok) {
@@ -51,3 +63,12 @@ export const loadRaurusStartSnapshot = async (
 
     return result.snapshot;
 };
+
+export {
+    createCookieLocaleRaurusPagePaths,
+    createLocaleQualifiedRaurusPagePaths,
+    createRaurusPagePaths,
+    createSharedLocaleRaurusPagePaths,
+} from "@raurus/core/page-paths";
+
+export type { RaurusPagePaths } from "@raurus/core/page-paths";

@@ -1,3 +1,4 @@
+import { createLocaleQualifiedRaurusPagePaths } from "@raurus/core/page-paths";
 import { act, createElement } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -297,6 +298,59 @@ describe("useRaurusPage session revalidation", () => {
         act(() => {
             history.replaceState(null, "", "/");
         });
+    });
+});
+
+describe("useRaurusPage path and locale integration", () => {
+    it("resolves localized Page ids through pagePaths", async () => {
+        const state = { loggedOut: false };
+        const { fetcher, requests } = createFetcher(state);
+
+        const pagePaths = createLocaleQualifiedRaurusPagePaths({
+            basePath: "/docs",
+            locales: ["en", "de"],
+            defaultLocale: "en",
+            localePrefix: "as-needed",
+            rewrites: { "/ueber-uns": "/about" },
+        });
+
+        window.history.replaceState(null, "", "/docs/de/ueber-uns/");
+        const container = document.createElement("div");
+        document.body.append(container);
+        const current = createRoot(container);
+
+        try {
+            await act(async () => {
+                current.render(
+                    <RaurusPageProvider
+                        fetcher={fetcher}
+                        locale="de"
+                        pagePaths={pagePaths}
+                    >
+                        <RaurusEditable id="hero">
+                            <h1>Welcome</h1>
+                        </RaurusEditable>
+                    </RaurusPageProvider>
+                );
+                await flush();
+            });
+            await settle();
+            await settle();
+            await settle();
+
+            expect(requests).toContain("/_raurus/api/pages/%2Fde%2Fabout");
+            expect(
+                document.querySelector("[data-raurus-launcher-button]")
+                    ?.textContent
+            ).toBe("Edit page");
+        } finally {
+            await act(async () => {
+                current.unmount();
+                await flush();
+            });
+            document.body.innerHTML = "";
+            window.history.replaceState(null, "", "/");
+        }
     });
 });
 

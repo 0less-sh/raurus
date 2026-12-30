@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizePageId } from "@raurus/core/page-paths";
 import { useCallback, useSyncExternalStore } from "react";
 
 type PathListener = () => void;
@@ -47,20 +48,7 @@ const subscribe = (listener: PathListener) => {
     };
 };
 
-export const normalizePathname = (pathname: string) => {
-    let decoded = pathname;
-
-    try {
-        decoded = decodeURI(pathname);
-    } catch {
-        decoded = pathname;
-    }
-
-    const prefixed = decoded.startsWith("/") ? decoded : `/${decoded}`;
-    const trimmed = prefixed.replace(/\/+$/u, "");
-
-    return trimmed.length === 0 ? "/" : trimmed;
-};
+export const normalizePathname = normalizePageId;
 
 const getSnapshot = () =>
     normalizePathname(

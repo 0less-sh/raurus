@@ -1,3 +1,13 @@
+export {
+    createCookieLocaleRaurusPagePaths,
+    createLocaleQualifiedRaurusPagePaths,
+    createRaurusPagePaths,
+    createSharedLocaleRaurusPagePaths,
+    normalizePageId,
+} from "@raurus/core/page-paths";
+
+export type { RaurusPagePaths } from "@raurus/core/page-paths";
+
 export { BROWSER_ASSET_URL_PREFIX } from "./assets/browser-asset-url";
 
 export { normalizeBrowserPageId } from "./page-id";

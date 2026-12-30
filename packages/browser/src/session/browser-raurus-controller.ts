@@ -2,8 +2,9 @@ import {
     PLACEHOLDER_CHANGE_REASON_ENUM,
     PLACEHOLDER_TYPE_ENUM,
     SAVE_STATUS_ENUM,
-} from "@raurus/core-ui";
-import type { Data, SaveStatus } from "@raurus/core-ui";
+} from "@raurus/core";
+import type { Data, SaveStatus } from "@raurus/core";
+import { createRaurusPagePaths } from "@raurus/core/page-paths";
 
 import {
     createBrowserAssetUrl,
@@ -67,13 +68,23 @@ const createStore = (options: BrowserRaurusControllerOptions) => {
     return createIndexedDbBrowserStore(storeOptions);
 };
 
+const DEFAULT_PAGE_PATHS = createRaurusPagePaths();
+
 export const createBrowserRaurusController = (
     options: BrowserRaurusControllerOptions
 ) => {
-    const pageId = normalizeBrowserPageId(
+    const pathname =
+        typeof window === "undefined" ? "/" : window.location.pathname;
+
+    const resolvedPageId =
         options.pageId ??
-            (typeof window === "undefined" ? "/" : window.location.pathname)
-    );
+        (options.pagePaths ?? DEFAULT_PAGE_PATHS).resolvePageId(
+            options.locale === undefined
+                ? { pathname }
+                : { locale: options.locale, pathname }
+        );
+
+    const pageId = normalizeBrowserPageId(resolvedPageId);
 
     const ownsStore = options.store === undefined;
     const store = createStore(options);

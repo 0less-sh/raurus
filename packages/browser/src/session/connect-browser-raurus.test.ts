@@ -1,6 +1,7 @@
 // oxlint-disable vitest/max-expects -- browser integration tests assert storage, Provider, DOM, and asset outcomes together.
-import "@raurus/core-ui";
-import type { Data } from "@raurus/core-ui";
+import "@raurus/core";
+import type { Data } from "@raurus/core";
+import { createLocaleQualifiedRaurusPagePaths } from "@raurus/core/page-paths";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { BROWSER_ASSET_URL_PREFIX } from "@/assets/browser-asset-url";
@@ -298,6 +299,41 @@ describe(connectBrowserRaurus, () => {
             logoutHidden: true,
             hint: DEFAULT_BROWSER_DRAWER_HINT,
         });
+    });
+
+    it("resolves custom Page paths and locale", async () => {
+        const databaseName = registerDatabase();
+        const provider = mountProvider();
+
+        const pagePaths = createLocaleQualifiedRaurusPagePaths({
+            basePath: "/docs",
+            locales: ["en", "de"],
+            rewrites: { "/ueber-uns": "/about" },
+        });
+
+        window.history.replaceState(null, "", "/docs/de/ueber-uns/");
+
+        try {
+            const session = await connectBrowserRaurus({
+                provider,
+                databaseName,
+                debounceMs: 5,
+                locale: "de",
+                pagePaths,
+            });
+
+            sessions.push(session);
+
+            expect({
+                pageId: session.pageId,
+                drawerHint: provider.drawerHint,
+            }).toStrictEqual({
+                pageId: "/de/about",
+                drawerHint: DEFAULT_BROWSER_DRAWER_HINT,
+            });
+        } finally {
+            window.history.replaceState(null, "", "/");
+        }
     });
 
     it("does not save authored Capture as Draft content", async () => {

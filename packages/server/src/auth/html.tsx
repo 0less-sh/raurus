@@ -18,7 +18,7 @@ const Document = ({
     wide?: boolean;
     children: ReactNode;
 }) => (
-    <html lang="en" className="dark">
+    <html lang="en" data-raurus-theme="dark">
         {createElement(
             "head",
             null,
@@ -319,9 +319,14 @@ export const renderResetPasswordPage = ({
 export interface DashboardPageInput {
     path: string;
     email: string;
+    viewSiteHref?: string | undefined;
 }
 
-export const renderDashboardPage = ({ path, email }: DashboardPageInput) =>
+export const renderDashboardPage = ({
+    path,
+    email,
+    viewSiteHref = "/",
+}: DashboardPageInput) =>
     renderPage(
         path,
         "Raurus dashboard",
@@ -329,6 +334,7 @@ export const renderDashboardPage = ({ path, email }: DashboardPageInput) =>
             id="raurus-dashboard-root"
             data-admin-path={path}
             data-email={email}
+            data-view-site-href={viewSiteHref}
         >
             <p className="muted">Loading dashboard…</p>
         </div>,
