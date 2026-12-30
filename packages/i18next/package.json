@@ -1,6 +1,6 @@
 {
     "name": "@raurus/i18next",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "i18next adapter for Raurus Page paths and locale policies",
     "homepage": "https://github.com/0less-sh/raurus#readme",
     "bugs": {

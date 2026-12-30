@@ -1,6 +1,6 @@
 {
     "name": "@raurus/browser",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Browser editing Draft and Published page persistence plus Browser assets for Raurus using IndexedDB and object URLs",
     "homepage": "https://github.com/0less-sh/raurus#readme",
     "bugs": {

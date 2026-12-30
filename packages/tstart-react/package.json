@@ -1,6 +1,6 @@
 {
     "name": "@raurus/tstart-react",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "React integration for TanStack Start: Raurus server snapshot loader, provider wiring, and client API re-exports",
     "homepage": "https://github.com/0less-sh/raurus#readme",
     "bugs": {
