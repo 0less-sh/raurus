@@ -35,13 +35,24 @@ pnpm --filter vinext-example dev
 
 Open `/_raurus` to create the owner account, then use **Edit page** on any page (or double-click an editable field to enter edit mode; press Escape to exit while staying signed in). Raurus UI theme switching in the Drawer and Admin Dashboard is separate from each app's own **Site theme** switcher. For Browser editing with no server, run `pnpm --filter plain-html-no-server-example dev` (`http://localhost:3002/`) or `pnpm --filter react-no-server-example dev` (`http://localhost:3004/`). See the example apps in [`examples/vinext`](examples/vinext), [`examples/tstart`](examples/tstart), [`examples/tstart-cf`](examples/tstart-cf), [`examples/plain-html-no-server`](examples/plain-html-no-server), and [`examples/react-no-server`](examples/react-no-server) for complete integrations.
 
+## Documentation site
+
+The public docs and landing page live in [`apps/docs`](apps/docs), built with Astro and Fumadocs.
+
+```sh
+pnpm --filter @raurus/docs dev     # http://localhost:4321/raurus/
+pnpm --filter @raurus/docs build   # static output in apps/docs/dist
+```
+
+The docs site is deployed to GitHub Pages at <https://0less-sh.github.io/raurus/> only when the release workflow publishes packages from a Changesets Version Packages merge.
+
 ## Development
 
 ```sh
 pnpm check     # lint and format
 pnpm typecheck # TypeScript checks
 pnpm test      # run tests
-pnpm build     # build all packages
+pnpm build     # build all packages and the docs site
 ```
 
 Read `CONTEXT.md` for domain language and [`docs/`](docs) for architecture decisions and research. Future recommendations live in [`docs/roadmap.md`](docs/roadmap.md), and framework/meta-framework integration tracking lives in [`docs/integrations/`](docs/integrations/README.md).

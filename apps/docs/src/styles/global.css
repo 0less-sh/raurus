@@ -1,0 +1,122 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+@import "./theme.css";
+
+body {
+    background-color: var(--color-fd-background);
+    color: var(--color-fd-foreground);
+}
+
+html {
+    scrollbar-gutter: stable;
+}
+
+html > body[data-scroll-locked] {
+    margin-right: 0px !important;
+    --removed-body-scroll-bar-size: 0px !important;
+}
+
+::selection {
+    background-color: hsl(269 95% 68% / 0.32);
+}
+
+@keyframes raurus-sparkle {
+    0%,
+    100% {
+        transform: scale(1) rotate(0deg);
+        opacity: 0.78;
+    }
+
+    50% {
+        transform: scale(1.16) rotate(10deg);
+        opacity: 1;
+    }
+}
+
+@keyframes raurus-cursor {
+    0%,
+    100% {
+        transform: translate3d(0, 0, 0);
+    }
+
+    50% {
+        transform: translate3d(4px, 3px, 0);
+    }
+}
+
+@keyframes raurus-float {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-5px);
+    }
+}
+
+.raurus-sparkle {
+    animation: raurus-sparkle 3.8s ease-in-out infinite;
+    transform-origin: center;
+}
+
+.raurus-cursor {
+    animation: raurus-cursor 3.2s ease-in-out infinite;
+}
+
+.raurus-float {
+    animation: raurus-float 5.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .raurus-sparkle,
+    .raurus-cursor,
+    .raurus-float {
+        animation: none;
+    }
+}
+
+.raurus-landing {
+    background-image:
+        radial-gradient(
+            58rem 36rem at 88% -12%,
+            hsl(270 100% 68% / 0.16),
+            transparent 66%
+        ),
+        radial-gradient(
+            42rem 28rem at 4% 30%,
+            hsl(268 100% 66% / 0.09),
+            transparent 68%
+        );
+}
+
+:root:not(.dark) .raurus-landing {
+    background-image:
+        radial-gradient(
+            58rem 36rem at 88% -12%,
+            hsl(270 95% 62% / 0.13),
+            transparent 66%
+        ),
+        radial-gradient(
+            42rem 28rem at 4% 30%,
+            hsl(268 95% 60% / 0.08),
+            transparent 68%
+        );
+}
+
+.raurus-dots {
+    background-image: radial-gradient(
+        hsl(270 85% 68% / 0.17) 1px,
+        transparent 1px
+    );
+    background-size: 18px 18px;
+}
+
+.raurus-cover-shadow {
+    box-shadow: 0 32px 90px -38px hsl(270 92% 52% / 0.62);
+}
+
+:root:not(.dark) .raurus-cover-shadow {
+    box-shadow: 0 32px 90px -38px hsl(268 85% 42% / 0.42);
+}

@@ -1,0 +1,26 @@
+---
+title: i18next
+description: i18next Page path adapter for Raurus.
+---
+
+**Package:** `@raurus/i18next` · **Peer dependency:** `i18next`
+
+[i18next](https://www.i18next.com) adapter for the [Page paths contract](/docs/integrations/page-paths).
+
+```ts
+import { createI18nextRaurusPagePaths } from "@raurus/i18next";
+
+export const pagePaths = createI18nextRaurusPagePaths({
+    i18n, // initialized i18next instance
+    localePrefix: "as-needed", // "always" (default), "as-needed", or "never"
+});
+```
+
+Supported locales come from `i18n.options.supportedLngs` (without `cimode`), then stored resources, then active languages. The default locale comes from `fallbackLng`, then `lng`, then the current language. Pass explicit `locales` or `defaultLocale` to override either.
+
+i18next does not define URL routing, so optional `deLocalizePath` / `localizePath` callbacks can translate path spelling after the locale prefix is removed and before it is added again.
+
+Other exports:
+
+- `createSharedLocaleI18nextRaurusPagePaths(options)`
+- `createCookieLocaleI18nextRaurusPagePaths(options)`

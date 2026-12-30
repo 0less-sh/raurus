@@ -1,0 +1,136 @@
+---
+import archivoLatin from "@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url";
+import martianMonoLatin from "@fontsource-variable/martian-mono/files/martian-mono-latin-wdth-normal.woff2?url";
+import { ClientRouter } from "astro:transitions";
+
+import {
+    appName,
+    homeImageUrl,
+    pageUrl,
+    siteDescription,
+    stripBasePath,
+    withBasePath,
+} from "@/lib/shared";
+
+import "@/styles/global.css";
+
+interface Props {
+    title: string;
+    description?: string;
+    image?: string;
+    imageAlt?: string;
+    type?: "website" | "article";
+    markdownUrl?: string;
+    noindex?: boolean;
+    jsonLd?: unknown;
+}
+
+const {
+    title,
+    description = siteDescription,
+    image = homeImageUrl(),
+    imageAlt = `${appName} documentation — ${title}`,
+    type = "website",
+    markdownUrl,
+    noindex = false,
+    jsonLd,
+} = Astro.props;
+
+const canonical = pageUrl(stripBasePath(Astro.url.pathname));
+const serializedJsonLd =
+    jsonLd === undefined
+        ? undefined
+        : JSON.stringify(jsonLd).replaceAll("<", "\\u003c");
+---
+
+<html lang="en" class="dark" transition:animate="none">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="color-scheme" content="dark light" />
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        <meta name="author" content="Muhammad Rayhan Hamada Budiman" />
+        <meta
+            name="keywords"
+            content="Raurus, visual editing, content editing, React, Web Components, headless CMS, inline editing, TypeScript"
+        />
+        <meta
+            name="robots"
+            content={noindex
+                ? "noindex,nofollow"
+                : "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1"}
+        />
+        <link rel="canonical" href={canonical} />
+        <link rel="alternate" hreflang="en" href={canonical} />
+        <link rel="alternate" hreflang="x-default" href={canonical} />
+        {markdownUrl && (
+            <link rel="alternate" type="text/markdown" href={markdownUrl} />
+        )}
+        <link
+            rel="alternate"
+            type="text/plain"
+            href={withBasePath("/llms.txt")}
+            title="LLM-friendly docs index"
+        />
+        <link
+            rel="sitemap"
+            type="application/xml"
+            href={withBasePath("/sitemap.xml")}
+        />
+        <link rel="icon" type="image/svg+xml" href={withBasePath("/icon.svg")} />
+        <link
+            rel="preload"
+            as="font"
+            type="font/woff2"
+            href={archivoLatin}
+            crossorigin="anonymous"
+        />
+        <link
+            rel="preload"
+            as="font"
+            type="font/woff2"
+            href={martianMonoLatin}
+            crossorigin="anonymous"
+        />
+
+        <meta name="theme-color" content="#0c0716" />
+        <meta property="og:type" content={type} />
+        <meta property="og:site_name" content={`${appName} Docs`} />
+        <meta property="og:locale" content="en_US" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:image" content={image} />
+        <meta property="og:image:type" content="image/webp" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={imageAlt} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={image} />
+        <meta name="twitter:image:alt" content={imageAlt} />
+
+        <script is:inline>
+            (() => {
+                const root = document.documentElement;
+                let theme = "dark";
+                try {
+                    const stored = localStorage.getItem("theme");
+                    if (stored === "light" || stored === "dark") theme = stored;
+                } catch {}
+                root.classList.remove("light", "dark");
+                root.classList.add(theme);
+                root.style.colorScheme = theme;
+            })();
+        </script>
+        {serializedJsonLd && (
+            <script type="application/ld+json" set:html={serializedJsonLd} />
+        )}
+        <ClientRouter />
+    </head>
+    <body class="flex min-h-screen flex-col">
+        <slot />
+    </body>
+</html>

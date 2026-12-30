@@ -1,0 +1,189 @@
+---
+title: Getting started
+description: Add Raurus to a React or plain HTML page in a few minutes.
+---
+
+Pick the setup that matches your app. Every path ends with the same editing loop: make content editable, change it in place, save a Draft, then publish.
+
+## React without a server
+
+This is the shortest path. Content lives in this browser's IndexedDB, with no backend or login.
+
+```sh tab="pnpm"
+pnpm add @raurus/react @raurus/browser-react @ui-sdk/core
+```
+
+```sh tab="npm"
+npm install @raurus/react @raurus/browser-react @ui-sdk/core
+```
+
+```sh tab="yarn"
+yarn add @raurus/react @raurus/browser-react @ui-sdk/core
+```
+
+```sh tab="bun"
+bun add @raurus/react @raurus/browser-react @ui-sdk/core
+```
+
+Import the stylesheet once, then wrap your editable content. Give every editable field a stable `id`.
+
+```tsx
+import { useRaurusBrowser } from "@raurus/browser-react";
+import {
+    RaurusEditableImage,
+    RaurusEditableLink,
+    RaurusEditableText,
+    RaurusProvider,
+} from "@raurus/react";
+import "@raurus/react/style.css";
+
+export const Page = () => {
+    const browser = useRaurusBrowser();
+
+    if (!browser.ready) {
+        return <p>Loading…</p>;
+    }
+
+    return (
+        <RaurusProvider key={browser.providerKey} {...browser.providerProps}>
+            <RaurusEditableText as="h1" id="hero-title">
+                Edit this page
+            </RaurusEditableText>
+            <RaurusEditableText as="p" id="hero-body">
+                Change this copy, then publish when it feels right.
+            </RaurusEditableText>
+            <RaurusEditableImage
+                alt="Cover"
+                id="hero-cover"
+                src="/cover.jpg"
+            />
+            <RaurusEditableLink href="/docs" id="hero-link">
+                Read the docs
+            </RaurusEditableLink>
+        </RaurusProvider>
+    );
+};
+```
+
+That is enough to run **Browser editing**. Open the page, click the Launcher (or double-click any editable field) to enter Edit mode, change something, and press **Publish**. See [Browser editing](/docs/browser-editing) for storage details and `clear()` / `flush()` controls.
+
+## React with a server
+
+Server-backed editing adds an Owner session, a reserved Draft per page, shared storage, image uploads, and the built-in admin surface.
+
+```sh tab="pnpm"
+pnpm add @raurus/react @raurus/server @ui-sdk/core arktype
+```
+
+```sh tab="npm"
+npm install @raurus/react @raurus/server @ui-sdk/core arktype
+```
+
+`react`, `react-dom`, and `arktype` are peer dependencies of `@raurus/server`; an existing React app already provides the first two. Create one fetch handler with `createRaurus`, then mount it in your framework:
+
+```ts
+import { createRaurus } from "@raurus/server";
+import { createLocalRepository } from "@raurus/server/database/local";
+import { createLocalStorage } from "@raurus/server/storage/local";
+
+const repository = createLocalRepository({ path: ".data/raurus.sqlite" });
+
+export const raurus = createRaurus({
+    content: repository,
+    authDatabase: repository.database,
+    storage: createLocalStorage({ directory: ".data/uploads" }),
+    baseURL: "http://localhost:3000",
+    secret: process.env.BETTER_AUTH_SECRET!,
+    setupToken: process.env.RAURUS_SETUP_TOKEN,
+});
+```
+
+Open `/_raurus` to create the first Owner account once with your setup token. Do not copy the setup token into client code. For route mounting and the client provider, use the adapter for your framework:
+
+- [Vinext / Next App Router](/docs/integrations/vinext)
+- [TanStack Start](/docs/integrations/tanstack-start)
+
+The full backend story lives in [Server-backed editing](/docs/server-backend).
+
+## Plain HTML without a server
+
+Use the Web Components directly. No framework runtime and no server.
+
+```sh tab="pnpm"
+pnpm add @raurus/core @raurus/browser
+```
+
+```sh tab="npm"
+npm install @raurus/core @raurus/browser
+```
+
+Mark up the page with `<raurus-provider>` and `<raurus-editable>` fields:
+
+```html
+<raurus-provider id="page">
+    <raurus-editable id="hero-title">
+        <h1>Edit this page</h1>
+    </raurus-editable>
+    <raurus-editable id="hero-cover">
+        <img alt="Cover" src="/cover.jpg" />
+    </raurus-editable>
+</raurus-provider>
+```
+
+Then import the elements and connect the Provider to IndexedDB:
+
+```ts
+import "@raurus/core";
+import "@raurus/core/style.css";
+import { connectBrowserRaurus } from "@raurus/browser";
+
+const session = await connectBrowserRaurus({
+    provider: "#page",
+    onError(error) {
+        console.error(error.message);
+    },
+});
+```
+
+Each Editable field's first HTML child decides its content type: `div`, `span`, `blockquote`, `h1`–`h6`, or `p` for text; `a` for links; `img` for images. Browser editing enables editing by default in this mode. Call `session.clear()` to remove this page's browser content and assets.
+
+## The editing loop
+
+<Steps>
+  <Step>
+
+### Enter Edit mode
+
+Click the Launcher when you have Edit capability, or double-click any Editable field in view mode. The Drawer opens and editable fields are highlighted.
+
+  </Step>
+  <Step>
+
+### Select, then edit
+
+The first click selects a field. Click again to edit text directly on the page. The Drawer mirrors the same value for text, links, and images.
+
+  </Step>
+  <Step>
+
+### Draft, then Publish
+
+Changes autosave to the Draft. They stay off the Published page until you press **Publish**. If nothing changed, Publish is a no-op.
+
+  </Step>
+  <Step>
+
+### Exit
+
+Press `Escape` to leave Edit mode and return to the Launcher. In server-backed mode the Owner stays signed in.
+
+  </Step>
+</Steps>
+
+## Next steps
+
+<Cards>
+  <Card title="Examples" description="Run complete apps and copy the setup that fits your stack." href="/docs/examples" />
+  <Card title="Core concepts" description="Learn the handful of words Raurus uses for editing, Drafts, and Published pages." href="/docs/concepts" />
+  <Card title="Integrations" description="Framework and meta-framework bindings, plus i18n adapters." href="/docs/integrations" />
+</Cards>

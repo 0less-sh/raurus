@@ -24,6 +24,8 @@ jobs:
             # Lets npm exchange a GitHub OIDC token for a short-lived publish
             # credential from the trusted publisher configured for release.yml.
             id-token: write
+        outputs:
+            published: ${{ steps.changesets.outputs.published }}
         steps:
             - uses: actions/checkout@v7
               with:
@@ -41,7 +43,60 @@ jobs:
             # Version Packages PR; without changesets it publishes using npm
             # trusted publishing (GitHub OIDC).
             - uses: changesets/action@v2.1.2
+              id: changesets
               with:
                   publish-script: vp exec changeset publish
                   commit-message: "chore(release): version packages"
                   pr-title: "chore(release): version packages"
+
+    docs_build:
+        name: Build docs
+        needs: release
+        # Docs are deployed only when Changesets actually published packages.
+        # Opening or updating the Version Packages PR leaves `published` false.
+        if: needs.release.outputs.published == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        permissions:
+            contents: read
+            pages: write
+            id-token: write
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: voidzero-dev/setup-vp@v1.23.2
+              with:
+                  node-version: "24.24.0"
+                  cache: true
+                  cache-toolchain: true
+
+            - name: Configure GitHub Pages
+              id: pages
+              uses: actions/configure-pages@v5
+
+            - name: Build docs
+              run: vp run @raurus/docs#build
+              env:
+                  PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+                  PUBLIC_SITE_URL: ${{ steps.pages.outputs.origin }}
+
+            - name: Upload Pages artifact
+              uses: actions/upload-pages-artifact@v4
+              with:
+                  path: apps/docs/dist
+
+    docs_deploy:
+        name: Deploy docs to GitHub Pages
+        needs: [release, docs_build]
+        if: needs.release.outputs.published == 'true' && needs.docs_build.result == 'success'
+        runs-on: ubuntu-latest
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        permissions:
+            pages: write
+            id-token: write
+        steps:
+            - name: Deploy to GitHub Pages
+              id: deployment
+              uses: actions/deploy-pages@v4

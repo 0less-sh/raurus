@@ -1,0 +1,58 @@
+---
+title: Page paths contract
+description: The RaurusPagePaths policy shared by every i18n integration.
+---
+
+Raurus does not detect locales, redirect, or translate content. Your i18n library and framework own those jobs. The adapters in this group — [Paraglide JS](/docs/integrations/paraglide), [next-intl](/docs/integrations/next-intl), and [i18next](/docs/integrations/i18next) — only turn a library's locale and routing config into a `RaurusPagePaths` policy.
+
+That policy is passed to the same places everywhere: server snapshot loaders, React Providers and hooks, Browser editing, and `connectBrowserRaurus`.
+
+## The contract
+
+```ts
+import type { RaurusPagePaths } from "@raurus/core/page-paths";
+
+interface RaurusPagePaths {
+    resolvePageId: (input: { pathname: string; locale?: string }) => string;
+    resolveHref: (input: { pageId: string; locale?: string }) => string | null;
+}
+```
+
+- `resolvePageId` maps a browser-facing pathname and optional app-resolved locale to a canonical Page id.
+- `resolveHref` maps a canonical Page id back to a public pathname, including `basePath`. It returns `null` when the mapping is unknown.
+- Query strings, hashes, and trailing slashes do not distinguish Pages. `%2F` stays encoded.
+- API and Admin paths are fixed routes and never go through `resolveHref`.
+
+Core factories in `@raurus/core/page-paths` cover the common policies:
+
+| Factory | Page identity |
+| --- | --- |
+| `createRaurusPagePaths({ basePath, rewrites })` | Concrete pathname with `basePath` stripped |
+| `createLocaleQualifiedRaurusPagePaths(options)` | Locale-qualified Page ids like `/en/about` and `/de/about`; localized public URLs |
+| `createSharedLocaleRaurusPagePaths(options)` | Locale-stripped Page id shared across locales, with localized hrefs |
+| `createCookieLocaleRaurusPagePaths(options)` | Locale-qualified Page ids while public URLs carry no locale segment |
+
+The locale-aware factories accept library-agnostic `deLocalizePath` and `localizePath` callbacks. The adapter packages wrap those callbacks with their library's helpers.
+
+## Wiring it up
+
+Pass the policy and the locale your framework already resolved:
+
+```tsx
+// React page provider
+<RaurusPageProvider pagePaths={pagePaths} locale={locale}>
+    <Page />
+</RaurusPageProvider>
+```
+
+```ts
+// Browser editing
+await connectBrowserRaurus({ provider: "#page", pagePaths, locale });
+```
+
+```tsx
+// TanStack Start / Vinext snapshot loaders accept the same options
+await loadRaurusStartSnapshot(raurus, { pagePaths, locale });
+```
+
+Apps using an adapter do not need to import `@raurus/core` for Page paths; the adapter depends on `@raurus/core`, imports its pure `@raurus/core/page-paths` subpath, and re-exports the contract types. Raurus interface copy stays English-only; your site content and navigation remain in your languages.

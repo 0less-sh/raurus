@@ -1,0 +1,31 @@
+---
+title: next-intl
+description: next-intl Page path adapter for Raurus.
+---
+
+**Package:** `@raurus/next-intl` · **Peer dependency:** `next-intl`
+
+[next-intl](https://next-intl.dev) adapter for the [Page paths contract](/docs/integrations/page-paths).
+
+```ts
+import { createNextIntlRaurusPagePaths } from "@raurus/next-intl";
+
+import { routing } from "./i18n/routing";
+
+export const pagePaths = createNextIntlRaurusPagePaths({ routing });
+```
+
+`routing` is the config returned by next-intl's `defineRouting`. The adapter reads:
+
+- `locales` and `defaultLocale`.
+- `localePrefix`: `"always"`, `"as-needed"`, `"never"`, or `{ mode, prefixes }` custom prefixes.
+- `pathnames`: static and dynamic templates with `[slug]`, `[...slug]`, and `[[...slug]]`, mapped both ways between public and canonical pathnames.
+
+Page ids use canonical routes such as `/de/blog/hello-world` while hrefs use next-intl's localized spelling such as `/de/neuigkeiten/hello-world`.
+
+Other exports:
+
+- `createSharedLocaleNextIntlRaurusPagePaths(options)`
+- `createCookieLocaleNextIntlRaurusPagePaths(options)`
+
+Used by the [Vinext example](/docs/examples#vinext), where the proxy captures the original public pathname before next-intl rewrites it. When composing with next-intl middleware, exclude the admin path, API path, and static files from locale redirects.

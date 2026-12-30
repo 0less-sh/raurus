@@ -77,3 +77,9 @@ Harden accounts and sessions before expanding roles, custom admin pages, and hos
 - [ ] Support additional owner/editor roles, invitations, ownership transfer, and per-page permissions.
 - [ ] Add app branding, white-labeling, or headless component APIs for framework-owned setup/login/dashboard pages when the built-in admin surface is too rigid.
 - [ ] Provide a Raurus-hosted account service for teams that do not want to operate auth infrastructure.
+
+## 6. Documentation and releases
+
+Keep the public docs and release path in step.
+
+- [ ] Revisit package API reference and per-package-version documentation with a Fumadocs-native approach (there is no standalone generator or API reference for now), then add a version selector and publish docs per released `@raurus/*` package version. The site is deployed to GitHub Pages only when Changesets publishes packages.

@@ -1,0 +1,47 @@
+---
+title: Raurus
+description: Visual editing, right on the page — with React, plain HTML, or no server at all.
+---
+
+Raurus is a small visual editing layer for websites. Mark text, links, and images as editable fields, then edit them right where they render. Changes autosave to a Draft and go live only when you press Publish.
+
+It ships as framework-agnostic Web Components with a React binding, a fetch-first server backend, a browser-only editor, and thin adapters for TanStack Start, Vinext, and three i18n libraries.
+
+```tsx
+import { useRaurusBrowser } from "@raurus/browser-react";
+import { RaurusEditableText, RaurusProvider } from "@raurus/react";
+
+export const Page = () => {
+    const browser = useRaurusBrowser();
+
+    if (!browser.ready) return null;
+
+    return (
+        <RaurusProvider key={browser.providerKey} {...browser.providerProps}>
+            <RaurusEditableText as="h1" id="hero-title">
+                Edit this page
+            </RaurusEditableText>
+        </RaurusProvider>
+    );
+};
+```
+
+## Start here
+
+<Cards>
+  <Card title="Getting started" description="Pick React, plain HTML, or a server-backed setup and make your first editable field." href="/docs/getting-started" />
+  <Card title="Examples" description="Run five complete apps, from Browser editing with no backend to TanStack Start on Cloudflare Workers." href="/docs/examples" />
+  <Card title="Integrations" description="Framework and meta-framework bindings, plus i18n adapters for Paraglide, next-intl, and i18next." href="/docs/integrations" />
+  <Card title="Core concepts" description="Placeholders, Drafts, Published pages, snapshots, and Edit capability." href="/docs/concepts" />
+  <Card title="Architecture" description="How the pieces fit together under the hood, from capture to Publish." href="/docs/architecture" />
+</Cards>
+
+## Three ways to use it
+
+- **Plain HTML, no server** — `@raurus/core` Web Components plus `@raurus/browser` for IndexedDB Drafts and Published pages.
+- **React, no server** — `@raurus/react` components with `useRaurusBrowser` from `@raurus/browser-react`.
+- **React with a server** — `@raurus/server` adds owner login, an admin dashboard, shared Drafts, uploads, and Published page snapshots.
+
+<Callout title="Version note">
+These docs track the latest changes on `main`, including work that has not been released yet. Versioned documentation for each package release is planned for later.
+</Callout>

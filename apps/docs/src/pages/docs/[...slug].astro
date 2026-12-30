@@ -1,0 +1,89 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from "astro";
+
+import { Docs } from "@/components/docs";
+import Layout from "@/layouts/layout.astro";
+import { docsJsonLd } from "@/lib/seo";
+import {
+    absoluteUrl,
+    appName,
+    getPageImageUrl,
+    pageUrl,
+    siteDescription,
+    sourceUrl,
+    stripBasePath,
+} from "@/lib/shared";
+import { source } from "@/lib/source";
+
+export const prerender = true;
+
+export const getStaticPaths = (() =>
+    source.getPages().map((page) => ({
+        params: { slug: decodeURI(page.slugs.join("/")) || undefined },
+        props: { page },
+    }))) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { page } = Astro.props;
+const { body: Content, toc } = await page.data.load();
+const pageTree = await source.serializePageTree(source.getPageTree());
+const image = getPageImageUrl(page);
+const markdownUrl = absoluteUrl(`${page.url}.md`);
+const canonical = pageUrl(page.url);
+const description = page.data.description ?? siteDescription;
+const githubUrl = sourceUrl(
+    `apps/docs/content/docs/${encodeURI(page.path)}`
+);
+const breadcrumbs = [
+    { name: appName, url: pageUrl("/") },
+    { name: "Documentation", url: pageUrl("/docs") },
+    ...(page.slugs.length > 0
+        ? [
+              {
+                  name: page.data.title,
+                  url: canonical,
+              },
+          ]
+        : []),
+];
+const pageTitle =
+    page.data.title === appName
+        ? `${appName} Docs`
+        : `${page.data.title} | ${appName}`;
+---
+
+<Layout
+    title={pageTitle}
+    description={description}
+    image={image.url}
+    imageAlt={`${appName} documentation — ${page.data.title}`}
+    type="article"
+    markdownUrl={markdownUrl}
+    jsonLd={docsJsonLd({
+        title: page.data.title,
+        description,
+        url: canonical,
+        image: image.url,
+        breadcrumbs,
+    })}
+>
+    <Docs
+        client:load
+        transition:persist="docs"
+        pathname={stripBasePath(Astro.url.pathname)}
+        params={Astro.params}
+        tree={pageTree}
+        title={page.data.title}
+        description={page.data.description}
+        toc={toc}
+        full={page.data.full}
+        markdownUrl={`${page.url}.md`}
+        githubUrl={githubUrl}
+    >
+        <Content
+            pathname={stripBasePath(Astro.url.pathname)}
+            params={Astro.params}
+        />
+    </Docs>
+</Layout>

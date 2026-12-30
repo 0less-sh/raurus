@@ -1,0 +1,146 @@
+---
+title: Server-backed editing
+description: Owners, Drafts, Published pages, uploads, and the admin surface with @raurus/server.
+---
+
+`@raurus/server` is one Web-standard `fetch` handler. It runs in Node, Bun, Deno, and Cloudflare Workers, and composes two pieces: a content API and a built-in owner/admin surface.
+
+## Compose the backend
+
+```ts
+import { createRaurus } from "@raurus/server";
+import { createLocalRepository } from "@raurus/server/database/local";
+import { createLocalStorage } from "@raurus/server/storage/local";
+
+const repository = createLocalRepository({ path: ".data/raurus.sqlite" });
+
+export const raurus = createRaurus({
+    content: repository,
+    authDatabase: repository.database,
+    storage: createLocalStorage({ directory: ".data/uploads" }),
+    baseURL: "http://localhost:3000",
+    secret: process.env.BETTER_AUTH_SECRET!,
+    setupToken: process.env.RAURUS_SETUP_TOKEN,
+});
+```
+
+`baseURL` and `secret` are required. The package reads no environment variables on its own, so your app decides where configuration comes from. `baseURL` can also be a function when the origin changes per request, such as on Cloudflare Workers:
+
+```ts
+import { createRaurus } from "@raurus/server";
+import { d1Repository } from "@raurus/server/database/d1";
+import { r2BucketStorage } from "@raurus/server/storage/r2";
+
+export const raurus = createRaurus({
+    content: d1Repository(env.DB),
+    authDatabase: env.DB,
+    storage: r2BucketStorage({
+        bucket: env.UPLOADS,
+        signingSecret: env.RAURUS_SIGNING_SECRET,
+    }),
+    baseURL: (request) => new URL(request.url).origin,
+    secret: env.BETTER_AUTH_SECRET,
+    setupToken: env.RAURUS_SETUP_TOKEN,
+});
+```
+
+Mount `raurus.fetch` in one catch-all route. The framework guides show the route files:
+
+- [Vinext / Next App Router](/docs/integrations/vinext)
+- [TanStack Start](/docs/integrations/tanstack-start)
+
+## First-owner Setup
+
+Open `/_raurus`. On a fresh install, **Setup** asks for your setup token, email, and password. This creates the single Owner once and sets the display name from the email local part. There is no public signup, and Setup closes after the Owner exists.
+
+If `setupToken` is omitted, the server generates one and logs it. Pass it from an environment variable when you can.
+
+Password recovery is built in when you provide `sendResetPassword`:
+
+```ts
+import type { RaurusPasswordResetEmail } from "@raurus/server";
+
+const sendResetPassword = async (message: RaurusPasswordResetEmail) => {
+    await sendEmail({
+        to: message.to,
+        subject: "Reset your password",
+        text: message.url,
+    });
+};
+```
+
+## What is mounted
+
+| Path | Purpose |
+| --- | --- |
+| `/_raurus/api` | Content API: published reads, Draft reads and writes, Publish, asset uploads, OpenAPI docs (`/_raurus/api/docs`, `/_raurus/api/spec.json`) |
+| `/_raurus` | Built-in Admin surface: Setup, login, forgot/reset password, Dashboard, session, logout |
+| `/_raurus/setup` | One-time first-owner Setup |
+| `/_raurus/dashboard` | Dashboard for editing saved Draft content inline by Page and Placeholder |
+| `/_raurus/session` | Session status used by the client to derive Edit capability |
+
+Change the content prefix with `path` and the admin prefix with `adminPath`. Both stay fixed and unlocalized.
+
+Key routes on the content API:
+
+- `GET {path}/pages/{pageId}` — Published page Placeholders (or an empty list on authored-only Pages).
+- `GET {path}/pages/{pageId}/draft` — Draft rows; owner session required.
+- `PUT`/`DELETE {path}/pages/{pageId}/placeholders/{placeholderId}` — save or remove a Draft Placeholder; owner session required.
+- `POST {path}/pages/{pageId}/publish` — replace the Published page when Draft differs; returns `published: false` for a no-op.
+- `POST {path}/assets`, `POST {path}/assets/{assetId}/complete`, `GET`/`DELETE {path}/assets/{assetId}` — signed upload lifecycle.
+
+API docs are protected by default. Set `publicDocs: true` to expose them anonymously.
+
+## Snapshots for server loaders
+
+`createRaurus` returns `{ fetch, getPageSnapshot }`. Server loaders use `getPageSnapshot(request, pageId)` instead of making a loopback HTTP call:
+
+```ts
+const result = await raurus.getPageSnapshot(request, pageId);
+
+if (!result.ok) {
+    // result.error has { status, message }
+    return;
+}
+
+const { snapshot, setCookies } = result;
+// snapshot: { pageId, placeholders, canEdit, hasUnpublishedDraft }
+```
+
+Only owners see `hasUnpublishedDraft: true`, and Draft content is never included in the snapshot. Forward `setCookies` when the response can attach them (route handlers, server functions); server component render paths should use the snapshot only.
+
+## Adapters
+
+Database and storage adapters are subpath exports with structural clients, so no database or object-storage driver is bundled.
+
+```ts tab="Databases"
+import { createMemoryRepository } from "@raurus/server/database/memory";
+import { d1Repository } from "@raurus/server/database/d1";
+import { tursoRepository } from "@raurus/server/database/turso";
+import { postgresRepository } from "@raurus/server/database/postgres";
+import { mongoRepository } from "@raurus/server/database/mongo";
+import { createSqlRepository } from "@raurus/server/database/sql";
+import { createLocalRepository } from "@raurus/server/database/local";
+```
+
+```ts tab="Storage"
+import { createLocalStorage } from "@raurus/server/storage/local";
+import { r2BucketStorage } from "@raurus/server/storage/r2";
+import {
+    r2Storage,
+    s3miniStorage,
+    s3Storage,
+} from "@raurus/server/storage/s3mini";
+```
+
+`database/local` uses `node:sqlite` and exposes its `database` so Better Auth can share the same file. `storage/local` is for local development; `r2BucketStorage` handles signed uploads directly with the Cloudflare R2 binding; `s3miniStorage` (and its `r2Storage`/`s3Storage` presets) covers S3-compatible buckets.
+
+## Security defaults
+
+- Public reads are allowed by default; Draft, Publish, Placeholder, asset, and docs operations need an owner session.
+- Unsafe admin and content requests are checked for same-origin or trusted Origin and Fetch Metadata. Add `trustedOrigins` for extra origins.
+- Write bodies are validated with ArkType schemas, limited in size (1 MiB by default), and URL fields reject unsafe schemes such as `javascript:`.
+- Uploads use short-lived signed targets. `local` and `r2BucketStorage` sign relative URLs and handle the PUT themselves, so no bucket CORS rules are needed.
+- The admin surface renders with a strict Content Security Policy and starts in the same separate Raurus UI theme as the Drawer. It never touches your site theme.
+
+For custom compositions without auth, `createRaurusServer` returns a content-only `{ path, fetch }`. Lower-level `createRaurusAuth`, `createRaurusAuthorize`, and `ensureAuthSchema` remain exported.

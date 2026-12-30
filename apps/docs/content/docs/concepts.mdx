@@ -1,0 +1,63 @@
+---
+title: Core concepts
+description: The handful of ideas that make Raurus predictable.
+---
+
+Raurus uses a small vocabulary on purpose. Once these words are clear, every package and example reads the same way.
+
+## Page
+
+A page of your site is identified by a canonical **Page id**: a normalized path like `/`, `/about`, or `/de/blog/hello-world`. Query strings, hashes, and trailing slashes do not make a different Page.
+
+Which pathname maps to which Page id is decided by a **Page path policy** (`RaurusPagePaths`). The default policy keeps concrete paths. Apps can add a deployment `basePath`, path rewrites, or locale rules through `@raurus/core/page-paths` or an [i18n adapter](/docs/integrations/page-paths).
+
+## Placeholder and Editable field
+
+A **Placeholder** is a piece of page content with a stable, page-local `id` and one of three content types: text, image (URL + alt), or link (href + text).
+
+An **Editable field** is the element that renders a Placeholder:
+
+- `<raurus-editable>` in plain HTML/DOM, with its first native child deciding text, image, or link.
+- `RaurusEditableText`, `RaurusEditableImage`, `RaurusEditableLink`, or `RaurusEditable` in React.
+
+Changing an `id` points to a different Placeholder. Changing the target tag keeps the same stored value; only content that fits the tag renders. Text Placeholders hold HTML; links need a string; images need `src` and `alt`.
+
+## Authored content
+
+The markup you write in JSX or HTML is the **authored content**. It is what renders when no stored value exists, both on the Published page outside Edit mode and as the base for a new Draft inside Edit mode.
+
+Stored values are overrides. Deleting every override returns the page to its authored content.
+
+## Provider
+
+The **Provider** owns the editing session for the page it wraps: Edit mode, selection, editing, and the Placeholder store. It also mounts the overlays: Launcher, IdTooltip, and Drawer.
+
+- `<raurus-provider>` in plain HTML.
+- `<RaurusProvider>` in React, or `<RaurusPageProvider>` / adapter providers that also load server content.
+
+You can drive the same state through the Provider's imperative `RaurusApi` or the React `useRaurus()` hook.
+
+## Edit mode, selection, and editing
+
+- **Edit mode** is on or off. Enter it from the Launcher, by double-clicking an Editable field in view mode, or through a controlled `enableEdit` prop. Requires Edit capability.
+- **Selection** is the single Placeholder marked while in Edit mode. The first click selects a field.
+- **Editing** is the single Placeholder made content-editable. Click a selected field to edit it, or use the Drawer form.
+- Press `Escape` to exit Edit mode. If a Drawer menu is open, the first `Escape` closes it.
+
+## Capture
+
+When an Editable field first appears and has no stored value, the Provider **captures** its authored content into the Placeholder store. Capture is not a user edit: it does not mark the Draft dirty, change save status, or make a network request.
+
+## Draft, Save, and Publish
+
+- **Draft** — the editable copy of a Page's Placeholders. It changes while you edit and is never rendered to visitors.
+- **Save** — writing Placeholder changes to the Draft. Raurus autosaves with a short debounce; there is no separate commit step.
+- **Published page** — the copy visitors see. **Publish** replaces the whole Published page with the current Draft when they differ.
+- Publishing when Draft equals Published is a no-op: nothing is written and no revision is bumped.
+- Server-backed Published pages carry a revision and timestamp.
+
+## Page snapshot and Edit capability
+
+A **Page snapshot** is the serialized starting point for server-backed editing: the Published Placeholders, the viewer's `canEdit` flag, and an owner-only `hasUnpublishedDraft` hint. Server loaders seed the Provider with it so the first render is already correct and no Draft content leaks to visitors.
+
+In server-backed mode, **Edit capability** comes from an Owner session. In Browser editing, `canEdit` defaults to `true` because there is no auth boundary.

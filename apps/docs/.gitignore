@@ -1,0 +1,27 @@
+# build output
+/dist
+
+# generated content and types
+/.astro
+/.cache
+
+# deps
+/node_modules
+
+# test & build
+/coverage
+/build
+*.tsbuildinfo
+
+# misc
+.DS_Store
+*.pem
+/.pnp
+.pnp.js
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# others
+.env*.local
+.vercel

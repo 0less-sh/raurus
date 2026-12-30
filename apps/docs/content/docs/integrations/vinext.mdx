@@ -1,0 +1,51 @@
+---
+title: Vinext / Next App Router
+description: Server snapshot loader, proxy helper, and client provider for Vinext / Next App Router.
+---
+
+**Package:** `@raurus/vinext`
+
+`@raurus/vinext` integrates Raurus with the App Router on Vinext.
+
+- **Server loader** — `loadRaurusVinextSnapshot` in a Server Component, or `loadRaurusVinextSnapshotResult` in a route handler/action when session refresh cookies must be attached.
+- **Proxy helper** — `createRaurusPathnameRequestHeaders` stores the original public pathname in `x-raurus-pathname` before rewrites.
+- **Client provider** — `RaurusVinextProvider` seeds the snapshot and remounts by resolved Page id. It re-exports the full `@raurus/react` client API.
+- **Styles** — import `@raurus/vinext/style.css`.
+
+A root layout snapshot looks like this:
+
+```tsx
+import "@raurus/vinext/style.css";
+import { loadRaurusVinextSnapshot } from "@raurus/vinext/server";
+import { cookies, headers } from "next/headers";
+
+const snapshot = await loadRaurusVinextSnapshot(raurus, {
+    headers: await headers(),
+    cookies: (await cookies()).getAll(),
+    origin,
+    locale,
+    pagePaths,
+});
+```
+
+```tsx
+"use client";
+
+import { RaurusVinextProvider } from "@raurus/vinext";
+
+export const PageProvider = ({ snapshot, locale, children }) => (
+    <RaurusVinextProvider
+        locale={locale}
+        pagePaths={pagePaths}
+        snapshot={snapshot}
+    >
+        {children}
+    </RaurusVinextProvider>
+);
+```
+
+Mount the backend in a catch-all route, for example `app/%5Fraurus/[[...path]]/route.ts`, exporting `GET = POST = PUT = DELETE = raurus.fetch`. The [Vinext example](/docs/examples#vinext) uses `@raurus/next-intl` for routing and mounts it that way.
+
+`vinext` is a peer dependency; declare it in the host app along with `react` and `react-dom`.
+
+Run the [Vinext example](/docs/examples#vinext), which uses D1 and R2 on Cloudflare Workers.
