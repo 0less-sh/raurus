@@ -21,6 +21,7 @@ const ignorePatterns = [
     "**/.wrangler",
     "**/.data",
     "**/.changeset",
+    "**/CHANGELOG.md",
     "**/.claude",
     "**/.codex",
     "**/.opencode",
