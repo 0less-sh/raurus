@@ -32,7 +32,7 @@
         "play": "vp dev",
         "test": "vp run @raurus/core#build && vp test run",
         "typecheck": "vp run @raurus/core#build && tsc --noEmit",
-        "release": "bumpp",
+        "prepublishOnly": "vp run build",
         "storybook": "vp run @raurus/core#build && storybook dev -p 6007",
         "build-storybook": "vp run @raurus/core#build && storybook build"
     },
@@ -54,7 +54,6 @@
         "@ui-sdk/core": "0.1.0-beta.25",
         "@vitejs/plugin-react": "^6.3.1",
         "@vitest/browser-playwright": "catalog:",
-        "bumpp": "^12.3.0",
         "playwright": "catalog:",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
