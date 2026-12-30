@@ -11,6 +11,7 @@ const DRAWER_SIZE_STORAGE_KEY = "raurus.drawer.size";
 interface ProviderApi {
     getById: (id: string) => Data | undefined;
     select: (id: string) => void;
+    getCanEdit: () => boolean;
     getEditMode: () => boolean;
     getEditingId: () => string | null;
     getPlaceholderIds: () => string[];
@@ -2394,6 +2395,128 @@ describe("raurus", () => {
             editMode: false,
             drawerHidden: true,
             highlighted: false,
+        });
+    });
+
+    it("exits edit mode on Escape while keeping owner edit permission", async () => {
+        const { hero, provider } = await mountProvider("");
+        const launcher = query("raurus-launcher");
+        const drawer = query("raurus-drawer");
+        const modes: unknown[] = [];
+
+        provider.addEventListener("editmodechange", (event) => {
+            modes.push(eventValue(event));
+        });
+        provider.setAttribute("can-edit", "true");
+        await flush();
+        launcher
+            .querySelector<HTMLButtonElement>("[data-raurus-launcher-button]")
+            ?.click();
+        await flush();
+        hero.click();
+        hero.click();
+        await flush();
+
+        const escape = new KeyboardEvent("keydown", {
+            key: "Escape",
+            bubbles: true,
+            cancelable: true,
+        });
+
+        document.dispatchEvent(escape);
+        await flush();
+        await flush();
+
+        expect({
+            editMode: provider.api.getEditMode(),
+            canEdit: provider.api.getCanEdit(),
+            drawerHidden: drawer.hidden,
+            launcherHidden: launcher.hidden,
+            selected: provider.api.getSelectedId(),
+            editing: provider.api.getEditingId(),
+            contenteditable: hero.getAttribute("contenteditable"),
+            modes,
+            defaultPrevented: escape.defaultPrevented,
+        }).toStrictEqual({
+            editMode: false,
+            canEdit: true,
+            drawerHidden: true,
+            launcherHidden: false,
+            selected: null,
+            editing: null,
+            contenteditable: null,
+            modes: [true, false],
+            defaultPrevented: true,
+        });
+
+        launcher
+            .querySelector<HTMLButtonElement>("[data-raurus-launcher-button]")
+            ?.click();
+        await flush();
+
+        expect({
+            editMode: provider.api.getEditMode(),
+            drawerHidden: drawer.hidden,
+            modes,
+        }).toStrictEqual({
+            editMode: true,
+            drawerHidden: false,
+            modes: [true, false, true],
+        });
+    });
+
+    it("closes the drawer menu before exiting edit mode on Escape", async () => {
+        const { provider } = await mountProvider("");
+        const launcher = query("raurus-launcher");
+        const drawer = query("raurus-drawer");
+
+        provider.setAttribute("can-edit", "true");
+        await flush();
+        launcher
+            .querySelector<HTMLButtonElement>("[data-raurus-launcher-button]")
+            ?.click();
+        await flush();
+        const menu = query("[data-raurus-drawer-menu]");
+        query("[data-raurus-drawer-menu-toggle]").click();
+        await flush();
+
+        document.dispatchEvent(
+            new KeyboardEvent("keydown", {
+                key: "Escape",
+                bubbles: true,
+                cancelable: true,
+            })
+        );
+        await flush();
+
+        expect({
+            menuHidden: menu.hidden,
+            editMode: provider.api.getEditMode(),
+            drawerHidden: drawer.hidden,
+        }).toStrictEqual({
+            menuHidden: true,
+            editMode: true,
+            drawerHidden: false,
+        });
+
+        document.dispatchEvent(
+            new KeyboardEvent("keydown", {
+                key: "Escape",
+                bubbles: true,
+                cancelable: true,
+            })
+        );
+        await flush();
+        await flush();
+
+        expect({
+            editMode: provider.api.getEditMode(),
+            drawerHidden: drawer.hidden,
+            launcherHidden: launcher.hidden,
+        }).toStrictEqual({
+            editMode: false,
+            drawerHidden: true,
+            launcherHidden: false,
         });
     });
 

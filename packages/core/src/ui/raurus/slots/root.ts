@@ -45,11 +45,39 @@ export const createRootSlot = (slot: SlotFactory<RaurusState, RaurusApi>) =>
                 part.api.deselect(event);
             };
 
+            let exiting = false;
+
+            const handleKeyDown = (event: KeyboardEvent) => {
+                if (
+                    event.key !== "Escape" ||
+                    event.defaultPrevented ||
+                    event.isComposing ||
+                    exiting ||
+                    !part.store.get().editMode ||
+                    el.querySelector(
+                        "[data-raurus-drawer-menu]:not([hidden])"
+                    ) !== null
+                ) {
+                    return;
+                }
+
+                event.preventDefault();
+                exiting = true;
+                void part.api
+                    .exitEditMode()
+                    .catch(() => false)
+                    .finally(() => {
+                        exiting = false;
+                    });
+            };
+
             document.addEventListener("mousedown", handleMouseDown);
+            document.addEventListener("keydown", handleKeyDown);
 
             return () => {
                 view?.removeEventListener("storage", handleStorageTheme);
                 document.removeEventListener("mousedown", handleMouseDown);
+                document.removeEventListener("keydown", handleKeyDown);
             };
         },
     });

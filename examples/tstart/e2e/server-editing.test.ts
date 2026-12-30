@@ -546,6 +546,46 @@ describe("tstart server-backed editing E2E", () => {
         ).not.toBeNull();
     });
 
+    it("exits edit mode on Escape without ending the owner session", async () => {
+        await page.goto("/");
+        await page
+            .locator("[data-raurus-launcher] button")
+            .waitFor({ state: "visible" });
+        await enterEditMode(page);
+        const hero = page.locator('[data-raurus-id="tanstack-hero-title"]');
+        const drawer = page.locator("[data-raurus-drawer]");
+        const launcher = page.locator("[data-raurus-launcher] button");
+
+        await hero.click();
+        await hero.click();
+        await page.waitForFunction(
+            () =>
+                document
+                    .querySelector('[data-raurus-id="tanstack-hero-title"]')
+                    ?.getAttribute("contenteditable") !== null
+        );
+
+        await page.keyboard.press("Escape");
+        await drawer.waitFor({ state: "hidden" });
+        await launcher.waitFor({ state: "visible" });
+
+        expect(await hero.getAttribute("contenteditable")).toBeNull();
+        expect(await hero.getAttribute("data-raurus-selected")).toBeNull();
+        expect(await hero.getAttribute("data-raurus-editing")).toBeNull();
+        expect(
+            await page.evaluate(async () => {
+                const response = await fetch("/_raurus/session", {
+                    credentials: "same-origin",
+                });
+
+                return await response.json();
+            })
+        ).toStrictEqual({ authenticated: true, canEdit: true });
+
+        await launcher.click();
+        await drawer.waitFor({ state: "visible" });
+    });
+
     it("logs out from the Drawer, rejects a wrong password, and logs back in", async () => {
         await page.goto("/");
         await page

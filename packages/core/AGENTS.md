@@ -11,7 +11,7 @@ Core Raurus package: framework-agnostic visual editing Web Components built on U
 - `src/ui/raurus/slots/constants.ts` — Drawer sizing/storage keys plus mode, side, status, and format-tag enum objects, derived types, and lists.
 - `src/ui/placeholders/constants.ts` — placeholder type enum object, derived type, and list.
 - `src/ui/raurus/icons.ts` — icon name enum/list and inline SVG path map.
-- `src/ui/raurus/` — primitive definition, state/API, and slots (`root`, `editable`, `id-tooltip`, `launcher`, `drawer`); the `root` slot applies a stored `localStorage["raurus.theme"]` preference and syncs storage changes from other tabs, while the Drawer menu exposes the theme switch.
+- `src/ui/raurus/` — primitive definition, state/API, and slots (`root`, `editable`, `id-tooltip`, `launcher`, `drawer`); the `root` slot applies a stored `localStorage["raurus.theme"]` preference, syncs storage changes from other tabs, and handles Escape to exit edit mode via `exitEditMode()` (saving drafts and keeping the owner session), while the Drawer menu exposes the theme switch and closes before Escape exits edit mode.
 - `src/ui/elements/` — `createParts` custom elements and colocated Storybook stories.
 - `src/ui/placeholders/data.ts` — placeholder content types, DOM read/apply helpers, and `resolvePlaceholderRender(data, tagName)` (shared render instructions for DOM binding and framework SSR: text `html`, link `text`, and attributes such as image `src`/`alt` / link `href` with `null` meaning remove).
 - `src/ui/placeholders/data.test.ts` — browser unit tests for render resolution, DOM read/apply, and placeholder equality edge cases.
