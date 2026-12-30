@@ -1,5 +1,11 @@
 import { Link } from "fumadocs-core/link";
-import { useState } from "react";
+import { createElement, useEffect, useState } from "react";
+import type { ComponentType, ReactNode } from "react";
+
+import type {
+    LandingEditableText,
+    LandingEditorProps,
+} from "@/components/landing-editor";
 
 interface HomeLink {
     title: string;
@@ -206,6 +212,26 @@ function PointerCursor({ className }: { className?: string }) {
 const plural = (count: number, word: string) =>
     `${count} ${word}${count === 1 ? "" : "s"}`;
 
+type LandingTextTag = "h1" | "h2" | "p" | "span";
+
+function editableText(
+    EditableText: LandingEditableText | undefined,
+    id: string,
+    tag: LandingTextTag,
+    className: string | undefined,
+    children: ReactNode
+) {
+    if (EditableText === undefined) {
+        return createElement(tag, { className }, children);
+    }
+
+    return (
+        <EditableText as={tag} className={className} id={id}>
+            {children}
+        </EditableText>
+    );
+}
+
 function CommandTabs({ commands }: { commands: readonly HomeCommand[] }) {
     const [active, setActive] = useState(commands[0]?.title ?? "");
     const [copied, setCopied] = useState(false);
@@ -276,9 +302,75 @@ function CommandTabs({ commands }: { commands: readonly HomeCommand[] }) {
 export function HomePage() {
     const { name, title, description, links, commands, paths } = content;
     const [firstCommand] = commands;
+    const [LandingEditor, setLandingEditor] =
+        useState<ComponentType<LandingEditorProps> | null>(null);
     const said = name.trim().replace(/[.!?]+$/u, "");
     const letters = lettering(said);
     const linkCount = links.length;
+
+    useEffect(() => {
+        let disposed = false;
+        let idleHandle: number | undefined;
+        let timeoutHandle: number | undefined;
+
+        const loadEditor = () => {
+            void import("@/components/landing-editor").then(
+                (module) => {
+                    if (!disposed) {
+                        setLandingEditor(() => module.LandingEditor);
+                    }
+                },
+                (error: unknown) => {
+                    if (!disposed) {
+                        console.error(
+                            "[raurus/docs] Could not load landing page editing.",
+                            error
+                        );
+                    }
+                }
+            );
+        };
+
+        if (typeof window.requestIdleCallback === "function") {
+            idleHandle = window.requestIdleCallback(loadEditor, {
+                timeout: 1500,
+            });
+        } else {
+            timeoutHandle = window.setTimeout(loadEditor, 250);
+        }
+
+        return () => {
+            disposed = true;
+
+            if (idleHandle !== undefined) {
+                window.cancelIdleCallback(idleHandle);
+            }
+
+            if (timeoutHandle !== undefined) {
+                window.clearTimeout(timeoutHandle);
+            }
+        };
+    }, []);
+
+    useEffect(() => {
+        const root = document.documentElement;
+        const syncRaurusTheme = () => {
+            root.setAttribute(
+                "data-raurus-theme",
+                root.classList.contains("dark") ? "dark" : "light"
+            );
+        };
+        const observer = new MutationObserver(syncRaurusTheme);
+
+        observer.observe(root, {
+            attributeFilter: ["class"],
+            attributes: true,
+        });
+
+        return () => {
+            observer.disconnect();
+        };
+    }, []);
 
     const measures: Record<`--${string}`, number> = {
         "--w": letters?.width ?? 60,
@@ -286,7 +378,7 @@ export function HomePage() {
         "--n": linkCount,
     };
 
-    return (
+    const renderLanding = (EditableText?: LandingEditableText) => (
         <div className="raurus-landing relative isolate w-full overflow-hidden">
             <div className="pointer-events-none absolute inset-0 -z-10 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent_75%)]">
                 <div className="raurus-dots h-full w-full" />
@@ -382,17 +474,29 @@ export function HomePage() {
                             )}
 
                             <div className="relative col-start-2 row-start-3 pt-8">
-                                <h1 className="max-w-[38rem] text-[1.75rem] leading-[1.05] font-extrabold tracking-[-0.02em] text-balance [font-stretch:125%] sm:text-[2.25rem] lg:text-[2.625rem]">
-                                    {title}
-                                </h1>
-                                <p className="mt-5 max-w-[38rem] text-[1.0625rem] leading-relaxed text-pretty">
-                                    {description}
-                                </p>
+                                {editableText(
+                                    EditableText,
+                                    "home-title",
+                                    "h1",
+                                    "max-w-[38rem] text-[1.75rem] leading-[1.05] font-extrabold tracking-[-0.02em] text-balance [font-stretch:125%] sm:text-[2.25rem] lg:text-[2.625rem]",
+                                    title
+                                )}
+                                {editableText(
+                                    EditableText,
+                                    "home-description",
+                                    "p",
+                                    "mt-5 max-w-[38rem] text-[1.0625rem] leading-relaxed text-pretty",
+                                    description
+                                )}
                                 {firstCommand && (
                                     <div className="mt-6 max-w-[38rem]">
-                                        <p className="mb-2 font-mono text-[0.6875rem] leading-4 font-bold tracking-[0.14em] uppercase">
-                                            Add browser editing to a React app
-                                        </p>
+                                        {editableText(
+                                            EditableText,
+                                            "home-install-label",
+                                            "p",
+                                            "mb-2 font-mono text-[0.6875rem] leading-4 font-bold tracking-[0.14em] uppercase",
+                                            "Add browser editing to a React app"
+                                        )}
                                         <CommandTabs commands={commands} />
                                     </div>
                                 )}
@@ -426,9 +530,13 @@ export function HomePage() {
                         </nav>
                         <div className="mt-8 hidden items-center gap-3 px-4 text-xs text-fd-muted-foreground md:flex">
                             <Sparkle className="raurus-sparkle size-3 text-fd-primary" />
-                            <span className="font-mono tracking-wide">
-                                Draft, then publish. No fuss.
-                            </span>
+                            {editableText(
+                                EditableText,
+                                "home-tagline",
+                                "span",
+                                "font-mono tracking-wide",
+                                "Draft, then publish. No fuss."
+                            )}
                         </div>
                     </div>
                 </div>
@@ -442,9 +550,13 @@ export function HomePage() {
                             <p className="font-mono text-[0.6875rem] font-bold tracking-[0.18em] text-fd-primary uppercase">
                                 Pick your setup
                             </p>
-                            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-balance [font-stretch:118%] sm:text-3xl">
-                                Bring your own rendering layer.
-                            </h2>
+                            {editableText(
+                                EditableText,
+                                "home-setup-title",
+                                "h2",
+                                "mt-2 text-2xl font-extrabold tracking-tight text-balance [font-stretch:118%] sm:text-3xl",
+                                "Bring your own rendering layer."
+                            )}
                         </div>
                         <Link
                             href="/docs/getting-started"
@@ -502,9 +614,13 @@ export function HomePage() {
                                 <p className="font-mono text-[0.6875rem] font-bold tracking-[0.18em] text-fd-primary uppercase">
                                     Under the hood
                                 </p>
-                                <h2 className="mt-2 text-2xl font-extrabold tracking-tight [font-stretch:118%]">
-                                    Authored content in. Published page out.
-                                </h2>
+                                {editableText(
+                                    EditableText,
+                                    "home-architecture-title",
+                                    "h2",
+                                    "mt-2 text-2xl font-extrabold tracking-tight [font-stretch:118%]",
+                                    "Authored content in. Published page out."
+                                )}
                             </div>
                             <Link
                                 href="/docs/architecture"
@@ -536,12 +652,20 @@ export function HomePage() {
                                             />
                                         )}
                                     </div>
-                                    <p className="mt-3 text-sm font-bold tracking-tight [font-stretch:108%]">
-                                        {label}
-                                    </p>
-                                    <p className="mt-1.5 text-xs leading-relaxed text-fd-muted-foreground">
-                                        {detail}
-                                    </p>
+                                    {editableText(
+                                        EditableText,
+                                        `home-step-${number}-label`,
+                                        "p",
+                                        "mt-3 text-sm font-bold tracking-tight [font-stretch:108%]",
+                                        label
+                                    )}
+                                    {editableText(
+                                        EditableText,
+                                        `home-step-${number}-detail`,
+                                        "p",
+                                        "mt-1.5 text-xs leading-relaxed text-fd-muted-foreground",
+                                        detail
+                                    )}
                                 </li>
                             ))}
                         </ol>
@@ -549,10 +673,13 @@ export function HomePage() {
                 </section>
 
                 <footer className="mt-12 flex flex-wrap items-center justify-between gap-3 px-1 text-xs text-fd-muted-foreground">
-                    <p>
-                        Raurus is open source under MIT. Edit in place, publish
-                        when ready.
-                    </p>
+                    {editableText(
+                        EditableText,
+                        "home-footer-note",
+                        "p",
+                        undefined,
+                        "Raurus is open source under MIT. This landing page is editable with Raurus — press Edit page to try it. Changes stay in your browser."
+                    )}
                     <p className="font-mono">
                         Built with Astro + Fumadocs
                     </p>
@@ -560,4 +687,10 @@ export function HomePage() {
             </div>
         </div>
     );
+
+    if (LandingEditor !== null) {
+        return <LandingEditor render={renderLanding} />;
+    }
+
+    return renderLanding();
 }

@@ -37,7 +37,7 @@ Open `/_raurus` to create the owner account, then use **Edit page** on any page 
 
 ## Documentation site
 
-The public docs and landing page live in [`apps/docs`](apps/docs), built with Astro and Fumadocs.
+The public docs and landing page live in [`apps/docs`](apps/docs), built with Astro and Fumadocs. The landing page doubles as a live Raurus Browser editing demo — press **Edit page** to edit some copy; changes stay in your browser.
 
 ```sh
 pnpm --filter @raurus/docs dev     # http://localhost:4321/raurus/

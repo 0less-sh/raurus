@@ -43,7 +43,7 @@ const serializedJsonLd =
         : JSON.stringify(jsonLd).replaceAll("<", "\\u003c");
 ---
 
-<html lang="en" class="dark" transition:animate="none">
+<html lang="en" class="dark" data-raurus-theme="dark" transition:animate="none">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -123,6 +123,7 @@ const serializedJsonLd =
                 root.classList.remove("light", "dark");
                 root.classList.add(theme);
                 root.style.colorScheme = theme;
+                root.setAttribute("data-raurus-theme", theme);
             })();
         </script>
         {serializedJsonLd && (
