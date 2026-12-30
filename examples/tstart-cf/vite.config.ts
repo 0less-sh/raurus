@@ -15,6 +15,18 @@ export default defineConfig(({ mode }) => {
             // The client entry includes Raurus's editing UI and widget bundle.
             chunkSizeWarningLimit: 600,
         },
+        optimizeDeps: {
+            // Keep @ui-sdk core and renderer unbundled so SSR shares one module
+            // graph (duplicated internal WeakMaps break usePrimitive) and dev
+            // does not re-optimize after discovering @ui-sdk packages mid-session.
+            exclude: [
+                "@ui-sdk/core",
+                "@ui-sdk/core/renderer",
+                "@ui-sdk/react",
+                "@ui-sdk/react/primitive",
+                "@ui-sdk/web",
+            ],
+        },
         resolve: {
             tsconfigPaths: true,
         },
