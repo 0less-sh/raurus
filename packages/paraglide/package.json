@@ -1,6 +1,6 @@
 {
     "name": "@raurus/paraglide",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Paraglide JS i18n adapter for Raurus Page paths and locale policies",
     "homepage": "https://github.com/0less-sh/raurus#readme",
     "bugs": {

@@ -1,5 +1,13 @@
 # @raurus/i18next
 
+## 0.1.1
+
+### Patch Changes
+
+- [#31](https://github.com/0less-sh/raurus/pull/31) [`57ecebb`](https://github.com/0less-sh/raurus/commit/57ecebbde1c5bf7115b000483d5116a05d8e4b87) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Retrigger the Changesets release for all published `@raurus/*` packages.
+- Updated dependencies [[`57ecebb`](https://github.com/0less-sh/raurus/commit/57ecebbde1c5bf7115b000483d5116a05d8e4b87)]:
+  - @raurus/core@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes
