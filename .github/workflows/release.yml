@@ -75,7 +75,9 @@ jobs:
               uses: actions/configure-pages@v5
 
             - name: Build docs
-              run: vp run @raurus/docs#build
+              # The docs app imports workspace packages by their built dist
+              # exports, so build those package dependencies first.
+              run: vp run --filter '@raurus/docs...' build
               env:
                   PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
                   PUBLIC_SITE_URL: ${{ steps.pages.outputs.origin }}
