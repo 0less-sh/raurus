@@ -1,6 +1,6 @@
 ---
 title: Examples
-description: Five complete apps to run, copy, and learn from.
+description: Six complete apps to run, copy, and learn from.
 ---
 
 Every example in [`examples/`](https://github.com/0less-sh/raurus/tree/main/examples) is a complete app with its own README and end-to-end tests. Clone the repo, install dependencies once, and run the one you need.
@@ -41,6 +41,22 @@ Open [http://localhost:3004/](http://localhost:3004/).
 
 - Uses `browser.providerKey` on `<RaurusProvider>` so **Clear browser content** restores authored JSX.
 - Works under React `StrictMode`; the hook and controller clean up after themselves.
+- Also shows a dynamic URL nav and separate app and Raurus UI themes.
+
+## Vue without a server [#vue]
+
+**Path:** [`examples/vue-no-server`](https://github.com/0less-sh/raurus/tree/main/examples/vue-no-server)
+
+Vite+ and Vue 3 using `RaurusEditableText`, `RaurusEditableImage`, and `RaurusEditableLink` from `@raurus/vue`, with `useRaurusBrowser` from `@raurus/browser-vue` for IndexedDB Drafts and Published pages. No Raurus server.
+
+```bash
+pnpm --filter vue-no-server-example dev
+```
+
+Open [http://localhost:3005/](http://localhost:3005/).
+
+- Uses `browser.providerKey.value` on `<RaurusProvider>` so **Clear browser content** restores authored template content.
+- Disposes the hook/controller with the component scope.
 - Also shows a dynamic URL nav and separate app and Raurus UI themes.
 
 ## Vinext / Next App Router + Cloudflare Workers [#vinext]
@@ -95,5 +111,5 @@ Open [http://localhost:3000/_raurus](http://localhost:3000/_raurus) for Setup.
 - Shows how `baseURL` can be resolved per request on Workers.
 
 <Callout title="Browser editing is browser-local">
-The two no-server examples enable editing for every visitor as a demo shortcut. Browser content is stored per browser and origin in IndexedDB and can be cleared or evicted. For shared content and a real Owner boundary, use the server-backed examples.
+The no-server examples enable editing for every visitor as a demo shortcut. Browser content is stored per browser and origin in IndexedDB and can be cleared or evicted. For shared content and a real Owner boundary, use the server-backed examples.
 </Callout>

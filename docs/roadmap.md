@@ -17,8 +17,8 @@ Extract seams, extend adapters, and close integration and deployment gaps that l
 - [ ] Adopt `better-auth/minimal` exports and replace Kysely with a Drizzle client for all SQL-based storage, including schema migrations; research how non-SQL drivers such as MongoDB fit (`better-auth/minimal` ships Better Auth without the Kysely client or code).
 - [ ] Expand database/storage adapter coverage and automated schema migration helpers.
 - [ ] Add admin route mounting helpers for frameworks where the configured admin prefix collides with file-system routing conventions.
-- [ ] Add non-React server-backed page client and session-binding parity with `useRaurusPage`/`RaurusPageProvider` (core already ships custom-element launcher, editable, and Drawer elements, and `@raurus/browser` covers Browser editing DOM wiring).
-- [ ] Research support for additional framework bindings beyond React: Vue, Svelte, and Solid, including shared binding structure and Browser editing adapters.
+- [ ] Add non-React server-backed page client and session-binding parity with `useRaurusPage`/`RaurusPageProvider` (core already ships custom-element launcher, editable, and Drawer elements, `@raurus/browser` covers Browser editing DOM wiring, and `@raurus/vue` provides the Vue framework and Browser editing bindings).
+- [x] Implement and document the Vue framework binding (`@raurus/vue`) and opt-in Browser editing adapter (`@raurus/browser-vue`), with the [`examples/vue-no-server`](../examples/vue-no-server) Browser editing example, Storybook stories, unit tests, and E2E coverage. Svelte and Solid bindings remain future framework work.
 - [ ] Research meta-framework integrations for those bindings and other frameworks: Nuxt, SvelteKit, SolidStart, Astro, and similar, including Page snapshot loaders and admin route integration.
 - [ ] Lazy-load editor overlays and their bundles only for owner sessions to reduce visitor payload.
 - [ ] Add static/ISR deployment guidance and helpers for session-aware launchers without leaking owner chrome into shared caches.

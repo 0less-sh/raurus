@@ -1,11 +1,11 @@
 ---
 title: Raurus
-description: Visual editing, right on the page — with React, plain HTML, or no server at all.
+description: Visual editing, right on the page — with React, Vue, plain HTML, or no server at all.
 ---
 
 Raurus is a small visual editing layer for websites. Mark text, links, and images as editable fields, then edit them right where they render. Changes autosave to a Draft and go live only when you press Publish.
 
-It ships as framework-agnostic Web Components with a React binding, a fetch-first server backend, a browser-only editor, and thin adapters for TanStack Start, Vinext, and three i18n libraries.
+It ships as framework-agnostic Web Components with React and Vue bindings, a fetch-first server backend, a browser-only editor, and thin adapters for TanStack Start, Vinext, and three i18n libraries.
 
 ```tsx
 import { useRaurusBrowser } from "@raurus/browser-react";
@@ -29,8 +29,8 @@ export const Page = () => {
 ## Start here
 
 <Cards>
-  <Card title="Getting started" description="Pick React, plain HTML, or a server-backed setup and make your first editable field." href="/docs/getting-started" />
-  <Card title="Examples" description="Run five complete apps, from Browser editing with no backend to TanStack Start on Cloudflare Workers." href="/docs/examples" />
+  <Card title="Getting started" description="Pick React, Vue, plain HTML, or a server-backed setup and make your first editable field." href="/docs/getting-started" />
+  <Card title="Examples" description="Run six complete apps, from Browser editing with no backend to TanStack Start on Cloudflare Workers." href="/docs/examples" />
   <Card title="Integrations" description="Framework and meta-framework bindings, plus i18n adapters for Paraglide, next-intl, and i18next." href="/docs/integrations" />
   <Card title="Core concepts" description="Placeholders, Drafts, Published pages, snapshots, and Edit capability." href="/docs/concepts" />
   <Card title="Architecture" description="How the pieces fit together under the hood, from capture to Publish." href="/docs/architecture" />
@@ -40,6 +40,7 @@ export const Page = () => {
 
 - **Plain HTML, no server** — `@raurus/core` Web Components plus `@raurus/browser` for IndexedDB Drafts and Published pages.
 - **React, no server** — `@raurus/react` components with `useRaurusBrowser` from `@raurus/browser-react`.
+- **Vue, no server** — `@raurus/vue` components with `useRaurusBrowser` from `@raurus/browser-vue`.
 - **React with a server** — `@raurus/server` adds owner login, an admin dashboard, shared Drafts, uploads, and Published page snapshots.
 
 <Callout title="Version note">

@@ -1,0 +1,66 @@
+{
+    "name": "@raurus/vue",
+    "version": "0.1.0",
+    "description": "Vue 3 components and hooks for Raurus visual editing built on @raurus/core",
+    "homepage": "https://github.com/0less-sh/raurus#readme",
+    "bugs": {
+        "url": "https://github.com/0less-sh/raurus/issues"
+    },
+    "license": "MIT",
+    "author": "Rayhan Hamada <rayhanhamada@gmail.com>",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/0less-sh/raurus.git",
+        "directory": "packages/vue"
+    },
+    "files": [
+        "dist",
+        "style.css"
+    ],
+    "type": "module",
+    "exports": {
+        ".": "./dist/index.js",
+        "./package.json": "./package.json",
+        "./style.css": "./style.css"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "build": "vp pack",
+        "dev": "vp pack --watch",
+        "test": "vp run @raurus/core#build && vp test run",
+        "typecheck": "vp run @raurus/core#build && vue-tsc --noEmit",
+        "prepublishOnly": "vp run build",
+        "storybook": "vp run @raurus/core#build && storybook dev -p 6008",
+        "build-storybook": "vp run @raurus/core#build && storybook build"
+    },
+    "dependencies": {
+        "@raurus/core": "workspace:*",
+        "@ui-sdk/vue": "0.1.0-beta.25"
+    },
+    "devDependencies": {
+        "@chromatic-com/storybook": "5.6.1",
+        "@storybook/addon-mcp": "11.0.5",
+        "@storybook/addon-vitest": "11.0.5",
+        "@storybook/vue3-vite": "11.0.5",
+        "@tsconfig/strictest": "^2.0.9",
+        "@types/node": "^26.6.12",
+        "@typescript/native": "catalog:",
+        "@ui-sdk/core": "0.1.0-beta.25",
+        "@vitejs/plugin-vue": "^6.1.2",
+        "@vitest/browser-playwright": "catalog:",
+        "playwright": "catalog:",
+        "storybook": "11.0.5",
+        "typescript": "catalog:typescript6",
+        "vite": "catalog:",
+        "vite-plus": "catalog:",
+        "vitest": "catalog:",
+        "vue": "^3.5.48",
+        "vue-tsc": "^3.4.5"
+    },
+    "peerDependencies": {
+        "@ui-sdk/core": "^0.1.0-beta.25",
+        "vue": ">=3.5"
+    }
+}

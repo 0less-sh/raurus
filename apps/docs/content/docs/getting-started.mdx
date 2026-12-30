@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Add Raurus to a React or plain HTML page in a few minutes.
+description: Add Raurus to a React, Vue, or plain HTML page in a few minutes.
 ---
 
 Pick the setup that matches your app. Every path ends with the same editing loop: make content editable, change it in place, save a Draft, then publish.
@@ -66,6 +66,39 @@ export const Page = () => {
 ```
 
 That is enough to run **Browser editing**. Open the page, click the Launcher (or double-click any editable field) to enter Edit mode, change something, and press **Publish**. See [Browser editing](/docs/browser-editing) for storage details and `clear()` / `flush()` controls.
+
+## Vue without a server
+
+Vue 3 uses `@raurus/vue` and the optional `@raurus/browser-vue` bindings.
+
+```sh tab="pnpm"
+pnpm add @raurus/vue @raurus/browser-vue @ui-sdk/core
+```
+
+```sh tab="npm"
+npm install @raurus/vue @raurus/browser-vue @ui-sdk/core
+```
+
+```vue
+<script setup lang="ts">
+import { useRaurusBrowser } from "@raurus/browser-vue";
+import { RaurusEditableText, RaurusProvider } from "@raurus/vue";
+import "@raurus/vue/style.css";
+
+const browser = useRaurusBrowser();
+</script>
+
+<template>
+    <RaurusProvider
+        :key="browser.providerKey.value"
+        v-bind="browser.providerProps.value"
+    >
+        <RaurusEditableText as="h1" id="hero-title">
+            Edit this page
+        </RaurusEditableText>
+    </RaurusProvider>
+</template>
+```
 
 ## React with a server
 
