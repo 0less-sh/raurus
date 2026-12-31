@@ -37,8 +37,8 @@
     "scripts": {
         "build": "vp run @raurus/vite-custom-plugins#build && vp pack",
         "dev": "vp pack --watch",
-        "test": "vp run @raurus/vite-custom-plugins#build && vp test run",
-        "typecheck": "vp run @raurus/vite-custom-plugins#build && tsc --noEmit",
+        "test": "vp run @raurus/vite-custom-plugins#build && vp run @raurus/core#build && vp test run",
+        "typecheck": "vp run @raurus/vite-custom-plugins#build && vp run @raurus/core#build && tsc --noEmit",
         "prepublishOnly": "vp run build"
     },
     "dependencies": {
