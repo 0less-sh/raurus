@@ -1,6 +1,6 @@
 # @raurus/vue
 
-Vue 3 components and composables for Raurus visual editing built on `@raurus/core`. The package exposes `RaurusProvider`, editable components, Drawer/Launcher/IdTooltip components, Page path helpers, and Raurus UI theme helpers.
+Vue 3 components and composables for Raurus visual editing built on `@raurus/core`. The package exposes `RaurusProvider`, `RaurusPageProvider`/`useRaurusPage` for server-backed page content, editable components, Drawer/Launcher/IdTooltip components, Page path helpers, and Raurus UI theme helpers.
 
 ## Install
 
@@ -28,6 +28,31 @@ import { RaurusEditableText, RaurusProvider } from "@raurus/vue";
 ```
 
 Give each editable a stable explicit `id` or `placeholderId`. `@raurus/vue/style.css` forwards `@raurus/core/style.css`.
+
+For server-backed pages, use `RaurusPageProvider` (or `useRaurusPage` with `RaurusProvider`):
+
+```vue
+<script setup lang="ts">
+import { RaurusEditableText, RaurusPageProvider } from "@raurus/vue";
+
+const snapshot = {
+    pageId: "/about",
+    placeholders: [{ placeholder_id: "hero", type: "text", content: "Hello" }],
+    canEdit: true,
+    hasUnpublishedDraft: false,
+};
+</script>
+
+<template>
+    <RaurusPageProvider :initial-snapshot="snapshot">
+        <RaurusEditableText as="h1" id="hero"
+            >Authored fallback</RaurusEditableText
+        >
+    </RaurusPageProvider>
+</template>
+```
+
+`useRaurusPage` accepts `apiPath`, `adminPath`, `debounceMs`, `fetcher`, `pageId`, `pagePaths`, `locale`, `initialSnapshot`, `onDirtyChange`, `blocker`, and `registerFlush`, mirroring the React hook over the shared `@raurus/client` Page client. `RaurusPageProvider` also renders `fallback` while loading and `errorFallback` (or a `role="alert"` paragraph) on failure.
 
 For Browser editing, install the optional `@raurus/browser-vue` package:
 

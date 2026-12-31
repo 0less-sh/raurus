@@ -13,7 +13,11 @@ export default defineConfig({
         entry: ["./src/index.ts"],
         deps: {
             resolveDepSubpath: true,
-            neverBundle: ["@raurus/core", "@raurus/core/placeholders"],
+            neverBundle: [
+                "@raurus/core",
+                "@raurus/core/page-paths",
+                "@raurus/core/placeholders",
+            ],
         },
     },
 });

@@ -30,13 +30,14 @@
         "build": "vp pack",
         "dev": "vp pack --watch",
         "play": "vp dev",
-        "test": "vp run @raurus/core#build && vp test run",
-        "typecheck": "vp run @raurus/core#build && tsc --noEmit",
+        "test": "vp run @raurus/core#build && vp run @raurus/client#build && vp test run",
+        "typecheck": "vp run @raurus/core#build && vp run @raurus/client#build && tsc --noEmit",
         "prepublishOnly": "vp run build",
         "storybook": "vp run @raurus/core#build && storybook dev -p 6007",
         "build-storybook": "vp run @raurus/core#build && storybook build"
     },
     "dependencies": {
+        "@raurus/client": "workspace:*",
         "@raurus/core": "workspace:*",
         "@ui-sdk/react": "0.1.0-beta.25"
     },

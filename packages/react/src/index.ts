@@ -47,9 +47,9 @@ export {
     DEFAULT_DEBOUNCE_MS,
     PAGE_LOAD_SOURCES,
     PAGE_LOAD_SOURCE_ENUM,
-} from "./hooks/constants";
+} from "@raurus/client";
 
-export type { PageLoadSource } from "./hooks/constants";
+export type { PageLoadSource } from "@raurus/client";
 
 export { RaurusDrawer } from "./components/drawer";
 

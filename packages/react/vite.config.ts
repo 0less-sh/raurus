@@ -64,6 +64,7 @@ export default defineConfig({
         deps: {
             resolveDepSubpath: true,
             neverBundle: [
+                "@raurus/client",
                 "@raurus/core",
                 "@raurus/core/page-paths",
                 "@raurus/core/pathname",

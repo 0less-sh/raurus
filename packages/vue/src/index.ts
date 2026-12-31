@@ -67,6 +67,10 @@ export type { RaurusLauncherProps } from "./components/overlays/launcher";
 
 export { RaurusProvider, useRaurus } from "./components/provider";
 
+export { RaurusPageProvider } from "./components/raurus-page-provider";
+
+export type { RaurusPageProviderProps } from "./components/raurus-page-provider";
+
 export type {
     RaurusContextValue,
     RaurusProviderProps,
@@ -78,6 +82,14 @@ export { RaurusPlaceholderRegistryKey } from "./context";
 export type { RaurusPlaceholderRegistry } from "./context";
 
 export { normalizePathname, usePathname } from "./hooks/use-pathname";
+
+export { useRaurusPage } from "./hooks/use-raurus-page";
+
+export type {
+    RaurusPageSnapshot,
+    UseRaurusPageOptions,
+    UseRaurusPageResult,
+} from "./hooks/use-raurus-page";
 
 export {
     createCookieLocaleRaurusPagePaths,

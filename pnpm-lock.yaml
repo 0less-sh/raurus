@@ -984,6 +984,9 @@ importers:
 
   packages/react:
     dependencies:
+      '@raurus/client':
+        specifier: workspace:*
+        version: link:../client
       '@raurus/core':
         specifier: workspace:*
         version: link:../core
@@ -1222,6 +1225,9 @@ importers:
 
   packages/vue:
     dependencies:
+      '@raurus/client':
+        specifier: workspace:*
+        version: link:../client
       '@raurus/core':
         specifier: workspace:*
         version: link:../core

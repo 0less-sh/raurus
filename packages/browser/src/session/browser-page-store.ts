@@ -259,6 +259,15 @@ export const createBrowserPageStore = (
                 ),
             };
         },
+        loadPublishedPlaceholders: async () => {
+            try {
+                await ensureLoaded();
+            } catch (error: unknown) {
+                throw reportError(error, "Could not load browser content.");
+            }
+
+            return await resolvedList(storedPublished);
+        },
         loadDraft: async () => {
             try {
                 await ensureLoaded();

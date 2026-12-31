@@ -25,6 +25,8 @@ export interface PageStoreImageContext {
 export interface PageStore {
     /** Loads the Published page and owner Edit capability for the current viewer. */
     loadPublished: () => Promise<PageStorePublished>;
+    /** Reloads Published Placeholders without changing the viewer capability; defaults to `loadPublished`. */
+    loadPublishedPlaceholders?: () => Promise<Data[]>;
     /** Loads Draft Placeholders for edit mode. */
     loadDraft: () => Promise<Data[]>;
     /** Writes one Placeholder to the Draft. */

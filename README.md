@@ -13,7 +13,7 @@ Raurus ships web components at its core, React and Vue clients, Browser editing 
 | `@raurus/core` | Core Raurus package: framework-agnostic visual editing elements built with UI SDK Web Components plus shared framework runtime contracts, Page path and i18n locale contracts (`@raurus/core/page-paths`), browser pathname store (`@raurus/core/pathname`), and theme helpers (`@raurus/core/theme`) |
 | `@raurus/react` | React components and server-backed page hooks for Raurus |
 | `@raurus/vue` | Vue 3 components and composables for Raurus |
-| `@raurus/client` | Framework-neutral `PageStore` seam, HTTP content adapter, and Page authorization errors for server-backed page clients |
+| `@raurus/client` | Framework-neutral `PageStore` seam, HTTP content adapter, `createPageClient` page state machine, and Page authorization errors for server-backed page clients |
 | `@raurus/browser` | Browser editing Draft/Published page persistence and Browser assets in IndexedDB for no-server editing |
 | `@raurus/browser-react` | Optional React Browser editing bindings (`useRaurusBrowser`, `RaurusBrowserProvider`) over `@raurus/browser` and `@raurus/react` |
 | `@raurus/browser-vue` | Optional Vue 3 Browser editing bindings (`useRaurusBrowser`, `RaurusBrowserProvider`) over `@raurus/browser` and `@raurus/vue` |

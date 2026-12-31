@@ -7,6 +7,7 @@ description: Vue 3 components and composables from @raurus/vue.
 
 - `RaurusProvider`, `RaurusEditable`, `RaurusEditableText`, `RaurusEditableImage`, and `RaurusEditableLink`
 - `RaurusDrawer`, `RaurusLauncher`, and `RaurusIdTooltip`
+- `RaurusPageProvider` and `useRaurusPage` for server-backed pages over `@raurus/client`
 - `useRaurus` and `usePathname`
 - Page path and Raurus UI theme re-exports from `@raurus/core`
 
@@ -14,4 +15,4 @@ An optional addition sits on top:
 
 - **`@raurus/browser-vue`** adds `useRaurusBrowser` and `RaurusBrowserProvider` for Browser editing. Vue apps without Browser editing do not install it.
 
-Server-backed Vue page parity is planned; start with the [Vue no-server example](/docs/examples#vue), or read [Browser editing](/docs/browser-editing).
+For server-backed pages, `RaurusPageProvider` and `useRaurusPage` mirror the React page client (Published/Draft loading, session revalidation, debounced saves, Publish, image upload, SSR snapshots, and `pagePaths`/`locale` Page ids). For no-server editing, start with the [Vue no-server example](/docs/examples#vue), or read [Browser editing](/docs/browser-editing).

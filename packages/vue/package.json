@@ -29,13 +29,14 @@
     "scripts": {
         "build": "vp pack",
         "dev": "vp pack --watch",
-        "test": "vp run @raurus/core#build && vp test run",
-        "typecheck": "vp run @raurus/core#build && vue-tsc --noEmit",
+        "test": "vp run @raurus/core#build && vp run @raurus/client#build && vp test run",
+        "typecheck": "vp run @raurus/core#build && vp run @raurus/client#build && vue-tsc --noEmit",
         "prepublishOnly": "vp run build",
         "storybook": "vp run @raurus/core#build && storybook dev -p 6008",
         "build-storybook": "vp run @raurus/core#build && storybook build"
     },
     "dependencies": {
+        "@raurus/client": "workspace:*",
         "@raurus/core": "workspace:*",
         "@ui-sdk/vue": "0.1.0-beta.25"
     },

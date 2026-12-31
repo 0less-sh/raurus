@@ -198,6 +198,14 @@ const buildStore: (
     const { pageId } = options;
     const pageUrl = `${apiPath}/pages/${encodeURIComponent(pageId)}`;
 
+    const loadPublishedPlaceholders = async () => {
+        const response = await fetcher(pageUrl, {
+            credentials: "same-origin",
+        });
+
+        return await readPlaceholders(response);
+    };
+
     return {
         loadPublished: async () => {
             const sessionPromise = fetcher(`${adminPath}/session`, {
@@ -220,6 +228,7 @@ const buildStore: (
 
             return { placeholders, canEdit };
         },
+        loadPublishedPlaceholders,
         loadDraft: async () => {
             const response = await fetcher(`${pageUrl}/draft`, {
                 credentials: "same-origin",
