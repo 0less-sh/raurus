@@ -23,7 +23,7 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 | --- | --- | --- | --- |
 | Framework binding | Implemented | `@raurus/vue` | Vue 3 components/composables over `@raurus/core` |
 | Browser editing | Implemented | `@raurus/browser-vue`; [`examples/vue-no-server`](../../examples/vue-no-server) | Separate opt-in adapter package per [ADR-0009](../adr/0009-separate-browser-framework-adapters.md) |
-| Server-backed page client | Planned | Roadmap item for non-React server-backed page client parity | `@raurus/vue` currently exposes Provider and editable bindings; `useRaurusPage`/`RaurusPageProvider` parity is not yet implemented |
+| Server-backed page client | Planned | Roadmap item for Vue server-backed page client parity over the shared Page client | `@raurus/vue` currently exposes Provider and editable bindings; `useRaurusPage`/`RaurusPageProvider` parity is not yet implemented |
 | Dynamic paths and i18n routing | Implemented | `@raurus/vue` `usePathname`/`useRaurusBrowser` `pagePaths`, `locale`; `@raurus/core/page-paths` and adapters; [`examples/vue-no-server`](../../examples/vue-no-server) dynamic URL nav | Browser editing resolves basePath, locale Page id policies, and rewrites; dynamic URL nav demonstrates isolated IndexedDB Browser content per concrete pathname; Raurus interface copy is English-only |
 
 ## Meta-framework integrations
