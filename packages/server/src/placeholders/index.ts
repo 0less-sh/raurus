@@ -21,17 +21,18 @@ export type { Data, PlaceholderType } from "@raurus/core/placeholders";
 /** Keep this literal static for @ark/aot precompilation; it matches `PLACEHOLDER_ID_MAX_LENGTH`. */
 export const Identifier = type("1 <= string <= 255");
 
+/** Literal discriminants keep these schemas readable by @ark/aot precompilation. */
 export const TextContentSchema = type({
     "+": "delete",
     placeholder_id: Identifier,
-    type: type.enumerated(PLACEHOLDER_TYPE_ENUM.TEXT),
+    type: type.enumerated("text"),
     content: "string",
 });
 
 export const ImageContentSchema = type({
     "+": "delete",
     placeholder_id: Identifier,
-    type: type.enumerated(PLACEHOLDER_TYPE_ENUM.IMAGE),
+    type: type.enumerated("image"),
     url: "string",
     alt: 'string = ""',
 });
@@ -39,7 +40,7 @@ export const ImageContentSchema = type({
 export const LinkContentSchema = type({
     "+": "delete",
     placeholder_id: Identifier,
-    type: type.enumerated(PLACEHOLDER_TYPE_ENUM.LINK),
+    type: type.enumerated("link"),
     link: "string",
     text: "string",
 });
