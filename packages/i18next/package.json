@@ -40,8 +40,7 @@
         "i18next": "^27.2.17",
         "typescript": "catalog:",
         "vite": "catalog:",
-        "vite-plus": "catalog:",
-        "vitest": "catalog:"
+        "vite-plus": "catalog:"
     },
     "peerDependencies": {
         "i18next": "^27.2.17"

@@ -3,8 +3,6 @@ import { fileURLToPath } from "node:url";
 
 import type { StorybookConfig } from "@storybook/vue3-vite";
 
-const __dirname = import.meta.dirname;
-
 const getAbsolutePath = (value: string) =>
     path.dirname(fileURLToPath(import.meta.resolve(`${value}/package.json`)));
 
@@ -16,14 +14,6 @@ const config: StorybookConfig = {
         getAbsolutePath("@storybook/addon-mcp"),
     ],
     framework: getAbsolutePath("@storybook/vue3-vite"),
-    viteFinal: (viteConfig) => {
-        viteConfig.resolve ??= {};
-        viteConfig.resolve.alias = {
-            "@": path.resolve(__dirname, "../src"),
-        };
-
-        return viteConfig;
-    },
 };
 
 export default config;

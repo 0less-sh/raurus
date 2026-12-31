@@ -40,8 +40,7 @@
         "next-intl": "^4.17.5",
         "typescript": "catalog:",
         "vite": "catalog:",
-        "vite-plus": "catalog:",
-        "vitest": "catalog:"
+        "vite-plus": "catalog:"
     },
     "peerDependencies": {
         "next-intl": "^4.17.5"
