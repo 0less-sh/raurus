@@ -1,11 +1,13 @@
-import { resolvePlaceholderRender } from "@raurus/core";
+import {
+    applyPlaceholderAttributes,
+    resolvePlaceholderRender,
+} from "@raurus/core";
 import { defineComponent, h, isVNode } from "vue";
 import type { VNode, VNodeChild } from "vue";
 
 import { isString } from "../../type-guards";
 import { normalizeEditableContent } from "./children";
 import {
-    applyInitialAttributes,
     RaurusEditablePart,
     authoredFromTarget,
     resolveEditableContent,
@@ -77,7 +79,7 @@ export const RaurusEditable = defineComponent({
                     ? undefined
                     : resolvePlaceholderRender(binding.initialData.value, tag);
 
-            const elementProps = applyInitialAttributes(base, rendered);
+            const elementProps = applyPlaceholderAttributes(base, rendered);
 
             if (rendered?.html !== undefined) {
                 elementProps["innerHTML"] = rendered.html;

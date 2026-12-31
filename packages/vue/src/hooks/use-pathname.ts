@@ -1,48 +1,10 @@
 import { normalizePageId } from "@raurus/core/page-paths";
+import { getBrowserPathname, subscribePathname } from "@raurus/core/pathname";
 import { onScopeDispose, shallowRef } from "vue";
-
-type PathListener = () => void;
-
-const listeners = new Set<PathListener>();
-let installed = false;
-
-const notify = () => {
-    for (const listener of listeners) {
-        listener();
-    }
-};
-
-const install = () => {
-    if (installed || typeof window === "undefined") {
-        return;
-    }
-
-    installed = true;
-
-    const { history } = window;
-    const originalPushState = history.pushState.bind(history);
-    const originalReplaceState = history.replaceState.bind(history);
-
-    history.pushState = function pushState(...args) {
-        originalPushState(...args);
-        notify();
-    };
-
-    history.replaceState = function replaceState(...args) {
-        originalReplaceState(...args);
-        notify();
-    };
-
-    window.addEventListener("popstate", notify);
-    window.addEventListener("hashchange", notify);
-};
 
 export const normalizePathname = normalizePageId;
 
-const read = () =>
-    normalizePathname(
-        typeof window === "undefined" ? "/" : window.location.pathname
-    );
+const read = getBrowserPathname;
 
 /**
  * Reactive normalized browser pathname. An optional server pathname is used
@@ -59,13 +21,9 @@ export const usePathname = (serverPathname?: string) => {
         value.value = read();
     };
 
-    const unsubscribe = () => {
-        listeners.delete(listener);
-    };
+    const unsubscribe = subscribePathname(listener);
 
     if (typeof window !== "undefined") {
-        install();
-        listeners.add(listener);
         onScopeDispose(unsubscribe, true);
     }
 

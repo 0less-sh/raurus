@@ -26,6 +26,10 @@ export { connectBrowserRaurus } from "./session/connect-browser-raurus";
 
 export { createBrowserRaurusController } from "./session/browser-raurus-controller";
 
+export { createBrowserPageStore } from "./session/browser-page-store";
+
+export type { BrowserPageStoreAdapterOptions } from "./session/browser-page-store";
+
 export type {
     ConnectBrowserRaurusOptions,
     BrowserRaurusController,

@@ -1,4 +1,4 @@
-import { raurus, resolvePlaceholderRender } from "@raurus/core";
+import { isDev, raurus, resolvePlaceholderRender } from "@raurus/core";
 import type { Data, PlaceholderRender } from "@raurus/core";
 import { usePart } from "@ui-sdk/vue/primitive";
 import {
@@ -14,35 +14,8 @@ import {
 import type { MaybeRefOrGetter, VNodeArrayChildren, VNodeChild } from "vue";
 
 import { RaurusPlaceholderRegistryKey } from "../../context";
-import { isDev } from "../../dev";
 import { useRaurus } from "../provider";
 import type { EditablePropsMap, EditableSlotProps } from "./types";
-
-export const applyInitialAttributes = (
-    base: EditablePropsMap,
-    rendered: PlaceholderRender | undefined
-) => {
-    if (rendered?.attributes === undefined) {
-        return { ...base };
-    }
-
-    const { attributes } = rendered;
-    const next: EditablePropsMap = {};
-
-    for (const [name, value] of Object.entries(base)) {
-        if (attributes[name] !== null) {
-            next[name] = value;
-        }
-    }
-
-    for (const [name, value] of Object.entries(attributes)) {
-        if (value !== null) {
-            next[name] = value;
-        }
-    }
-
-    return next;
-};
 
 const resolveInitialRender = (data: Data | undefined, tag: string) =>
     data === undefined ? undefined : resolvePlaceholderRender(data, tag);

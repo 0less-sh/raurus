@@ -25,7 +25,12 @@ export default defineConfig({
         },
         entry: ["./src/index.ts"],
         deps: {
-            neverBundle: ["@raurus/core", "@raurus/core/page-paths"],
+            neverBundle: [
+                "@raurus/core",
+                "@raurus/core/page-paths",
+                "@raurus/core/placeholders",
+                "@raurus/client",
+            ],
         },
     },
 });

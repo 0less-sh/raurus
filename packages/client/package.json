@@ -1,0 +1,45 @@
+{
+    "name": "@raurus/client",
+    "version": "0.1.0",
+    "description": "Framework-neutral Page store seam and HTTP adapter for Raurus server-backed content",
+    "homepage": "https://github.com/0less-sh/raurus#readme",
+    "bugs": {
+        "url": "https://github.com/0less-sh/raurus/issues"
+    },
+    "license": "MIT",
+    "author": "Rayhan Hamada <rayhanhamada@gmail.com>",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/0less-sh/raurus.git",
+        "directory": "packages/client"
+    },
+    "files": [
+        "dist"
+    ],
+    "type": "module",
+    "exports": {
+        ".": "./dist/index.js",
+        "./package.json": "./package.json"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "build": "vp pack",
+        "dev": "vp pack --watch",
+        "test": "vp run @raurus/core#build && vp test run",
+        "typecheck": "vp run @raurus/core#build && tsc --noEmit",
+        "prepublishOnly": "vp run build"
+    },
+    "dependencies": {
+        "@raurus/core": "workspace:*"
+    },
+    "devDependencies": {
+        "@tsconfig/strictest": "^2.0.9",
+        "@types/node": "^26.6.12",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vite-plus": "catalog:",
+        "vitest": "catalog:"
+    }
+}

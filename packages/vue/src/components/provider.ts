@@ -1,16 +1,15 @@
-import { raurus } from "@raurus/core";
+import {
+    createRaurusContextValue,
+    createRaurusPlaceholderRegistry,
+    raurus,
+    toRaurusOptions,
+} from "@raurus/core";
 import type { RaurusOptions } from "@raurus/core";
 import { usePart, usePrimitive } from "@ui-sdk/vue/primitive";
 import { defineComponent, h, inject, isVNode, provide, watch } from "vue";
 import type { Component, VNodeChild } from "vue";
 
-import {
-    createRaurusContext,
-    RaurusContextKey,
-    RaurusPlaceholderRegistryKey,
-} from "../context";
-import type { RaurusPlaceholderRegistry } from "../context";
-import { isDev } from "../dev";
+import { RaurusContextKey, RaurusPlaceholderRegistryKey } from "../context";
 import { RaurusDrawer } from "./overlays/drawer";
 import { RaurusIdTooltip } from "./overlays/id-tooltip";
 import { RaurusLauncher } from "./overlays/launcher";
@@ -45,75 +44,25 @@ const runtimeProps = {
     style: { type: null, default: undefined },
 } as const;
 
-const buildOptions = (props: RaurusProviderProps) => {
-    const options: RaurusOptions = {};
-
-    if (props.enableEdit !== undefined) {
-        options.enableEdit = props.enableEdit;
-    }
-
-    if (props.canEdit !== undefined) {
-        options.canEdit = props.canEdit;
-    }
-
-    if (props.dashboardUrl !== undefined) {
-        options.dashboardUrl = props.dashboardUrl;
-    }
-
-    if (props.hasAdminSurface !== undefined) {
-        options.hasAdminSurface = props.hasAdminSurface;
-    }
-
-    if (props.drawerHint !== undefined) {
-        options.drawerHint = props.drawerHint;
-    }
-
-    if (props.saveStatus !== undefined) {
-        options.saveStatus = props.saveStatus;
-    }
-
-    if (props.publishable !== undefined) {
-        options.publishable = props.publishable;
-    }
-
-    if (props.hasUnpublishedDraft !== undefined) {
-        options.hasUnpublishedDraft = props.hasUnpublishedDraft;
-    }
-
-    if (props.onSave !== undefined) {
-        options.onSave = props.onSave;
-    }
-
-    if (props.onPublish !== undefined) {
-        options.onPublish = props.onPublish;
-    }
-
-    if (props.initialPlaceholders !== undefined) {
-        options.initialPlaceholders = props.initialPlaceholders;
-    }
-
-    if (props.onEditModeChange !== undefined) {
-        options.onEditModeChange = props.onEditModeChange;
-    }
-
-    if (props.onSelectedChange !== undefined) {
-        options.onSelectedChange = props.onSelectedChange;
-    }
-
-    if (props.onEditingChange !== undefined) {
-        options.onEditingChange = props.onEditingChange;
-    }
-
-    if (props.onPlaceholderChange !== undefined) {
-        options.onPlaceholderChange = props.onPlaceholderChange;
-    }
-
-    if (props.resolveImage !== undefined) {
-        options.resolveImage = props.resolveImage;
-    }
-
-    return options;
-};
+const buildOptions = (props: RaurusProviderProps) =>
+    toRaurusOptions({
+        enableEdit: props.enableEdit,
+        canEdit: props.canEdit,
+        dashboardUrl: props.dashboardUrl,
+        hasAdminSurface: props.hasAdminSurface,
+        drawerHint: props.drawerHint,
+        saveStatus: props.saveStatus,
+        publishable: props.publishable,
+        hasUnpublishedDraft: props.hasUnpublishedDraft,
+        onSave: props.onSave,
+        onPublish: props.onPublish,
+        initialPlaceholders: props.initialPlaceholders,
+        onEditModeChange: props.onEditModeChange,
+        onSelectedChange: props.onSelectedChange,
+        onEditingChange: props.onEditingChange,
+        onPlaceholderChange: props.onPlaceholderChange,
+        resolveImage: props.resolveImage,
+    });
 
 const isNodeOfType = (value: VNodeChild, component: Component) =>
     isVNode(value) && value.type === component;
@@ -121,36 +70,14 @@ const isNodeOfType = (value: VNodeChild, component: Component) =>
 export const RaurusProvider = defineComponent<RaurusProviderProps>(
     (props, { attrs, slots }) => {
         const handle = usePrimitive(raurus, () => buildOptions(props));
-        const placeholderCounts = new Map<string, number>();
-
-        const registerPlaceholderId = (id: string) => {
-            const count = (placeholderCounts.get(id) ?? 0) + 1;
-            placeholderCounts.set(id, count);
-
-            if (count === 2 && isDev()) {
-                console.warn(
-                    `[Raurus] Duplicate placeholder id "${id}". Each placeholder on a Page needs a unique id; stored content is shared for duplicate ids.`
-                );
-            }
-
-            return () => {
-                const current = placeholderCounts.get(id) ?? 0;
-
-                if (current <= 1) {
-                    placeholderCounts.delete(id);
-                } else {
-                    placeholderCounts.set(id, current - 1);
-                }
-            };
-        };
-
-        const placeholderRegistry: RaurusPlaceholderRegistry = {
-            register: registerPlaceholderId,
-        };
+        const placeholderRegistry = createRaurusPlaceholderRegistry();
 
         provide(RaurusPlaceholderRegistryKey, placeholderRegistry);
 
-        const context = createRaurusContext(handle.api, () => handle.state);
+        const context = createRaurusContextValue(
+            handle.api,
+            () => handle.state
+        );
 
         provide(RaurusContextKey, context);
 

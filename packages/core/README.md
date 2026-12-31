@@ -1,9 +1,11 @@
 # @raurus/core
 
-Core Raurus package: framework-agnostic visual editing Web Components plus pure Page path/i18n locale contracts and theme helpers. Source is grouped under `src/ui/` (Web Components, primitive, placeholders, styles) and `src/util/` (pure Page path and theme helpers).
+Core Raurus package: framework-agnostic visual editing Web Components plus shared framework runtime contracts/helpers, Page path/i18n locale contracts, browser pathname store, and theme helpers. Source is grouped under `src/ui/` (Web Components, primitive, placeholders, shared contracts, styles) and `src/util/` (pure `page-paths`, `pathname`, `dev`, and `theme` helpers).
 
 - `@raurus/core` — browser entry that registers and exports the editing elements, `raurus` primitive helpers, types, user-facing constants, the Page path contracts, and theme helpers.
 - `@raurus/core/page-paths` — pure, server-safe subpath exporting the Page path and identity contracts (`RaurusPagePaths`, `normalizePageId`, path-policy factories) without loading DOM, CSS, or UI SDK code.
+- `@raurus/core/placeholders` — browser-safe Placeholder contract and validation subpath (`parsePlaceholderData`, `isSafePlaceholderUrl`, scheme/data-URL constants, equality/map/clone helpers, and Placeholder content types) without CSS, DOM, or UI SDK code.
+- `@raurus/core/pathname` — browser pathname store (`getBrowserPathname`, `subscribePathname`) over `history.pushState`/`replaceState`, `popstate`, and `hashchange`, without loading CSS or UI SDK code.
 - `@raurus/core/theme` — pure theme contract/helpers (`THEME_ENUM`, `THEMES`, `THEME_ATTRIBUTE`, `THEME_STORAGE_KEY`, read/write/apply helpers) without loading DOM, CSS, or UI SDK code.
 - `@raurus/core/style.css` — bundled core stylesheet.
 

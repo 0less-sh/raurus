@@ -11,6 +11,13 @@ export {
 export { raurus } from "./ui/raurus";
 
 export {
+    EDITABLE_TEXT_TAGS,
+    EDITABLE_TEXT_TAG_ENUM,
+} from "./ui/editable/constants";
+
+export type { RaurusEditableTextTag } from "./ui/editable/constants";
+
+export {
     PLACEHOLDER_TYPE_ENUM,
     PLACEHOLDER_TYPES,
 } from "./ui/placeholders/constants";
@@ -52,9 +59,43 @@ export {
 
 export type { DrawerMode, DrawerSide } from "./ui/raurus/slots/constants";
 
-export { resolvePlaceholderRender } from "./ui/placeholders";
+export {
+    applyPlaceholderAttributes,
+    clonePlaceholderData,
+    isSafePlaceholderUrl,
+    parsePlaceholderData,
+    PLACEHOLDER_ALLOWED_LINK_SCHEMES,
+    PLACEHOLDER_ID_MAX_LENGTH,
+    PLACEHOLDER_IMAGE_DATA_URL_PATTERN,
+    PLACEHOLDER_URL_SCHEME_PATTERN,
+    placeholderListsEqual,
+    placeholderMapsEqual,
+    readPlaceholderUrlScheme,
+    resolvePlaceholderRender,
+    samePlaceholderData,
+    toPlaceholderMap,
+} from "./ui/placeholders";
 
-export type { PlaceholderRender } from "./ui/placeholders";
+export type {
+    PlaceholderInput,
+    PlaceholderPayload,
+    PlaceholderRender,
+} from "./ui/placeholders";
+
+export {
+    createRaurusContextValue,
+    createRaurusPlaceholderRegistry,
+    toRaurusOptions,
+} from "./ui/raurus";
+
+export type {
+    RaurusContextValue,
+    RaurusPlaceholderRegistry,
+} from "./ui/raurus";
+
+export { isDev } from "./util/dev";
+
+export { getBrowserPathname, subscribePathname } from "./util/pathname";
 
 export type {
     EditableProps,

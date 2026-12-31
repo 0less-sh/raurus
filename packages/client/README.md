@@ -1,0 +1,43 @@
+# @raurus/client
+
+Framework-neutral page persistence seam and HTTP adapter for server-backed Raurus page content.
+
+`@raurus/client` defines one page-bound `PageStore` contract for server and browser persistence so framework bindings and server-backed page clients do not reimplement load/save/publish/upload flows. `createHttpPageStore` implements the Raurus server content API and three-step asset upload protocol over an injectable fetch.
+
+## Install
+
+```sh
+pnpm add @raurus/client
+```
+
+## Usage
+
+```ts
+import { createHttpPageStore } from "@raurus/client";
+
+const store = createHttpPageStore({
+    pageId: "/about",
+    // apiPath: "/_raurus/api", // default
+    // adminPath: "/_raurus", // default
+});
+
+const published = await store.loadPublished();
+const draft = await store.loadDraft();
+
+await store.savePlaceholder({
+    placeholder_id: "hero",
+    type: "text",
+    content: "Draft heading",
+});
+await store.publish();
+```
+
+`PageStore` methods are bound to the Page id passed to the factory: `loadPublished`, `loadDraft`, `savePlaceholder`, `publish`, `uploadImage`, `checkSession`, and optional `clear`. `PageAuthorizationError` marks 401/403 responses so clients can revoke Edit capability and prompt sign-in.
+
+`@raurus/browser` implements the same seam with `createBrowserPageStore`, translating browser assets to and from object URLs. Framework packages build their reactive page clients over this contract.
+
+## Scripts
+
+- `pnpm --filter @raurus/client build` — build with `vp pack`.
+- `pnpm --filter @raurus/client test` — build `@raurus/core` and run Node unit tests.
+- `pnpm --filter @raurus/client typecheck` — build `@raurus/core` and check types.

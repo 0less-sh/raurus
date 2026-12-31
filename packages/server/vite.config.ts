@@ -43,7 +43,12 @@ export default defineConfig({
             "./src/storage/r2.ts",
         ],
         deps: {
-            neverBundle: ["@raurus/core/page-paths", "s3mini", /^node:/u],
+            neverBundle: [
+                "@raurus/core/page-paths",
+                "@raurus/core/placeholders",
+                "s3mini",
+                /^node:/u,
+            ],
         },
     },
 });

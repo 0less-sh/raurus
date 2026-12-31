@@ -1,10 +1,9 @@
-import { raurus } from "@raurus/core";
+import { applyPlaceholderAttributes, raurus } from "@raurus/core";
 import { usePart } from "@ui-sdk/vue/primitive";
 import { defineComponent } from "vue";
 
 import { normalizeEditableContent } from "./children";
 import {
-    applyInitialAttributes,
     resolveEditableContent,
     useRaurusEditableRender,
 } from "./editable-shared";
@@ -50,7 +49,7 @@ export const RaurusEditableLink = defineComponent({
                     id: binding.elementId.value,
                 };
 
-                return applyInitialAttributes(base, binding.rendered.value);
+                return applyPlaceholderAttributes(base, binding.rendered.value);
             },
             {
                 tag: "a",

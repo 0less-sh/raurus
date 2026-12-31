@@ -3,19 +3,6 @@
 export {
     EDITABLE_TEXT_TAGS,
     EDITABLE_TEXT_TAG_ENUM,
-} from "./components/constants";
-
-export {
-    DEFAULT_ADMIN_PATH,
-    DEFAULT_API_PATH,
-    DEFAULT_DEBOUNCE_MS,
-    PAGE_LOAD_SOURCES,
-    PAGE_LOAD_SOURCE_ENUM,
-} from "./hooks/constants";
-
-export type { PageLoadSource } from "./hooks/constants";
-
-export {
     DEFAULT_DASHBOARD_URL,
     DEFAULT_DRAWER_HINT,
     DRAWER_DEFAULT_HEIGHT,
@@ -47,7 +34,22 @@ export {
     SELECTED_CHANGE_REASONS,
 } from "@raurus/core";
 
-export type { DrawerMode, DrawerSide, PlaceholderType } from "@raurus/core";
+export type {
+    DrawerMode,
+    DrawerSide,
+    PlaceholderType,
+    RaurusEditableTextTag,
+} from "@raurus/core";
+
+export {
+    DEFAULT_ADMIN_PATH,
+    DEFAULT_API_PATH,
+    DEFAULT_DEBOUNCE_MS,
+    PAGE_LOAD_SOURCES,
+    PAGE_LOAD_SOURCE_ENUM,
+} from "./hooks/constants";
+
+export type { PageLoadSource } from "./hooks/constants";
 
 export { RaurusDrawer } from "./components/drawer";
 
@@ -67,10 +69,7 @@ export type { RaurusEditableLinkProps } from "./components/editable-link";
 
 export { RaurusEditableText } from "./components/editable-text";
 
-export type {
-    RaurusEditableTextProps,
-    RaurusEditableTextTag,
-} from "./components/editable-text";
+export type { RaurusEditableTextProps } from "./components/editable-text";
 
 export { RaurusIdTooltip } from "./components/id-tooltip";
 

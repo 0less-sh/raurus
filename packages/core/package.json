@@ -20,6 +20,8 @@
     "exports": {
         ".": "./dist/index.js",
         "./page-paths": "./dist/util/page-paths.js",
+        "./pathname": "./dist/util/pathname.js",
+        "./placeholders": "./dist/placeholders.js",
         "./theme": "./dist/util/theme.js",
         "./package.json": "./package.json",
         "./style.css": "./dist/style.css"

@@ -1,33 +1,26 @@
-import { raurus } from "@raurus/core";
+import {
+    applyPlaceholderAttributes,
+    EDITABLE_TEXT_TAG_ENUM,
+    raurus,
+} from "@raurus/core";
+import type { RaurusEditableTextTag } from "@raurus/core";
 import { usePart } from "@ui-sdk/vue/primitive";
 import { defineComponent } from "vue";
 
 import { normalizeEditableContent } from "./children";
-import { EDITABLE_TEXT_TAG_ENUM } from "./constants";
 import {
-    applyInitialAttributes,
     resolveEditableContent,
     useRaurusEditableRender,
 } from "./editable-shared";
 import type { EditablePropsMap } from "./types";
 
-export type { RaurusEditableTextTag } from "./constants";
+export type { RaurusEditableTextTag } from "@raurus/core";
 
 export interface RaurusEditableTextProps {
     id?: string;
     placeholderId?: string;
     plainText?: boolean;
-    as?:
-        | "blockquote"
-        | "div"
-        | "h1"
-        | "h2"
-        | "h3"
-        | "h4"
-        | "h5"
-        | "h6"
-        | "p"
-        | "span";
+    as?: RaurusEditableTextTag;
 }
 
 export const RaurusEditableText = defineComponent({
@@ -62,7 +55,7 @@ export const RaurusEditableText = defineComponent({
                 };
 
                 const rendered = binding.rendered.value;
-                const next = applyInitialAttributes(base, rendered);
+                const next = applyPlaceholderAttributes(base, rendered);
 
                 if (rendered?.html !== undefined) {
                     next["innerHTML"] = rendered.html;

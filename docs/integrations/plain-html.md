@@ -8,7 +8,7 @@ All integrations consume `@raurus/core` Web Components as the framework-agnostic
 
 | Package | Description |
 | --- | --- |
-| `@raurus/core` | Core Raurus package: framework-agnostic visual editing elements built with UI SDK Web Components plus Page path contracts (`@raurus/core/page-paths`) and theme helpers (`@raurus/core/theme`) |
+| `@raurus/core` | Core Raurus package: framework-agnostic visual editing elements built with UI SDK Web Components plus shared framework runtime contracts, Page path contracts (`@raurus/core/page-paths`), browser pathname store (`@raurus/core/pathname`), and theme helpers (`@raurus/core/theme`) |
 | `@raurus/browser` | Browser editing Draft/Published page persistence and Browser assets in IndexedDB |
 
 ## Examples

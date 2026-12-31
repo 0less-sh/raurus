@@ -1,16 +1,15 @@
 "use client";
 
-import { raurus } from "@raurus/core";
+import { EDITABLE_TEXT_TAG_ENUM, raurus } from "@raurus/core";
+import type { RaurusEditableTextTag } from "@raurus/core";
 import type { PartProps } from "@ui-sdk/react/primitive";
 import { usePart } from "@ui-sdk/react/primitive";
 import { Fragment } from "react";
 import type { ReactNode } from "react";
 
-import { EDITABLE_TEXT_TAG_ENUM } from "./constants";
-import type { RaurusEditableTextTag } from "./constants";
 import { useRaurusEditable, withEditableProps } from "./editable-shared";
 
-export type { RaurusEditableTextTag } from "./constants";
+export type { RaurusEditableTextTag } from "@raurus/core";
 
 export type RaurusEditableTextProps = Omit<
     PartProps<"div">,

@@ -36,6 +36,7 @@ export default defineConfig({
             neverBundle: [
                 "@raurus/core",
                 "@raurus/core/page-paths",
+                "@raurus/core/pathname",
                 "@raurus/browser",
                 "@raurus/vue",
                 "@ui-sdk/core",

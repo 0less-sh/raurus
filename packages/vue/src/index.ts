@@ -1,7 +1,4 @@
-export {
-    EDITABLE_TEXT_TAGS,
-    EDITABLE_TEXT_TAG_ENUM,
-} from "./components/editable/constants";
+export { EDITABLE_TEXT_TAGS, EDITABLE_TEXT_TAG_ENUM } from "@raurus/core";
 
 export {
     DEFAULT_DASHBOARD_URL,

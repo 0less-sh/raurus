@@ -78,6 +78,32 @@ export const readPlaceholderData: (el: HTMLElement, id: string) => Data = (
     };
 };
 
+export const applyPlaceholderAttributes = <T extends Record<string, unknown>>(
+    base: T,
+    rendered: PlaceholderRender | undefined
+) => {
+    if (rendered?.attributes === undefined) {
+        return { ...base };
+    }
+
+    const { attributes } = rendered;
+    const next = { ...base };
+
+    for (const name of Object.keys(next)) {
+        if (attributes[name] === null) {
+            Reflect.deleteProperty(next, name);
+        }
+    }
+
+    for (const [name, value] of Object.entries(attributes)) {
+        if (value !== null) {
+            Reflect.set(next, name, value);
+        }
+    }
+
+    return next;
+};
+
 export const applyPlaceholderData = (el: HTMLElement, data: Data) => {
     const rendered = resolvePlaceholderRender(data, el.tagName);
 
@@ -103,35 +129,20 @@ export const applyPlaceholderData = (el: HTMLElement, data: Data) => {
     }
 };
 
-export const samePlaceholderData = (left: Data | undefined, right: Data) => {
-    if (
-        !left ||
-        left.placeholder_id !== right.placeholder_id ||
-        left.type !== right.type
-    ) {
-        return false;
-    }
+export {
+    clonePlaceholderData,
+    parsePlaceholderData,
+    placeholderListsEqual,
+    placeholderMapsEqual,
+    samePlaceholderData,
+    toPlaceholderMap,
+} from "./shared";
 
-    if (
-        left.type === PLACEHOLDER_TYPE_ENUM.TEXT &&
-        right.type === PLACEHOLDER_TYPE_ENUM.TEXT
-    ) {
-        return left.content === right.content;
-    }
-
-    if (
-        left.type === PLACEHOLDER_TYPE_ENUM.IMAGE &&
-        right.type === PLACEHOLDER_TYPE_ENUM.IMAGE
-    ) {
-        return left.url === right.url && left.alt === right.alt;
-    }
-
-    if (
-        left.type === PLACEHOLDER_TYPE_ENUM.LINK &&
-        right.type === PLACEHOLDER_TYPE_ENUM.LINK
-    ) {
-        return left.link === right.link && left.text === right.text;
-    }
-
-    return false;
-};
+export {
+    isSafePlaceholderUrl,
+    PLACEHOLDER_ALLOWED_LINK_SCHEMES,
+    PLACEHOLDER_ID_MAX_LENGTH,
+    PLACEHOLDER_IMAGE_DATA_URL_PATTERN,
+    PLACEHOLDER_URL_SCHEME_PATTERN,
+    readPlaceholderUrlScheme,
+} from "./shared";

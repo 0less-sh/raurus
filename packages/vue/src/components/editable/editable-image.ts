@@ -1,11 +1,8 @@
-import { raurus } from "@raurus/core";
+import { applyPlaceholderAttributes, raurus } from "@raurus/core";
 import { usePart } from "@ui-sdk/vue/primitive";
 import { defineComponent } from "vue";
 
-import {
-    applyInitialAttributes,
-    useRaurusEditableRender,
-} from "./editable-shared";
+import { useRaurusEditableRender } from "./editable-shared";
 import type { EditablePropsMap } from "./types";
 
 export interface RaurusEditableImageProps {
@@ -48,7 +45,7 @@ export const RaurusEditableImage = defineComponent({
                     src: props.src,
                 };
 
-                return applyInitialAttributes(base, binding.rendered.value);
+                return applyPlaceholderAttributes(base, binding.rendered.value);
             },
             "img"
         );

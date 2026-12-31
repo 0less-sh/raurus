@@ -1,9 +1,5 @@
-import { isString } from "./type-guards";
+const isString = (value: unknown): value is string => typeof value === "string";
 
-/**
- * Development-mode detection that works in Vite/Vitest and server runtimes
- * without assuming Node globals exist in browser bundles.
- */
 export const isDev = () => {
     // SAFETY: globalThis is always present; process.env is optional in browser bundles.
     const runtime = globalThis as {

@@ -4,6 +4,8 @@ import {
     PLACEHOLDER_CHANGE_REASON_ENUM,
     PLACEHOLDER_TYPE_ENUM,
     SAVE_STATUS_ENUM,
+    placeholderMapsEqual,
+    toPlaceholderMap,
 } from "@raurus/core";
 import type {
     Data,
@@ -178,14 +180,6 @@ const readPlaceholders = async (response: Response) => {
 const errorMessage = (error: Error | undefined, fallback: string) =>
     error !== undefined && error.message.length > 0 ? error.message : fallback;
 
-const toPlaceholderMap = (placeholders: readonly Data[]) =>
-    new Map(
-        placeholders.map((placeholder) => [
-            placeholder.placeholder_id,
-            placeholder,
-        ])
-    );
-
 interface PublishResponse {
     published: boolean;
     placeholders: Map<string, Data>;
@@ -219,57 +213,6 @@ const parsePublishResponse: (body: JsonValue | null) => PublishResponse = (
         published,
         placeholders: toPlaceholderMap(placeholders),
     };
-};
-
-const samePlaceholderData = (left: Data, right: Data) => {
-    if (
-        left.placeholder_id !== right.placeholder_id ||
-        left.type !== right.type
-    ) {
-        return false;
-    }
-
-    if (
-        left.type === PLACEHOLDER_TYPE_ENUM.TEXT &&
-        right.type === PLACEHOLDER_TYPE_ENUM.TEXT
-    ) {
-        return left.content === right.content;
-    }
-
-    if (
-        left.type === PLACEHOLDER_TYPE_ENUM.IMAGE &&
-        right.type === PLACEHOLDER_TYPE_ENUM.IMAGE
-    ) {
-        return left.url === right.url && left.alt === right.alt;
-    }
-
-    if (
-        left.type === PLACEHOLDER_TYPE_ENUM.LINK &&
-        right.type === PLACEHOLDER_TYPE_ENUM.LINK
-    ) {
-        return left.link === right.link && left.text === right.text;
-    }
-
-    return false;
-};
-
-const placeholderMapsEqual = (
-    left: ReadonlyMap<string, Data>,
-    right: ReadonlyMap<string, Data>
-) => {
-    if (left.size !== right.size) {
-        return false;
-    }
-
-    for (const [id, data] of left) {
-        const other = right.get(id);
-
-        if (other === undefined || !samePlaceholderData(data, other)) {
-            return false;
-        }
-    }
-
-    return true;
 };
 
 const loadSession = async (fetcher: Fetcher, adminPath: string) => {

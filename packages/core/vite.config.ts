@@ -67,7 +67,9 @@ export default defineConfig({
         },
         entry: [
             "./src/index.ts",
+            "./src/placeholders.ts",
             "./src/util/page-paths.ts",
+            "./src/util/pathname.ts",
             "./src/util/theme.ts",
         ],
         plugins: [tailwindPlugin(), injectCssPlugin()],

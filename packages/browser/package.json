@@ -28,11 +28,12 @@
     "scripts": {
         "build": "vp pack",
         "dev": "vp pack --watch",
-        "test": "vp run @raurus/core#build && vp test run",
-        "typecheck": "vp run @raurus/core#build && tsc --noEmit",
+        "test": "vp run @raurus/core#build && vp run @raurus/client#build && vp test run",
+        "typecheck": "vp run @raurus/core#build && vp run @raurus/client#build && tsc --noEmit",
         "prepublishOnly": "vp run build"
     },
     "dependencies": {
+        "@raurus/client": "workspace:*",
         "@raurus/core": "workspace:*"
     },
     "devDependencies": {

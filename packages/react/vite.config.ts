@@ -66,6 +66,7 @@ export default defineConfig({
             neverBundle: [
                 "@raurus/core",
                 "@raurus/core/page-paths",
+                "@raurus/core/pathname",
                 "@ui-sdk/core",
                 "@ui-sdk/react",
                 "react",
