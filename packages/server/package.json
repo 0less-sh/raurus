@@ -42,8 +42,8 @@
         "prepublishOnly": "vp run build"
     },
     "dependencies": {
-        "@orpc/openapi": "2.0.0-beta.55",
-        "@orpc/server": "2.0.0-beta.55",
+        "@orpc/openapi": "^2.0.1",
+        "@orpc/server": "^2.0.1",
         "@raurus/core": "workspace:*",
         "@valibot/to-json-schema": "catalog:",
         "better-auth": "catalog:",
