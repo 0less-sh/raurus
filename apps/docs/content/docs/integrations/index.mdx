@@ -13,7 +13,7 @@ description: Framework, meta-framework, and i18n adapters for Raurus.
 <Cards>
   <Card title="Plain HTML / Web Components" description="Use @raurus/core directly in static HTML, with Browser editing or your own server handler." href="/docs/integrations/plain-html" />
   <Card title="React" description="React 19 components and hooks, with optional Browser editing or server-backed snapshots." href="/docs/integrations/react" />
-  <Card title="Vue" description="Vue 3 components and composables, with optional Browser editing." href="/docs/integrations/vue" />
+  <Card title="Vue" description="Vue 3 components and composables, with optional Browser editing or server-backed pages." href="/docs/integrations/vue" />
   <Card title="Vinext / Next App Router" description="Server snapshot loader, proxy helper, client provider, and client API re-exports." href="/docs/integrations/vinext" />
   <Card title="TanStack Start" description="Server snapshot loader, flush-aware client provider, and client API re-exports." href="/docs/integrations/tanstack-start" />
 </Cards>
@@ -34,4 +34,4 @@ description: Framework, meta-framework, and i18n adapters for Raurus.
 | Framework & meta-framework | `@raurus/core`, `@raurus/react`, `@raurus/browser-react`, `@raurus/vue`, `@raurus/browser-vue`, `@raurus/vinext`, `@raurus/tstart-react` |
 | i18n | `@raurus/paraglide`, `@raurus/next-intl`, `@raurus/i18next` |
 
-Server-backed editing lives in `@raurus/server` and is shared by the React meta-framework adapters. Browser editing persistence lives in `@raurus/browser`; the React and Vue bindings are the optional `@raurus/browser-react` and `@raurus/browser-vue` packages.
+Server-backed editing lives in `@raurus/server`; the shared `@raurus/client` Page client backs React and Vue page hooks, and the React meta-framework adapters. Browser editing persistence lives in `@raurus/browser`; the React and Vue bindings are the optional `@raurus/browser-react` and `@raurus/browser-vue` packages.

@@ -18,7 +18,7 @@ A **Placeholder** is a piece of page content with a stable, page-local `id` and 
 An **Editable field** is the element that renders a Placeholder:
 
 - `<raurus-editable>` in plain HTML/DOM, with its first native child deciding text, image, or link.
-- `RaurusEditableText`, `RaurusEditableImage`, `RaurusEditableLink`, or `RaurusEditable` in React.
+- `RaurusEditableText`, `RaurusEditableImage`, `RaurusEditableLink`, or `RaurusEditable` in React and Vue.
 
 Changing an `id` points to a different Placeholder. Changing the target tag keeps the same stored value; only content that fits the tag renders. Text Placeholders hold HTML; links need a string; images need `src` and `alt`.
 
@@ -33,9 +33,9 @@ Stored values are overrides. Deleting every override returns the page to its aut
 The **Provider** owns the editing session for the page it wraps: Edit mode, selection, editing, and the Placeholder store. It also mounts the overlays: Launcher, IdTooltip, and Drawer.
 
 - `<raurus-provider>` in plain HTML.
-- `<RaurusProvider>` in React, or `<RaurusPageProvider>` / adapter providers that also load server content.
+- `<RaurusProvider>` in React or Vue, or `<RaurusPageProvider>` / adapter providers that also load server content.
 
-You can drive the same state through the Provider's imperative `RaurusApi` or the React `useRaurus()` hook.
+You can drive the same state through the Provider's imperative `RaurusApi`, React's `useRaurus()`, or Vue's `useRaurus()`.
 
 ## Edit mode, selection, and editing
 

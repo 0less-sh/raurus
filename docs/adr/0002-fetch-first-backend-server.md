@@ -6,6 +6,8 @@
 >
 > Update 2026-12-26: the repository seam gained `listPages` for the session-protected client-side Dashboard endpoints in [ADR-0007](0007-client-side-dashboard-editing.md), and [ADR-0008](0008-browser-editing-without-server.md) adds Browser editing without a server. The seam design below still stands.
 >
+> Update 2026-12-31: oRPC was upgraded from the `2.0.0-beta.55` line to stable `2.0.1`; `@orpc/server` and `@orpc/openapi` remain pinned together.
+>
 - Schema validation uses Valibot. OpenAPI JSON Schema conversion uses Valibot's Standard JSON Schema implementation (`~standard.jsonSchema`) via `@valibot/to-json-schema`, with `ReadableStream` response bodies documented as `{ type: "string", format: "binary" }`.
 
 Raurus needs a backend for editing content: placeholders stored per page and image uploads stored in object storage. The server ships as a fetch-API module that a framework mounts under a configurable path, and depends on two seams: object storage and a content repository. Framework-specific route files and provider adapters are thin glue around one core module. Local development ships as Node-only storage/repository adapters behind subpath exports rather than files duplicated in each example.
@@ -32,7 +34,7 @@ framework route file (one-line Request → Response forward)
        └─ ObjectStorage             pre-signed uploads, object read/head/delete
 ```
 
-The HTTP layer is built on oRPC 2 beta: an `OpenAPIHandler` from `@orpc/openapi/fetch` exposes procedures defined with `os` in `router.ts`, validates requests and responses with Valibot schemas via Standard Schema, and backs `OpenAPIReferenceHandlerPlugin` so Scalar serves the docs UI and OpenAPI JSON document. oRPC owns routing, OpenAPI metadata, body parsing, and error serialization; procedures own upload state transitions, asset URL resolution, and domain errors. Adapters only translate storage and persistence calls. The core handler is stateless per request and uses Web APIs only (`Request`, `Response`, `ReadableStream`, `crypto.randomUUID`), so it runs on Node 20+, Bun, Deno, and Workers without Node built-ins or compatibility flags. Node built-ins live only in the Node-only local adapter subpaths.
+The HTTP layer is built on stable oRPC 2 (`2.0.1`): an `OpenAPIHandler` from `@orpc/openapi/fetch` exposes procedures defined with `os` in `router.ts`, validates requests and responses with Valibot schemas via Standard Schema, and backs `OpenAPIReferenceHandlerPlugin` so Scalar serves the docs UI and OpenAPI JSON document. oRPC owns routing, OpenAPI metadata, body parsing, and error serialization; procedures own upload state transitions, asset URL resolution, and domain errors. Adapters only translate storage and persistence calls. The core handler is stateless per request and uses Web APIs only (`Request`, `Response`, `ReadableStream`, `crypto.randomUUID`), so it runs on Node 20+, Bun, Deno, and Workers without Node built-ins or compatibility flags. Node built-ins live only in the Node-only local adapter subpaths.
 
 ### Server module
 
@@ -55,13 +57,13 @@ const server = createRaurusServer({
 
 `upload.path` resolves once against `path` (default `{path}/uploads`, e.g. `/_raurus/api/uploads`). The same resolved path is passed to `storage.createUploadUrl({ ..., uploadPath })` and to `handleUploadRequest`, and `upload.maxBytes` is the single size limit shared by local upload handling, declaration checks, and completion checks. Object storage ignores `uploadPath`.
 
-oRPC's `OpenAPIReferenceHandlerPlugin` serves the Scalar API reference at `{path}/docs` (or `docs.path`) and the OpenAPI document at `{path}/spec.json` (or `docs.specPath`) by default, keeping at least one segment below the mount prefix so every framework catch-all route matches; set `docs: false` to disable both. The OpenAPI document is produced by `OpenAPIGenerator` with Valibot's Standard JSON Schema support (`~standard.jsonSchema`) and documents both success and error response schemas. oRPC packages are pinned on the 2.0 beta line and should be upgraded together.
+oRPC's `OpenAPIReferenceHandlerPlugin` serves the Scalar API reference at `{path}/docs` (or `docs.path`) and the OpenAPI document at `{path}/spec.json` (or `docs.specPath`) by default, keeping at least one segment below the mount prefix so every framework catch-all route matches; set `docs: false` to disable both. The OpenAPI document is produced by `OpenAPIGenerator` with Valibot's Standard JSON Schema support (`~standard.jsonSchema`) and documents both success and error response schemas. oRPC packages are pinned together on the stable `2.0.1` line and should be upgraded together.
 
 `server.fetch` is an own arrow-function property, safe to pass detached to `Bun.serve`, `Deno.serve`, or a framework handler. The framework catch-all route must be mounted where the path matches `path`; the handler still checks the prefix and returns 404 for anything outside it. Asset URLs generated for private storage use the same `path` prefix.
 
 ### HTTP API
 
-Placeholder payloads mirror `@raurus/core`'s `Data` union (`text`, `image`, `link`) and are validated at the boundary. `pageId` and `placeholderId` are URL-encoded path segments; split the raw pathname before decoding so an encoded `/` stays inside one segment. Pages are namespaces, not stored entities: a page with no placeholders returns 200 with an empty array.
+Placeholder shapes and safe URL rules come from `@raurus/core/placeholders`; server request/response schemas remain Valibot-owned. `pageId` and `placeholderId` are URL-encoded path segments; split the raw pathname before decoding so an encoded `/` stays inside one segment. Pages are namespaces, not stored entities: a page with no placeholders returns 200 with an empty array.
 
 | Method | Path | Body / Result |
 | --- | --- | --- |
@@ -207,12 +209,12 @@ The handler is tested directly through its interface with `createMemoryRepositor
 
 ## Risks and non-goals
 
-- **Authentication/authorization is not in the core handler.** These routes can mutate content, so deployments must wrap `server.fetch` with app middleware/hooks (every framework above has a server middleware seam). A future optional operation-aware authorizer can live behind the same seam.
+- **Authentication/authorization is not in the core handler.** These routes can mutate content, so deployments must wrap `server.fetch` with app middleware/hooks (every framework above has a server middleware seam). The operation-aware authorizer is provided at composition time by `createRaurusAuth`/`createRaurusAuthorize` (see [ADR-0003](0003-raurus-admin-surface.md)); the low-level handler can still be called with a custom `authorize` or `allowAnonymousWrites`.
 - **Last-write-wins per placeholder.** No locking or ETag/If-Match conflict detection in v1; two editors changing the same placeholder concurrently overwrite each other. Different placeholders on a page do not conflict because each is its own row/document.
 - **Pending assets are not garbage-collected.** An upload that is never completed leaves a pending metadata row and an unreferenced object; a cleanup job is future work. Local development persists these under `.data` until it is deleted.
 - **Pre-signed PUTs do not enforce size client-side at storage.** `maxBytes` is checked at completion; an oversized object can temporarily exist until `complete` deletes it (or bucket-side policies are added). Local upload handling checks `Content-Length` and the received byte count before writing.
-- **Node-only local adapters.** `@raurus/server/storage/local` and `@raurus/server/database/local` use Node built-ins and `node:sqlite` (Node >= 22.5, release-candidate stability upstream); they are subpath exports and must not be imported in Workers or browser bundles. The core handler and other adapters stay Web-API-only.
-- **Image transformation, page registry/listing, multi-tenant isolation, versioning/migrations beyond lazy table creation, and shared client/server schema generation** are out of scope. Placeholder wire types duplicate `@raurus/core`'s discriminated union; extract a shared schema package if the contract grows.
+- **Node-only local adapters.** `@raurus/server/storage/local` and `@raurus/server/database/local` use Node built-ins and `node:sqlite` (requires Node >= 22.5; the repo runtime is Node >= 24 per its docs); they are subpath exports and must not be imported in Workers or browser bundles. The core handler and other adapters stay Web-API-only.
+- **Image transformation, page registry/listing, multi-tenant isolation, versioning/migrations beyond lazy table creation, and shared client/server schema generation** are out of scope. Placeholder shapes and URL rules are shared through `@raurus/core/placeholders`; server request/response schemas remain Valibot-owned.
 
 ## References
 
@@ -228,5 +230,4 @@ The handler is tested directly through its interface with `createMemoryRepositor
 - Cloudflare D1 database API: <https://developers.cloudflare.com/d1/worker-api/d1-database/>
 - oRPC OpenAPI handler and reference plugin: <https://orpc.dev/docs/openapi/openapi-handler>, <https://orpc.dev/docs/plugins/openapi-reference>
 - Valibot integration with oRPC: <https://orpc.dev/docs/integrations/valibot>
-- Valibot precompilation: <https://valibot.io/docs/precompile>
 - Valibot schema syntax: <https://valibot.io/docs/>

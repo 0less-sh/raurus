@@ -102,6 +102,7 @@ const browser = useRaurusBrowser();
 
 - **Draft** and **Published page** Placeholder values, keyed by Page id and stored together per page record.
 - **Browser assets** — image blobs stored under stable `browser-asset:<id>` references. At runtime they resolve to cached `blob:` object URLs, which are never persisted.
+- The browser adapter implements the shared `PageStore` seam from `@raurus/client` through `createBrowserPageStore`, so custom integrations can reuse `createPageClient` without theme or framework coupling.
 - Defaults: database `raurus-browser`, 400 ms Draft debounce, 10 MiB image limit, and png/jpeg/webp/gif/avif image types. Override `databaseName`, `debounceMs`, `maxAssetBytes`, `allowedImageTypes`, or `store` if needed.
 
 ```ts

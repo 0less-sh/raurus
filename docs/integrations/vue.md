@@ -1,12 +1,12 @@
 # Vue
 
-Framework integration for Raurus. Last updated: 2026-12-30.
+Framework integration for Raurus. Last updated: 2026-12-31.
 
 ## Packages
 
 | Package | Description |
 | --- | --- |
-| `@raurus/vue` | Vue 3 components and composables over `@raurus/core`, re-exporting Page path and Raurus UI theme helpers |
+| `@raurus/vue` | Vue 3 components, composables, and server-backed page hooks over `@raurus/core` and `@raurus/client`, re-exporting Page path and Raurus UI theme helpers |
 | `@raurus/browser-vue` | Optional Vue 3 Browser editing bindings over `@raurus/browser` and `@raurus/vue` |
 
 i18n library adapters `@raurus/paraglide`, `@raurus/next-intl`, and `@raurus/i18next` produce the `RaurusPagePaths` policy consumed by Raurus hooks/providers; apps install/import the adapter for their library instead of depending on `@raurus/core` directly for Page paths.
@@ -23,12 +23,12 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 | --- | --- | --- | --- |
 | Framework binding | Implemented | `@raurus/vue` | Vue 3 components/composables over `@raurus/core` |
 | Browser editing | Implemented | `@raurus/browser-vue`; [`examples/vue-no-server`](../../examples/vue-no-server) | Separate opt-in adapter package per [ADR-0009](../adr/0009-separate-browser-framework-adapters.md) |
-| Server-backed page client | Implemented | `useRaurusPage`, `RaurusPageProvider` over `@raurus/client` `createPageClient` | Mirrors React page loading, session refresh, debounced saves, Publish, image upload, SSR snapshots, and `pagePaths`/`locale` Page ids; no dedicated Vue server example or E2E app yet |
-| Dynamic paths and i18n routing | Implemented | `@raurus/vue` `usePathname`/`useRaurusBrowser` `pagePaths`, `locale`; `@raurus/core/page-paths` and adapters; [`examples/vue-no-server`](../../examples/vue-no-server) dynamic URL nav | Browser editing resolves basePath, locale Page id policies, and rewrites; dynamic URL nav demonstrates isolated IndexedDB Browser content per concrete pathname; Raurus interface copy is English-only |
+| Server-backed page client | Implemented | `@raurus/client` `createPageClient`/`createHttpPageStore`; `@raurus/vue` `useRaurusPage`, `RaurusPageProvider` | Uses the shared Page client for page loading, session refresh, debounced saves, Publish, image upload, SSR snapshots, and `pagePaths`/`locale` Page ids; no dedicated Vue server example or E2E app yet |
+| Dynamic paths and i18n routing | Implemented | `@raurus/vue` `usePathname`; `@raurus/browser-vue` `useRaurusBrowser` `pagePaths`, `locale`; `@raurus/vue` `useRaurusPage` `pagePaths`, `locale`; `@raurus/core/page-paths` and adapters; [`examples/vue-no-server`](../../examples/vue-no-server) dynamic URL nav | Server-backed and Browser editing resolve basePath, locale Page id policies, and rewrites; dynamic URL nav demonstrates isolated IndexedDB Browser content per concrete pathname; Raurus interface copy is English-only |
 
 ## Meta-framework integrations
 
-Nuxt support is planned with other non-React meta-framework integrations (see [Roadmap](../roadmap.md)).
+Nuxt support is planned with other non-React meta-framework integrations (see [Roadmap](../roadmap.md)); a Vue server-backed example is also planned.
 
 ## Related
 

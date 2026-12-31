@@ -1,6 +1,6 @@
 # @raurus/client
 
-Framework-neutral page persistence seam and HTTP adapter for server-backed Raurus page content.
+Framework-neutral page persistence seam, HTTP adapter, and shared page client for server-backed Raurus page content.
 
 `@raurus/client` defines one page-bound `PageStore` contract for server and browser persistence so framework bindings and server-backed page clients do not reimplement load/save/publish/upload flows. `createHttpPageStore` implements the Raurus server content API and three-step asset upload protocol over an injectable fetch.
 

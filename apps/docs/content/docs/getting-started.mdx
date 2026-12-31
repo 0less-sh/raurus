@@ -136,6 +136,29 @@ Open `/_raurus` to create the first Owner account once with your setup token. Do
 - [Vinext / Next App Router](/docs/integrations/vinext)
 - [TanStack Start](/docs/integrations/tanstack-start)
 
+### Vue with a server
+
+The same `@raurus/server` handler serves Vue apps through `RaurusPageProvider` and `useRaurusPage` from `@raurus/vue`:
+
+```vue
+<script setup lang="ts">
+import { RaurusEditableText, RaurusPageProvider } from "@raurus/vue";
+import { pagePaths } from "./page-paths";
+
+const locale = "en";
+</script>
+
+<template>
+    <RaurusPageProvider :page-paths="pagePaths" :locale="locale">
+        <RaurusEditableText as="h1" id="hero-title">
+            Edit this page
+        </RaurusEditableText>
+    </RaurusPageProvider>
+</template>
+```
+
+`RaurusPageProvider` and `useRaurusPage` use the same shared `@raurus/client` Page client as React, including Published/Draft loading, session refresh, debounced saves, Publish, image upload, SSR snapshots, and `pagePaths`/`locale` Page identity. A dedicated Vue server example is still roadmap work; use the Vinext or TanStack Start examples for the backend wiring.
+
 The full backend story lives in [Server-backed editing](/docs/server-backend).
 
 ## Plain HTML without a server

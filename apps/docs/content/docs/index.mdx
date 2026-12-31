@@ -36,12 +36,12 @@ export const Page = () => {
   <Card title="Architecture" description="How the pieces fit together under the hood, from capture to Publish." href="/docs/architecture" />
 </Cards>
 
-## Three ways to use it
+## Ways to use it
 
 - **Plain HTML, no server** — `@raurus/core` Web Components plus `@raurus/browser` for IndexedDB Drafts and Published pages.
 - **React, no server** — `@raurus/react` components with `useRaurusBrowser` from `@raurus/browser-react`.
 - **Vue, no server** — `@raurus/vue` components with `useRaurusBrowser` from `@raurus/browser-vue`.
-- **React with a server** — `@raurus/server` adds owner login, an admin dashboard, shared Drafts, uploads, and Published page snapshots.
+- **React or Vue with a server** — `@raurus/server` adds owner login, an admin dashboard, shared Drafts, uploads, and Published page snapshots, wired through `RaurusPageProvider` in either framework.
 
 <Callout title="Version note">
 These docs track the latest changes on `main`, including work that has not been released yet. Versioned documentation for each package release is planned for later.

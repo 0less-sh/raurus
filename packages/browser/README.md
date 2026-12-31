@@ -58,9 +58,9 @@ Without options, `connectBrowserRaurus`:
 
 Defaults are exported as `DEFAULT_BROWSER_DEBOUNCE_MS`, `DEFAULT_BROWSER_MAX_ASSET_BYTES`, `DEFAULT_BROWSER_ALLOWED_IMAGE_TYPES`, `DEFAULT_BROWSER_DATABASE_NAME`, and `DEFAULT_BROWSER_DRAWER_HINT`. `normalizeBrowserPageId(pathname)` exposes Page id normalization and delegates to `@raurus/core/page-paths`'s `normalizePageId`.
 
-## React
+## React and Vue
 
-Use `useRaurusBrowser` or `RaurusBrowserProvider` from `@raurus/browser-react` for React apps; both wrap `createBrowserRaurusController` and pass `BrowserRaurusProviderProps` (`initialPlaceholders`, flags, callbacks, `resolveImage`) to `RaurusProvider` from `@raurus/react` without manipulating custom-element DOM attributes. `useRaurusBrowser` also exposes `ready`, `placeholders`, `providerKey`, state (`saveStatus`, `hasUnpublishedDraft`, `publishable`), `flush`, and `clear`; pass `key={browser.providerKey}` on `RaurusProvider` so `clear()` remounts authored React JSX (`RaurusBrowserProvider` does this internally). `@raurus/react` stays free of Browser editing; see ADR-0009.
+Use `useRaurusBrowser` or `RaurusBrowserProvider` from `@raurus/browser-react` for React apps, or `@raurus/browser-vue` for Vue apps; each wraps `createBrowserRaurusController` and passes `BrowserRaurusProviderProps` (`initialPlaceholders`, flags, callbacks, `resolveImage`) to its framework Provider without manipulating custom-element DOM attributes. Both expose `ready`, `placeholders`, `providerKey`, state (`saveStatus`, `hasUnpublishedDraft`, `publishable`), `flush`, and `clear` (React values, Vue refs); bind `providerKey` as the Provider `key` so `clear()` remounts authored markup (each `RaurusBrowserProvider` does this internally). Base framework packages stay free of Browser editing; see ADR-0009.
 
 ## Low-level store and controller
 
@@ -68,8 +68,10 @@ Use `useRaurusBrowser` or `RaurusBrowserProvider` from `@raurus/browser-react` f
 
 `createIndexedDbBrowserStore({ databaseName?, indexedDB? })` returns a `BrowserPageStore` with `loadPage`, `saveDraft`, `publishPage`, `clearPage`, `createAsset`, `getAsset`, `deleteAsset`, and `close`. Stored Page content uses `browser-asset:<assetId>` image URLs (exported as `BROWSER_ASSET_URL_PREFIX`); the controller translates them to object URLs for the Provider and back at the save boundary. Inject a custom store through `store` when you need another browser storage backend. Storage failures throw `BrowserStorageError`.
 
+`createBrowserPageStore({ store, pageId, ... })` adapts a `BrowserPageStore` to the shared page-bound `PageStore` seam in `@raurus/client` for shared page client flows, including browser-asset object-URL translation and save validation.
+
 ## Scripts
 
-- `pnpm --filter @raurus/browser test` — build `@raurus/core` and run Chromium browser tests
-- `pnpm --filter @raurus/browser typecheck` — build `@raurus/core` and run TypeScript check
+- `pnpm --filter @raurus/browser test` — build `@raurus/core`/`@raurus/client` and run Chromium browser tests
+- `pnpm --filter @raurus/browser typecheck` — build `@raurus/core`/`@raurus/client` and run TypeScript check
 - `pnpm --filter @raurus/browser build` — build `dist/`

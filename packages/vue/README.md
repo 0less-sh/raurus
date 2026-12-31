@@ -52,7 +52,7 @@ const snapshot = {
 </template>
 ```
 
-`useRaurusPage` accepts `apiPath`, `adminPath`, `debounceMs`, `fetcher`, `pageId`, `pagePaths`, `locale`, `initialSnapshot`, `onDirtyChange`, `blocker`, and `registerFlush`, mirroring the React hook over the shared `@raurus/client` Page client. `RaurusPageProvider` also renders `fallback` while loading and `errorFallback` (or a `role="alert"` paragraph) on failure.
+`useRaurusPage` accepts `apiPath`, `adminPath`, `debounceMs`, `fetcher`, `pageId`, `pagePaths`, `locale`, `initialSnapshot`, `onDirtyChange`, `blocker`, and `registerFlush`, mirroring the React hook over the shared `@raurus/client` Page client and `createHttpPageStore`. Vue `RaurusPageProvider`/`useRaurusPage` and Browser `useRaurusBrowser`/`RaurusBrowserProvider` are the server-backed and no-server entry points respectively. `RaurusPageProvider` also renders `fallback` while loading and `errorFallback` (or a `role="alert"` paragraph) on failure.
 
 For Browser editing, install the optional `@raurus/browser-vue` package:
 

@@ -1,10 +1,10 @@
 # @raurus/client
 
-Framework-neutral page persistence seam and HTTP adapter for server-backed Raurus page content. Shared workspace conventions live in [AGENTS.md](../../AGENTS.md).
+Framework-neutral page persistence seam, HTTP adapter, and shared Page client for server-backed Raurus page content. Shared workspace conventions live in [AGENTS.md](../../AGENTS.md).
 
 ## Layout
 
-- `src/index.ts` — public entry; exports `PageStore` types, `createHttpPageStore`, `PageAuthorizationError`, HTTP adapter types/options, shared page-client default paths/debounce, and `PAGE_LOAD_SOURCE_ENUM`/`PAGE_LOAD_SOURCES`/`PageLoadSource`.
+- `src/index.ts` — public entry; exports `PageStore` types, `createHttpPageStore`, `PageAuthorizationError`, HTTP adapter types/options, `createPageClient` and its state/snapshot types, `resolvePageTarget`/`trimTrailingSlash`, shared page-client default paths/debounce, and `PAGE_LOAD_SOURCE_ENUM`/`PAGE_LOAD_SOURCES`/`PageLoadSource`.
 - `src/page-store.ts` — page-bound `PageStore` contract (`loadPublished`, `loadDraft`, `savePlaceholder`, `publish`, `uploadImage`, `checkSession`, optional `clear`) and result/image-context types. `PageStorePublished` carries `hasUnpublishedDraft?` as an optional owner-side hint.
 - `src/http-page-store.ts` — `createHttpPageStore({ pageId, apiPath?, adminPath?, fetcher? })` implementing the Raurus server content and three-step asset-upload protocol over an injectable fetch. Parses every response before updating state, maps 401/403 to `PageAuthorizationError`, validates stored Placeholder shapes and safe URL schemes through `@raurus/core/placeholders`, and never imports framework packages.
 - `src/page-client.ts` — framework-neutral `createPageClient({ store, pageId, debounceMs, initialSnapshot?, onDirtyChange? })` state machine: Published/Draft loading, session checks on focus/visibility, serialized debounced saves, dirty and unpublished-Draft tracking, Publish, image upload, navigation/leave guards, and `PageClientState` subscription. Framework hooks wrap it with their own reactive subscriptions and option plumbing.

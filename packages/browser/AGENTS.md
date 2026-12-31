@@ -17,7 +17,7 @@ Browser editing Draft and Published page persistence for Raurus using IndexedDB 
 
 ## Behavior and Standards
 
-- Keep `@raurus/core` free of IndexedDB and fetch/persistence logic; `@raurus/browser` owns browser storage, object-URL lifecycle, and the headless browser editing controller. `connectBrowserRaurus` is only the `<raurus-provider>` DOM adapter. The optional React Browser editing adapter (`useRaurusBrowser`/`RaurusBrowserProvider`) lives in `@raurus/browser-react` and composes this package with `@raurus/react`; keep this package free of React (ADR-0009). Only `@raurus/core` types/API are referenced (build keeps `@raurus/core` external; no React dependency here).
+- Keep `@raurus/core` free of IndexedDB and fetch/persistence logic; `@raurus/browser` owns browser storage, object-URL lifecycle, and the headless browser editing controller. `connectBrowserRaurus` is only the `<raurus-provider>` DOM adapter. Optional framework adapters live in `@raurus/browser-react` and `@raurus/browser-vue`; keep this package free of framework imports (ADR-0009). It depends on `@raurus/core` and the shared `@raurus/client` seam (build keeps both external).
 - `@raurus/core` `hasAdminSurface` and `drawerHint` options drive the Drawer: `hasAdminSurface` defaults true, so to hide Dashboard/logout controls for browser editing set the `has-admin-surface="false"` attribute (setting the boolean property to false only removes the attribute, which falls back to the default true); the position and Raurus UI theme menu switches remain. `drawerHint` is state-synced copy. `publishable` also defaults true; disable with the `publishable="false"` attribute. Raurus interface copy is English-only; do not add locale/translator provider options.
 - Provider DOM contract: value options (`onSave`, `onPublish`, `resolveImage`) are properties; callback options (`placeholderchange`, `editmodechange`) are DOM events with `event.detail.value`. `hasUnpublishedDraft` reflects saved Draft differences only (`!dirty && draft !== published`), matching the Launcher “Draft saved” cue; dirty edits keep Publish disabled.
 - `browser-asset:<id>` is the only persisted image identity; never persist `blob:` URLs. Reuse one cached object URL per asset id across Draft/Published so equality comparisons work, translate `blob:` URLs back to stable references at save, and always revoke object URLs when content is cleared/replaced/disconnected. Missing assets load with an empty URL and report an error.
@@ -28,6 +28,6 @@ Browser editing Draft and Published page persistence for Raurus using IndexedDB 
 
 ## Testing
 
-- `pnpm --filter @raurus/browser test` builds `@raurus/core` first because Vite resolves its `dist/` exports, then runs browser tests in Chromium (Playwright).
-- `pnpm --filter @raurus/browser typecheck` builds `@raurus/core` then runs `tsc --noEmit`; `pnpm --filter @raurus/browser build` runs `vp pack`. Root `pnpm check` covers formatting/lint/type checks.
+- `pnpm --filter @raurus/browser test` builds `@raurus/core` and `@raurus/client`, then runs browser tests in Chromium (Playwright).
+- `pnpm --filter @raurus/browser typecheck` builds `@raurus/core` and `@raurus/client`, then runs `tsc --noEmit`; `pnpm --filter @raurus/browser build` runs `vp pack`. Root `pnpm check` covers formatting/lint/type checks.
 - Browser tests use unique IndexedDB database names and close/delete them after each test; keep asset/object-URL cleanup deterministic when adding cases.

@@ -2,7 +2,7 @@
 
 Status: implemented (v1) on 2026-12-22. Decisions recorded 2026-12-21; see "Decisions" below.
 
-> Update 2026-12-26: later decisions changed parts of the v1 record below. Page snapshots now include the owner-only `hasUnpublishedDraft` hint and Draft/Published page semantics follow [ADR-0005](../adr/0005-draft-published-page-snapshots.md); Drawer controls follow [ADR-0006](../adr/0006-drawer-position-modes-and-controls.md); the Dashboard is client-side per [ADR-0007](../adr/0007-client-side-dashboard-editing.md); Browser editing adds a no-server path per [ADR-0008](../adr/0008-browser-editing-without-server.md); `basePath`/rewrites/locale Page paths and i18n library adapters follow [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md); and separate Raurus UI theme switching follows [ADR-0011](../adr/0011-separate-raurus-ui-theme.md). Current behavior lives in the ADRs and package `AGENTS.md` files; the text below remains the original 2026-12-21 research record.
+> Update 2026-12-31: later decisions changed parts of the v1 record below. Page snapshots now include the owner-only `hasUnpublishedDraft` hint and Draft/Published page semantics follow [ADR-0005](../adr/0005-draft-published-page-snapshots.md); Drawer controls follow [ADR-0006](../adr/0006-drawer-position-modes-and-controls.md); the Dashboard is client-side per [ADR-0007](../adr/0007-client-side-dashboard-editing.md); Browser editing adds a no-server path per [ADR-0008](../adr/0008-browser-editing-without-server.md); `basePath`/rewrites/locale Page paths and i18n library adapters follow [ADR-0010](../adr/0010-dynamic-paths-and-i18n.md); separate Raurus UI theme switching follows [ADR-0011](../adr/0011-separate-raurus-ui-theme.md); and the shared Page client now lives in `@raurus/client` (`createPageClient`, `createHttpPageStore`, `resolvePageTarget`), wrapped by `useRaurusPage`/`RaurusPageProvider` in both React and Vue. Current behavior lives in the current source and the ADRs/package `AGENTS.md` files; the text below remains the original 2026-12-21 research record.
 
 ## Question
 
@@ -12,19 +12,19 @@ Is `@raurus/server` sufficient for server-side data fetching? If not, what shoul
 
 Core `@raurus/server` is sufficient as the HTTP data source, but not sufficient end-to-end for server-side fetching and SSR hydration.
 
-Today:
+At research time:
 
 - `createRaurus` exposes only `fetch(request): Promise<Response>`.
 - Content endpoint: `GET {path}/pages/{pageId}` returns `{ pageId, placeholders }`.
 - Session/capability endpoint: `GET {adminPath}/session` returns `{ authenticated, canEdit }`.
-- `RaurusPageProvider` is `"use client"` and always calls `useRaurusPage`.
+- `RaurusPageProvider` is `"use client"` and always calls `useRaurusPage`; this was the pre-implementation behavior (React `useRaurusPage` and Vue parity now share `@raurus/client` `createPageClient`).
 - `useRaurusPage` fetches placeholders + session in `useEffect` after mount; there is no `initialPlaceholders`, `initialCanEdit`, or snapshot option.
 - `usePathname()` returns `/` from `getServerSnapshot()`, so it cannot supply the real SSR pathname.
 - `RaurusEditable` renders JSX children; stored placeholder data is applied in its DOM `bind` callback, not during server render.
 
 Therefore:
 
-1. **Core additions are required** for the React layer to consume an SSR snapshot and avoid the initial client fetch.
+1. **Core additions are required** for framework SSR layers to consume a snapshot and avoid the initial client fetch. (Resolved: `@raurus/server` `getPageSnapshot`, `@raurus/client`/framework bindings, and adapter loaders.)
 2. **Thin framework-specific adapter packages are required** for request pathname extraction, cookie/session forwarding, framework loader/RSC wiring, cache policy, and navigation behavior.
 
 Keep `@raurus/server` Request/Response-only per ADR-0002; do not embed framework loaders in it.
@@ -134,4 +134,4 @@ Original unresolved list retained below for reference.
 
 ## Verification status
 
-Implemented 2026-12-22; see tests in `@raurus/react` (`raurus.test.tsx`, `use-raurus-page.test.tsx`), `@raurus/server`, and the adapter packages. Server-side snapshot values render into SSR HTML for text, image, and link `RaurusEditable` targets.
+Implemented 2026-12-22; see tests in `@raurus/react` (`raurus.test.tsx`, `use-raurus-page.test.tsx`), `@raurus/vue` (`use-raurus-page.test.ts`), `@raurus/client` (`http-page-store.test.ts`), `@raurus/server`, and the adapter packages. Server-side snapshot values render into SSR HTML for text, image, and link `RaurusEditable` targets; the shared Page client is exercised by both React and Vue bindings.

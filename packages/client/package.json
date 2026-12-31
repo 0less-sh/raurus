@@ -1,7 +1,7 @@
 {
     "name": "@raurus/client",
     "version": "0.1.0",
-    "description": "Framework-neutral Page store seam and HTTP adapter for Raurus server-backed content",
+    "description": "Framework-neutral PageStore seam, HTTP adapter, and shared page client for Raurus server-backed content",
     "homepage": "https://github.com/0less-sh/raurus#readme",
     "bugs": {
         "url": "https://github.com/0less-sh/raurus/issues"

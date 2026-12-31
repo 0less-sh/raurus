@@ -11,7 +11,7 @@ React 19 Browser editing bindings for Raurus over `@raurus/browser` and `@raurus
 
 ## Behavior and Standards
 
-- This package is the opt-in React composition layer between `@raurus/react` and `@raurus/browser`. Keep `@raurus/react` free of Browser editing and `@raurus/browser` free of React; future framework Browser editing bindings follow the same separate-adapter pattern (ADR-0009). Do not import `@raurus/browser` into `@raurus/core` or `@raurus/react`.
+- This package is the opt-in React composition layer between `@raurus/react` and `@raurus/browser`; `@raurus/browser-vue` is its Vue counterpart. Keep framework packages free of Browser editing and `@raurus/browser` free of framework imports; follow the separate-adapter pattern (ADR-0009). Do not import `@raurus/browser` into `@raurus/core` or `@raurus/react`.
 - Do not duplicate browser editing persistence here: `useRaurusBrowser`/`RaurusBrowserProvider` wrap `createBrowserRaurusController` from `@raurus/browser` and pass `BrowserRaurusProviderProps` to `RaurusProvider`; keep controller lifecycle cleanup StrictMode-safe and route errors through `onError`/saveStatus without dropping dirty edits.
 - Components use hooks, so entry modules keep `"use client"` for React Server Components.
 - Browser editing has no **Owner** or **Admin surface**: `canEdit` defaults to true, `hasAdminSurface` defaults to false, and docs/examples must call out per-origin/per-browser scope and eviction risk.
