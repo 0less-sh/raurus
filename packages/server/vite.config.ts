@@ -1,4 +1,3 @@
-import { precompile } from "@ark/aot/unplugin";
 import {
     inlineBundlePlugin,
     rawCssTextPlugin,
@@ -6,7 +5,7 @@ import {
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-    plugins: [precompile.vite(), inlineBundlePlugin()],
+    plugins: [inlineBundlePlugin()],
     test: {
         include: ["src/**/*.test.ts"],
         projects: [

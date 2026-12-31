@@ -810,7 +810,7 @@ describe("createRaurusServer docs and spec", () => {
         expect(disabledDocs.status).toBe(404);
     });
 
-    it("maps ArkType validation issues into the error response", async () => {
+    it("maps Valibot validation issues into the error response", async () => {
         const { server } = setup();
 
         const response = await server.fetch(
@@ -831,7 +831,9 @@ describe("createRaurusServer docs and spec", () => {
 
         expect(error["issues"]).toStrictEqual(
             expect.arrayContaining([
-                expect.objectContaining({ path: ["body", "contentType"] }),
+                expect.objectContaining({
+                    path: [{ key: "body" }, { key: "contentType" }],
+                }),
             ])
         );
     });

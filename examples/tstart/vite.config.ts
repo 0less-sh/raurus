@@ -1,4 +1,3 @@
-import { precompile } from "@ark/aot/unplugin";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
@@ -97,7 +96,6 @@ export default defineConfig({
         }),
         tailwindcss(),
         tanstackStart(),
-        precompile.vite(),
         react(),
     ],
     test: {

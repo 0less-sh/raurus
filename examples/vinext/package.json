@@ -15,15 +15,14 @@
         "@raurus/server": "workspace:*",
         "@raurus/vinext": "workspace:*",
         "@t3-oss/env-core": "catalog:",
-        "arktype": "catalog:",
         "next-intl": "^4.17.5",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "react-server-dom-webpack": "^19.3.1",
+        "valibot": "catalog:",
         "vinext": "^1.4.9"
     },
     "devDependencies": {
-        "@ark/aot": "catalog:",
         "@cloudflare/vite-plugin": "catalog:",
         "@raurus/e2e": "workspace:*",
         "@raurus/vite-custom-plugins": "workspace:*",

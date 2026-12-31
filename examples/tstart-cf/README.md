@@ -7,7 +7,7 @@ The example ships six linked static pages (`/`, `/features`, `/pricing`, `/guide
 ## Setup
 
 - Copy `.env.example` to `.env` and replace the secrets. `.env` feeds local `cf dev` and can seed deployments with `cf deploy --secrets-file .env`.
-- `cloudflare.config.ts` binds D1 `DB` (content and auth metadata), R2 `UPLOADS` (uploaded images), `BETTER_AUTH_SECRET`, `RAURUS_SIGNING_SECRET`, and optional `RAURUS_SETUP_TOKEN`, and sets the Worker entrypoint to `./src/server.ts` so Paraglide middleware runs before TanStack Start in workerd. `src/lib/appenv.ts` validates bindings with `@t3-oss/env-core` and ArkType, precompiled at build time with `@ark/aot` (`precompile.vite()` in `vite.config.ts`; `ark.json` disables whole-program pruning for this app's bundled server dependency).
+- `cloudflare.config.ts` binds D1 `DB` (content and auth metadata), R2 `UPLOADS` (uploaded images), `BETTER_AUTH_SECRET`, `RAURUS_SIGNING_SECRET`, and optional `RAURUS_SETUP_TOKEN`, and sets the Worker entrypoint to `./src/server.ts` so Paraglide middleware runs before TanStack Start in workerd. `src/lib/appenv.ts` validates bindings with `@t3-oss/env-core` and Valibot.
 
 ## Backend
 

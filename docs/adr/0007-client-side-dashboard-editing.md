@@ -18,7 +18,7 @@ ADR-0003 built the **Admin surface** as server-rendered React JSX pages and scop
   - `GET {adminPath}/dashboard/api/pages`
   - `GET {adminPath}/dashboard/api/pages/{pageId}/placeholders`
   - `PUT {adminPath}/dashboard/api/pages/{pageId}/placeholders/{placeholderId}`
-- JSON endpoints require an **Owner** session, enforce the same-origin/trusted-origin guard on `PUT`, validate JSON with ArkType and the safe URL-scheme rules, and match the URL `placeholder_id`. Dashboard writes save **Draft** content; they do not **Publish**. A `401` client-side redirects to login while preserving the current Dashboard URL; unknown API paths/methods return JSON 404/405.
+- JSON endpoints require an **Owner** session, enforce the same-origin/trusted-origin guard on `PUT`, validate JSON with Valibot and the safe URL-scheme rules, and match the URL `placeholder_id`. Dashboard writes save **Draft** content; they do not **Publish**. A `401` client-side redirects to login while preserving the current Dashboard URL; unknown API paths/methods return JSON 404/405.
 - TanStack Query `useQuery`/`useMutation` manages fetching, saving, cache updates, and Page list invalidation, with default focus/visibility refetch. Errors remain visible in the edit form.
 - Placeholder id search is case-insensitive and stored in the `q` URL query; the selected Page is stored in `page`. Both sync with the History API (`replaceState` for search, `pushState` for Pages), and page links preserve `q`.
 - Inline editors cover text (content HTML), image (URL, alt text, and preview), and link (text and link URL).

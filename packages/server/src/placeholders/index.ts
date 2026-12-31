@@ -1,8 +1,11 @@
 import {
+    PLACEHOLDER_ID_MAX_LENGTH,
     PLACEHOLDER_TYPE_ENUM,
     isSafePlaceholderUrl,
 } from "@raurus/core/placeholders";
-import { type } from "arktype";
+import * as v from "valibot";
+
+import { withJsonSchema } from "../schema-json";
 
 export {
     PLACEHOLDER_ALLOWED_LINK_SCHEMES as ALLOWED_LINK_SCHEMES,
@@ -16,68 +19,77 @@ export {
     samePlaceholderData,
 } from "@raurus/core/placeholders";
 
-export type { Data, PlaceholderType } from "@raurus/core/placeholders";
+export type {
+    Data,
+    PlaceholderInput,
+    PlaceholderType,
+} from "@raurus/core/placeholders";
 
-/** Keep this literal static for @ark/aot precompilation; it matches `PLACEHOLDER_ID_MAX_LENGTH`. */
-export const Identifier = type("1 <= string <= 255");
+export const Identifier = v.pipe(
+    v.string(),
+    v.minLength(1),
+    v.maxLength(PLACEHOLDER_ID_MAX_LENGTH)
+);
 
-/** Literal discriminants keep these schemas readable by @ark/aot precompilation. */
-export const TextContentSchema = type({
-    "+": "delete",
+export const TextContentSchema = v.object({
     placeholder_id: Identifier,
-    type: type.enumerated("text"),
-    content: "string",
+    type: v.literal(PLACEHOLDER_TYPE_ENUM.TEXT),
+    content: v.string(),
 });
 
-export const ImageContentSchema = type({
-    "+": "delete",
+export const ImageContentSchema = v.object({
     placeholder_id: Identifier,
-    type: type.enumerated("image"),
-    url: "string",
-    alt: 'string = ""',
+    type: v.literal(PLACEHOLDER_TYPE_ENUM.IMAGE),
+    url: v.string(),
+    alt: v.optional(v.string(), ""),
 });
 
-export const LinkContentSchema = type({
-    "+": "delete",
+export const LinkContentSchema = v.object({
     placeholder_id: Identifier,
-    type: type.enumerated("link"),
-    link: "string",
-    text: "string",
+    type: v.literal(PLACEHOLDER_TYPE_ENUM.LINK),
+    link: v.string(),
+    text: v.string(),
 });
 
-export const PlaceholderDataSchema =
-    TextContentSchema.or(ImageContentSchema).or(LinkContentSchema);
+export const PlaceholderDataSchema = withJsonSchema(
+    v.variant("type", [
+        TextContentSchema,
+        ImageContentSchema,
+        LinkContentSchema,
+    ])
+);
 
-export type TextContent = typeof TextContentSchema.infer;
+export type TextContent = v.InferOutput<typeof TextContentSchema>;
 
-export type ImageContent = typeof ImageContentSchema.infer;
+export type ImageContent = v.InferOutput<typeof ImageContentSchema>;
 
-export type LinkContent = typeof LinkContentSchema.infer;
+export type LinkContent = v.InferOutput<typeof LinkContentSchema>;
 
-export type PlaceholderData = typeof PlaceholderDataSchema.infer;
+export type PlaceholderData = v.InferOutput<typeof PlaceholderDataSchema>;
 
-export const parseData = (
-    value: Parameters<typeof PlaceholderDataSchema>[0]
-) => {
-    const result = PlaceholderDataSchema(value);
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Boundary parser validates untrusted stored and request payloads.
+export const parseData = (value: unknown) => {
+    const result = v.safeParse(PlaceholderDataSchema, value);
 
-    if (result instanceof type.errors) {
+    if (!result.success) {
         return null;
     }
 
+    const parsed = result.output;
+
     if (
-        result.type === PLACEHOLDER_TYPE_ENUM.IMAGE &&
-        !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.IMAGE, result.url)
+        parsed.type === PLACEHOLDER_TYPE_ENUM.IMAGE &&
+        !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.IMAGE, parsed.url)
     ) {
         return null;
     }
 
     if (
-        result.type === PLACEHOLDER_TYPE_ENUM.LINK &&
-        !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.LINK, result.link)
+        parsed.type === PLACEHOLDER_TYPE_ENUM.LINK &&
+        !isSafePlaceholderUrl(PLACEHOLDER_TYPE_ENUM.LINK, parsed.link)
     ) {
         return null;
     }
 
-    return result;
+    return parsed;
 };

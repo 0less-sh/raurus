@@ -139,7 +139,7 @@ import {
 
 - Public reads are allowed by default; Draft, Publish, Placeholder, asset, and docs operations need an owner session.
 - Unsafe admin and content requests are checked for same-origin or trusted Origin and Fetch Metadata. Add `trustedOrigins` for extra origins.
-- Write bodies are validated with ArkType schemas, limited in size (1 MiB by default), and URL fields reject unsafe schemes such as `javascript:`.
+- Write bodies are validated with Valibot schemas, limited in size (1 MiB by default), and URL fields reject unsafe schemes such as `javascript:`.
 - Uploads use short-lived signed targets. `local` and `r2BucketStorage` sign relative URLs and handle the PUT themselves, so no bucket CORS rules are needed.
 - The admin surface renders with a strict Content Security Policy and starts in the same separate Raurus UI theme as the Drawer. It never touches your site theme.
 

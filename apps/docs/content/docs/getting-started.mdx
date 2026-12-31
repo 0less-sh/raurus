@@ -105,14 +105,14 @@ const browser = useRaurusBrowser();
 Server-backed editing adds an Owner session, a reserved Draft per page, shared storage, image uploads, and the built-in admin surface.
 
 ```sh tab="pnpm"
-pnpm add @raurus/react @raurus/server @ui-sdk/core arktype
+pnpm add @raurus/react @raurus/server @ui-sdk/core valibot
 ```
 
 ```sh tab="npm"
-npm install @raurus/react @raurus/server @ui-sdk/core arktype
+npm install @raurus/react @raurus/server @ui-sdk/core valibot
 ```
 
-`react`, `react-dom`, and `arktype` are peer dependencies of `@raurus/server`; an existing React app already provides the first two. Create one fetch handler with `createRaurus`, then mount it in your framework:
+`react`, `react-dom`, and `valibot` are peer dependencies of `@raurus/server`; an existing React app already provides the first two. Create one fetch handler with `createRaurus`, then mount it in your framework:
 
 ```ts
 import { createRaurus } from "@raurus/server";

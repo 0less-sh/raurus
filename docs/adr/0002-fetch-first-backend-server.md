@@ -6,7 +6,7 @@
 >
 > Update 2026-12-26: the repository seam gained `listPages` for the session-protected client-side Dashboard endpoints in [ADR-0007](0007-client-side-dashboard-editing.md), and [ADR-0008](0008-browser-editing-without-server.md) adds Browser editing without a server. The seam design below still stands.
 >
-> Update 2026-12-27: ArkType definitions are precompiled with `@ark/aot`. OpenAPI JSON Schema conversion uses ArkType's Standard JSON Schema implementation (`~standard.jsonSchema`) instead of `@orpc/arktype` so precompiled validators and runtime Types generate identical input/output schemas, with `ReadableStream` bodies configured as binary. `@raurus/server` opts into host-app precompilation through `"ark": { "aot": true }` and peers on `arktype`.
+- Schema validation uses Valibot. OpenAPI JSON Schema conversion uses Valibot's Standard JSON Schema implementation (`~standard.jsonSchema`) via `@valibot/to-json-schema`, with `ReadableStream` response bodies documented as `{ type: "string", format: "binary" }`.
 
 Raurus needs a backend for editing content: placeholders stored per page and image uploads stored in object storage. The server ships as a fetch-API module that a framework mounts under a configurable path, and depends on two seams: object storage and a content repository. Framework-specific route files and provider adapters are thin glue around one core module. Local development ships as Node-only storage/repository adapters behind subpath exports rather than files duplicated in each example.
 
@@ -32,7 +32,7 @@ framework route file (one-line Request → Response forward)
        └─ ObjectStorage             pre-signed uploads, object read/head/delete
 ```
 
-The HTTP layer is built on oRPC 2 beta: an `OpenAPIHandler` from `@orpc/openapi/fetch` exposes procedures defined with `os` in `router.ts`, validates requests and responses with ArkType 3 schemas via Standard Schema, and backs `OpenAPIReferenceHandlerPlugin` so Scalar serves the docs UI and OpenAPI JSON document. oRPC owns routing, OpenAPI metadata, body parsing, and error serialization; procedures own upload state transitions, asset URL resolution, and domain errors. Adapters only translate storage and persistence calls. The core handler is stateless per request and uses Web APIs only (`Request`, `Response`, `ReadableStream`, `crypto.randomUUID`), so it runs on Node 20+, Bun, Deno, and Workers without Node built-ins or compatibility flags. Node built-ins live only in the Node-only local adapter subpaths.
+The HTTP layer is built on oRPC 2 beta: an `OpenAPIHandler` from `@orpc/openapi/fetch` exposes procedures defined with `os` in `router.ts`, validates requests and responses with Valibot schemas via Standard Schema, and backs `OpenAPIReferenceHandlerPlugin` so Scalar serves the docs UI and OpenAPI JSON document. oRPC owns routing, OpenAPI metadata, body parsing, and error serialization; procedures own upload state transitions, asset URL resolution, and domain errors. Adapters only translate storage and persistence calls. The core handler is stateless per request and uses Web APIs only (`Request`, `Response`, `ReadableStream`, `crypto.randomUUID`), so it runs on Node 20+, Bun, Deno, and Workers without Node built-ins or compatibility flags. Node built-ins live only in the Node-only local adapter subpaths.
 
 ### Server module
 
@@ -55,7 +55,7 @@ const server = createRaurusServer({
 
 `upload.path` resolves once against `path` (default `{path}/uploads`, e.g. `/_raurus/api/uploads`). The same resolved path is passed to `storage.createUploadUrl({ ..., uploadPath })` and to `handleUploadRequest`, and `upload.maxBytes` is the single size limit shared by local upload handling, declaration checks, and completion checks. Object storage ignores `uploadPath`.
 
-oRPC's `OpenAPIReferenceHandlerPlugin` serves the Scalar API reference at `{path}/docs` (or `docs.path`) and the OpenAPI document at `{path}/spec.json` (or `docs.specPath`) by default, keeping at least one segment below the mount prefix so every framework catch-all route matches; set `docs: false` to disable both. The OpenAPI document is produced by `OpenAPIGenerator` with ArkType's Standard JSON Schema support (`~standard.jsonSchema`) and documents both success and error response schemas. oRPC packages are pinned on the 2.0 beta line and should be upgraded together.
+oRPC's `OpenAPIReferenceHandlerPlugin` serves the Scalar API reference at `{path}/docs` (or `docs.path`) and the OpenAPI document at `{path}/spec.json` (or `docs.specPath`) by default, keeping at least one segment below the mount prefix so every framework catch-all route matches; set `docs: false` to disable both. The OpenAPI document is produced by `OpenAPIGenerator` with Valibot's Standard JSON Schema support (`~standard.jsonSchema`) and documents both success and error response schemas. oRPC packages are pinned on the 2.0 beta line and should be upgraded together.
 
 `server.fetch` is an own arrow-function property, safe to pass detached to `Bun.serve`, `Deno.serve`, or a framework handler. The framework catch-all route must be mounted where the path matches `path`; the handler still checks the prefix and returns 404 for anything outside it. Asset URLs generated for private storage use the same `path` prefix.
 
@@ -203,7 +203,7 @@ Astro rest params, SvelteKit rest params, and Next.js optional catch-all `[[...p
 
 ### Testing seams
 
-The handler is tested directly through its interface with `createMemoryRepository()` and an in-memory `ObjectStorage` fake: routing, base path, ArkType validation/issues, upload state transitions, size/content-type rejection, error mapping, Scalar/OpenAPI docs, upload-handling capability wiring, and public-vs-proxy asset delivery all run without a framework or network. SQL adapters are tested against an in-memory SQLite database via `node:sqlite`; local storage/repository tests use temporary directories and `DatabaseSync(":memory:")`; D1, Postgres, and Mongo clients use fakes in unit tests, and provider integration tests can be added behind env gating. The s3mini adapter accepts an injected `fetch` in its config, so pre-signing and object operations can be unit-tested without a bucket.
+The handler is tested directly through its interface with `createMemoryRepository()` and an in-memory `ObjectStorage` fake: routing, base path, Valibot validation issues, upload state transitions, size/content-type rejection, error mapping, Scalar/OpenAPI docs, upload-handling capability wiring, and public-vs-proxy asset delivery all run without a framework or network. SQL adapters are tested against an in-memory SQLite database via `node:sqlite`; local storage/repository tests use temporary directories and `DatabaseSync(":memory:")`; D1, Postgres, and Mongo clients use fakes in unit tests, and provider integration tests can be added behind env gating. The s3mini adapter accepts an injected `fetch` in its config, so pre-signing and object operations can be unit-tested without a bucket.
 
 ## Risks and non-goals
 
@@ -227,6 +227,6 @@ The handler is tested directly through its interface with `createMemoryRepositor
 - TanStack Start server routes: <https://tanstack.com/start/latest/docs/framework/react/guide/server-routes>
 - Cloudflare D1 database API: <https://developers.cloudflare.com/d1/worker-api/d1-database/>
 - oRPC OpenAPI handler and reference plugin: <https://orpc.dev/docs/openapi/openapi-handler>, <https://orpc.dev/docs/plugins/openapi-reference>
-- ArkType integration with oRPC: <https://orpc.dev/docs/integrations/arktype>
-- ArkType precompilation: <https://arktype.io/docs/precompile>
-- ArkType schema syntax: <https://arktype.io/docs/>
+- Valibot integration with oRPC: <https://orpc.dev/docs/integrations/valibot>
+- Valibot precompilation: <https://valibot.io/docs/precompile>
+- Valibot schema syntax: <https://valibot.io/docs/>

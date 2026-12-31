@@ -76,7 +76,7 @@ On the server, a Published page is a per-page snapshot with a revision and times
 
 Inside, two handlers are composed:
 
-- **`createRaurusServer`** serves the content API on `path` (default `/_raurus/api`) using oRPC, ArkType validation, and an OpenAPI handler with generated spec and docs. Repositories and storage are interfaces; adapters for memory, SQL, D1, Turso, Postgres, MongoDB, local SQLite, local files, R2, and S3-compatible storage are subpaths with structural clients and no bundled drivers.
+- **`createRaurusServer`** serves the content API on `path` (default `/_raurus/api`) using oRPC, Valibot validation, and an OpenAPI handler with generated spec and docs. Repositories and storage are interfaces; adapters for memory, SQL, D1, Turso, Postgres, MongoDB, local SQLite, local files, R2, and S3-compatible storage are subpaths with structural clients and no bundled drivers.
 - **`createRaurusAuth`** wraps Better Auth on `adminPath` (default `/_raurus`). It disables public signup, adds one-time Setup, renders the login, recovery, and dashboard pages as React HTML, and serves a small bundled dashboard client that edits Drafts through the repository.
 
 Uploads use a three-step flow: the server creates a pending asset and a short-lived signed upload target, the browser uploads the bytes, then the server checks the object and marks it ready. Local and R2 bucket storage can handle the signed PUT themselves, keeping uploads same-origin with no bucket CORS setup. S3mini covers external S3-compatible buckets.
