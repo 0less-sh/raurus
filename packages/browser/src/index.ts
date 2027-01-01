@@ -24,6 +24,8 @@ export type { BrowserImageType } from "./session/constants";
 
 export { connectBrowserRaurus } from "./session/connect-browser-raurus";
 
+export { createBrowserRaurusBinding } from "./session/browser-raurus-binding";
+
 export { createBrowserRaurusController } from "./session/browser-raurus-controller";
 
 export { createBrowserPageStore } from "./session/browser-page-store";
@@ -31,10 +33,14 @@ export { createBrowserPageStore } from "./session/browser-page-store";
 export type { BrowserPageStoreAdapterOptions } from "./session/browser-page-store";
 
 export type {
+    BrowserRaurusBinding,
+    BrowserRaurusBindingOptions,
+    BrowserRaurusBindingSnapshot,
     ConnectBrowserRaurusOptions,
     BrowserRaurusController,
     BrowserRaurusControllerOptions,
     BrowserRaurusProviderElement,
+    BrowserRaurusProviderProps,
     BrowserRaurusSession,
     BrowserRaurusState,
 } from "./session/types";
