@@ -10,6 +10,7 @@ Raurus is a TypeScript monorepo for a framework-agnostic visual editing library 
 - Docs app: `pnpm --filter @raurus/docs dev`, `build`, or `typecheck` (Astro + Fumadocs).
 - Pre-commit hook `.vite-hooks/pre-commit` runs `vp staged` (`vp check --fix` on staged files).
 - Use `pnpm` and Vite+ (`vp test`, `vp pack`, `vp check`, `vp run`); scripts use `pnpm run`. Do not add standalone `turbo`, `tsdown`, `vitest`, `oxlint`, `oxfmt`, `eslint`, `prettier`, or `biome` dependencies.
+- Cached CI runs that execute a task more than once concurrently can fail with `Cache restore failed ... failed to extract the output archive: No such file or directory` (vite-plus 1.12.0, [vite-task#323](https://github.com/voidzero-dev/vite-task/issues/323)): the nested `vp run @raurus/*#build` calls in package `test` scripts duplicate a task, and concurrent copies delete each other's output archives. CI runs `vp run -r --cache --concurrency-limit 1 test` for that reason; keep serializing any cached run that nests duplicate tasks until a vite-task release includes the fix ([#1292](https://github.com/voidzero-dev/vite-task/pull/1292)). Clearing `node_modules/.vite/task-cache` or the Actions cache does not help—the race recurs on a cold cache.
 
 ## Standards
 

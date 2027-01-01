@@ -55,7 +55,11 @@ jobs:
               if: steps.playwright-cache.outputs.cache-hit != 'true'
               run: vp exec --filter @raurus/core -- playwright install --with-deps chromium
 
-            - run: vp run -r --cache test
+            # Serialized: package test scripts nest `vp run @raurus/*#build`, and
+            # concurrent copies of the same cached task (vite-plus 1.12.0,
+            # voidzero-dev/vite-task#323) delete each other's output archives
+            # ("Cache restore failed ... failed to extract the output archive").
+            - run: vp run -r --cache --concurrency-limit 1 test
 
             - name: Save Vite Task cache
               if: success()
