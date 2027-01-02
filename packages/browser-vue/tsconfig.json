@@ -1,0 +1,24 @@
+{
+    "extends": "@tsconfig/strictest/tsconfig.json",
+    "compilerOptions": {
+        "target": "esnext",
+        "lib": ["es2024", "DOM", "DOM.Iterable"],
+        "moduleDetection": "force",
+        "module": "preserve",
+        "moduleResolution": "bundler",
+        "resolveJsonModule": true,
+        "types": ["vue", "vite/client"],
+        "declaration": true,
+        "emitDeclarationOnly": true,
+        "verbatimModuleSyntax": true,
+        "paths": {
+            "@/*": ["./src/*", "../core/src/*"],
+            "@raurus/core": ["../core/src/index.ts"],
+            "../core/src/*": ["../core/src/*"],
+            "@raurus/core/page-paths": ["../core/src/util/page-paths.ts"],
+            "@raurus/core/pathname": ["../core/src/util/pathname.ts"],
+            "@raurus/vue": ["../vue/src/index.ts"]
+        }
+    },
+    "include": ["src"]
+}

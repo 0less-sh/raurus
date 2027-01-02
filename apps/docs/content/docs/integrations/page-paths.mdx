@@ -5,7 +5,7 @@ description: The RaurusPagePaths policy shared by every i18n integration.
 
 Raurus does not detect locales, redirect, or translate content. Your i18n library and framework own those jobs. The adapters in this group — [Paraglide JS](/docs/integrations/paraglide), [next-intl](/docs/integrations/next-intl), and [i18next](/docs/integrations/i18next) — only turn a library's locale and routing config into a `RaurusPagePaths` policy.
 
-That policy is passed to the same places everywhere: server snapshot loaders, React Providers and hooks, Browser editing, and `connectBrowserRaurus`.
+That policy is passed to the same places everywhere: server snapshot loaders, React and Vue Providers and hooks, Browser editing, and `connectBrowserRaurus`.
 
 ## The contract
 
@@ -41,6 +41,13 @@ Pass the policy and the locale your framework already resolved:
 ```tsx
 // React page provider
 <RaurusPageProvider pagePaths={pagePaths} locale={locale}>
+    <Page />
+</RaurusPageProvider>
+```
+
+```vue
+<!-- Vue page provider -->
+<RaurusPageProvider :page-paths="pagePaths" :locale="locale">
     <Page />
 </RaurusPageProvider>
 ```

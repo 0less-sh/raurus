@@ -1,13 +1,16 @@
 "use client";
 
-import { resolvePlaceholderRender } from "@raurus/core";
+import {
+    applyPlaceholderAttributes,
+    isDev,
+    resolvePlaceholderRender,
+} from "@raurus/core";
 import type { Data, EditableProps, PlaceholderRender } from "@raurus/core";
 import { mergeProps } from "@ui-sdk/react/primitive";
 import type { PartProps } from "@ui-sdk/react/primitive";
 import { useContext, useEffect, useId, useState } from "react";
 import type { CSSProperties, JSX, ReactNode } from "react";
 
-import { isDev } from "../dev";
 import { RaurusPlaceholderRegistryContext, useRaurus } from "./provider";
 
 export type IntrinsicTag = keyof JSX.IntrinsicElements;
@@ -114,31 +117,15 @@ export const applyInitialData = (
     data: Data
 ) => {
     const rendered: PlaceholderRender = resolvePlaceholderRender(data, tag);
-    const attributes = rendered.attributes ?? {};
-    const next: EditablePropsMap = {};
-
-    for (const [key, value] of Object.entries(base)) {
-        if (key === "children" && rendered.html !== undefined) {
-            continue;
-        }
-
-        if (attributes[key] !== null) {
-            next[key] = value;
-        }
-    }
+    const next = applyPlaceholderAttributes(base, rendered);
 
     if (rendered.html !== undefined) {
+        delete next["children"];
         next["dangerouslySetInnerHTML"] = { __html: rendered.html };
     }
 
     if (rendered.text !== undefined) {
         next["children"] = rendered.text;
-    }
-
-    for (const [name, value] of Object.entries(attributes)) {
-        if (value !== null) {
-            next[name] = value;
-        }
     }
 
     return next;

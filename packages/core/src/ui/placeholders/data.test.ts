@@ -1,4 +1,5 @@
 // oxlint-disable vitest/max-expects -- unit and integration tests assert related positive, negative, and edge outcomes together.
+// oxlint-disable eslint/no-script-url -- validates rejection of unsafe URL schemes.
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import {
@@ -7,6 +8,13 @@ import {
     resolvePlaceholderRender,
     samePlaceholderData,
 } from "./data";
+import {
+    isSafePlaceholderUrl,
+    parsePlaceholderData,
+    placeholderListsEqual,
+    placeholderMapsEqual,
+    toPlaceholderMap,
+} from "./shared";
 import type { Data } from "./types";
 
 const text: (content: string) => Data = (content) => ({
@@ -242,6 +250,67 @@ describe("placeholder data helpers", () => {
                     link: "",
                     text: "Hi",
                 })
+            ).toBeFalsy();
+        });
+    });
+
+    describe("shared placeholder validation and equality", () => {
+        it("parses shapes, rejects unsafe URLs, and compares maps/lists", () => {
+            expect(
+                parsePlaceholderData({
+                    placeholder_id: "hero",
+                    type: "text",
+                    content: "Hello",
+                })
+            ).toStrictEqual(text("Hello"));
+            expect(
+                parsePlaceholderData({
+                    placeholder_id: "cover",
+                    type: "image",
+                    url: "/cover.png",
+                })
+            ).toStrictEqual(image("/cover.png", ""));
+            expect(parsePlaceholderData(null)).toBeNull();
+            expect(
+                parsePlaceholderData({
+                    placeholder_id: "",
+                    type: "text",
+                    content: "Empty id",
+                })
+            ).toBeNull();
+
+            expect(
+                isSafePlaceholderUrl("image", "javascript:alert(1)")
+            ).toBeFalsy();
+            expect(
+                isSafePlaceholderUrl("image", "data:image/png;base64,AAAA")
+            ).toBeTruthy();
+            expect(
+                isSafePlaceholderUrl("link", "https://example.com")
+            ).toBeTruthy();
+            expect(
+                isSafePlaceholderUrl("link", "javascript:alert(1)")
+            ).toBeFalsy();
+
+            const map = toPlaceholderMap([text("Hello"), link("/a", "A")]);
+
+            expect(
+                placeholderMapsEqual(
+                    map,
+                    new Map([
+                        ["action", link("/a", "A")],
+                        ["hero", text("Hello")],
+                    ])
+                )
+            ).toBeTruthy();
+            expect(
+                placeholderListsEqual(
+                    [text("Hello"), link("/a", "A")],
+                    [link("/a", "A"), text("Hello")]
+                )
+            ).toBeTruthy();
+            expect(
+                placeholderListsEqual([text("Hello")], [text("Other")])
             ).toBeFalsy();
         });
     });

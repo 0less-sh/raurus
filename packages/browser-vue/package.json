@@ -1,0 +1,59 @@
+{
+    "name": "@raurus/browser-vue",
+    "version": "0.1.0",
+    "description": "Vue 3 composable and provider for Raurus Browser editing built on @raurus/browser and @raurus/vue",
+    "homepage": "https://github.com/0less-sh/raurus#readme",
+    "bugs": {
+        "url": "https://github.com/0less-sh/raurus/issues"
+    },
+    "license": "MIT",
+    "author": "Rayhan Hamada <rayhanhamada@gmail.com>",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/0less-sh/raurus.git",
+        "directory": "packages/browser-vue"
+    },
+    "files": [
+        "dist"
+    ],
+    "type": "module",
+    "exports": {
+        ".": "./dist/index.js",
+        "./package.json": "./package.json"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "build": "vp pack",
+        "dev": "vp pack --watch",
+        "test": "vp test run",
+        "typecheck": "vp run @raurus/core#build && vp run @raurus/browser#build && vp run @raurus/vue#build && vue-tsc --noEmit",
+        "prepublishOnly": "vp run build"
+    },
+    "dependencies": {
+        "@raurus/browser": "workspace:*",
+        "@raurus/core": "workspace:*",
+        "@raurus/vue": "workspace:*",
+        "@ui-sdk/vue": "0.1.0-beta.25"
+    },
+    "devDependencies": {
+        "@tsconfig/strictest": "^2.0.9",
+        "@types/node": "^26.6.12",
+        "@typescript/native": "catalog:",
+        "@ui-sdk/core": "0.1.0-beta.25",
+        "@vitejs/plugin-vue": "^6.1.2",
+        "@vitest/browser-playwright": "catalog:",
+        "playwright": "catalog:",
+        "typescript": "catalog:typescript6",
+        "vite": "catalog:",
+        "vite-plus": "catalog:",
+        "vitest": "catalog:",
+        "vue": "^3.5.48",
+        "vue-tsc": "^3.4.5"
+    },
+    "peerDependencies": {
+        "@ui-sdk/core": "^0.1.0-beta.25",
+        "vue": ">=3.5"
+    }
+}

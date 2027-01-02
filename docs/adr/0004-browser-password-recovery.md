@@ -9,7 +9,7 @@ Raurus needs owner password recovery that works entirely in a browser, without s
 - Use Better Auth's built-in password-reset token flow through `createRaurusAuth`, exposed under the configured admin path:
   - `GET/POST {adminPath}/forgot-password` requests a one-time reset link;
   - `GET/POST {adminPath}/reset-password` consumes the token and sets a new password.
-- `RaurusAuthOptions.sendResetPassword` is an injected sender callback (`to`, `name`, `token`, `url`, `expiresInSeconds`). `@raurus/auth` does not bundle an email provider or SMTP dependency.
+- `RaurusAuthOptions.sendResetPassword` is an injected sender callback (`to`, `name`, `token`, `url`, `expiresInSeconds`). `@raurus/server` does not bundle an email provider or SMTP dependency.
   - The callback builds the URL under the configured `adminPath` and public origin (`baseURL` or request origin), not Better Auth's default `/reset-password/:token` route.
   - When omitted, the forgot-password route returns a "not configured" notice and the login page hides the recovery link.
 - First-user setup claim rows use a 10-minute TTL. When setup cannot reserve the claim, it runs Better Auth's expired-verification cleanup and retries the atomic reservation once; a crashed setup therefore recovers automatically instead of requiring `raurus-auth reset-setup`.

@@ -95,5 +95,5 @@ The product direction after research review is:
 - The built-in admin surface introduces `@raurus/auth` as an optional package with auth database schema/migration obligations. A bounded integration spike verifies Better Auth across the supported runtimes before shipping; sites with existing auth can use the `authorize` seam directly.
 - Repository adapters expand by the page-list query and require adapter tests plus a Changeset.
 - Framework route files need escaping or configuration for the default `/_raurus` prefix, including the nested `/_raurus/api` content endpoint; both examples must verify their mounted paths.
-- The Drawer header, slot state, and save flow change in `@raurus/core`/`@raurus/react`; existing mirror editing and drag behavior stay intact.
+- The Drawer header, slot state, and save flow change in `@raurus/core` and framework bindings; existing mirror editing and drag behavior stay intact.
 - Live, last-write-wins saves and single-owner access are explicit v1 limits; future recommendations live in the roadmap rather than being silently folded into implementation.

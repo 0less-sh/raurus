@@ -7,6 +7,7 @@ Existing integration files serve as templates for future to-be-supported integra
 ## Current integrations
 
 - [React](react.md) — framework
+- [Vue](vue.md) — framework
 - [Vinext / Next App Router](vinext.md) — meta-framework on React
 - [TanStack Start (React)](tanstack-start-react.md) — meta-framework on React
 - [Plain HTML / Web Components](plain-html.md) — baseline

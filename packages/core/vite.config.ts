@@ -3,10 +3,12 @@ import path from "node:path";
 import { injectCssPlugin } from "@bosh-code/tsdown-plugin-inject-css";
 import { tailwindPlugin } from "@bosh-code/tsdown-plugin-tailwindcss";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 
 export default defineConfig({
+    plugins: [tailwindcss()],
     resolve: {
         tsconfigPaths: true,
     },
@@ -67,7 +69,9 @@ export default defineConfig({
         },
         entry: [
             "./src/index.ts",
+            "./src/placeholders.ts",
             "./src/util/page-paths.ts",
+            "./src/util/pathname.ts",
             "./src/util/theme.ts",
         ],
         plugins: [tailwindPlugin(), injectCssPlugin()],

@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Add Raurus to a React or plain HTML page in a few minutes.
+description: Add Raurus to a React, Vue, or plain HTML page in a few minutes.
 ---
 
 Pick the setup that matches your app. Every path ends with the same editing loop: make content editable, change it in place, save a Draft, then publish.
@@ -67,19 +67,52 @@ export const Page = () => {
 
 That is enough to run **Browser editing**. Open the page, click the Launcher (or double-click any editable field) to enter Edit mode, change something, and press **Publish**. See [Browser editing](/docs/browser-editing) for storage details and `clear()` / `flush()` controls.
 
+## Vue without a server
+
+Vue 3 uses `@raurus/vue` and the optional `@raurus/browser-vue` bindings.
+
+```sh tab="pnpm"
+pnpm add @raurus/vue @raurus/browser-vue @ui-sdk/core
+```
+
+```sh tab="npm"
+npm install @raurus/vue @raurus/browser-vue @ui-sdk/core
+```
+
+```vue
+<script setup lang="ts">
+import { useRaurusBrowser } from "@raurus/browser-vue";
+import { RaurusEditableText, RaurusProvider } from "@raurus/vue";
+import "@raurus/vue/style.css";
+
+const browser = useRaurusBrowser();
+</script>
+
+<template>
+    <RaurusProvider
+        :key="browser.providerKey.value"
+        v-bind="browser.providerProps.value"
+    >
+        <RaurusEditableText as="h1" id="hero-title">
+            Edit this page
+        </RaurusEditableText>
+    </RaurusProvider>
+</template>
+```
+
 ## React with a server
 
 Server-backed editing adds an Owner session, a reserved Draft per page, shared storage, image uploads, and the built-in admin surface.
 
 ```sh tab="pnpm"
-pnpm add @raurus/react @raurus/server @ui-sdk/core arktype
+pnpm add @raurus/react @raurus/server @ui-sdk/core valibot
 ```
 
 ```sh tab="npm"
-npm install @raurus/react @raurus/server @ui-sdk/core arktype
+npm install @raurus/react @raurus/server @ui-sdk/core valibot
 ```
 
-`react`, `react-dom`, and `arktype` are peer dependencies of `@raurus/server`; an existing React app already provides the first two. Create one fetch handler with `createRaurus`, then mount it in your framework:
+`react`, `react-dom`, and `valibot` are peer dependencies of `@raurus/server`; an existing React app already provides the first two. Create one fetch handler with `createRaurus`, then mount it in your framework:
 
 ```ts
 import { createRaurus } from "@raurus/server";
@@ -102,6 +135,29 @@ Open `/_raurus` to create the first Owner account once with your setup token. Do
 
 - [Vinext / Next App Router](/docs/integrations/vinext)
 - [TanStack Start](/docs/integrations/tanstack-start)
+
+### Vue with a server
+
+The same `@raurus/server` handler serves Vue apps through `RaurusPageProvider` and `useRaurusPage` from `@raurus/vue`:
+
+```vue
+<script setup lang="ts">
+import { RaurusEditableText, RaurusPageProvider } from "@raurus/vue";
+import { pagePaths } from "./page-paths";
+
+const locale = "en";
+</script>
+
+<template>
+    <RaurusPageProvider :page-paths="pagePaths" :locale="locale">
+        <RaurusEditableText as="h1" id="hero-title">
+            Edit this page
+        </RaurusEditableText>
+    </RaurusPageProvider>
+</template>
+```
+
+`RaurusPageProvider` and `useRaurusPage` use the same shared `@raurus/client` Page client as React, including Published/Draft loading, session refresh, debounced saves, Publish, image upload, SSR snapshots, and `pagePaths`/`locale` Page identity. A dedicated Vue server example is still roadmap work; use the Vinext or TanStack Start examples for the backend wiring.
 
 The full backend story lives in [Server-backed editing](/docs/server-backend).
 

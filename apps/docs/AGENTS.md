@@ -4,7 +4,7 @@ Fumadocs documentation site built with Astro and deployed statically to GitHub P
 
 ## Local Patterns
 
-- `content/docs/` holds MDX pages and `meta.json` navigation; `content/docs/integrations/` has one page per integration (`plain-html.mdx`, `react.mdx`, `vinext.mdx`, `tanstack-start.mdx`, `page-paths.mdx`, `paraglide.mdx`, `next-intl.mdx`, `i18next.mdx`) grouped into framework/meta-framework and i18n sections by separators in `integrations/meta.json`.
+- `content/docs/` holds MDX pages and `meta.json` navigation; `content/docs/integrations/` has one page per integration (`plain-html.mdx`, `react.mdx`, `vue.mdx`, `vinext.mdx`, `tanstack-start.mdx`, `page-paths.mdx`, `paraglide.mdx`, `next-intl.mdx`, `i18next.mdx`) grouped into framework/meta-framework and i18n sections by separators in `integrations/meta.json`.
 - There is no generated API reference yet. Keep package API docs out until a Fumadocs-native approach is chosen; do not add a standalone source-scanning generator.
 - `src/lib/shared.ts` owns `appName`, base path helpers (`withBasePath`, `stripBasePath`, `absoluteUrl`), site URLs, GitHub config, and OG image URLs. All internal links and generated metadata must respect `basePath` (`/raurus` by default; overridden by `PUBLIC_BASE_PATH`).
 - `src/lib/seo.ts` builds JSON-LD (`WebSite`/`SoftwareSourceCode` on home, `TechArticle`/`BreadcrumbList` on docs pages). `src/layouts/layout.astro` emits title/description/canonical, Open Graph/Twitter tags, JSON-LD, Markdown alternates, font preloads, and the early theme script that defaults to dark and reads `localStorage["theme"]`.

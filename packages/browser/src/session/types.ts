@@ -3,6 +3,7 @@ import type {
     ImageResolver,
     PublishHandler,
     RaurusApi,
+    RaurusOptions,
     SaveHandler,
     SaveStatus,
 } from "@raurus/core";
@@ -100,6 +101,72 @@ export interface BrowserRaurusController {
     resolveImage: (file: File) => Promise<string>;
     clear: () => Promise<void>;
     dispose: () => Promise<void>;
+}
+
+export interface BrowserRaurusBindingOptions {
+    /** Explicit resolved Page id. Defaults to resolving the current browser pathname. */
+    pageId?: string;
+    /** Page path policy used to resolve the current pathname and locale. */
+    pagePaths?: RaurusPagePaths;
+    /** Locale resolved by the application i18n runtime. */
+    locale?: string;
+    /** Whether this viewer may edit in this browser. Defaults to true. */
+    canEdit?: boolean;
+    /** Debounce before autosaving Draft changes. Defaults to 400 ms. */
+    debounceMs?: number;
+    /** Custom store. Defaults to IndexedDB created with `databaseName`/`indexedDB`. */
+    store?: BrowserPageStore;
+    /** IndexedDB database name. Defaults to `raurus-browser`. */
+    databaseName?: string;
+    /** IndexedDB factory override for tests or custom runtimes. */
+    indexedDB?: IDBFactory;
+    /** Maximum imported image size in bytes. Defaults to 10 MiB. */
+    maxAssetBytes?: number;
+    /** Accepted image MIME types. Defaults to png, jpeg, webp, gif, and avif. */
+    allowedImageTypes?: readonly string[];
+    /** Whether the Drawer exposes Dashboard/logout controls. Defaults to false. */
+    hasAdminSurface?: boolean;
+    /** Drawer hint copy. Defaults to browser storage copy. */
+    drawerHint?: string;
+    /** Receives load, save, publish, clear, and Browser asset lifecycle errors. */
+    onError?: (error: Error) => void;
+}
+
+export interface BrowserRaurusProviderProps {
+    initialPlaceholders: Map<string, Data>;
+    canEdit: boolean;
+    hasAdminSurface: boolean;
+    drawerHint: string;
+    saveStatus: SaveStatus;
+    publishable: boolean;
+    hasUnpublishedDraft: boolean;
+    onEditModeChange: (editMode: boolean) => void;
+    onPlaceholderChange: NonNullable<RaurusOptions["onPlaceholderChange"]>;
+    onSave: SaveHandler;
+    onPublish: PublishHandler;
+    resolveImage: ImageResolver;
+}
+
+export interface BrowserRaurusBindingSnapshot {
+    ready: boolean;
+    placeholders: Map<string, Data> | null;
+    providerProps: BrowserRaurusProviderProps;
+    /** Pass as Provider `key` so `clear()` remounts authored content. */
+    providerKey: string;
+    saveStatus: SaveStatus;
+    hasUnpublishedDraft: boolean;
+    publishable: boolean;
+}
+
+export interface BrowserRaurusBinding {
+    getSnapshot: () => BrowserRaurusBindingSnapshot;
+    subscribe: (listener: () => void) => () => void;
+    /** Updates pathname/options and replaces the active controller when Page or store inputs change. */
+    sync: (pathname: string, options: BrowserRaurusBindingOptions) => void;
+    /** Flushes pending Draft changes and disposes the active controller. */
+    dispose: () => Promise<void>;
+    flush: () => Promise<void>;
+    clear: () => Promise<void>;
 }
 
 export interface BrowserRaurusSession {

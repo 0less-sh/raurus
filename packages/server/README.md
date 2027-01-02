@@ -5,10 +5,10 @@ Fetch-first backend for Raurus page content, asset uploads, and the built-in own
 ## Install
 
 ```sh
-pnpm add @raurus/server arktype react react-dom
+pnpm add @raurus/server react react-dom
 ```
 
-`arktype`, `react`, and `react-dom` are peer dependencies. React renders the built-in admin surface HTML, and host apps precompile the package's ArkType definitions with `@ark/aot` via `precompile.vite()`; `@raurus/server` opts into host-app AOT through its package metadata. Storage and database adapters are subpath exports with no runtime driver dependencies.
+`react` and `react-dom` are peer dependencies. React renders the built-in admin surface HTML. Storage and database adapters are subpath exports with no runtime driver dependencies.
 
 ## Usage
 

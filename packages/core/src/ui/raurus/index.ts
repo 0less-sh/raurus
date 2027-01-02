@@ -10,6 +10,15 @@ import type { SaveStatus } from "./constants";
 import { createSlots } from "./slots";
 import type { RaurusOptions, RaurusState } from "./types";
 
+export {
+    createRaurusContextValue,
+    createRaurusPlaceholderRegistry,
+} from "./context";
+
+export type { RaurusContextValue, RaurusPlaceholderRegistry } from "./context";
+
+export { toRaurusOptions } from "./options";
+
 export type {
     EditableProps,
     EditModeChangeReason,

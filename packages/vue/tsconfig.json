@@ -1,0 +1,23 @@
+{
+    "extends": "@tsconfig/strictest/tsconfig.json",
+    "compilerOptions": {
+        "target": "esnext",
+        "lib": ["es2024", "DOM", "DOM.Iterable"],
+        "moduleDetection": "force",
+        "module": "preserve",
+        "moduleResolution": "bundler",
+        "resolveJsonModule": true,
+        "types": ["vue"],
+        "declaration": true,
+        "emitDeclarationOnly": true,
+        "verbatimModuleSyntax": true,
+        "paths": {
+            "@/*": ["./src/*", "../core/src/*"],
+            "@raurus/client": ["../client/src/index.ts"],
+            "@raurus/core": ["../core/src/index.ts"],
+            "@raurus/core/page-paths": ["../core/src/util/page-paths.ts"],
+            "@raurus/core/pathname": ["../core/src/util/pathname.ts"]
+        }
+    },
+    "include": ["src", ".storybook/**/*"]
+}

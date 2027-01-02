@@ -66,7 +66,10 @@ export default defineConfig({
         ],
     },
     lint: {
-        env: core.env,
+        env: {
+            ...core.env,
+            browser: true,
+        },
         ignorePatterns: [
             ...new Set([...core.ignorePatterns, ...ignorePatterns]),
             "**/examples",
@@ -110,6 +113,15 @@ export default defineConfig({
                             extensions: [".tsx"],
                         },
                     ],
+                },
+            },
+            {
+                files: [
+                    "packages/vue/**/*.{ts,tsx}",
+                    "packages/browser-vue/**/*.{ts,tsx}",
+                ],
+                rules: {
+                    "react-hooks/rules-of-hooks": "off",
                 },
             },
         ],

@@ -1,59 +1,12 @@
 "use client";
 
 import { normalizePageId } from "@raurus/core/page-paths";
+import { getBrowserPathname, subscribePathname } from "@raurus/core/pathname";
 import { useCallback, useSyncExternalStore } from "react";
-
-type PathListener = () => void;
-
-const listeners = new Set<PathListener>();
-let installed = false;
-
-const notify = () => {
-    for (const listener of listeners) {
-        listener();
-    }
-};
-
-const install = () => {
-    if (installed || typeof window === "undefined") {
-        return;
-    }
-
-    installed = true;
-
-    const { history } = window;
-    const originalPushState = history.pushState.bind(history);
-    const originalReplaceState = history.replaceState.bind(history);
-
-    history.pushState = function pushState(...args) {
-        originalPushState(...args);
-        notify();
-    };
-
-    history.replaceState = function replaceState(...args) {
-        originalReplaceState(...args);
-        notify();
-    };
-
-    window.addEventListener("popstate", notify);
-    window.addEventListener("hashchange", notify);
-};
-
-const subscribe = (listener: PathListener) => {
-    install();
-    listeners.add(listener);
-
-    return () => {
-        listeners.delete(listener);
-    };
-};
 
 export const normalizePathname = normalizePageId;
 
-const getSnapshot = () =>
-    normalizePathname(
-        typeof window === "undefined" ? "/" : window.location.pathname
-    );
+const getSnapshot = getBrowserPathname;
 
 const getRootServerSnapshot = () => "/";
 
@@ -67,5 +20,9 @@ export const usePathname = (serverPathname?: string) => {
         [serverPathname]
     );
 
-    return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+    return useSyncExternalStore(
+        subscribePathname,
+        getSnapshot,
+        getServerSnapshot
+    );
 };

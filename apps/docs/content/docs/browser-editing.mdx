@@ -11,8 +11,9 @@ It is useful for prototypes, static sites, demos, and local previews. It is not 
 
 - **`@raurus/browser`** — IndexedDB persistence, Browser assets, the controller, and `connectBrowserRaurus` for DOM Providers.
 - **`@raurus/browser-react`** — React 19 bindings: `useRaurusBrowser` and `RaurusBrowserProvider`.
+- **`@raurus/browser-vue`** — Vue 3 bindings: `useRaurusBrowser` and `RaurusBrowserProvider`.
 
-React apps using Browser editing install `@raurus/react`, `@raurus/browser-react`, and `@ui-sdk/core`. Plain HTML apps install `@raurus/core` and `@raurus/browser`.
+React apps using Browser editing install `@raurus/react`, `@raurus/browser-react`, and `@ui-sdk/core`. Vue apps install `@raurus/vue`, `@raurus/browser-vue`, and `@ui-sdk/core`. Plain HTML apps install `@raurus/core` and `@raurus/browser`.
 
 ## Plain HTML
 
@@ -69,10 +70,39 @@ export const Page = () => {
 - `flush()` saves pending Draft edits; `clear()` deletes the Page's browser content and assets.
 - For apps that only need the wrapper, `RaurusBrowserProvider` does the same setup and renders `fallback` until content loads.
 
+## Vue
+
+```vue
+<script setup lang="ts">
+import { useRaurusBrowser } from "@raurus/browser-vue";
+import { RaurusEditableText, RaurusProvider } from "@raurus/vue";
+import "@raurus/vue/style.css";
+
+const browser = useRaurusBrowser();
+</script>
+
+<template>
+    <RaurusProvider
+        :key="browser.providerKey.value"
+        v-bind="browser.providerProps.value"
+    >
+        <RaurusEditableText as="h1" id="hero-title">
+            Edit this page
+        </RaurusEditableText>
+    </RaurusProvider>
+</template>
+```
+
+- `browser.providerProps.value` contains the Provider options, callbacks, and initial Placeholders.
+- `browser.providerKey.value` changes after `clear()`. Bind it as `key` so authored template children mount again.
+- `flush()` saves pending Draft edits; `clear()` deletes the Page's browser content and assets.
+- For apps that only need the wrapper, `RaurusBrowserProvider` does the same setup and renders `fallback` until content loads.
+
 ## What is stored
 
 - **Draft** and **Published page** Placeholder values, keyed by Page id and stored together per page record.
 - **Browser assets** — image blobs stored under stable `browser-asset:<id>` references. At runtime they resolve to cached `blob:` object URLs, which are never persisted.
+- The browser adapter implements the shared `PageStore` seam from `@raurus/client` through `createBrowserPageStore`, so custom integrations can reuse `createPageClient` without theme or framework coupling.
 - Defaults: database `raurus-browser`, 400 ms Draft debounce, 10 MiB image limit, and png/jpeg/webp/gif/avif image types. Override `databaseName`, `debounceMs`, `maxAssetBytes`, `allowedImageTypes`, or `store` if needed.
 
 ```ts
@@ -96,4 +126,4 @@ await connectBrowserRaurus({ provider: "#page", store });
 - IndexedDB can be evicted by the browser. There is no multi-tab sync, export/import, or server sync yet.
 - Browser editing has no auth boundary. Do not treat it as access control for a production site.
 
-See the [plain HTML example](/docs/examples#plain-html) and [React example](/docs/examples#react) for complete setups.
+See the [plain HTML example](/docs/examples#plain-html), [React example](/docs/examples#react), and [Vue example](/docs/examples#vue) for complete setups.

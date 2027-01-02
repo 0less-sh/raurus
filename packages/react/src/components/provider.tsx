@@ -1,7 +1,17 @@
 "use client";
 
-import { raurus } from "@raurus/core";
-import type { Data, RaurusApi, RaurusOptions, RaurusState } from "@raurus/core";
+import {
+    raurus,
+    createRaurusContextValue,
+    createRaurusPlaceholderRegistry,
+    toRaurusOptions,
+} from "@raurus/core";
+import type {
+    Data,
+    RaurusContextValue,
+    RaurusOptions,
+    RaurusPlaceholderRegistry,
+} from "@raurus/core";
 import { usePart, usePrimitive } from "@ui-sdk/react/primitive";
 import type { PartProps } from "@ui-sdk/react/primitive";
 import {
@@ -17,7 +27,6 @@ import {
 } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
-import { isDev } from "../dev";
 import { flattenChildren } from "./children";
 import { RaurusDrawer } from "./drawer";
 import type { EditablePropsMap } from "./editable-shared";
@@ -33,21 +42,15 @@ export interface RaurusProviderProps
     style?: CSSProperties;
 }
 
-export interface RaurusContextValue extends RaurusApi {
-    state: RaurusState;
-    editMode: boolean;
-    selectedId: string | null;
-    editingId: string | null;
-}
+export type {
+    RaurusContextValue,
+    RaurusPlaceholderRegistry,
+} from "@raurus/core";
 
 const RaurusContext = createContext<RaurusContextValue | null>(null);
 
 const useIsomorphicLayoutEffect =
     typeof window === "undefined" ? useEffect : useLayoutEffect;
-
-export interface RaurusPlaceholderRegistry {
-    register: (id: string) => () => void;
-}
 
 export const RaurusPlaceholderRegistryContext =
     createContext<RaurusPlaceholderRegistry | null>(null);
@@ -75,102 +78,32 @@ export const RaurusProvider = ({
     style,
     ...props
 }: RaurusProviderProps) => {
-    const options: RaurusOptions = {};
-
-    if (enableEdit !== undefined) {
-        options.enableEdit = enableEdit;
-    }
-
-    if (canEdit !== undefined) {
-        options.canEdit = canEdit;
-    }
-
-    if (dashboardUrl !== undefined) {
-        options.dashboardUrl = dashboardUrl;
-    }
-
-    if (hasAdminSurface !== undefined) {
-        options.hasAdminSurface = hasAdminSurface;
-    }
-
-    if (drawerHint !== undefined) {
-        options.drawerHint = drawerHint;
-    }
-
-    if (saveStatus !== undefined) {
-        options.saveStatus = saveStatus;
-    }
-
-    if (publishable !== undefined) {
-        options.publishable = publishable;
-    }
-
-    if (hasUnpublishedDraft !== undefined) {
-        options.hasUnpublishedDraft = hasUnpublishedDraft;
-    }
-
-    if (onSave !== undefined) {
-        options.onSave = onSave;
-    }
-
-    if (onPublish !== undefined) {
-        options.onPublish = onPublish;
-    }
-
-    if (initialPlaceholders !== undefined) {
-        options.initialPlaceholders = initialPlaceholders;
-    }
-
-    if (onEditModeChange !== undefined) {
-        options.onEditModeChange = onEditModeChange;
-    }
-
-    if (onSelectedChange !== undefined) {
-        options.onSelectedChange = onSelectedChange;
-    }
-
-    if (onEditingChange !== undefined) {
-        options.onEditingChange = onEditingChange;
-    }
-
-    if (onPlaceholderChange !== undefined) {
-        options.onPlaceholderChange = onPlaceholderChange;
-    }
-
-    if (resolveImage !== undefined) {
-        options.resolveImage = resolveImage;
-    }
+    const options = toRaurusOptions({
+        enableEdit,
+        canEdit,
+        dashboardUrl,
+        hasAdminSurface,
+        drawerHint,
+        saveStatus,
+        onSave,
+        onPublish,
+        publishable,
+        hasUnpublishedDraft,
+        initialPlaceholders,
+        onEditModeChange,
+        onSelectedChange,
+        onEditingChange,
+        onPlaceholderChange,
+        resolveImage,
+    });
 
     const handle = usePrimitive(raurus, options);
     const { instance } = handle;
     const latestPlaceholders = useRef(initialPlaceholders);
-    const placeholderIdsRef = useRef<Map<string, number>>(new Map());
-
-    const registerPlaceholderId = useCallback((id: string) => {
-        const counts = placeholderIdsRef.current;
-        const count = (counts.get(id) ?? 0) + 1;
-        counts.set(id, count);
-
-        if (count === 2 && isDev()) {
-            console.warn(
-                `[Raurus] Duplicate placeholder id "${id}". Each placeholder on a Page needs a unique id; stored content is shared for duplicate ids.`
-            );
-        }
-
-        return () => {
-            const current = counts.get(id) ?? 0;
-
-            if (current <= 1) {
-                counts.delete(id);
-            } else {
-                counts.set(id, current - 1);
-            }
-        };
-    }, []);
 
     const placeholderRegistry = useMemo<RaurusPlaceholderRegistry>(
-        () => ({ register: registerPlaceholderId }),
-        [registerPlaceholderId]
+        () => createRaurusPlaceholderRegistry(),
+        []
     );
 
     useIsomorphicLayoutEffect(() => {
@@ -195,13 +128,7 @@ export const RaurusProvider = ({
     const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
     const contextValue = useMemo<RaurusContextValue>(
-        () => ({
-            ...handle.api,
-            state,
-            editMode: state.editMode,
-            selectedId: state.selected[0] ?? null,
-            editingId: state.editing,
-        }),
+        () => createRaurusContextValue(handle.api, () => state),
         [handle.api, state]
     );
 

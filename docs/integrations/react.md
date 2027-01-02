@@ -1,6 +1,6 @@
 # React
 
-Framework integration for Raurus. Last updated: 2026-12-30.
+Framework integration for Raurus. Last updated: 2026-12-31.
 
 ## Packages
 
@@ -9,7 +9,7 @@ Framework integration for Raurus. Last updated: 2026-12-30.
 | `@raurus/react` | React 19 components and server-backed page hooks over `@raurus/core`, re-exporting Page path and Raurus UI theme helpers |
 | `@raurus/browser-react` | Optional React 19 Browser editing bindings over `@raurus/browser` and `@raurus/react` |
 
-i18n library adapters `@raurus/paraglide`, `@raurus/next-intl`, and `@raurus/i18next` produce the `RaurusPagePaths` policy consumed by React hooks/providers; apps install/import the adapter for their library instead of depending on `@raurus/core` directly for Page paths.
+i18n library adapters `@raurus/paraglide`, `@raurus/next-intl`, and `@raurus/i18next` produce the `RaurusPagePaths` policy consumed by React and Vue hooks/providers; apps install/import the adapter for their library instead of depending on `@raurus/core` directly for Page paths.
 
 ## Examples
 
@@ -24,7 +24,7 @@ Status: **Implemented** means a shipped package or example exists; **Planned** m
 | --- | --- | --- | --- |
 | Framework binding | Implemented | `@raurus/react` | React 19 components and hooks over `@raurus/core` |
 | Browser editing | Implemented | `@raurus/browser-react`; [`examples/react-no-server`](../../examples/react-no-server) | Separate opt-in adapter package per [ADR-0009](../adr/0009-separate-browser-framework-adapters.md) |
-| Server-backed page client | Implemented | `useRaurusPage`, `RaurusPageProvider` | Exercised through the Vinext and TanStack Start examples |
+| Server-backed page client | Implemented | `@raurus/client` `createPageClient`/`createHttpPageStore`; `useRaurusPage`, `RaurusPageProvider` | Exercised through the Vinext and TanStack Start examples |
 | Dynamic paths and i18n routing | Implemented | `useRaurusPage`/`RaurusPageProvider` `pagePaths`, `locale`; `@raurus/core/page-paths` and `@raurus/paraglide`/`@raurus/next-intl`/`@raurus/i18next` adapters; [`examples/react-no-server`](../../examples/react-no-server) dynamic URL nav | Resolves basePath, locale Page id policies, and rewrites; apps using Paraglide JS, next-intl, or i18next install the adapter package without declaring `@raurus/core` directly; dynamic URL nav demonstrates isolated IndexedDB Browser content per concrete pathname; Raurus interface copy is English-only |
 
 ## Meta-framework integrations

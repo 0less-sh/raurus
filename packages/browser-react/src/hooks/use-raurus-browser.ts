@@ -1,74 +1,17 @@
 "use client";
 
-import {
-    createBrowserRaurusController,
-    DEFAULT_BROWSER_DRAWER_HINT,
-} from "@raurus/browser";
+import { createBrowserRaurusBinding } from "@raurus/browser";
 import type {
-    BrowserPageStore,
-    BrowserRaurusController,
-    BrowserRaurusControllerOptions,
+    BrowserRaurusBindingOptions,
+    BrowserRaurusProviderProps,
 } from "@raurus/browser";
-import { SAVE_STATUS_ENUM } from "@raurus/core";
-import type {
-    Data,
-    ImageResolver,
-    PublishHandler,
-    RaurusOptions,
-    SaveHandler,
-    SaveStatus,
-} from "@raurus/core";
-import {
-    createRaurusPagePaths,
-    normalizePageId,
-} from "@raurus/core/page-paths";
-import type { RaurusPagePaths } from "@raurus/core/page-paths";
+import type { Data, SaveStatus } from "@raurus/core";
 import { usePathname } from "@raurus/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-export interface UseRaurusBrowserOptions {
-    /** Explicit resolved Page id. Defaults to resolving the current browser pathname. */
-    pageId?: string;
-    /** Page path policy used to resolve the current pathname and locale. */
-    pagePaths?: RaurusPagePaths;
-    /** Locale resolved by the application i18n runtime. */
-    locale?: string;
-    /** Whether this viewer may edit in this browser. Defaults to true. */
-    canEdit?: boolean;
-    /** Debounce before autosaving Draft changes. Defaults to 400 ms. */
-    debounceMs?: number;
-    /** Custom store. Defaults to IndexedDB created with `databaseName`/`indexedDB`. */
-    store?: BrowserPageStore;
-    /** IndexedDB database name. Defaults to `raurus-browser`. */
-    databaseName?: string;
-    /** IndexedDB factory override for tests or custom runtimes. */
-    indexedDB?: IDBFactory;
-    /** Maximum imported image size in bytes. Defaults to 10 MiB. */
-    maxAssetBytes?: number;
-    /** Accepted image MIME types. Defaults to png, jpeg, webp, gif, and avif. */
-    allowedImageTypes?: readonly string[];
-    /** Whether the Drawer exposes Dashboard/logout controls. Defaults to false. */
-    hasAdminSurface?: boolean;
-    /** Drawer hint copy. Defaults to browser storage copy. */
-    drawerHint?: string;
-    /** Receives load, save, publish, clear, and Browser asset lifecycle errors. */
-    onError?: (error: Error) => void;
-}
+export type { BrowserRaurusProviderProps } from "@raurus/browser";
 
-export interface BrowserRaurusProviderProps {
-    initialPlaceholders: Map<string, Data>;
-    canEdit: boolean;
-    hasAdminSurface: boolean;
-    drawerHint: string;
-    saveStatus: SaveStatus;
-    publishable: boolean;
-    hasUnpublishedDraft: boolean;
-    onEditModeChange: (editMode: boolean) => void;
-    onPlaceholderChange: NonNullable<RaurusOptions["onPlaceholderChange"]>;
-    onSave: SaveHandler;
-    onPublish: PublishHandler;
-    resolveImage: ImageResolver;
-}
+export type UseRaurusBrowserOptions = BrowserRaurusBindingOptions;
 
 export interface UseRaurusBrowserResult {
     ready: boolean;
@@ -83,272 +26,56 @@ export interface UseRaurusBrowserResult {
     clear: () => Promise<void>;
 }
 
-interface BrowserProviderState {
-    loading: boolean;
-    placeholders: Map<string, Data> | null;
-    saveStatus: SaveStatus;
-    hasUnpublishedDraft: boolean;
-    publishable: boolean;
-}
-
-const INITIAL_STATE: BrowserProviderState = {
-    loading: true,
-    placeholders: null,
-    saveStatus: SAVE_STATUS_ENUM.IDLE,
-    hasUnpublishedDraft: false,
-    publishable: false,
-};
-
-const EMPTY_PLACEHOLDERS = new Map<string, Data>();
-const DEFAULT_PAGE_PATHS = createRaurusPagePaths();
-
 export const useRaurusBrowser = (options: UseRaurusBrowserOptions = {}) => {
     const pathname = usePathname();
 
-    const pageId =
-        options.pageId === undefined
-            ? (options.pagePaths ?? DEFAULT_PAGE_PATHS).resolvePageId(
-                  options.locale === undefined
-                      ? { pathname }
-                      : { locale: options.locale, pathname }
-              )
-            : normalizePageId(options.pageId);
+    const [holder, setHolder] = useState(() => {
+        const binding = createBrowserRaurusBinding(options);
 
-    const {
-        allowedImageTypes,
-        databaseName,
-        debounceMs,
-        indexedDB,
-        maxAssetBytes,
-        store,
-    } = options;
+        return { binding, snapshot: binding.getSnapshot() };
+    });
 
-    const canEdit = options.canEdit ?? true;
-    const hasAdminSurface = options.hasAdminSurface ?? false;
+    const { binding, snapshot } = holder;
 
-    const drawerHint = options.drawerHint ?? DEFAULT_BROWSER_DRAWER_HINT;
-
-    const [state, setState] = useState<BrowserProviderState>(INITIAL_STATE);
-    const [providerGeneration, setProviderGeneration] = useState(0);
-    const controllerRef = useRef<BrowserRaurusController | null>(null);
-    const onErrorRef = useRef(options.onError);
-
-    useEffect(() => {
-        onErrorRef.current = options.onError;
-    }, [options.onError]);
-
-    useEffect(() => {
-        let active = true;
-        let controller: BrowserRaurusController | null = null;
-
-        const controllerOptions: BrowserRaurusControllerOptions = {
-            pageId,
-            onPlaceholdersChange: (placeholders) => {
-                if (!active) {
-                    return;
-                }
-
-                setState((previous) => ({
-                    ...previous,
-                    loading: false,
-                    placeholders,
+    useEffect(
+        () =>
+            binding.subscribe(() => {
+                setHolder((previous) => ({
+                    binding: previous.binding,
+                    snapshot: previous.binding.getSnapshot(),
                 }));
-            },
-            onStateChange: (nextState) => {
-                if (!active) {
-                    return;
-                }
-
-                setState((previous) => ({
-                    ...previous,
-                    saveStatus: nextState.saveStatus,
-                    hasUnpublishedDraft: nextState.hasUnpublishedDraft,
-                    publishable: nextState.publishable,
-                }));
-            },
-            onError: (error) => {
-                if (!active) {
-                    return;
-                }
-
-                const handler = onErrorRef.current;
-
-                if (handler === undefined) {
-                    console.error("[raurus/browser]", error);
-
-                    return;
-                }
-
-                handler(error);
-            },
-        };
-
-        if (debounceMs !== undefined) {
-            controllerOptions.debounceMs = debounceMs;
-        }
-
-        if (store !== undefined) {
-            controllerOptions.store = store;
-        }
-
-        if (databaseName !== undefined) {
-            controllerOptions.databaseName = databaseName;
-        }
-
-        if (indexedDB !== undefined) {
-            controllerOptions.indexedDB = indexedDB;
-        }
-
-        if (maxAssetBytes !== undefined) {
-            controllerOptions.maxAssetBytes = maxAssetBytes;
-        }
-
-        if (allowedImageTypes !== undefined) {
-            controllerOptions.allowedImageTypes = allowedImageTypes;
-        }
-
-        controller = createBrowserRaurusController(controllerOptions);
-        controllerRef.current = controller;
-
-        const initialize = async () => {
-            try {
-                await controller.initialize();
-            } catch (error: unknown) {
-                if (!active) {
-                    return;
-                }
-
-                const normalized =
-                    error instanceof Error && error.message.length > 0
-                        ? error
-                        : new Error("Could not load browser content.");
-
-                const handler = onErrorRef.current;
-
-                if (handler === undefined) {
-                    console.error("[raurus/browser]", normalized);
-                } else {
-                    handler(normalized);
-                }
-
-                setState((previous) => ({
-                    ...previous,
-                    loading: false,
-                    placeholders: new Map<string, Data>(),
-                }));
-            }
-        };
-
-        const task = initialize();
-
-        return () => {
-            active = false;
-
-            if (controllerRef.current === controller) {
-                controllerRef.current = null;
-            }
-
-            void task
-                .catch(() => false)
-                .finally(() => {
-                    void controller.dispose().catch(() => false);
-                });
-        };
-    }, [
-        pageId,
-        store,
-        databaseName,
-        indexedDB,
-        debounceMs,
-        maxAssetBytes,
-        allowedImageTypes,
-    ]);
-
-    const handleEditModeChange = useCallback((editMode: boolean) => {
-        controllerRef.current?.handleEditModeChange(editMode);
-    }, []);
-
-    const handlePlaceholderChange = useCallback<
-        NonNullable<RaurusOptions["onPlaceholderChange"]>
-    >((data, details) => {
-        controllerRef.current?.handlePlaceholderChange(data, details.reason);
-    }, []);
-
-    const handleSave = useCallback<SaveHandler>(async () => {
-        await controllerRef.current?.flush();
-    }, []);
-
-    const handlePublish = useCallback<PublishHandler>(
-        async () =>
-            await (controllerRef.current?.publish() ?? Promise.resolve(false)),
-        []
+            }),
+        [binding]
     );
 
-    const resolveImage = useCallback<ImageResolver>(async (file) => {
-        const controller = controllerRef.current;
+    useEffect(() => {
+        binding.sync(pathname, options);
+    }, [binding, pathname, options]);
 
-        if (controller === null) {
-            throw new Error("Browser editing is not ready.");
-        }
-
-        return await controller.resolveImage(file);
-    }, []);
+    useEffect(
+        () => () => {
+            void binding.dispose();
+        },
+        [binding]
+    );
 
     const flush = useCallback(async () => {
-        await controllerRef.current?.flush();
-    }, []);
+        await binding.flush();
+    }, [binding]);
 
     const clear = useCallback(async () => {
-        const controller = controllerRef.current;
-
-        if (controller === null) {
-            throw new Error("Browser editing is not ready.");
-        }
-
-        await controller.clear();
-        setProviderGeneration((generation) => generation + 1);
-    }, []);
-
-    const providerProps = useMemo<BrowserRaurusProviderProps>(
-        () => ({
-            initialPlaceholders: state.placeholders ?? EMPTY_PLACEHOLDERS,
-            canEdit,
-            hasAdminSurface,
-            drawerHint,
-            saveStatus: state.saveStatus,
-            publishable: state.publishable,
-            hasUnpublishedDraft: state.hasUnpublishedDraft,
-            onEditModeChange: handleEditModeChange,
-            onPlaceholderChange: handlePlaceholderChange,
-            onSave: handleSave,
-            onPublish: handlePublish,
-            resolveImage,
-        }),
-        [
-            state.placeholders,
-            state.saveStatus,
-            state.publishable,
-            state.hasUnpublishedDraft,
-            canEdit,
-            hasAdminSurface,
-            drawerHint,
-            handleEditModeChange,
-            handlePlaceholderChange,
-            handleSave,
-            handlePublish,
-            resolveImage,
-        ]
-    );
+        await binding.clear();
+    }, [binding]);
 
     return {
-        ready: !state.loading && state.placeholders !== null,
-        placeholders: state.placeholders,
-        providerProps,
-        providerKey: `${pageId}:${providerGeneration}`,
-        saveStatus: state.saveStatus,
-        hasUnpublishedDraft: state.hasUnpublishedDraft,
-        publishable: state.publishable,
+        ready: snapshot.ready,
+        placeholders: snapshot.placeholders,
+        providerProps: snapshot.providerProps,
+        providerKey: snapshot.providerKey,
+        saveStatus: snapshot.saveStatus,
+        hasUnpublishedDraft: snapshot.hasUnpublishedDraft,
+        publishable: snapshot.publishable,
         flush,
         clear,
-    };
+    } satisfies UseRaurusBrowserResult;
 };

@@ -14,11 +14,3 @@ export const PAGE_LOAD_SOURCES = [
     PAGE_LOAD_SOURCE_ENUM.PUBLISHED,
     PAGE_LOAD_SOURCE_ENUM.DRAFT,
 ] as const satisfies readonly PageLoadSource[];
-
-export const EMPTY_LOAD = {
-    loading: true,
-    error: null,
-    initialPlaceholders: null,
-    canEdit: false,
-    source: PAGE_LOAD_SOURCE_ENUM.PUBLISHED,
-};

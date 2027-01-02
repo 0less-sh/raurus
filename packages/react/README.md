@@ -70,6 +70,6 @@ For browser-only editing with IndexedDB, use `useRaurusBrowser` and `RaurusBrows
 ## Scripts
 
 - `pnpm --filter @raurus/react build` — build `dist/`.
-- `pnpm --filter @raurus/react test` — build `@raurus/core` and run unit and Storybook browser tests.
-- `pnpm --filter @raurus/react typecheck` — build `@raurus/core` and check types.
+- `pnpm --filter @raurus/react test` — build `@raurus/core`/`@raurus/client` and run unit and Storybook browser tests.
+- `pnpm --filter @raurus/react typecheck` — build `@raurus/core`/`@raurus/client` and check types.
 - `pnpm --filter @raurus/react storybook` — run the React Storybook locally.

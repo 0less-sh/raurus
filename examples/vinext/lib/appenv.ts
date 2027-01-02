@@ -1,13 +1,13 @@
 import { createEnv } from "@t3-oss/env-core";
-import { type } from "arktype";
 import { env as cloudflareEnv } from "cloudflare:workers";
+import * as v from "valibot";
 
 export const appenv = createEnv({
     server: {
-        BETTER_AUTH_SECRET: type("string >= 32"),
-        RAURUS_SIGNING_SECRET: type("string > 0"),
-        RAURUS_SETUP_TOKEN: type("string > 0 | undefined"),
-        NODE_ENV: type("string | undefined"),
+        BETTER_AUTH_SECRET: v.pipe(v.string(), v.minLength(32)),
+        RAURUS_SIGNING_SECRET: v.pipe(v.string(), v.minLength(1)),
+        RAURUS_SETUP_TOKEN: v.optional(v.pipe(v.string(), v.minLength(1))),
+        NODE_ENV: v.optional(v.string()),
     },
     runtimeEnv: {
         BETTER_AUTH_SECRET: cloudflareEnv.BETTER_AUTH_SECRET,

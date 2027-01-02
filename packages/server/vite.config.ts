@@ -1,4 +1,3 @@
-import { precompile } from "@ark/aot/unplugin";
 import {
     inlineBundlePlugin,
     rawCssTextPlugin,
@@ -6,7 +5,7 @@ import {
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-    plugins: [precompile.vite(), inlineBundlePlugin()],
+    plugins: [inlineBundlePlugin()],
     test: {
         include: ["src/**/*.test.ts"],
         projects: [
@@ -43,7 +42,12 @@ export default defineConfig({
             "./src/storage/r2.ts",
         ],
         deps: {
-            neverBundle: ["@raurus/core/page-paths", "s3mini", /^node:/u],
+            neverBundle: [
+                "@raurus/core/page-paths",
+                "@raurus/core/placeholders",
+                "s3mini",
+                /^node:/u,
+            ],
         },
     },
 });

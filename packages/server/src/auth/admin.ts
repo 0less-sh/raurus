@@ -1,6 +1,6 @@
-import { type } from "arktype";
 import { betterAuth } from "better-auth";
 import type { Auth, BetterAuthOptions } from "better-auth";
+import { safeParse } from "valibot";
 
 import type { RaurusAuthorization } from "../authorization";
 import type { ContentRepository, PageSummary } from "../database/types";
@@ -1539,15 +1539,17 @@ export const createRaurusAuth: (options: RaurusAuthOptions) => RaurusAuth = (
             return parsedBody.response;
         }
 
-        const result = PlaceholderDataSchema(parsedBody.value);
+        const parsed = safeParse(PlaceholderDataSchema, parsedBody.value);
 
-        if (result instanceof type.errors) {
+        if (!parsed.success) {
             return apiErrorResponse(
                 400,
                 "BAD_REQUEST",
                 "Placeholder data is invalid."
             );
         }
+
+        const result = parsed.output;
 
         if (result.placeholder_id !== route.placeholderId) {
             return apiErrorResponse(

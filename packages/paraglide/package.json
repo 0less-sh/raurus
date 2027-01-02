@@ -40,8 +40,7 @@
         "@tsconfig/strictest": "^2.0.9",
         "typescript": "catalog:",
         "vite": "catalog:",
-        "vite-plus": "catalog:",
-        "vitest": "catalog:"
+        "vite-plus": "catalog:"
     },
     "peerDependencies": {
         "@inlang/paraglide-js": "^3.5.1"

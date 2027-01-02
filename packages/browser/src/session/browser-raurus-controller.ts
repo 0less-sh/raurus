@@ -4,13 +4,11 @@ import {
     SAVE_STATUS_ENUM,
 } from "@raurus/core";
 import type { Data, SaveStatus } from "@raurus/core";
-import { createRaurusPagePaths } from "@raurus/core/page-paths";
 
 import {
     createBrowserAssetUrl,
     parseBrowserAssetUrl,
 } from "@/assets/browser-asset-url";
-import { normalizeBrowserPageId } from "@/page-id";
 import {
     parsePlaceholderPayload,
     parseStoredPlaceholder,
@@ -29,6 +27,7 @@ import {
     DEFAULT_BROWSER_DEBOUNCE_MS,
     DEFAULT_BROWSER_MAX_ASSET_BYTES,
 } from "./constants";
+import { resolveBrowserPageId } from "./resolve-page-id";
 import type { BrowserRaurusControllerOptions } from "./types";
 
 const toError = (cause: unknown, fallback: string) =>
@@ -68,23 +67,13 @@ const createStore = (options: BrowserRaurusControllerOptions) => {
     return createIndexedDbBrowserStore(storeOptions);
 };
 
-const DEFAULT_PAGE_PATHS = createRaurusPagePaths();
-
 export const createBrowserRaurusController = (
     options: BrowserRaurusControllerOptions
 ) => {
     const pathname =
         typeof window === "undefined" ? "/" : window.location.pathname;
 
-    const resolvedPageId =
-        options.pageId ??
-        (options.pagePaths ?? DEFAULT_PAGE_PATHS).resolvePageId(
-            options.locale === undefined
-                ? { pathname }
-                : { locale: options.locale, pathname }
-        );
-
-    const pageId = normalizeBrowserPageId(resolvedPageId);
+    const pageId = resolveBrowserPageId(options, pathname);
 
     const ownsStore = options.store === undefined;
     const store = createStore(options);

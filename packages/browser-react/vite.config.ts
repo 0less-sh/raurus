@@ -43,6 +43,7 @@ export default defineConfig({
                 "@raurus/core",
                 "@raurus/browser",
                 "@raurus/core/page-paths",
+                "@raurus/core/pathname",
                 "@raurus/react",
                 "react",
                 "react-dom",

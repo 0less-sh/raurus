@@ -1,0 +1,27 @@
+{
+    "name": "vue-no-server-example",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vp dev --port 3005",
+        "build": "vp build",
+        "preview": "vp preview",
+        "test": "vp run @raurus/e2e#build && vp run @raurus/vue#build && vp run @raurus/browser-vue#build && vp test run",
+        "typecheck": "vp run @raurus/e2e#build && vp run @raurus/vue#build && vp run @raurus/browser-vue#build && vue-tsc --noEmit"
+    },
+    "dependencies": {
+        "@raurus/browser-vue": "workspace:*",
+        "@raurus/vue": "workspace:*",
+        "vue": "^3.5.48"
+    },
+    "devDependencies": {
+        "@raurus/e2e": "workspace:*",
+        "@types/node": "^26.6.12",
+        "@vitejs/plugin-vue": "^6.1.2",
+        "typescript": "catalog:typescript6",
+        "vite": "catalog:",
+        "vite-plus": "catalog:",
+        "vue-tsc": "^3.4.5"
+    }
+}
