@@ -1,5 +1,12 @@
 # @raurus/next-intl
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies [[`a87dbd8`](https://github.com/0less-sh/raurus/commit/a87dbd87754c3c0a8ce3f1c6cacc337660752411), [`a87dbd8`](https://github.com/0less-sh/raurus/commit/a87dbd87754c3c0a8ce3f1c6cacc337660752411)]:
+  - @raurus/core@0.2.0
+
 ## 0.1.1
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @raurus/core
 
+## 0.2.0
+
+### Minor Changes
+
+- [#36](https://github.com/0less-sh/raurus/pull/36) [`a87dbd8`](https://github.com/0less-sh/raurus/commit/a87dbd87754c3c0a8ce3f1c6cacc337660752411) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Add shared framework runtime contracts and helpers: browser pathname store (`@raurus/core/pathname`), editable text tags, Raurus context and placeholder registry factories, `RaurusOptions` compaction, placeholder equality/map/clone/initial-attribute helpers, and development detection. React, Vue, and Browser packages delegate to these core helpers instead of maintaining copies.
+
+- [#36](https://github.com/0less-sh/raurus/pull/36) [`a87dbd8`](https://github.com/0less-sh/raurus/commit/a87dbd87754c3c0a8ce3f1c6cacc337660752411) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Share Placeholder shape/URL validation through `@raurus/core/placeholders`, add the framework-neutral page-bound `PageStore` seam and HTTP adapter in `@raurus/client`, and adapt the Browser Page store to that seam with `createBrowserPageStore`.
+
 ## 0.1.1
 
 ### Patch Changes

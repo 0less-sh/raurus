@@ -1,5 +1,18 @@
 # @raurus/server
 
+## 0.2.0
+
+### Minor Changes
+
+- [#36](https://github.com/0less-sh/raurus/pull/36) [`a87dbd8`](https://github.com/0less-sh/raurus/commit/a87dbd87754c3c0a8ce3f1c6cacc337660752411) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Share Placeholder shape/URL validation through `@raurus/core/placeholders`, add the framework-neutral page-bound `PageStore` seam and HTTP adapter in `@raurus/client`, and adapt the Browser Page store to that seam with `createBrowserPageStore`.
+
+- [#36](https://github.com/0less-sh/raurus/pull/36) [`cffb243`](https://github.com/0less-sh/raurus/commit/cffb2430a2582eb2357657a0ee8abf1aba33b7dd) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Replace ArkType validation with Valibot across `@raurus/server`, expose Valibot schemas through Standard Schema and Standard JSON Schema for oRPC/OpenAPI generation, and remove ArkType AOT precompilation from workspace examples and server tooling. Validation issues in API error responses now follow Valibot's Standard Schema path shape (`{ key }` segments).
+
+### Patch Changes
+
+- Updated dependencies [[`a87dbd8`](https://github.com/0less-sh/raurus/commit/a87dbd87754c3c0a8ce3f1c6cacc337660752411), [`a87dbd8`](https://github.com/0less-sh/raurus/commit/a87dbd87754c3c0a8ce3f1c6cacc337660752411)]:
+  - @raurus/core@0.2.0
+
 ## 0.1.1
 
 ### Patch Changes

@@ -1,5 +1,19 @@
 # @raurus/browser
 
+## 0.2.0
+
+### Minor Changes
+
+- [#36](https://github.com/0less-sh/raurus/pull/36) [`3f4aa34`](https://github.com/0less-sh/raurus/commit/3f4aa347cb60f01b9d6272ca3f1ac2aeb7bc9559) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Add the framework-neutral `createBrowserRaurusBinding` controller-to-Provider binding to `@raurus/browser` (Page id resolution with `pagePaths`/`locale`, controller reuse/disposal, Provider props/state, clear generation, error normalization, and defaults), and migrate `@raurus/browser-react` and `@raurus/browser-vue` to thin reactive wrappers over it.
+
+- [#36](https://github.com/0less-sh/raurus/pull/36) [`a87dbd8`](https://github.com/0less-sh/raurus/commit/a87dbd87754c3c0a8ce3f1c6cacc337660752411) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Share Placeholder shape/URL validation through `@raurus/core/placeholders`, add the framework-neutral page-bound `PageStore` seam and HTTP adapter in `@raurus/client`, and adapt the Browser Page store to that seam with `createBrowserPageStore`.
+
+### Patch Changes
+
+- Updated dependencies [[`a87dbd8`](https://github.com/0less-sh/raurus/commit/a87dbd87754c3c0a8ce3f1c6cacc337660752411), [`a87dbd8`](https://github.com/0less-sh/raurus/commit/a87dbd87754c3c0a8ce3f1c6cacc337660752411), [`a7f585a`](https://github.com/0less-sh/raurus/commit/a7f585aa38edd4e0338683cdf6326230b995a9c0)]:
+  - @raurus/core@0.2.0
+  - @raurus/client@0.2.0
+
 ## 0.1.1
 
 ### Patch Changes
