@@ -1,6 +1,6 @@
 {
     "name": "@raurus/browser-react",
-    "version": "0.1.1",
+    "version": "0.2.0",
     "description": "React 19 Browser editing bindings for Raurus: useRaurusBrowser and RaurusBrowserProvider backed by @raurus/browser",
     "homepage": "https://github.com/0less-sh/raurus#readme",
     "bugs": {

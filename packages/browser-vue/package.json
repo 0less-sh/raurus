@@ -1,6 +1,6 @@
 {
     "name": "@raurus/browser-vue",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "Vue 3 composable and provider for Raurus Browser editing built on @raurus/browser and @raurus/vue",
     "homepage": "https://github.com/0less-sh/raurus#readme",
     "bugs": {

@@ -1,5 +1,14 @@
 # @raurus/vinext
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies [[`a87dbd8`](https://github.com/0less-sh/raurus/commit/a87dbd87754c3c0a8ce3f1c6cacc337660752411), [`a87dbd8`](https://github.com/0less-sh/raurus/commit/a87dbd87754c3c0a8ce3f1c6cacc337660752411), [`a7f585a`](https://github.com/0less-sh/raurus/commit/a7f585aa38edd4e0338683cdf6326230b995a9c0), [`cffb243`](https://github.com/0less-sh/raurus/commit/cffb2430a2582eb2357657a0ee8abf1aba33b7dd)]:
+  - @raurus/core@0.2.0
+  - @raurus/server@0.2.0
+  - @raurus/react@0.2.0
+
 ## 0.1.1
 
 ### Patch Changes
